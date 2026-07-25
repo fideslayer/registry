@@ -30,6 +30,12 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// Builds API settings from environment variables.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if settings validation starts depending on fallible
+    /// environment parsing in the future.
     pub fn from_env() -> Result<Self, ApiError> {
         Ok(Self {
             bind_addr: env_or("API_BIND_ADDR", "127.0.0.1:8787"),
@@ -53,6 +59,12 @@ pub struct AppState {
 }
 
 impl AppState {
+    /// Creates application state and initializes local storage.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if required directories cannot be created, the
+    /// database cannot be opened, or schema initialization fails.
     pub fn new(settings: Settings) -> Result<Self, ApiError> {
         if let Some(parent) = settings.database_path.parent() {
             fs::create_dir_all(parent)?;
@@ -285,8 +297,8 @@ async fn start_run(
         Ok(response) if response.status().is_success() => {
             let body: Value = response.json().await?;
             stored.manager_current = body.get("current").cloned();
-            let current = stored.manager_current.clone();
-            merge_from_manager(&mut stored, status_from_current(current));
+            let status = status_from_current(stored.manager_current.as_ref());
+            merge_from_manager(&mut stored, &status);
         }
         Ok(response) => {
             stored.run.status = RunStatus::Failed;
@@ -454,14 +466,14 @@ async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
         return Ok(());
     }
     let status: Value = response.json().await?;
-    merge_from_manager(&mut stored, status);
+    merge_from_manager(&mut stored, &status);
 
     let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
     save_run(&db, &stored)?;
     Ok(())
 }
 
-fn merge_from_manager(stored: &mut StoredRun, status: Value) {
+fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     let current = status
         .get("current")
         .cloned()
@@ -568,7 +580,7 @@ fn infer_run_status(
     }
 }
 
-fn status_from_current(current: Option<Value>) -> Value {
+fn status_from_current(current: Option<&Value>) -> Value {
     serde_json::json!({ "ok": true, "current": current, "last_result": null, "agent_report": null, "langsmith": null })
 }
 
@@ -763,9 +775,9 @@ fn content_type_for(path: &Path) -> Option<&'static str> {
         Some("json") => Some("application/json"),
         Some("jsonl") => Some("application/x-ndjson"),
         Some("zip") => Some("application/zip"),
-        Some("log") | Some("txt") => Some("text/plain; charset=utf-8"),
+        Some("log" | "txt") => Some("text/plain; charset=utf-8"),
         Some("png") => Some("image/png"),
-        Some("jpg") | Some("jpeg") => Some("image/jpeg"),
+        Some("jpg" | "jpeg") => Some("image/jpeg"),
         Some("webm") => Some("video/webm"),
         _ => None,
     }
@@ -881,16 +893,14 @@ mod tests {
             manager_langsmith: None,
         };
 
-        merge_from_manager(
-            &mut stored,
-            serde_json::json!({
+        let status = serde_json::json!({
                 "ok": true,
                 "current": null,
                 "last_result": null,
                 "agent_report": null,
                 "langsmith": { "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/" }
-            }),
-        );
+        });
+        merge_from_manager(&mut stored, &status);
 
         assert_eq!(
             stored.manager_langsmith.as_ref().unwrap()["project"],
