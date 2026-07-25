@@ -238,7 +238,7 @@ async fn create_flow(
 }
 
 async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>, ApiError> {
-    refresh_running_run(&state).await.ok();
+    let _ = refresh_running_run(&state).await;
     let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
     Ok(Json(
         load_runs(&db)?.into_iter().map(|item| item.run).collect(),
@@ -280,8 +280,9 @@ async fn start_run(
         save_run(&db, &stored)?;
     }
 
+    let run_prefix = stored.run.id.chars().take(8).collect::<String>();
     let manager_start = serde_json::json!({
-        "name": format!("startup-run-{}", &stored.run.id[..8]),
+        "name": format!("startup-run-{run_prefix}"),
         "env": {
             "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(&flow, &stored.run))?
         }
@@ -321,7 +322,7 @@ async fn get_evidence(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Evidence>, ApiError> {
-    refresh_running_run(&state).await.ok();
+    let _ = refresh_running_run(&state).await;
     let stored = {
         let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
