@@ -5,6 +5,7 @@ edition = "2021"
 
 [lints.clippy]
 all = "deny"
+uninlined_format_args = "deny"
 
 [dependencies]
 axum = "0.8"

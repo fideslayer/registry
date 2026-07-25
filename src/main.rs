@@ -10,7 +10,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = build_router(state);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    println!("api listening on http://{}", addr);
+    println!("api listening on http://{addr}");
     axum::serve(listener, app).await?;
     Ok(())
 }
