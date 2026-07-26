@@ -802,6 +802,9 @@ fn infer_run_status(
     {
         return RunStatus::Stopped;
     }
+    if result.and_then(runtime_failure).is_some() {
+        return RunStatus::Failed;
+    }
     if let Some(agent_result) = agent_result {
         return match agent_result {
             AgentResult::Pass => RunStatus::Done,
@@ -850,6 +853,7 @@ fn describe_report(current: Option<&Value>, last_result: Option<&Value>) -> Opti
             .get("final_reason")
             .and_then(Value::as_str)
             .unwrap_or("unknown");
+        let failure = runtime_failure(result).map(describe_runtime_failure);
         let snapshot = result
             .get("container")
             .map(describe_snapshot)
@@ -859,12 +863,52 @@ fn describe_report(current: Option<&Value>, last_result: Option<&Value>) -> Opti
             .and_then(extract_logs)
             .unwrap_or_default()
             .join("\n");
-        [format!("final reason: {final_reason}"), snapshot, logs]
-            .into_iter()
-            .filter(|part| !part.trim().is_empty())
-            .collect::<Vec<_>>()
-            .join("\n\n")
+        [
+            format!("final reason: {final_reason}"),
+            failure.unwrap_or_default(),
+            snapshot,
+            logs,
+        ]
+        .into_iter()
+        .filter(|part| !part.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n")
     })
+}
+
+/// Runtime failure operation for the product API server.
+fn runtime_failure(result: &Value) -> Option<&Value> {
+    result.get("failure").filter(|value| !value.is_null())
+}
+
+/// Describe runtime failure operation for the product API server.
+fn describe_runtime_failure(failure: &Value) -> String {
+    let reason = failure
+        .get("reason")
+        .and_then(Value::as_str)
+        .unwrap_or("Agent failed before browser tools ran");
+    let category = failure
+        .get("category")
+        .and_then(Value::as_str)
+        .unwrap_or("runtime_failure");
+    let trace_reason = failure
+        .get("browser_trace_reason")
+        .and_then(Value::as_str)
+        .unwrap_or("No Playwright trace was produced because the browser flow never ran.");
+    let evidence = failure.get("evidence").and_then(Value::as_str);
+
+    [
+        format!("failure: {reason}"),
+        format!("category: {category}"),
+        trace_reason.to_string(),
+        evidence
+            .map(|value| format!("evidence: {value}"))
+            .unwrap_or_default(),
+    ]
+    .into_iter()
+    .filter(|part| !part.trim().is_empty())
+    .collect::<Vec<_>>()
+    .join("\n")
 }
 
 /// Describe snapshot operation for the product API server.
@@ -1117,6 +1161,41 @@ mod tests {
             infer_run_status(Some(&snapshot), None, Some(AgentResult::Failed)),
             RunStatus::Failed
         );
+    }
+
+    #[test]
+    fn infer_status_treats_runtime_failure_as_failed_even_with_zero_exit() {
+        let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
+        let result = serde_json::json!({
+            "final_reason": "agent_failed",
+            "failure": { "category": "provider_auth", "reason": "OpenAI auth failed: invalid_api_key" },
+            "container": snapshot
+        });
+
+        assert_eq!(
+            infer_run_status(result.get("container"), Some(&result), None),
+            RunStatus::Failed
+        );
+    }
+
+    #[test]
+    fn describe_report_includes_runtime_failure_and_trace_absence_reason() {
+        let result = serde_json::json!({
+            "final_reason": "agent_failed",
+            "failure": {
+                "category": "provider_auth",
+                "reason": "OpenAI auth failed: invalid_api_key",
+                "browser_trace_reason": "No Playwright trace was produced because browser tracing tools never ran.",
+                "evidence": "OpenAI API error (401): Incorrect API key provided: [redacted] invalid_api_key"
+            },
+            "container": { "name": "startup-run-1", "image": "agent", "status": "exited", "running": false, "exit_code": 0, "command_line": "agent" }
+        });
+
+        let report = describe_report(None, Some(&result)).expect("report should be described");
+
+        assert!(report.contains("failure: OpenAI auth failed: invalid_api_key"));
+        assert!(report.contains("No Playwright trace was produced"));
+        assert!(!report.contains("sk-"));
     }
 
     #[test]
