@@ -103,7 +103,7 @@ fn require_langsmith_api_key(value: Option<String>) -> Result<String, ApiError> 
         .filter(|api_key| !api_key.trim().is_empty())
         .ok_or_else(|| {
             ApiError::Configuration(
-                "LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required".to_string(),
+                "LANGSMITH_API_KEY is required".to_string(),
             )
         })
 }
@@ -1347,7 +1347,7 @@ mod tests {
         assert!(result
             .unwrap_err()
             .to_string()
-            .contains("LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required"));
+            .contains("LANGSMITH_API_KEY is required"));
     }
 
     #[test]
