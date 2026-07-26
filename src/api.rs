@@ -238,7 +238,9 @@ async fn create_flow(
 }
 
 async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>, ApiError> {
-    let _ = refresh_running_run(&state).await;
+    if let Err(err) = refresh_running_run(&state).await {
+        eprintln!("failed to refresh running run: {err}");
+    }
     let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
     Ok(Json(
         load_runs(&db)?.into_iter().map(|item| item.run).collect(),
@@ -322,7 +324,9 @@ async fn get_evidence(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Evidence>, ApiError> {
-    let _ = refresh_running_run(&state).await;
+    if let Err(err) = refresh_running_run(&state).await {
+        eprintln!("failed to refresh running run: {err}");
+    }
     let stored = {
         let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?

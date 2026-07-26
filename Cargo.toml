@@ -29,7 +29,6 @@ exhaustive_structs = { level = "allow", priority = 1 }
 field_scoped_visibility_modifiers = { level = "allow", priority = 1 }
 implicit_return = { level = "allow", priority = 1 }
 indexing_slicing = { level = "allow", priority = 1 }
-let_underscore_must_use = { level = "allow", priority = 1 }
 let_underscore_untyped = { level = "allow", priority = 1 }
 map_err_ignore = { level = "allow", priority = 1 }
 missing_docs_in_private_items = { level = "allow", priority = 1 }
