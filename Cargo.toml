@@ -10,7 +10,12 @@ categories = ["development-tools"]
 publish = false
 
 [lints.rust]
+missing_docs = "deny"
 warnings = "deny"
+
+[lints.rustdoc]
+all = "deny"
+missing_crate_level_docs = "deny"
 
 [lints.clippy]
 all = "deny"
@@ -31,7 +36,6 @@ implicit_return = { level = "allow", priority = 1 }
 indexing_slicing = { level = "allow", priority = 1 }
 let_underscore_untyped = { level = "allow", priority = 1 }
 map_err_ignore = { level = "allow", priority = 1 }
-missing_docs_in_private_items = { level = "allow", priority = 1 }
 missing_inline_in_public_items = { level = "allow", priority = 1 }
 mod_module_files = { level = "allow", priority = 1 }
 module_name_repetitions = { level = "allow", priority = 1 }

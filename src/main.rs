@@ -1,3 +1,5 @@
+//! Binary entrypoint for the product API server.
+//!
 use std::{net::SocketAddr, sync::Arc};
 
 use api::api::{build_router, AppState, Settings};

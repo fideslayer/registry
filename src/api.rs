@@ -22,10 +22,15 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
+/// Settings data used by the product API server.
 pub struct Settings {
+    /// Bind addr value for this API data type.
     pub bind_addr: String,
+    /// Database path value for this API data type.
     pub database_path: PathBuf,
+    /// Artifacts dir value for this API data type.
     pub artifacts_dir: PathBuf,
+    /// Manager base url value for this API data type.
     pub manager_base_url: String,
 }
 
@@ -48,13 +53,18 @@ impl Settings {
     }
 }
 
+/// Env or operation for the product API server.
 fn env_or(key: &str, fallback: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| fallback.to_string())
 }
 
+/// App state data used by the product API server.
 pub struct AppState {
+    /// Db value for this API data type.
     db: Mutex<Connection>,
+    /// Settings value for this API data type.
     settings: Settings,
+    /// Client value for this API data type.
     client: Client,
 }
 
@@ -80,6 +90,7 @@ impl AppState {
     }
 }
 
+/// Build router operation for the product API server.
 pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/health", get(health))
@@ -96,11 +107,15 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+/// Health response data used by the product API server.
 pub struct HealthResponse {
+    /// Ok value for this API data type.
     ok: bool,
+    /// Service value for this API data type.
     service: &'static str,
 }
 
+/// Health operation for the product API server.
 async fn health() -> Json<HealthResponse> {
     Json(HealthResponse {
         ok: true,
@@ -109,105 +124,166 @@ async fn health() -> Json<HealthResponse> {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+/// Flow data used by the product API server.
 pub struct Flow {
+    /// Id value for this API data type.
     id: String,
+    /// Name value for this API data type.
     name: String,
+    /// Target url value for this API data type.
     target_url: String,
+    /// Goal value for this API data type.
     goal: String,
+    /// Auth hint value for this API data type.
     auth_hint: Option<String>,
+    /// Success hint value for this API data type.
     success_hint: Option<String>,
+    /// Created at value for this API data type.
     created_at: String,
 }
 
 #[derive(Debug, Deserialize)]
+/// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
+    /// Name value for this API data type.
     name: Option<String>,
+    /// Target url value for this API data type.
     target_url: String,
+    /// Goal value for this API data type.
     goal: String,
+    /// Auth hint value for this API data type.
     auth_hint: Option<String>,
+    /// Success hint value for this API data type.
     success_hint: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+/// Run data used by the product API server.
 pub struct Run {
+    /// Id value for this API data type.
     id: String,
+    /// Flow id value for this API data type.
     flow_id: String,
+    /// Status value for this API data type.
     status: RunStatus,
+    /// Confidence value for this API data type.
     confidence: Option<f64>,
+    /// Agent result value for this API data type.
     agent_result: Option<AgentResult>,
+    /// Agent summary value for this API data type.
     agent_summary: Option<String>,
+    /// Report value for this API data type.
     report: Option<String>,
+    /// Blocked bucket value for this API data type.
     blocked_bucket: Option<String>,
+    /// Review decision value for this API data type.
     review_decision: Option<ReviewDecision>,
+    /// Review note value for this API data type.
     review_note: Option<String>,
+    /// Created at value for this API data type.
     created_at: String,
+    /// Finished at value for this API data type.
     finished_at: Option<String>,
+    /// Reviewed at value for this API data type.
     reviewed_at: Option<String>,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+/// Run status states used by the product API server.
 pub enum RunStatus {
+    /// Initializing state for this API enum.
     Initializing,
+    /// Running state for this API enum.
     Running,
+    /// Done state for this API enum.
     Done,
+    /// Blocked state for this API enum.
     Blocked,
+    /// Stopped state for this API enum.
     Stopped,
+    /// Failed state for this API enum.
     Failed,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+/// Agent result states used by the product API server.
 pub enum AgentResult {
+    /// Pass state for this API enum.
     Pass,
+    /// Failed state for this API enum.
     Failed,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
+/// Review decision states used by the product API server.
 pub enum ReviewDecision {
+    /// Pass state for this API enum.
     Pass,
+    /// Exception state for this API enum.
     Exception,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+/// Stored run data used by the product API server.
 pub struct StoredRun {
     #[serde(flatten)]
+    /// Run value for this API data type.
     run: Run,
+    /// Manager current value for this API data type.
     manager_current: Option<Value>,
+    /// Manager last result value for this API data type.
     manager_last_result: Option<Value>,
+    /// Manager langsmith value for this API data type.
     manager_langsmith: Option<Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+/// Evidence data used by the product API server.
 pub struct Evidence {
+    /// Run value for this API data type.
     run: Run,
+    /// Logs value for this API data type.
     logs: Vec<String>,
+    /// Artifacts value for this API data type.
     artifacts: Vec<Value>,
+    /// Langsmith value for this API data type.
     langsmith: Option<Value>,
+    /// Manager value for this API data type.
     manager: EvidenceManager,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+/// Evidence manager data used by the product API server.
 pub struct EvidenceManager {
+    /// Current value for this API data type.
     current: Option<Value>,
+    /// Last result value for this API data type.
     last_result: Option<Value>,
 }
 
 #[derive(Debug, Deserialize)]
+/// Review request data used by the product API server.
 pub struct ReviewRequest {
+    /// Decision value for this API data type.
     decision: ReviewDecision,
+    /// Note value for this API data type.
     note: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
+/// Stop request data used by the product API server.
 pub struct StopRequest {}
 
+/// List flows operation for the product API server.
 async fn list_flows(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Flow>>, ApiError> {
     let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
     Ok(Json(load_flows(&db)?))
 }
 
+/// Create flow operation for the product API server.
 async fn create_flow(
     State(state): State<Arc<AppState>>,
     Json(request): Json<CreateFlowRequest>,
@@ -237,6 +313,7 @@ async fn create_flow(
     Ok(Json(flow))
 }
 
+/// List runs operation for the product API server.
 async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>, ApiError> {
     if let Err(err) = refresh_running_run(&state).await {
         eprintln!("failed to refresh running run: {err}");
@@ -247,6 +324,7 @@ async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>,
     ))
 }
 
+/// Start run operation for the product API server.
 async fn start_run(
     State(state): State<Arc<AppState>>,
     AxumPath(flow_id): AxumPath<String>,
@@ -320,6 +398,7 @@ async fn start_run(
     Ok(Json(stored.run))
 }
 
+/// Get evidence operation for the product API server.
 async fn get_evidence(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -360,6 +439,7 @@ async fn get_evidence(
     }))
 }
 
+/// Stop run operation for the product API server.
 async fn stop_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -402,6 +482,7 @@ async fn stop_run(
     Ok(Json(stored.run))
 }
 
+/// Review run operation for the product API server.
 async fn review_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -420,6 +501,7 @@ async fn review_run(
     Ok(Json(stored.run))
 }
 
+/// Artifact operation for the product API server.
 async fn artifact(
     State(state): State<Arc<AppState>>,
     AxumPath(path): AxumPath<String>,
@@ -448,6 +530,7 @@ async fn artifact(
     Ok((headers, Body::from(bytes)).into_response())
 }
 
+/// Refresh running run operation for the product API server.
 async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
     let running = {
         let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
@@ -478,6 +561,7 @@ async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Merge from manager operation for the product API server.
 fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     let current = status
         .get("current")
@@ -543,6 +627,7 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     }
 }
 
+/// Infer run status operation for the product API server.
 fn infer_run_status(
     source: Option<&Value>,
     result: Option<&Value>,
@@ -585,10 +670,12 @@ fn infer_run_status(
     }
 }
 
+/// Status from current operation for the product API server.
 fn status_from_current(current: Option<&Value>) -> Value {
     serde_json::json!({ "ok": true, "current": current, "last_result": null, "agent_report": null, "langsmith": null })
 }
 
+/// Extract artifacts operation for the product API server.
 fn extract_artifacts(current: Option<&Value>, last_result: Option<&Value>) -> Vec<Value> {
     current
         .and_then(|value| value.get("artifacts"))
@@ -598,6 +685,7 @@ fn extract_artifacts(current: Option<&Value>, last_result: Option<&Value>) -> Ve
         .unwrap_or_default()
 }
 
+/// Describe report operation for the product API server.
 fn describe_report(current: Option<&Value>, last_result: Option<&Value>) -> Option<String> {
     if let Some(current) = current {
         return Some(describe_snapshot(current));
@@ -624,6 +712,7 @@ fn describe_report(current: Option<&Value>, last_result: Option<&Value>) -> Opti
     })
 }
 
+/// Describe snapshot operation for the product API server.
 fn describe_snapshot(snapshot: &Value) -> String {
     let name = snapshot
         .get("name")
@@ -661,6 +750,7 @@ fn describe_snapshot(snapshot: &Value) -> String {
     .join("\n")
 }
 
+/// Startup task operation for the product API server.
 fn startup_task(flow: &Flow, run: &Run) -> Value {
     serde_json::json!({
         "prompt": flow.goal,
@@ -674,6 +764,7 @@ fn startup_task(flow: &Flow, run: &Run) -> Value {
     })
 }
 
+/// Extract logs operation for the product API server.
 fn extract_logs(value: &Value) -> Option<Vec<String>> {
     value.get("logs_tail")?.as_array().map(|items| {
         items
@@ -684,6 +775,7 @@ fn extract_logs(value: &Value) -> Option<Vec<String>> {
     })
 }
 
+/// Init db operation for the product API server.
 fn init_db(db: &Connection) -> Result<(), ApiError> {
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS flows (
@@ -702,12 +794,14 @@ fn init_db(db: &Connection) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Load flows operation for the product API server.
 fn load_flows(db: &Connection) -> Result<Vec<Flow>, ApiError> {
     let mut statement = db.prepare("SELECT data FROM flows ORDER BY created_at DESC")?;
     let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
     rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
 }
 
+/// Load flow operation for the product API server.
 fn load_flow(db: &Connection, id: &str) -> Result<Option<Flow>, ApiError> {
     let data: Option<String> = db
         .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| {
@@ -718,6 +812,7 @@ fn load_flow(db: &Connection, id: &str) -> Result<Option<Flow>, ApiError> {
         .transpose()
 }
 
+/// Save flow operation for the product API server.
 fn save_flow(db: &Connection, flow: &Flow) -> Result<(), ApiError> {
     db.execute(
         "INSERT OR REPLACE INTO flows (id, data, created_at) VALUES (?1, ?2, ?3)",
@@ -726,12 +821,14 @@ fn save_flow(db: &Connection, flow: &Flow) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Load runs operation for the product API server.
 fn load_runs(db: &Connection) -> Result<Vec<StoredRun>, ApiError> {
     let mut statement = db.prepare("SELECT data FROM runs ORDER BY created_at DESC")?;
     let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
     rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
 }
 
+/// Load run operation for the product API server.
 fn load_run(db: &Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
     let data: Option<String> = db
         .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| {
@@ -742,6 +839,7 @@ fn load_run(db: &Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
         .transpose()
 }
 
+/// Save run operation for the product API server.
 fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError> {
     db.execute(
         "INSERT OR REPLACE INTO runs (id, flow_id, data, created_at) VALUES (?1, ?2, ?3, ?4)",
@@ -755,10 +853,12 @@ fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// Now iso operation for the product API server.
 fn now_iso() -> String {
     Utc::now().to_rfc3339()
 }
 
+/// Empty to none operation for the product API server.
 fn empty_to_none(value: Option<String>) -> Option<String> {
     value.and_then(|item| {
         let trimmed = item.trim().to_string();
@@ -770,10 +870,12 @@ fn empty_to_none(value: Option<String>) -> Option<String> {
     })
 }
 
+/// Truncate operation for the product API server.
 fn truncate(value: &str, max_chars: usize) -> String {
     value.chars().take(max_chars).collect()
 }
 
+/// Content type for operation for the product API server.
 fn content_type_for(path: &Path) -> Option<&'static str> {
     match path.extension().and_then(|extension| extension.to_str()) {
         Some("html") => Some("text/html; charset=utf-8"),
@@ -789,25 +891,35 @@ fn content_type_for(path: &Path) -> Option<&'static str> {
 }
 
 #[derive(Debug, Error)]
+/// Api error states used by the product API server.
 pub enum ApiError {
     #[error("bad request: {0}")]
+    /// Bad request state for this API enum.
     BadRequest(String),
     #[error("not found")]
+    /// Not found state for this API enum.
     NotFound,
     #[error("application state lock is poisoned")]
+    /// State poisoned state for this API enum.
     StatePoisoned,
     #[error(transparent)]
+    /// Io state for this API enum.
     Io(#[from] std::io::Error),
     #[error(transparent)]
+    /// Db state for this API enum.
     Db(#[from] rusqlite::Error),
     #[error(transparent)]
+    /// Serde state for this API enum.
     Serde(#[from] serde_json::Error),
     #[error(transparent)]
+    /// Http state for this API enum.
     Http(#[from] reqwest::Error),
 }
 
 #[derive(Debug, Serialize)]
+/// Error response data used by the product API server.
 struct ErrorResponse {
+    /// Error value for this API data type.
     error: String,
 }
 
