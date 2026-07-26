@@ -32,6 +32,10 @@ pub struct Settings {
     pub artifacts_dir: PathBuf,
     /// Manager base url value for this API data type.
     pub manager_base_url: String,
+    /// `LangSmith` API key value for trace lookup.
+    pub langsmith_api_key: Option<String>,
+    /// `LangSmith` API url value for trace lookup.
+    pub langsmith_api_url: String,
 }
 
 impl Settings {
@@ -49,6 +53,19 @@ impl Settings {
             manager_base_url: env_or("API_MANAGER_BASE_URL", "http://127.0.0.1:5790")
                 .trim_end_matches('/')
                 .to_string(),
+            langsmith_api_key: env_first(&[
+                "LANGSMITH_PI_API_KEY",
+                "LANGSMITH_API_KEY",
+                "LANGCHAIN_API_KEY",
+            ]),
+            langsmith_api_url: langsmith_api_url(
+                env_first(&[
+                    "LANGSMITH_PI_ENDPOINT",
+                    "LANGSMITH_ENDPOINT",
+                    "LANGCHAIN_ENDPOINT",
+                ])
+                .as_deref(),
+            ),
         })
     }
 }
@@ -56,6 +73,28 @@ impl Settings {
 /// Env or operation for the product API server.
 fn env_or(key: &str, fallback: &str) -> String {
     std::env::var(key).unwrap_or_else(|_| fallback.to_string())
+}
+
+/// Env first operation for the product API server.
+fn env_first(keys: &[&str]) -> Option<String> {
+    keys.iter().find_map(|key| {
+        std::env::var(key)
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+    })
+}
+
+/// Langsmith API url operation for the product API server.
+fn langsmith_api_url(endpoint: Option<&str>) -> String {
+    let base = endpoint
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or("https://api.smith.langchain.com")
+        .trim_end_matches('/');
+    if base.ends_with("/api/v1") {
+        base.to_string()
+    } else {
+        format!("{base}/api/v1")
+    }
 }
 
 /// App state data used by the product API server.
@@ -358,13 +397,18 @@ async fn start_run(
     {
         let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
         save_run(&db, &stored)?;
-    }
+    };
 
     let run_prefix = stored.run.id.chars().take(8).collect::<String>();
+    let langsmith_metadata = serde_json::json!({
+        "startup_run_id": stored.run.id,
+        "startup_flow_id": flow.id,
+    });
     let manager_start = serde_json::json!({
         "name": format!("startup-run-{run_prefix}"),
         "env": {
-            "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(&flow, &stored.run))?
+            "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(&flow, &stored.run))?,
+            "LANGSMITH_PI_METADATA": langsmith_metadata.to_string()
         }
     });
 
@@ -427,16 +471,127 @@ async fn get_evidence(
         stored.manager_last_result.as_ref(),
     );
 
+    let run = stored.run;
+    let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith, &run.id).await;
+
     Ok(Json(Evidence {
-        run: stored.run,
+        run,
         logs,
         artifacts,
-        langsmith: stored.manager_langsmith,
+        langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
             last_result: stored.manager_last_result,
         },
     }))
+}
+
+/// Enrich langsmith trace url operation for the product API server.
+async fn enrich_langsmith_trace_url(
+    state: &AppState,
+    langsmith: Option<Value>,
+    run_id: &str,
+) -> Option<Value> {
+    let mut langsmith = langsmith?;
+    let has_trace_url = langsmith
+        .get("url")
+        .and_then(Value::as_str)
+        .is_some_and(is_langsmith_trace_url);
+    if has_trace_url {
+        return Some(langsmith);
+    }
+
+    let project = langsmith.get("project")?.as_str()?;
+    let Some(app_path) = fetch_langsmith_trace_app_path(state, project, run_id)
+        .await
+        .ok()
+        .flatten()
+    else {
+        return Some(langsmith);
+    };
+    let base_url = langsmith
+        .get("url")
+        .and_then(Value::as_str)
+        .filter(|url| !url.trim().is_empty())
+        .unwrap_or("https://smith.langchain.com/");
+    langsmith["url"] = Value::String(langsmith_app_url(base_url, &app_path));
+    Some(langsmith)
+}
+
+/// Fetch langsmith trace app path operation for the product API server.
+async fn fetch_langsmith_trace_app_path(
+    state: &AppState,
+    project: &str,
+    run_id: &str,
+) -> Result<Option<String>, reqwest::Error> {
+    let Some(api_key) = &state.settings.langsmith_api_key else {
+        return Ok(None);
+    };
+    let session_url = format!("{}/sessions", state.settings.langsmith_api_url);
+    let sessions: Value = state
+        .client
+        .get(session_url)
+        .query(&[("name", project)])
+        .header("x-api-key", api_key)
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    let Some(session_id) = sessions
+        .as_array()
+        .and_then(|items| items.first())
+        .and_then(|item| item.get("id"))
+        .and_then(Value::as_str)
+    else {
+        return Ok(None);
+    };
+
+    let runs_url = format!("{}/runs/query", state.settings.langsmith_api_url);
+    let filter = format!(
+        "and(eq(metadata_key, \"startup_run_id\"), eq(metadata_value, \"{run_id}\"))"
+    );
+    let body = serde_json::json!({
+        "session": [session_id],
+        "is_root": true,
+        "filter": filter,
+        "select": ["app_path", "id", "trace_id", "start_time"],
+        "limit": 1,
+        "order": "desc"
+    });
+    let runs: Value = state
+        .client
+        .post(runs_url)
+        .header("x-api-key", api_key)
+        .json(&body)
+        .send()
+        .await?
+        .error_for_status()?
+        .json()
+        .await?;
+    Ok(runs
+        .as_array()
+        .and_then(|items| items.first())
+        .and_then(|item| item.get("app_path"))
+        .and_then(Value::as_str)
+        .map(ToString::to_string))
+}
+
+/// Langsmith app url operation for the product API server.
+fn langsmith_app_url(base_url: &str, app_path: &str) -> String {
+    if app_path.starts_with("http://") || app_path.starts_with("https://") {
+        return app_path.to_string();
+    }
+    format!(
+        "{}/{}",
+        base_url.trim_end_matches('/'),
+        app_path.trim_start_matches('/')
+    )
+}
+
+/// Is langsmith trace url operation for the product API server.
+fn is_langsmith_trace_url(url: &str) -> bool {
+    url.contains("/r/") || url.contains("/traces/")
 }
 
 /// Stop run operation for the product API server.
@@ -970,6 +1125,22 @@ mod tests {
         assert!(path
             .components()
             .any(|component| matches!(component, std::path::Component::ParentDir)));
+    }
+
+    #[test]
+    fn langsmith_api_url_uses_versioned_api_base() {
+        assert_eq!(
+            langsmith_api_url(None),
+            "https://api.smith.langchain.com/api/v1"
+        );
+        assert_eq!(
+            langsmith_api_url(Some("https://api.smith.langchain.com/")),
+            "https://api.smith.langchain.com/api/v1"
+        );
+        assert_eq!(
+            langsmith_api_url(Some("https://api.smith.langchain.com/api/v1")),
+            "https://api.smith.langchain.com/api/v1"
+        );
     }
 
     #[test]
