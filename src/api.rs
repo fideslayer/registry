@@ -190,6 +190,9 @@ pub struct Flow {
     auth_hint: Option<String>,
     /// Success hint value for this API data type.
     success_hint: Option<String>,
+    #[serde(default)]
+    /// Report template JSON that tells the agent which answers to return.
+    report_template: Option<Value>,
     /// Created at value for this API data type.
     created_at: String,
 }
@@ -207,6 +210,8 @@ pub struct CreateFlowRequest {
     auth_hint: Option<String>,
     /// Success hint value for this API data type.
     success_hint: Option<String>,
+    /// Report template JSON that tells the agent which answers to return.
+    report_template: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,6 +232,9 @@ pub struct Run {
     agent_summary: Option<String>,
     /// Report value for this API data type.
     report: Option<String>,
+    #[serde(default)]
+    /// Structured report answers returned by the runtime agent.
+    report_answers: Option<Value>,
     /// Blocked bucket value for this API data type.
     blocked_bucket: Option<String>,
     /// Review decision value for this API data type.
@@ -339,6 +347,15 @@ async fn create_flow(
     if request.goal.trim().is_empty() {
         return Err(ApiError::BadRequest("goal is required".to_string()));
     }
+    if !request
+        .report_template
+        .as_ref()
+        .is_none_or(Value::is_object)
+    {
+        return Err(ApiError::BadRequest(
+            "report_template must be a JSON object".to_string(),
+        ));
+    }
 
     let flow = Flow {
         id: Uuid::new_v4().to_string(),
@@ -350,6 +367,7 @@ async fn create_flow(
         goal: request.goal,
         auth_hint: empty_to_none(request.auth_hint),
         success_hint: empty_to_none(request.success_hint),
+        report_template: request.report_template,
         created_at: now_iso(),
     };
 
@@ -388,6 +406,7 @@ async fn start_run(
             agent_result: None,
             agent_summary: None,
             report: None,
+            report_answers: None,
             blocked_bucket: None,
             review_decision: None,
             review_note: None,
@@ -778,6 +797,11 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
             .and_then(Value::as_str)
             .map(ToString::to_string)
             .or_else(|| stored.run.agent_summary.clone());
+        stored.run.report_answers = agent_report
+            .get("answers")
+            .cloned()
+            .filter(|value| !value.is_null())
+            .or_else(|| stored.run.report_answers.clone());
     }
 
     stored.manager_current = current;
@@ -1018,6 +1042,7 @@ fn startup_task(flow: &Flow, run: &Run) -> Value {
         "target_url": flow.target_url,
         "auth_hint": flow.auth_hint,
         "success_hint": flow.success_hint,
+        "report_template": flow.report_template,
         "flow_id": flow.id,
         "flow_name": flow.name,
         "run_id": run.id,
@@ -1368,28 +1393,78 @@ mod tests {
     }
 
     #[test]
-    fn merge_from_manager_persists_langsmith_info_from_server_status() {
-        let mut stored = StoredRun {
-            run: Run {
-                id: "run-1".to_string(),
-                flow_id: "flow-1".to_string(),
-                status: RunStatus::Running,
-                confidence: None,
-                agent_result: None,
-                agent_summary: None,
-                report: None,
-                blocked_bucket: None,
-                review_decision: None,
-                review_note: None,
-                created_at: now_iso(),
-                finished_at: None,
-                reviewed_at: None,
-                archived_at: None,
-            },
-            manager_current: None,
-            manager_last_result: None,
-            manager_langsmith: None,
+    fn startup_task_includes_report_template_for_agent_answers() {
+        let flow = Flow {
+            id: "flow-1".to_string(),
+            name: "Checkout".to_string(),
+            target_url: "https://preview.example".to_string(),
+            goal: "Verify checkout".to_string(),
+            auth_hint: None,
+            success_hint: None,
+            report_template: Some(serde_json::json!({
+                "questions": [
+                    { "id": "reaches_payment", "question": "Can the user reach payment?", "answer_type": "boolean" }
+                ]
+            })),
+            created_at: now_iso(),
         };
+        let run = Run {
+            id: "run-1".to_string(),
+            flow_id: "flow-1".to_string(),
+            status: RunStatus::Running,
+            confidence: None,
+            agent_result: None,
+            agent_summary: None,
+            report: None,
+            report_answers: None,
+            blocked_bucket: None,
+            review_decision: None,
+            review_note: None,
+            created_at: now_iso(),
+            finished_at: None,
+            reviewed_at: None,
+            archived_at: None,
+        };
+
+        let task = startup_task(&flow, &run);
+
+        assert_eq!(task["report_template"], flow.report_template.unwrap());
+    }
+
+    #[test]
+    fn merge_from_manager_persists_structured_report_answers() {
+        let mut stored = stored_run_for_test();
+        let status = serde_json::json!({
+            "ok": true,
+            "current": null,
+            "last_result": null,
+            "agent_report": {
+                "score": 0.91,
+                "summary": "Checkout reached payment.",
+                "answers": {
+                    "reaches_payment": {
+                        "value": true,
+                        "confidence": 0.91,
+                        "evidence_refs": ["screenshot:payment"]
+                    }
+                },
+                "reported_at": "2026-07-26T00:00:00Z"
+            },
+            "langsmith": null
+        });
+
+        merge_from_manager(&mut stored, &status);
+
+        assert_eq!(stored.run.agent_result, Some(0.91));
+        assert_eq!(
+            stored.run.report_answers.unwrap()["reaches_payment"]["value"],
+            true
+        );
+    }
+
+    #[test]
+    fn merge_from_manager_persists_langsmith_info_from_server_status() {
+        let mut stored = stored_run_for_test();
 
         let status = serde_json::json!({
                 "ok": true,
@@ -1407,5 +1482,30 @@ mod tests {
         assert!(!serde_json::to_string(&stored.manager_langsmith)
             .unwrap()
             .contains("API_KEY"));
+    }
+
+    fn stored_run_for_test() -> StoredRun {
+        StoredRun {
+            run: Run {
+                id: "run-1".to_string(),
+                flow_id: "flow-1".to_string(),
+                status: RunStatus::Running,
+                confidence: None,
+                agent_result: None,
+                agent_summary: None,
+                report: None,
+                report_answers: None,
+                blocked_bucket: None,
+                review_decision: None,
+                review_note: None,
+                created_at: now_iso(),
+                finished_at: None,
+                reviewed_at: None,
+                archived_at: None,
+            },
+            manager_current: None,
+            manager_last_result: None,
+            manager_langsmith: None,
+        }
     }
 }
