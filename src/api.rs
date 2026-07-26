@@ -53,11 +53,11 @@ impl Settings {
             manager_base_url: env_or("API_MANAGER_BASE_URL", "http://127.0.0.1:5790")
                 .trim_end_matches('/')
                 .to_string(),
-            langsmith_api_key: env_first(&[
+            langsmith_api_key: Some(require_langsmith_api_key(env_first(&[
                 "LANGSMITH_PI_API_KEY",
                 "LANGSMITH_API_KEY",
                 "LANGCHAIN_API_KEY",
-            ]),
+            ]))?),
             langsmith_api_url: langsmith_api_url(
                 env_first(&[
                     "LANGSMITH_PI_ENDPOINT",
@@ -95,6 +95,15 @@ fn langsmith_api_url(endpoint: Option<&str>) -> String {
     } else {
         format!("{base}/api/v1")
     }
+}
+
+/// Requires a `LangSmith` API key for trace lookup.
+fn require_langsmith_api_key(value: Option<String>) -> Result<String, ApiError> {
+    value.filter(|api_key| !api_key.trim().is_empty()).ok_or_else(|| {
+        ApiError::Configuration(
+            "LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required".to_string(),
+        )
+    })
 }
 
 /// App state data used by the product API server.
@@ -1128,6 +1137,9 @@ fn content_type_for(path: &Path) -> Option<&'static str> {
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
+    #[error("configuration error: {0}")]
+    /// Configuration state for this API enum.
+    Configuration(String),
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
@@ -1163,9 +1175,11 @@ impl IntoResponse for ApiError {
         let status = match self {
             ApiError::BadRequest(_) | ApiError::Serde(_) => StatusCode::BAD_REQUEST,
             ApiError::NotFound => StatusCode::NOT_FOUND,
-            ApiError::StatePoisoned | ApiError::Io(_) | ApiError::Db(_) | ApiError::Http(_) => {
-                StatusCode::INTERNAL_SERVER_ERROR
-            }
+            ApiError::Configuration(_)
+            | ApiError::StatePoisoned
+            | ApiError::Io(_)
+            | ApiError::Db(_)
+            | ApiError::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         (
             status,
@@ -1256,6 +1270,17 @@ mod tests {
             langsmith_api_url(Some("https://api.smith.langchain.com/api/v1")),
             "https://api.smith.langchain.com/api/v1"
         );
+    }
+
+    #[test]
+    fn require_langsmith_api_key_errors_when_missing() {
+        let result = require_langsmith_api_key(None);
+
+        assert!(result.is_err());
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required"));
     }
 
     #[test]
