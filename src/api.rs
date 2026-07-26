@@ -99,11 +99,13 @@ fn langsmith_api_url(endpoint: Option<&str>) -> String {
 
 /// Requires a `LangSmith` API key for trace lookup.
 fn require_langsmith_api_key(value: Option<String>) -> Result<String, ApiError> {
-    value.filter(|api_key| !api_key.trim().is_empty()).ok_or_else(|| {
-        ApiError::Configuration(
-            "LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required".to_string(),
-        )
-    })
+    value
+        .filter(|api_key| !api_key.trim().is_empty())
+        .ok_or_else(|| {
+            ApiError::Configuration(
+                "LANGSMITH_PI_API_KEY or LANGSMITH_API_KEY is required".to_string(),
+            )
+        })
 }
 
 /// App state data used by the product API server.
@@ -218,8 +220,9 @@ pub struct Run {
     status: RunStatus,
     /// Confidence value for this API data type.
     confidence: Option<f64>,
-    /// Agent result value for this API data type.
-    agent_result: Option<AgentResult>,
+    /// Agent result score from 0.0 to 1.0.
+    #[serde(default, deserialize_with = "deserialize_agent_result")]
+    agent_result: Option<f64>,
     /// Agent summary value for this API data type.
     agent_summary: Option<String>,
     /// Report value for this API data type.
@@ -254,16 +257,6 @@ pub enum RunStatus {
     Blocked,
     /// Stopped state for this API enum.
     Stopped,
-    /// Failed state for this API enum.
-    Failed,
-}
-
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-/// Agent result states used by the product API server.
-pub enum AgentResult {
-    /// Pass state for this API enum.
-    Pass,
     /// Failed state for this API enum.
     Failed,
 }
@@ -779,17 +772,7 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     });
 
     if let Some(agent_report) = status.get("agent_report").filter(|value| !value.is_null()) {
-        stored.run.agent_result =
-            agent_report
-                .get("status")
-                .and_then(Value::as_str)
-                .map(|status| {
-                    if status == "pass" {
-                        AgentResult::Pass
-                    } else {
-                        AgentResult::Failed
-                    }
-                });
+        stored.run.agent_result = agent_report_score(agent_report).or(stored.run.agent_result);
         stored.run.agent_summary = agent_report
             .get("summary")
             .and_then(Value::as_str)
@@ -831,7 +814,7 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
 fn infer_run_status(
     source: Option<&Value>,
     result: Option<&Value>,
-    agent_result: Option<AgentResult>,
+    agent_result: Option<f64>,
 ) -> RunStatus {
     if source
         .and_then(|value| value.get("running"))
@@ -851,10 +834,10 @@ fn infer_run_status(
         return RunStatus::Failed;
     }
     if let Some(agent_result) = agent_result {
-        return match agent_result {
-            AgentResult::Pass => RunStatus::Done,
-            AgentResult::Failed => RunStatus::Failed,
-        };
+        if agent_result <= 0.0 {
+            return RunStatus::Failed;
+        }
+        return RunStatus::Done;
     }
     if let Some(exit_code) = source
         .and_then(|value| value.get("exit_code"))
@@ -876,6 +859,40 @@ fn infer_run_status(
 /// Status from current operation for the product API server.
 fn status_from_current(current: Option<&Value>) -> Value {
     serde_json::json!({ "ok": true, "current": current, "last_result": null, "agent_report": null, "langsmith": null })
+}
+
+/// Agent report score operation for the product API server.
+fn agent_report_score(agent_report: &Value) -> Option<f64> {
+    agent_report
+        .get("score")
+        .and_then(Value::as_f64)
+        .filter(|score| (0.0..=1.0).contains(score) && score.is_finite())
+        .or_else(|| legacy_agent_status_score(agent_report))
+}
+
+/// Legacy agent status score operation for the product API server.
+fn legacy_agent_status_score(agent_report: &Value) -> Option<f64> {
+    match agent_report.get("status").and_then(Value::as_str) {
+        Some("pass") => Some(1.0),
+        Some("failed") => Some(0.0),
+        _ => None,
+    }
+}
+
+/// Deserialize agent result operation for the product API server.
+fn deserialize_agent_result<'de, D>(deserializer: D) -> Result<Option<f64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<Value>::deserialize(deserializer)?;
+    Ok(value.and_then(|value| match value {
+        Value::Number(number) => number
+            .as_f64()
+            .filter(|score| (0.0..=1.0).contains(score) && score.is_finite()),
+        Value::String(status) if status == "pass" => Some(1.0),
+        Value::String(status) if status == "failed" => Some(0.0),
+        _ => None,
+    }))
 }
 
 /// Extract artifacts operation for the product API server.
@@ -1208,8 +1225,33 @@ mod tests {
     fn infer_status_uses_agent_report_after_exit() {
         let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
         assert_eq!(
-            infer_run_status(Some(&snapshot), None, Some(AgentResult::Failed)),
+            infer_run_status(Some(&snapshot), None, Some(0.0)),
             RunStatus::Failed
+        );
+    }
+
+    #[test]
+    fn infer_status_treats_positive_agent_score_as_done() {
+        let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
+        assert_eq!(
+            infer_run_status(Some(&snapshot), None, Some(0.75)),
+            RunStatus::Done
+        );
+    }
+
+    #[test]
+    fn agent_report_score_accepts_new_score_and_legacy_status() {
+        assert_eq!(
+            agent_report_score(&serde_json::json!({ "score": 0.42 })),
+            Some(0.42)
+        );
+        assert_eq!(
+            agent_report_score(&serde_json::json!({ "status": "pass" })),
+            Some(1.0)
+        );
+        assert_eq!(
+            agent_report_score(&serde_json::json!({ "status": "failed" })),
+            Some(0.0)
         );
     }
 
@@ -1305,7 +1347,7 @@ mod tests {
             "flow_id": "flow-1",
             "status": "done",
             "confidence": null,
-            "agent_result": null,
+            "agent_result": "pass",
             "agent_summary": null,
             "report": null,
             "blocked_bucket": null,
@@ -1321,6 +1363,7 @@ mod tests {
         .unwrap();
 
         assert_eq!(stored.run.id, "run-1");
+        assert_eq!(stored.run.agent_result, Some(1.0));
         assert_eq!(stored.run.archived_at, None);
     }
 
