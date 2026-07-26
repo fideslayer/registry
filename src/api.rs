@@ -139,6 +139,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/runs/{run_id}/evidence", get(get_evidence))
         .route("/api/runs/{run_id}/stop", post(stop_run))
         .route("/api/runs/{run_id}/review", post(review_run))
+        .route("/api/runs/{run_id}/archive", post(archive_run))
+        .route("/api/runs/{run_id}/unarchive", post(unarchive_run))
         .route("/artifacts/{*path}", get(artifact))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
@@ -225,6 +227,8 @@ pub struct Run {
     finished_at: Option<String>,
     /// Reviewed at value for this API data type.
     reviewed_at: Option<String>,
+    /// Archived at value for this API data type.
+    archived_at: Option<String>,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -388,6 +392,7 @@ async fn start_run(
             created_at: now_iso(),
             finished_at: None,
             reviewed_at: None,
+            archived_at: None,
         },
         manager_current: None,
         manager_last_result: None,
@@ -548,9 +553,8 @@ async fn fetch_langsmith_trace_app_path(
     };
 
     let runs_url = format!("{}/runs/query", state.settings.langsmith_api_url);
-    let filter = format!(
-        "and(eq(metadata_key, \"startup_run_id\"), eq(metadata_value, \"{run_id}\"))"
-    );
+    let filter =
+        format!("and(eq(metadata_key, \"startup_run_id\"), eq(metadata_value, \"{run_id}\"))");
     let body = serde_json::json!({
         "session": [session_id],
         "is_root": true,
@@ -650,6 +654,38 @@ async fn review_run(
     stored.run.review_decision = Some(request.decision);
     stored.run.review_note = empty_to_none(request.note);
     stored.run.reviewed_at = Some(now_iso());
+
+    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    save_run(&db, &stored)?;
+    Ok(Json(stored.run))
+}
+
+/// Archive run operation for the product API server.
+async fn archive_run(
+    State(state): State<Arc<AppState>>,
+    AxumPath(run_id): AxumPath<String>,
+) -> Result<Json<Run>, ApiError> {
+    let mut stored = {
+        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+    };
+    stored.run.archived_at.get_or_insert_with(now_iso);
+
+    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    save_run(&db, &stored)?;
+    Ok(Json(stored.run))
+}
+
+/// Unarchive run operation for the product API server.
+async fn unarchive_run(
+    State(state): State<Arc<AppState>>,
+    AxumPath(run_id): AxumPath<String>,
+) -> Result<Json<Run>, ApiError> {
+    let mut stored = {
+        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+    };
+    stored.run.archived_at = None;
 
     let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
     save_run(&db, &stored)?;
@@ -1238,6 +1274,32 @@ mod tests {
     }
 
     #[test]
+    fn stored_run_deserializes_existing_rows_without_archive_field() {
+        let stored: StoredRun = serde_json::from_value(serde_json::json!({
+            "id": "run-1",
+            "flow_id": "flow-1",
+            "status": "done",
+            "confidence": null,
+            "agent_result": null,
+            "agent_summary": null,
+            "report": null,
+            "blocked_bucket": null,
+            "review_decision": null,
+            "review_note": null,
+            "created_at": "2026-07-26T00:00:00Z",
+            "finished_at": null,
+            "reviewed_at": null,
+            "manager_current": null,
+            "manager_last_result": null,
+            "manager_langsmith": null
+        }))
+        .unwrap();
+
+        assert_eq!(stored.run.id, "run-1");
+        assert_eq!(stored.run.archived_at, None);
+    }
+
+    #[test]
     fn merge_from_manager_persists_langsmith_info_from_server_status() {
         let mut stored = StoredRun {
             run: Run {
@@ -1254,6 +1316,7 @@ mod tests {
                 created_at: now_iso(),
                 finished_at: None,
                 reviewed_at: None,
+                archived_at: None,
             },
             manager_current: None,
             manager_last_result: None,
