@@ -1,7 +1,7 @@
 use std::{
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard},
 };
 
 use axum::{
@@ -136,6 +136,19 @@ impl AppState {
             db: Mutex::new(db),
             settings,
             client: Client::new(),
+        })
+    }
+
+    /// Locks the database connection, logging the poison error instead of
+    /// discarding it if a previous panic while holding the lock poisoned it.
+    ///
+    /// # Errors
+    ///
+    /// Returns `ApiError::StatePoisoned` if the lock is poisoned.
+    fn lock_db(&self) -> Result<MutexGuard<'_, Connection>, ApiError> {
+        self.db.lock().map_err(|poisoned| {
+            eprintln!("state db mutex poisoned: {poisoned}");
+            ApiError::StatePoisoned
         })
     }
 }
@@ -332,7 +345,7 @@ pub struct StopRequest {}
 
 /// List flows operation for the product API server.
 async fn list_flows(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Flow>>, ApiError> {
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     Ok(Json(load_flows(&db)?))
 }
 
@@ -371,7 +384,7 @@ async fn create_flow(
         created_at: now_iso(),
     };
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_flow(&db, &flow)?;
     Ok(Json(flow))
 }
@@ -381,7 +394,7 @@ async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>,
     if let Err(err) = refresh_running_run(&state).await {
         eprintln!("failed to refresh running run: {err}");
     }
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     Ok(Json(
         load_runs(&db)?.into_iter().map(|item| item.run).collect(),
     ))
@@ -393,7 +406,7 @@ async fn start_run(
     AxumPath(flow_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
     let flow = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_flow(&db, &flow_id)?.ok_or(ApiError::NotFound)?
     };
 
@@ -421,7 +434,7 @@ async fn start_run(
     };
 
     {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         save_run(&db, &stored)?;
     };
 
@@ -463,7 +476,7 @@ async fn start_run(
         }
     }
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
 }
@@ -477,7 +490,7 @@ async fn get_evidence(
         eprintln!("failed to refresh running run: {err}");
     }
     let stored = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
     };
 
@@ -626,7 +639,7 @@ async fn stop_run(
     Json(_request): Json<StopRequest>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
     };
 
@@ -657,7 +670,7 @@ async fn stop_run(
         }
     }
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
 }
@@ -669,14 +682,14 @@ async fn review_run(
     Json(request): Json<ReviewRequest>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     stored.run.review_decision = Some(request.decision);
     stored.run.review_note = empty_to_none(request.note);
     stored.run.reviewed_at = Some(now_iso());
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
 }
@@ -687,12 +700,12 @@ async fn archive_run(
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     stored.run.archived_at.get_or_insert_with(now_iso);
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
 }
@@ -703,12 +716,12 @@ async fn unarchive_run(
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     stored.run.archived_at = None;
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
 }
@@ -745,7 +758,7 @@ async fn artifact(
 /// Refresh running run operation for the product API server.
 async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
     let running = {
-        let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+        let db = state.lock_db()?;
         load_runs(&db)?.into_iter().find(|item| {
             matches!(
                 item.run.status,
@@ -768,7 +781,7 @@ async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
     let status: Value = response.json().await?;
     merge_from_manager(&mut stored, &status);
 
-    let db = state.db.lock().map_err(|_| ApiError::StatePoisoned)?;
+    let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(())
 }
