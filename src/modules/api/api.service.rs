@@ -9,8 +9,7 @@ use axum::{
     extract::{Path as AxumPath, State},
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
-    routing::{get, post},
-    Json, Router,
+    Json,
 };
 use chrono::Utc;
 use reqwest::Client;
@@ -18,7 +17,6 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -101,11 +99,7 @@ fn langsmith_api_url(endpoint: Option<&str>) -> String {
 fn require_langsmith_api_key(value: Option<String>) -> Result<String, ApiError> {
     value
         .filter(|api_key| !api_key.trim().is_empty())
-        .ok_or_else(|| {
-            ApiError::Configuration(
-                "LANGSMITH_API_KEY is required".to_string(),
-            )
-        })
+        .ok_or_else(|| ApiError::Configuration("LANGSMITH_API_KEY is required".to_string()))
 }
 
 /// App state data used by the product API server.
@@ -153,24 +147,6 @@ impl AppState {
     }
 }
 
-/// Build router operation for the product API server.
-pub fn build_router(state: Arc<AppState>) -> Router {
-    Router::new()
-        .route("/health", get(health))
-        .route("/api/flows", get(list_flows).post(create_flow))
-        .route("/api/runs", get(list_runs))
-        .route("/api/runs/{flow_id}/start", post(start_run))
-        .route("/api/runs/{run_id}/evidence", get(get_evidence))
-        .route("/api/runs/{run_id}/stop", post(stop_run))
-        .route("/api/runs/{run_id}/review", post(review_run))
-        .route("/api/runs/{run_id}/archive", post(archive_run))
-        .route("/api/runs/{run_id}/unarchive", post(unarchive_run))
-        .route("/artifacts/{*path}", get(artifact))
-        .layer(CorsLayer::permissive())
-        .layer(TraceLayer::new_for_http())
-        .with_state(state)
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 /// Health response data used by the product API server.
 pub struct HealthResponse {
@@ -181,7 +157,7 @@ pub struct HealthResponse {
 }
 
 /// Health operation for the product API server.
-async fn health() -> Json<HealthResponse> {
+pub(crate) async fn health() -> Json<HealthResponse> {
     Json(HealthResponse {
         ok: true,
         service: "api",
@@ -315,10 +291,37 @@ pub struct Evidence {
     logs: Vec<String>,
     /// Artifacts value for this API data type.
     artifacts: Vec<Value>,
+    /// Artifact summary value for this API data type.
+    artifact_summary: Vec<EvidenceArtifactSummary>,
     /// Langsmith value for this API data type.
     langsmith: Option<Value>,
     /// Manager value for this API data type.
     manager: EvidenceManager,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Evidence artifact status data used by the product API server.
+pub enum EvidenceArtifactStatus {
+    /// Required evidence artifact is present.
+    Ready,
+    /// Required evidence artifact is not present.
+    Missing,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Evidence artifact summary data used by the product API server.
+pub struct EvidenceArtifactSummary {
+    /// Kind value for this API data type.
+    kind: String,
+    /// Label value for this API data type.
+    label: String,
+    /// Status value for this API data type.
+    status: EvidenceArtifactStatus,
+    /// Url value for this API data type.
+    url: Option<String>,
+    /// Reason value for this API data type.
+    reason: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -344,13 +347,15 @@ pub struct ReviewRequest {
 pub struct StopRequest {}
 
 /// List flows operation for the product API server.
-async fn list_flows(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Flow>>, ApiError> {
+pub(crate) async fn list_flows(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<Flow>>, ApiError> {
     let db = state.lock_db()?;
     Ok(Json(load_flows(&db)?))
 }
 
 /// Create flow operation for the product API server.
-async fn create_flow(
+pub(crate) async fn create_flow(
     State(state): State<Arc<AppState>>,
     Json(request): Json<CreateFlowRequest>,
 ) -> Result<Json<Flow>, ApiError> {
@@ -390,7 +395,9 @@ async fn create_flow(
 }
 
 /// List runs operation for the product API server.
-async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>, ApiError> {
+pub(crate) async fn list_runs(
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<Run>>, ApiError> {
     if let Err(err) = refresh_running_run(&state).await {
         eprintln!("failed to refresh running run: {err}");
     }
@@ -401,7 +408,7 @@ async fn list_runs(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Run>>,
 }
 
 /// Start run operation for the product API server.
-async fn start_run(
+pub(crate) async fn start_run(
     State(state): State<Arc<AppState>>,
     AxumPath(flow_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
@@ -483,7 +490,7 @@ async fn start_run(
 }
 
 /// Get evidence operation for the product API server.
-async fn get_evidence(
+pub(crate) async fn get_evidence(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Evidence>, ApiError> {
@@ -510,6 +517,13 @@ async fn get_evidence(
         stored.manager_current.as_ref(),
         stored.manager_last_result.as_ref(),
     );
+    let artifact_summary = artifact_summary(
+        &artifacts,
+        stored
+            .manager_last_result
+            .as_ref()
+            .and_then(runtime_failure),
+    );
 
     let run = stored.run;
     let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith, &run.id).await;
@@ -518,6 +532,7 @@ async fn get_evidence(
         run,
         logs,
         artifacts,
+        artifact_summary,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
@@ -640,7 +655,7 @@ fn is_langsmith_trace_url(url: &str) -> bool {
 }
 
 /// Stop run operation for the product API server.
-async fn stop_run(
+pub(crate) async fn stop_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
     Json(_request): Json<StopRequest>,
@@ -683,7 +698,7 @@ async fn stop_run(
 }
 
 /// Review run operation for the product API server.
-async fn review_run(
+pub(crate) async fn review_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
     Json(request): Json<ReviewRequest>,
@@ -702,7 +717,7 @@ async fn review_run(
 }
 
 /// Archive run operation for the product API server.
-async fn archive_run(
+pub(crate) async fn archive_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
@@ -718,7 +733,7 @@ async fn archive_run(
 }
 
 /// Unarchive run operation for the product API server.
-async fn unarchive_run(
+pub(crate) async fn unarchive_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
 ) -> Result<Json<Run>, ApiError> {
@@ -734,7 +749,7 @@ async fn unarchive_run(
 }
 
 /// Artifact operation for the product API server.
-async fn artifact(
+pub(crate) async fn artifact(
     State(state): State<Arc<AppState>>,
     AxumPath(path): AxumPath<String>,
 ) -> Result<Response, ApiError> {
@@ -947,6 +962,80 @@ fn extract_artifacts(current: Option<&Value>, last_result: Option<&Value>) -> Ve
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default()
+}
+
+/// Artifact summary operation for the product API server.
+fn artifact_summary(artifacts: &[Value], failure: Option<&Value>) -> Vec<EvidenceArtifactSummary> {
+    [
+        (
+            "trace",
+            "Runtime trace",
+            "The bridge did not persist the full runtime trace.",
+        ),
+        (
+            "log",
+            "Agent log",
+            "The manager did not persist the agent log tail.",
+        ),
+        (
+            "playwright-trace",
+            "Playwright trace",
+            "No Playwright trace was captured for this run.",
+        ),
+        (
+            "screenshot",
+            "Screenshots",
+            "No standalone screenshots were captured for this run.",
+        ),
+    ]
+    .into_iter()
+    .map(|(kind, label, fallback_reason)| {
+        artifact_summary_item(artifacts, failure, kind, label, fallback_reason)
+    })
+    .collect()
+}
+
+/// Artifact summary item operation for the product API server.
+fn artifact_summary_item(
+    artifacts: &[Value],
+    failure: Option<&Value>,
+    kind: &str,
+    label: &str,
+    fallback_reason: &str,
+) -> EvidenceArtifactSummary {
+    let artifact = artifacts
+        .iter()
+        .find(|artifact| artifact.get("kind").and_then(Value::as_str) == Some(kind));
+    let url = artifact
+        .and_then(|artifact| artifact.get("url"))
+        .and_then(Value::as_str)
+        .map(ToString::to_string);
+    let status = if artifact.is_some() {
+        EvidenceArtifactStatus::Ready
+    } else {
+        EvidenceArtifactStatus::Missing
+    };
+    let reason = (status == EvidenceArtifactStatus::Missing)
+        .then(|| missing_artifact_reason(failure, kind, fallback_reason));
+    EvidenceArtifactSummary {
+        kind: kind.to_string(),
+        label: label.to_string(),
+        status,
+        url,
+        reason,
+    }
+}
+
+/// Missing artifact reason operation for the product API server.
+fn missing_artifact_reason(failure: Option<&Value>, kind: &str, fallback_reason: &str) -> String {
+    if kind == "playwright-trace" {
+        return failure
+            .and_then(|value| value.get("browser_trace_reason"))
+            .and_then(Value::as_str)
+            .unwrap_or(fallback_reason)
+            .to_string();
+    }
+    fallback_reason.to_string()
 }
 
 /// Describe report operation for the product API server.
@@ -1383,6 +1472,50 @@ mod tests {
         assert_eq!(artifacts.len(), 1);
         assert_eq!(artifacts[0]["kind"], "playwright-trace");
         assert_eq!(artifacts[0]["url"], "/artifacts/run/playwright/trace.zip");
+    }
+
+    #[test]
+    fn artifact_summary_marks_default_artifacts_ready() {
+        let artifacts = vec![
+            serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+            serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
+            serde_json::json!({ "kind": "playwright-trace", "name": "playwright-trace", "url": "/artifacts/run/playwright/trace.zip" }),
+            serde_json::json!({ "kind": "screenshot", "name": "home", "url": "/artifacts/run/screenshots/home.png" }),
+        ];
+
+        let summary = artifact_summary(&artifacts, None);
+
+        assert!(summary
+            .iter()
+            .all(|item| item.status == EvidenceArtifactStatus::Ready));
+    }
+
+    #[test]
+    fn artifact_summary_explains_partial_capture() {
+        let artifacts = vec![
+            serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+            serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
+        ];
+        let failure = serde_json::json!({
+            "browser_trace_reason": "No Playwright trace was produced because browser tracing tools never ran."
+        });
+
+        let summary = artifact_summary(&artifacts, Some(&failure));
+
+        let playwright = summary
+            .iter()
+            .find(|item| item.kind == "playwright-trace")
+            .unwrap();
+        assert_eq!(playwright.status, EvidenceArtifactStatus::Missing);
+        assert_eq!(
+            playwright.reason.as_deref(),
+            Some("No Playwright trace was produced because browser tracing tools never ran.")
+        );
+        let screenshots = summary
+            .iter()
+            .find(|item| item.kind == "screenshot")
+            .unwrap();
+        assert_eq!(screenshots.status, EvidenceArtifactStatus::Missing);
     }
 
     #[test]

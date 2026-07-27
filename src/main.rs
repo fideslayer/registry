@@ -2,7 +2,10 @@
 //!
 use std::{net::SocketAddr, sync::Arc};
 
-use api::api::{build_router, AppState, Settings};
+use api::modules::api::{
+    routes::router::build_router,
+    service::{AppState, Settings},
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
