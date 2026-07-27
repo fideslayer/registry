@@ -280,6 +280,15 @@ pub struct StoredRun {
     manager_last_result: Option<Value>,
     /// Manager langsmith value for this API data type.
     manager_langsmith: Option<Value>,
+    #[serde(default)]
+    /// Adapter-owned trace identifier for the run.
+    trace_id: Option<String>,
+    #[serde(default)]
+    /// W3C traceparent propagated from the adapter into the harness.
+    traceparent: Option<String>,
+    #[serde(default)]
+    /// Harness job identifier correlated by the adapter.
+    harness_job_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -293,6 +302,10 @@ pub struct Evidence {
     artifacts: Vec<Value>,
     /// Artifact summary value for this API data type.
     artifact_summary: Vec<EvidenceArtifactSummary>,
+    /// Review-oriented timeline derived from useful trace and fallback events.
+    run_timeline: Vec<RunTimelineEvent>,
+    /// Trace availability and correlation status for this run.
+    trace: TraceReviewStatus,
     /// Langsmith value for this API data type.
     langsmith: Option<Value>,
     /// Manager value for this API data type.
@@ -331,6 +344,78 @@ pub struct EvidenceManager {
     current: Option<Value>,
     /// Last result value for this API data type.
     last_result: Option<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Run timeline event data exposed to QA leads.
+pub struct RunTimelineEvent {
+    /// Event type value for this API data type.
+    event_type: String,
+    /// Label value for this API data type.
+    label: String,
+    /// Occurred at value for this API data type.
+    occurred_at: Option<String>,
+    /// Source value for this API data type.
+    source: String,
+    /// Artifact url value for this API data type.
+    artifact_url: Option<String>,
+    /// Detail value for this API data type.
+    detail: Option<String>,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Local trace capture status states used by the product API server.
+pub enum TraceStatus {
+    /// Available state for this API enum.
+    Available,
+    /// Partial state for this API enum.
+    Partial,
+    /// Unavailable state for this API enum.
+    Unavailable,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Remote trace export status states used by the product API server.
+pub enum RemoteTraceExportStatus {
+    /// Available state for this API enum.
+    Available,
+    /// Unavailable state for this API enum.
+    Unavailable,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Trace correlation status states used by the product API server.
+pub enum TraceCorrelationStatus {
+    /// Available state for this API enum.
+    Available,
+    /// Degraded state for this API enum.
+    Degraded,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Trace review status shown alongside the Evidence Bundle.
+pub struct TraceReviewStatus {
+    /// Local trace capture status value for this API data type.
+    trace_status: TraceStatus,
+    /// Local trace capture reason value for this API data type.
+    trace_status_reason: Option<String>,
+    /// Remote trace export status value for this API data type.
+    remote_trace_export_status: RemoteTraceExportStatus,
+    /// Remote trace export reason value for this API data type.
+    remote_trace_export_status_reason: Option<String>,
+    /// Trace correlation status value for this API data type.
+    trace_correlation_status: TraceCorrelationStatus,
+    /// Trace correlation reason value for this API data type.
+    trace_correlation_status_reason: Option<String>,
+    /// Trace id value for this API data type.
+    trace_id: Option<String>,
+    /// Traceparent value for this API data type.
+    traceparent: Option<String>,
+    /// Harness job id value for this API data type.
+    harness_job_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -438,7 +523,12 @@ pub(crate) async fn start_run(
         manager_current: None,
         manager_last_result: None,
         manager_langsmith: None,
+        trace_id: None,
+        traceparent: None,
+        harness_job_id: None,
     };
+    stored.trace_id = Some(adapter_trace_id(&stored.run.id));
+    stored.traceparent = Some(adapter_traceparent(&stored.run.id));
 
     {
         let db = state.lock_db()?;
@@ -449,11 +539,15 @@ pub(crate) async fn start_run(
     let langsmith_metadata = serde_json::json!({
         "startup_run_id": stored.run.id,
         "startup_flow_id": flow.id,
+        "startup_trace_id": stored.trace_id,
     });
+    let trace_context = adapter_trace_context(&flow, &stored.run);
     let manager_start = serde_json::json!({
         "name": format!("startup-run-{run_prefix}"),
         "env": {
             "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(&flow, &stored.run))?,
+            "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),
+            "OTEL_TRACE_CONTEXT": trace_context.to_string(),
             "LANGSMITH_METADATA": langsmith_metadata.to_string(),
             "LANGSMITH_PI_METADATA": langsmith_metadata.to_string()
         }
@@ -525,14 +619,18 @@ pub(crate) async fn get_evidence(
             .and_then(runtime_failure),
     );
 
+    let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
+    let trace = trace_review_status(&stored, &artifacts, langsmith.as_ref());
+    let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
     let run = stored.run;
-    let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith, &run.id).await;
 
     Ok(Json(Evidence {
         run,
         logs,
         artifacts,
         artifact_summary,
+        run_timeline,
+        trace,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
@@ -850,6 +948,10 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
         .cloned()
         .filter(|value| !value.is_null())
         .or_else(|| stored.manager_langsmith.clone());
+    stored.harness_job_id = source
+        .as_ref()
+        .and_then(harness_job_id)
+        .or_else(|| stored.harness_job_id.clone());
     stored.run.report = describe_report(
         stored.manager_current.as_ref(),
         stored.manager_last_result.as_ref(),
@@ -867,6 +969,16 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     {
         stored.run.finished_at = Some(now_iso());
     }
+}
+
+/// Harness job id operation for the product API server.
+fn harness_job_id(source: &Value) -> Option<String> {
+    source
+        .get("container_id")
+        .or_else(|| source.get("name"))
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .map(ToString::to_string)
 }
 
 /// Infer run status operation for the product API server.
@@ -1155,7 +1267,175 @@ fn startup_task(flow: &Flow, run: &Run) -> Value {
         "flow_id": flow.id,
         "flow_name": flow.name,
         "run_id": run.id,
-        "artifacts_dir": "/artifacts"
+        "artifacts_dir": "/artifacts",
+        "trace_context": adapter_trace_context(flow, run)
+    })
+}
+
+/// Adapter trace context operation for the product API server.
+fn adapter_trace_context(flow: &Flow, run: &Run) -> Value {
+    serde_json::json!({
+        "run_id": run.id,
+        "flow_id": flow.id,
+        "trace_id": adapter_trace_id(&run.id),
+        "traceparent": adapter_traceparent(&run.id),
+        "span_audience": "timeline",
+        "local_trace_artifact": "/artifacts/full-trace.jsonl"
+    })
+}
+
+/// Adapter trace id operation for the product API server.
+fn adapter_trace_id(run_id: &str) -> String {
+    let compact = run_id
+        .chars()
+        .filter(|character| character.is_ascii_digit() || matches!(character, 'a'..='f' | 'A'..='F'))
+        .map(|character| character.to_ascii_lowercase())
+        .collect::<String>();
+    format!("{compact:0<32}").chars().take(32).collect()
+}
+
+/// Adapter traceparent operation for the product API server.
+fn adapter_traceparent(run_id: &str) -> String {
+    format!("00-{}-0000000000000001-01", adapter_trace_id(run_id))
+}
+
+/// Trace review status operation for the product API server.
+fn trace_review_status(
+    stored: &StoredRun,
+    artifacts: &[Value],
+    langsmith: Option<&Value>,
+) -> TraceReviewStatus {
+    let trace_artifact = artifacts
+        .iter()
+        .find(|artifact| artifact.get("kind").and_then(Value::as_str) == Some("trace"));
+    let local_trace_ready = trace_artifact.is_some();
+    let trace_status = if local_trace_ready {
+        TraceStatus::Available
+    } else if stored.manager_current.is_some() {
+        TraceStatus::Partial
+    } else {
+        TraceStatus::Unavailable
+    };
+    let trace_status_reason = match trace_status {
+        TraceStatus::Available => None,
+        TraceStatus::Partial => Some("local trace capture is still in progress".to_string()),
+        TraceStatus::Unavailable => Some("local full-trace.jsonl artifact is unavailable".to_string()),
+    };
+    let remote_available = langsmith
+        .and_then(|value| value.get("url"))
+        .and_then(Value::as_str)
+        .is_some_and(is_langsmith_trace_url);
+    let remote_trace_export_status = if remote_available {
+        RemoteTraceExportStatus::Available
+    } else {
+        RemoteTraceExportStatus::Unavailable
+    };
+    let remote_trace_export_status_reason = (!remote_available)
+        .then(|| "OTEL_EXPORTER_OTLP_ENDPOINT is not configured or remote trace link is pending".to_string());
+    let trace_correlation_ready = stored.trace_id.is_some() && stored.harness_job_id.is_some();
+    let trace_correlation_status = if trace_correlation_ready {
+        TraceCorrelationStatus::Available
+    } else {
+        TraceCorrelationStatus::Degraded
+    };
+    let trace_correlation_status_reason = (!trace_correlation_ready)
+        .then(|| "adapter has not observed both trace_id and harness_job_id".to_string());
+
+    TraceReviewStatus {
+        trace_status,
+        trace_status_reason,
+        remote_trace_export_status,
+        remote_trace_export_status_reason,
+        trace_correlation_status,
+        trace_correlation_status_reason,
+        trace_id: stored.trace_id.clone(),
+        traceparent: stored.traceparent.clone(),
+        harness_job_id: stored.harness_job_id.clone(),
+    }
+}
+
+/// Run timeline operation for the product API server.
+fn run_timeline(
+    run: &Run,
+    logs: &[String],
+    artifacts: &[Value],
+    trace: &TraceReviewStatus,
+) -> Vec<RunTimelineEvent> {
+    let mut events = vec![RunTimelineEvent {
+        event_type: "run_started".to_string(),
+        label: "Run started".to_string(),
+        occurred_at: Some(run.created_at.clone()),
+        source: "server".to_string(),
+        artifact_url: None,
+        detail: Some(format!("run_id={} flow_id={}", run.id, run.flow_id)),
+    }];
+
+    events.extend(logs.iter().filter(|line| review_relevant_log(line)).map(|line| {
+        RunTimelineEvent {
+            event_type: "agent_event".to_string(),
+            label: line.clone(),
+            occurred_at: None,
+            source: "agent_log".to_string(),
+            artifact_url: None,
+            detail: None,
+        }
+    }));
+    events.extend(artifacts.iter().filter_map(timeline_event_from_artifact));
+    events.push(RunTimelineEvent {
+        event_type: "trace_status".to_string(),
+        label: format!("Trace status: {:?}", trace.trace_status).to_ascii_lowercase(),
+        occurred_at: run.finished_at.clone(),
+        source: "adapter".to_string(),
+        artifact_url: None,
+        detail: trace.trace_status_reason.clone(),
+    });
+    events
+}
+
+/// Review relevant log operation for the product API server.
+fn review_relevant_log(line: &str) -> bool {
+    let normalized = line.to_ascii_lowercase();
+    [
+        "agent",
+        "selected",
+        "plan",
+        "click",
+        "navigate",
+        "assert",
+        "evidence",
+        "screenshot",
+        "failed",
+        "blocked",
+        "retry",
+        "timeout",
+        "verdict",
+    ]
+    .iter()
+    .any(|needle| normalized.contains(needle))
+}
+
+/// Timeline event from artifact operation for the product API server.
+fn timeline_event_from_artifact(artifact: &Value) -> Option<RunTimelineEvent> {
+    let kind = artifact.get("kind")?.as_str()?;
+    let name = artifact.get("name").and_then(Value::as_str).unwrap_or(kind);
+    let url = artifact
+        .get("url")
+        .and_then(Value::as_str)
+        .map(ToString::to_string);
+    let label = match kind {
+        "trace" => "Full runtime trace captured".to_string(),
+        "playwright-trace" => "Playwright trace captured".to_string(),
+        "screenshot" => format!("Screenshot captured: {name}"),
+        "log" => "Agent log captured".to_string(),
+        _ => return None,
+    };
+    Some(RunTimelineEvent {
+        event_type: "evidence_capture".to_string(),
+        label,
+        occurred_at: None,
+        source: "evidence_bundle".to_string(),
+        artifact_url: url,
+        detail: Some(kind.to_string()),
     })
 }
 
@@ -1585,6 +1865,72 @@ mod tests {
     }
 
     #[test]
+    fn startup_task_propagates_adapter_owned_trace_context() {
+        let flow = flow_for_test();
+        let run = run_for_test();
+        let task = startup_task(&flow, &run);
+
+        assert_eq!(task["trace_context"]["run_id"], "run-1");
+        assert_eq!(task["trace_context"]["flow_id"], "flow-1");
+        assert_eq!(task["trace_context"]["trace_id"], adapter_trace_id(&run.id));
+        assert_eq!(task["trace_context"]["traceparent"], adapter_traceparent(&run.id));
+    }
+
+    #[test]
+    fn evidence_trace_status_separates_local_remote_and_correlation_state() {
+        let artifacts = vec![
+            serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+            serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
+        ];
+        let langsmith = Some(serde_json::json!({ "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/r/abc" }));
+        let stored = StoredRun {
+            trace_id: Some("trace-123".to_string()),
+            traceparent: Some("00-trace-123-0000000000000001-01".to_string()),
+            harness_job_id: Some("container-123".to_string()),
+            ..stored_run_for_test()
+        };
+
+        let status = trace_review_status(&stored, &artifacts, langsmith.as_ref());
+
+        assert_eq!(status.trace_status, TraceStatus::Available);
+        assert_eq!(status.remote_trace_export_status, RemoteTraceExportStatus::Available);
+        assert_eq!(status.trace_correlation_status, TraceCorrelationStatus::Available);
+        assert_eq!(status.trace_id.as_deref(), Some("trace-123"));
+        assert_eq!(status.harness_job_id.as_deref(), Some("container-123"));
+    }
+
+    #[test]
+    fn run_timeline_projects_review_relevant_events_and_links_artifacts() {
+        let run = run_for_test();
+        let artifacts = vec![
+            serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+            serde_json::json!({ "kind": "screenshot", "name": "checkout", "url": "/artifacts/run/screenshots/checkout.png" }),
+        ];
+        let trace = TraceReviewStatus {
+            trace_status: TraceStatus::Available,
+            trace_status_reason: None,
+            remote_trace_export_status: RemoteTraceExportStatus::Unavailable,
+            remote_trace_export_status_reason: Some("OTEL_EXPORTER_OTLP_ENDPOINT is not configured".to_string()),
+            trace_correlation_status: TraceCorrelationStatus::Degraded,
+            trace_correlation_status_reason: Some("harness job id is unavailable".to_string()),
+            trace_id: Some("trace-123".to_string()),
+            traceparent: Some("00-trace-123-0000000000000001-01".to_string()),
+            harness_job_id: None,
+        };
+
+        let timeline = run_timeline(&run, &["agent selected checkout path".to_string()], &artifacts, &trace);
+
+        assert_eq!(timeline[0].event_type, "run_started");
+        assert!(timeline.iter().any(|event| event.event_type == "agent_event"));
+        let screenshot = timeline
+            .iter()
+            .find(|event| event.event_type == "evidence_capture" && event.label.contains("checkout"))
+            .unwrap();
+        assert_eq!(screenshot.artifact_url.as_deref(), Some("/artifacts/run/screenshots/checkout.png"));
+        assert!(timeline.iter().any(|event| event.event_type == "trace_status"));
+    }
+
+    #[test]
     fn merge_from_manager_persists_structured_report_answers() {
         let mut stored = stored_run_for_test();
         let status = serde_json::json!({
@@ -1659,6 +2005,42 @@ mod tests {
             manager_current: None,
             manager_last_result: None,
             manager_langsmith: None,
+            trace_id: None,
+            traceparent: None,
+            harness_job_id: None,
+        }
+    }
+
+    fn flow_for_test() -> Flow {
+        Flow {
+            id: "flow-1".to_string(),
+            name: "Checkout".to_string(),
+            target_url: "https://preview.example".to_string(),
+            goal: "Verify checkout".to_string(),
+            auth_hint: None,
+            success_hint: None,
+            report_template: None,
+            created_at: now_iso(),
+        }
+    }
+
+    fn run_for_test() -> Run {
+        Run {
+            id: "run-1".to_string(),
+            flow_id: "flow-1".to_string(),
+            status: RunStatus::Running,
+            confidence: None,
+            agent_result: None,
+            agent_summary: None,
+            report: None,
+            report_answers: None,
+            blocked_bucket: None,
+            review_decision: None,
+            review_note: None,
+            created_at: "2026-07-26T00:00:00Z".to_string(),
+            finished_at: None,
+            reviewed_at: None,
+            archived_at: None,
         }
     }
 }
