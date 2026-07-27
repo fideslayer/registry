@@ -33,4 +33,6 @@ Defaults:
 - `GET /api/runs/{run_id}/evidence`
 - `POST /api/runs/{run_id}/stop`
 - `POST /api/runs/{run_id}/review`
+- `POST /api/runs/{run_id}/archive`
+- `POST /api/runs/{run_id}/unarchive`
 - `GET /artifacts/{path}`
