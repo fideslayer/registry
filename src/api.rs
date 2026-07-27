@@ -447,6 +447,7 @@ async fn start_run(
         "name": format!("startup-run-{run_prefix}"),
         "env": {
             "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(&flow, &stored.run))?,
+            "LANGSMITH_METADATA": langsmith_metadata.to_string(),
             "LANGSMITH_PI_METADATA": langsmith_metadata.to_string()
         }
     });
@@ -587,14 +588,11 @@ async fn fetch_langsmith_trace_app_path(
     };
 
     let runs_url = format!("{}/runs/query", state.settings.langsmith_api_url);
-    let filter =
-        format!("and(eq(metadata_key, \"startup_run_id\"), eq(metadata_value, \"{run_id}\"))");
     let body = serde_json::json!({
         "session": [session_id],
         "is_root": true,
-        "filter": filter,
-        "select": ["app_path", "id", "trace_id", "start_time"],
-        "limit": 1,
+        "select": ["app_path", "id", "trace_id", "start_time", "extra"],
+        "limit": 20,
         "order": "desc"
     });
     let runs: Value = state
@@ -609,7 +607,16 @@ async fn fetch_langsmith_trace_app_path(
         .await?;
     Ok(runs
         .as_array()
-        .and_then(|items| items.first())
+        .or_else(|| runs.get("runs").and_then(Value::as_array))
+        .and_then(|items| {
+            items.iter().find(|item| {
+                item.get("extra")
+                    .and_then(|extra| extra.get("metadata"))
+                    .and_then(|metadata| metadata.get("startup_run_id"))
+                    .and_then(Value::as_str)
+                    == Some(run_id)
+            })
+        })
         .and_then(|item| item.get("app_path"))
         .and_then(Value::as_str)
         .map(ToString::to_string))
