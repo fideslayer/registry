@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tupe12334/linecheck/main/schema/linecheck.schema.json
+
+rules:
+  - pattern: "**/*.rs"
+    warn: 2500
+    error: 2500
+
+exclude:
+  - "Cargo.lock"
+  - "target/**"
