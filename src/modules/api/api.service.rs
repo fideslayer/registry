@@ -1,4 +1,5 @@
 use std::{
+    cmp::Ordering,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
@@ -268,7 +269,7 @@ pub enum ReviewDecision {
     Exception,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 /// Stored run data used by the product API server.
 pub struct StoredRun {
     #[serde(flatten)]
@@ -306,6 +307,8 @@ pub struct Evidence {
     run_timeline: Vec<RunTimelineEvent>,
     /// Trace availability and correlation status for this run.
     trace: TraceReviewStatus,
+    /// Canonical current-vs-baseline comparison for this run.
+    comparison: RunComparison,
     /// Langsmith value for this API data type.
     langsmith: Option<Value>,
     /// Manager value for this API data type.
@@ -416,6 +419,140 @@ pub struct TraceReviewStatus {
     traceparent: Option<String>,
     /// Harness job id value for this API data type.
     harness_job_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Canonical comparison result for a current run and selected baseline.
+pub struct RunComparison {
+    /// Comparison verdict for release review.
+    verdict: ComparisonVerdict,
+    /// Current run id value for this API data type.
+    current_run_id: String,
+    /// Selected baseline run id, when available.
+    baseline_run_id: Option<String>,
+    /// Comparison key used for baseline selection.
+    comparison_key: ComparisonKey,
+    /// Baseline selection metadata.
+    baseline_selection: BaselineSelection,
+    /// Baseline run summary, when available.
+    baseline_run: Option<ComparisonRunSummary>,
+    /// Current run summary.
+    current_run: ComparisonRunSummary,
+    /// Meaningful changes that may affect release confidence.
+    meaningful_changes: Vec<MeaningfulChange>,
+    /// Evidence links for current and baseline run outputs.
+    evidence_links: Vec<ComparisonEvidenceLink>,
+    /// Recommended reviewer action.
+    recommended_action: RecommendedAction,
+    /// Completeness status for this comparison.
+    comparison_status: ComparisonStatus,
+    /// Reason for partial, degraded, or inconclusive status.
+    reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Comparison verdict states used by the product API server.
+pub enum ComparisonVerdict {
+    /// Current run improved over baseline.
+    Improved,
+    /// Current run regressed against baseline.
+    Regressed,
+    /// Current run is meaningfully unchanged.
+    Unchanged,
+    /// Comparison cannot produce a confident verdict.
+    Inconclusive,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Comparison completeness states used by the product API server.
+pub enum ComparisonStatus {
+    /// Comparison has enough evidence and compatible inputs.
+    Complete,
+    /// Comparison is valid but some inputs changed.
+    Partial,
+    /// Comparison is valid but evidence is missing.
+    Degraded,
+    /// Comparison cannot be made confidently.
+    Inconclusive,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Reviewer action recommended by the canonical comparison.
+pub enum RecommendedAction {
+    /// No reviewer action is needed.
+    NoAction,
+    /// Reviewer should investigate changed evidence.
+    Investigate,
+    /// Reviewer should rerun before deciding.
+    Rerun,
+    /// Reviewer should block release.
+    BlockRelease,
+    /// Reviewer should manually review comparison context.
+    ManualReview,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Stable identity fields used to select compatible baselines.
+pub struct ComparisonKey {
+    /// Flow id value for this API data type.
+    flow_id: String,
+    /// Flow version value for this API data type.
+    flow_version: String,
+    /// Environment key value for this API data type.
+    environment_key: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Baseline selection metadata used by comparison surfaces.
+pub struct BaselineSelection {
+    /// Selection strategy value for this API data type.
+    strategy: String,
+    /// Selected completed timestamp, when a baseline exists.
+    selected_completed_at: Option<String>,
+    /// Reason value for this API data type.
+    reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Compact run summary used by comparison surfaces.
+pub struct ComparisonRunSummary {
+    /// Run id value for this API data type.
+    run_id: String,
+    /// Status value for this API data type.
+    status: RunStatus,
+    /// Verdict score value for this API data type.
+    agent_result: Option<f64>,
+    /// Target or environment label for this run.
+    environment_key: String,
+    /// Completed at value for this API data type.
+    completed_at: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Meaningful comparison change used by release review.
+pub struct MeaningfulChange {
+    /// Change type value for this API data type.
+    change_type: String,
+    /// Human-readable label for this change.
+    label: String,
+    /// Baseline value summary.
+    baseline: Option<String>,
+    /// Current value summary.
+    current: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Evidence link used by the comparison panel.
+pub struct ComparisonEvidenceLink {
+    /// Link label value for this API data type.
+    label: String,
+    /// Current run evidence URL.
+    current_url: Option<String>,
+    /// Baseline run evidence URL.
+    baseline_url: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -591,9 +728,11 @@ pub(crate) async fn get_evidence(
     if let Err(err) = refresh_running_run(&state).await {
         eprintln!("failed to refresh running run: {err}");
     }
-    let stored = {
+    let (stored, all_runs) = {
         let db = state.lock_db()?;
-        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+        let stored = load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?;
+        let all_runs = load_runs(&db)?;
+        (stored, all_runs)
     };
 
     let logs = stored
@@ -622,6 +761,7 @@ pub(crate) async fn get_evidence(
     let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
     let trace = trace_review_status(&stored, &artifacts, langsmith.as_ref());
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
+    let comparison = run_comparison(&stored, &all_runs);
     let run = stored.run;
 
     Ok(Json(Evidence {
@@ -631,6 +771,7 @@ pub(crate) async fn get_evidence(
         artifact_summary,
         run_timeline,
         trace,
+        comparison,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
@@ -1439,6 +1580,227 @@ fn timeline_event_from_artifact(artifact: &Value) -> Option<RunTimelineEvent> {
     })
 }
 
+/// Run comparison operation for the product API server.
+fn run_comparison(current: &StoredRun, all_runs: &[StoredRun]) -> RunComparison {
+    let comparison_key = comparison_key(current);
+    let baseline = all_runs
+        .iter()
+        .filter(|candidate| compatible_baseline(current, candidate, &comparison_key))
+        .max_by_key(|candidate| candidate.run.finished_at.as_deref().unwrap_or(""));
+    let Some(baseline) = baseline else {
+        return inconclusive_comparison(current, comparison_key, "no_compatible_baseline");
+    };
+    let mut meaningful_changes = meaningful_changes(&baseline.run, &current.run);
+    let report_questions_changed = report_question_keys(baseline.run.report_answers.as_ref())
+        != report_question_keys(current.run.report_answers.as_ref());
+    if report_questions_changed
+        && !meaningful_changes
+            .iter()
+            .any(|change| change.change_type == "report_answers")
+    {
+        meaningful_changes.push(MeaningfulChange {
+            change_type: "report_answers".to_string(),
+            label: "Report questions changed".to_string(),
+            baseline: report_question_keys(baseline.run.report_answers.as_ref()).map(|keys| keys.join(", ")),
+            current: report_question_keys(current.run.report_answers.as_ref()).map(|keys| keys.join(", ")),
+        });
+    }
+    let verdict = comparison_verdict(&baseline.run, &current.run);
+    let comparison_status = if report_questions_changed {
+        ComparisonStatus::Partial
+    } else if missing_evidence(current) || missing_evidence(baseline) {
+        ComparisonStatus::Degraded
+    } else {
+        ComparisonStatus::Complete
+    };
+    let reason = match comparison_status {
+        ComparisonStatus::Partial => Some("report_questions_changed".to_string()),
+        ComparisonStatus::Degraded => Some("evidence_missing".to_string()),
+        ComparisonStatus::Complete | ComparisonStatus::Inconclusive => None,
+    };
+    let recommended_action = recommended_action(&verdict, &comparison_status);
+    RunComparison {
+        verdict,
+        current_run_id: current.run.id.clone(),
+        baseline_run_id: Some(baseline.run.id.clone()),
+        comparison_key,
+        baseline_selection: BaselineSelection {
+            strategy: "latest_completed_prior_same_comparison_key".to_string(),
+            selected_completed_at: baseline.run.finished_at.clone(),
+            reason: None,
+        },
+        baseline_run: Some(comparison_run_summary(baseline)),
+        current_run: comparison_run_summary(current),
+        meaningful_changes,
+        evidence_links: evidence_links(current, Some(baseline)),
+        recommended_action,
+        comparison_status,
+        reason,
+    }
+}
+
+/// Inconclusive comparison operation for the product API server.
+fn inconclusive_comparison(
+    current: &StoredRun,
+    comparison_key: ComparisonKey,
+    reason: &str,
+) -> RunComparison {
+    RunComparison {
+        verdict: ComparisonVerdict::Inconclusive,
+        current_run_id: current.run.id.clone(),
+        baseline_run_id: None,
+        comparison_key,
+        baseline_selection: BaselineSelection {
+            strategy: "latest_completed_prior_same_comparison_key".to_string(),
+            selected_completed_at: None,
+            reason: Some(reason.to_string()),
+        },
+        baseline_run: None,
+        current_run: comparison_run_summary(current),
+        meaningful_changes: Vec::new(),
+        evidence_links: evidence_links(current, None),
+        recommended_action: RecommendedAction::ManualReview,
+        comparison_status: ComparisonStatus::Inconclusive,
+        reason: Some(reason.to_string()),
+    }
+}
+
+/// Compatible baseline operation for the product API server.
+fn compatible_baseline(
+    current: &StoredRun,
+    candidate: &StoredRun,
+    comparison_key: &ComparisonKey,
+) -> bool {
+    candidate.run.id != current.run.id
+        && candidate.run.finished_at.is_some()
+        && current.run.finished_at.is_some()
+        && candidate.run.finished_at < current.run.finished_at
+        && matches!(
+            candidate.run.status,
+            RunStatus::Done | RunStatus::Failed | RunStatus::Blocked | RunStatus::Stopped
+        )
+        && comparison_key_matches(candidate, comparison_key)
+}
+
+/// Comparison key operation for the product API server.
+fn comparison_key(stored: &StoredRun) -> ComparisonKey {
+    ComparisonKey {
+        flow_id: stored.run.flow_id.clone(),
+        flow_version: report_question_keys(stored.run.report_answers.as_ref())
+            .map(|keys| keys.join("|"))
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "unversioned".to_string()),
+        environment_key: "default".to_string(),
+    }
+}
+
+/// Comparison key matches operation for the product API server.
+fn comparison_key_matches(stored: &StoredRun, key: &ComparisonKey) -> bool {
+    let candidate_key = comparison_key(stored);
+    candidate_key.flow_id == key.flow_id && candidate_key.environment_key == key.environment_key
+}
+
+/// Comparison run summary operation for the product API server.
+fn comparison_run_summary(stored: &StoredRun) -> ComparisonRunSummary {
+    ComparisonRunSummary {
+        run_id: stored.run.id.clone(),
+        status: stored.run.status,
+        agent_result: stored.run.agent_result,
+        environment_key: comparison_key(stored).environment_key,
+        completed_at: stored.run.finished_at.clone(),
+    }
+}
+
+/// Comparison verdict operation for the product API server.
+fn comparison_verdict(baseline: &Run, current: &Run) -> ComparisonVerdict {
+    if current.status == RunStatus::Done && baseline.status != RunStatus::Done {
+        return ComparisonVerdict::Improved;
+    }
+    if current.status != RunStatus::Done && baseline.status == RunStatus::Done {
+        return ComparisonVerdict::Regressed;
+    }
+    match (baseline.agent_result, current.agent_result) {
+        (Some(base), Some(now)) => match now.partial_cmp(&base) {
+            Some(Ordering::Greater) => ComparisonVerdict::Improved,
+            Some(Ordering::Less) => ComparisonVerdict::Regressed,
+            Some(Ordering::Equal) | None => ComparisonVerdict::Unchanged,
+        },
+        _ => ComparisonVerdict::Inconclusive,
+    }
+}
+
+/// Meaningful changes operation for the product API server.
+fn meaningful_changes(baseline: &Run, current: &Run) -> Vec<MeaningfulChange> {
+    let mut changes = Vec::new();
+    if baseline.status != current.status {
+        changes.push(MeaningfulChange {
+            change_type: "status".to_string(),
+            label: "Run status changed".to_string(),
+            baseline: Some(format!("{:?}", baseline.status).to_ascii_lowercase()),
+            current: Some(format!("{:?}", current.status).to_ascii_lowercase()),
+        });
+    }
+    if baseline.agent_result != current.agent_result {
+        changes.push(MeaningfulChange {
+            change_type: "agent_result".to_string(),
+            label: "Agent score changed".to_string(),
+            baseline: baseline.agent_result.map(|value| format!("{value:.2}")),
+            current: current.agent_result.map(|value| format!("{value:.2}")),
+        });
+    }
+    if baseline.report_answers != current.report_answers {
+        changes.push(MeaningfulChange {
+            change_type: "report_answers".to_string(),
+            label: "Report answers changed".to_string(),
+            baseline: report_question_keys(baseline.report_answers.as_ref()).map(|keys| keys.join(", ")),
+            current: report_question_keys(current.report_answers.as_ref()).map(|keys| keys.join(", ")),
+        });
+    }
+    changes
+}
+
+/// Report question keys operation for the product API server.
+fn report_question_keys(answers: Option<&Value>) -> Option<Vec<String>> {
+    let mut keys = answers?
+        .as_object()?
+        .keys()
+        .cloned()
+        .collect::<Vec<_>>();
+    keys.sort();
+    Some(keys)
+}
+
+/// Missing evidence operation for the product API server.
+const fn missing_evidence(stored: &StoredRun) -> bool {
+    stored.manager_last_result.is_none() && stored.manager_current.is_none()
+}
+
+/// Recommended action operation for the product API server.
+const fn recommended_action(
+    verdict: &ComparisonVerdict,
+    status: &ComparisonStatus,
+) -> RecommendedAction {
+    match (verdict, status) {
+        (_, ComparisonStatus::Inconclusive) => RecommendedAction::ManualReview,
+        (_, ComparisonStatus::Degraded | ComparisonStatus::Partial) => RecommendedAction::Investigate,
+        (ComparisonVerdict::Regressed, _) => RecommendedAction::BlockRelease,
+        (ComparisonVerdict::Improved | ComparisonVerdict::Unchanged, _) => RecommendedAction::NoAction,
+        (ComparisonVerdict::Inconclusive, _) => RecommendedAction::ManualReview,
+    }
+}
+
+/// Evidence links operation for the product API server.
+fn evidence_links(
+    current: &StoredRun,
+    baseline: Option<&StoredRun>,
+) -> Vec<ComparisonEvidenceLink> {
+    vec![ComparisonEvidenceLink {
+        label: "Evidence Bundle".to_string(),
+        current_url: Some(format!("/api/runs/{}/evidence", current.run.id)),
+        baseline_url: baseline.map(|stored| format!("/api/runs/{}/evidence", stored.run.id)),
+    }]
+}
+
 /// Extract logs operation for the product API server.
 fn extract_logs(value: &Value) -> Option<Vec<String>> {
     value.get("logs_tail")?.as_array().map(|items| {
@@ -1983,6 +2345,124 @@ mod tests {
             .contains("API_KEY"));
     }
 
+    #[test]
+    fn comparison_selects_latest_completed_prior_run_with_same_key() {
+        let current = StoredRun {
+            run: Run {
+                id: "run-current".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(0.9),
+                created_at: "2026-07-26T09:20:00Z".to_string(),
+                finished_at: Some("2026-07-26T09:25:00Z".to_string()),
+                ..run_for_test()
+            },
+            manager_last_result: Some(comparison_result_for_test()),
+            ..stored_run_for_test()
+        };
+        let older_baseline = StoredRun {
+            run: Run {
+                id: "run-older".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(0.7),
+                created_at: "2026-07-26T09:00:00Z".to_string(),
+                finished_at: Some("2026-07-26T09:05:00Z".to_string()),
+                ..run_for_test()
+            },
+            manager_last_result: Some(comparison_result_for_test()),
+            ..stored_run_for_test()
+        };
+        let latest_baseline = StoredRun {
+            run: Run {
+                id: "run-latest".to_string(),
+                status: RunStatus::Failed,
+                agent_result: Some(0.0),
+                created_at: "2026-07-26T09:10:00Z".to_string(),
+                finished_at: Some("2026-07-26T09:15:00Z".to_string()),
+                ..run_for_test()
+            },
+            manager_last_result: Some(comparison_result_for_test()),
+            ..stored_run_for_test()
+        };
+        let different_flow = StoredRun {
+            run: Run {
+                id: "run-other-flow".to_string(),
+                flow_id: "flow-other".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(1.0),
+                finished_at: Some("2026-07-26T09:24:00Z".to_string()),
+                ..run_for_test()
+            },
+            ..stored_run_for_test()
+        };
+
+        let comparison = run_comparison(
+            &current,
+            &[older_baseline, latest_baseline, different_flow, current.clone()],
+        );
+
+        assert_eq!(comparison.baseline_run_id.as_deref(), Some("run-latest"));
+        assert_eq!(comparison.verdict, ComparisonVerdict::Improved);
+        assert_eq!(comparison.comparison_status, ComparisonStatus::Complete);
+        assert_eq!(comparison.recommended_action, RecommendedAction::NoAction);
+    }
+
+    #[test]
+    fn comparison_is_inconclusive_without_compatible_baseline() {
+        let current = StoredRun {
+            run: Run {
+                id: "run-current".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(0.9),
+                finished_at: Some("2026-07-26T09:25:00Z".to_string()),
+                ..run_for_test()
+            },
+            ..stored_run_for_test()
+        };
+
+        let comparison = run_comparison(&current, std::slice::from_ref(&current));
+
+        assert_eq!(comparison.baseline_run_id, None);
+        assert_eq!(comparison.verdict, ComparisonVerdict::Inconclusive);
+        assert_eq!(comparison.comparison_status, ComparisonStatus::Inconclusive);
+        assert_eq!(comparison.reason.as_deref(), Some("no_compatible_baseline"));
+        assert_eq!(comparison.recommended_action, RecommendedAction::ManualReview);
+    }
+
+    #[test]
+    fn comparison_marks_changed_report_questions_partial() {
+        let current = StoredRun {
+            run: Run {
+                id: "run-current".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(0.8),
+                report_answers: Some(serde_json::json!({ "checkout_works": { "value": true } })),
+                finished_at: Some("2026-07-26T09:25:00Z".to_string()),
+                ..run_for_test()
+            },
+            ..stored_run_for_test()
+        };
+        let baseline = StoredRun {
+            run: Run {
+                id: "run-baseline".to_string(),
+                status: RunStatus::Done,
+                agent_result: Some(0.8),
+                report_answers: Some(serde_json::json!({ "login_works": { "value": true } })),
+                finished_at: Some("2026-07-26T09:15:00Z".to_string()),
+                ..run_for_test()
+            },
+            ..stored_run_for_test()
+        };
+
+        let comparison = run_comparison(&current, &[baseline, current.clone()]);
+
+        assert_eq!(comparison.comparison_status, ComparisonStatus::Partial);
+        assert_eq!(comparison.reason.as_deref(), Some("report_questions_changed"));
+        assert!(comparison
+            .meaningful_changes
+            .iter()
+            .any(|change| change.change_type == "report_answers"));
+    }
+
     fn stored_run_for_test() -> StoredRun {
         StoredRun {
             run: Run {
@@ -2042,5 +2522,18 @@ mod tests {
             reviewed_at: None,
             archived_at: None,
         }
+    }
+
+    fn comparison_result_for_test() -> Value {
+        serde_json::json!({
+            "final_reason": "completed",
+            "container": {
+                "running": false,
+                "exit_code": 0,
+                "artifacts": [
+                    { "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }
+                ]
+            }
+        })
     }
 }
