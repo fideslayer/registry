@@ -22,7 +22,9 @@ pub(crate) async fn create_schedule(
     Json(request): Json<CreateScheduleRequest>,
 ) -> Result<Json<Schedule>, ApiError> {
     if request.environment_key.trim().is_empty() {
-        return Err(ApiError::BadRequest("environment_key is required".to_string()));
+        return Err(ApiError::BadRequest(
+            "environment_key is required".to_string(),
+        ));
     }
     let now = now_iso();
     let next_run_at = next_weekday_run(&request.local_time, &request.timezone, Utc::now())?;
@@ -105,13 +107,16 @@ pub(crate) async fn process_due_schedules(state: &AppState) -> Result<(), ApiErr
 /// Processes one due schedule occurrence and stores the outcome.
 async fn process_due_schedule(state: &AppState, mut schedule: Schedule) -> Result<(), ApiError> {
     let scheduled_for = schedule.next_run_at.clone();
-    schedule.next_run_at = following_weekday_run(
-        &schedule.local_time,
-        &schedule.timezone,
-        &scheduled_for,
-    )?;
+    schedule.next_run_at =
+        following_weekday_run(&schedule.local_time, &schedule.timezone, &scheduled_for)?;
     if let Some(active_run_id) = active_scheduled_run(state, &schedule)? {
-        mark_occurrence(&mut schedule, scheduled_for, ScheduleRunStatus::SkippedOverlap, Some(active_run_id), 0);
+        mark_occurrence(
+            &mut schedule,
+            scheduled_for,
+            ScheduleRunStatus::SkippedOverlap,
+            Some(active_run_id),
+            0,
+        );
     } else {
         enqueue_scheduled_run(state, &mut schedule, scheduled_for).await?;
     }
@@ -142,7 +147,13 @@ async fn enqueue_scheduled_run(
     .await?;
     schedule.last_scheduled_run_id = Some(stored.run.id);
     schedule.last_scheduled_run_status = Some(ScheduleRunStatus::Run(stored.run.status));
-    mark_occurrence(schedule, scheduled_for, ScheduleRunStatus::Enqueued, None, 1);
+    mark_occurrence(
+        schedule,
+        scheduled_for,
+        ScheduleRunStatus::Enqueued,
+        None,
+        1,
+    );
     Ok(())
 }
 
@@ -150,7 +161,10 @@ async fn enqueue_scheduled_run(
 fn active_scheduled_run(state: &AppState, schedule: &Schedule) -> Result<Option<String>, ApiError> {
     let db = state.lock_db()?;
     Ok(load_runs(&db)?.into_iter().find_map(|stored| {
-        let active = matches!(stored.run.status, RunStatus::Initializing | RunStatus::Running);
+        let active = matches!(
+            stored.run.status,
+            RunStatus::Initializing | RunStatus::Running
+        );
         let same_scope = stored.run.flow_id == schedule.flow_id
             && stored.run.schedule_id.as_deref() == Some(schedule.id.as_str());
         active.then_some(stored.run.id).filter(|_| same_scope)

@@ -1,7 +1,13 @@
-use super::*;
+use std::path::PathBuf;
+
+use serde_json::Value;
+
+use super::service::*;
 
 #[path = "api_evidence_tests.rs"]
 mod evidence_tests;
+#[path = "api_mcp_tests.rs"]
+mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
 #[path = "api_runs_tests.rs"]
@@ -25,9 +31,9 @@ fn stored_run_for_test() -> StoredRun {
             finished_at: None,
             reviewed_at: None,
             archived_at: None,
-        trigger: RunTrigger::Manual,
-        schedule_id: None,
-        scheduled_for: None,
+            trigger: RunTrigger::Manual,
+            schedule_id: None,
+            scheduled_for: None,
         },
         manager_current: None,
         manager_last_result: None,

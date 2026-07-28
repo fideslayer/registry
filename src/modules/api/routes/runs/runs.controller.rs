@@ -1,7 +1,7 @@
 use super::{load_runs, ApiError, AppState, Arc, Json, Run, State};
 
-use crate::modules::api::service::runs_status::refresh_running_run;
 use crate::modules::api::service::process_due_schedules;
+use crate::modules::api::service::runs_status::refresh_running_run;
 
 /// List runs operation for the product API server.
 pub(crate) async fn list_runs(

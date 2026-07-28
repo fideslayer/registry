@@ -1,7 +1,7 @@
 use super::{
-    create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, save_run, ApiError,
-    AppState, Arc, AxumPath, CreateRunOptions, Json, ReviewRequest, Run, RunTrigger,
-    RunStatus, State, StopRequest, Value,
+    create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, save_run, ApiError, AppState,
+    Arc, AxumPath, CreateRunOptions, Json, ReviewDecision, ReviewRequest, Run, RunStatus,
+    RunTrigger, State, StopRequest, Value,
 };
 
 /// Start run operation for the product API server.
@@ -70,6 +70,19 @@ pub(crate) async fn stop_run(
     Ok(Json(stored.run))
 }
 
+/// Stop a run locally without calling the runtime manager.
+pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
+    let mut stored = {
+        let db = state.lock_db()?;
+        load_run(&db, run_id)?.ok_or(ApiError::NotFound)?
+    };
+    stored.run.status = RunStatus::Stopped;
+    stored.run.finished_at.get_or_insert_with(now_iso);
+    let db = state.lock_db()?;
+    save_run(&db, &stored)?;
+    Ok(stored.run)
+}
+
 /// Review run operation for the product API server.
 pub(crate) async fn review_run(
     State(state): State<Arc<AppState>>,
@@ -87,6 +100,25 @@ pub(crate) async fn review_run(
     let db = state.lock_db()?;
     save_run(&db, &stored)?;
     Ok(Json(stored.run))
+}
+
+/// Records a review decision through shared product state transitions.
+pub(crate) fn review_run_state(
+    state: &AppState,
+    run_id: &str,
+    decision: ReviewDecision,
+    note: Option<String>,
+) -> Result<Run, ApiError> {
+    let mut stored = {
+        let db = state.lock_db()?;
+        load_run(&db, run_id)?.ok_or(ApiError::NotFound)?
+    };
+    stored.run.review_decision = Some(decision);
+    stored.run.review_note = empty_to_none(note);
+    stored.run.reviewed_at = Some(now_iso());
+    let db = state.lock_db()?;
+    save_run(&db, &stored)?;
+    Ok(stored.run)
 }
 
 /// Archive run operation for the product API server.

@@ -1,3 +1,5 @@
+#![allow(clippy::pub_use, reason = "service module exports API entry types")]
+
 use std::{path::PathBuf, sync::Arc};
 
 use axum::{
@@ -55,6 +57,18 @@ mod flows_route_service;
 /// Health route handlers for the product API service.
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
+/// Centralized MCP route handlers.
+#[path = "routes/mcp/mcp.controller.rs"]
+mod mcp_route;
+/// Centralized MCP tool policy helpers.
+#[path = "routes/mcp/mcp.service.rs"]
+mod mcp_service;
+/// Centralized MCP tool implementations.
+#[path = "routes/mcp/mcp.tools.rs"]
+mod mcp_tools_impl;
+/// Centralized MCP DTOs.
+#[path = "routes/mcp/mcp.types.rs"]
+mod mcp_types;
 #[path = "api.parallel.rs"]
 /// Parallel-agent review helpers for the product API service.
 mod parallel;
@@ -117,19 +131,48 @@ pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
 #[cfg(test)]
 pub(crate) use comparison_helpers::comparison_key;
+pub(crate) use comparison_types::{
+    BaselineSelection, ComparisonEvidenceLink, ComparisonKey, ComparisonRunSummary,
+    ComparisonStatus, ComparisonVerdict, MeaningfulChange, RecommendedAction, RunComparison,
+};
 pub(crate) use evidence_artifacts::{artifact_manifest, artifact_status};
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
 pub(crate) use evidence_service::adapter_status_snapshot;
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
+pub(crate) use evidence_types::{
+    ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
+    Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
+};
 pub(crate) use flows_route::{create_flow, list_flows};
 pub(crate) use flows_route_service::{CreateFlowRequest, Flow};
 pub(crate) use health_route::health;
+pub(crate) use mcp_route::mcp;
+#[cfg(test)]
+pub(crate) use mcp_service::mcp_tool_names;
+pub(crate) use mcp_service::{mcp_tool_is_mutating, mcp_tools, validate_mcp_settings};
+pub(crate) use mcp_tools_impl::{mcp_error, mcp_tool_call};
+pub(crate) use mcp_types::{McpError, McpRequest, McpResponse, McpTool};
 pub(crate) use parallel::{parallelism_review, parent_review_result};
 pub(crate) use parallel_policy::agent_policy;
+pub(crate) use parallel_types::{
+    AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
+    ParentReviewResult, ParentVerdict,
+};
+pub use routes_service::Settings;
+#[cfg(test)]
+pub(crate) use routes_service::{langsmith_api_url, require_langsmith_api_key};
+pub use routes_state::AppState;
+pub(crate) use run_adapter_types::{
+    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
+};
 pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
-pub(crate) use runs_lifecycle::{archive_run, review_run, start_run, stop_run, unarchive_run};
+pub(crate) use run_request_types::{ReviewRequest, StopRequest};
+pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
+pub(crate) use runs_lifecycle::{
+    archive_run, review_run, review_run_state, start_run, stop_run, stop_run_state, unarchive_run,
+};
 pub(crate) use runs_route::list_runs;
 pub(crate) use runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,
@@ -137,29 +180,6 @@ pub(crate) use runs_startup::{
 };
 #[cfg(test)]
 pub(crate) use runs_status::{agent_report_score, infer_run_status, merge_from_manager};
-/// API service settings type.
-pub type Settings = routes_service::Settings;
-pub(crate) use comparison_types::{
-    BaselineSelection, ComparisonEvidenceLink, ComparisonKey, ComparisonRunSummary,
-    ComparisonStatus, ComparisonVerdict, MeaningfulChange, RecommendedAction, RunComparison,
-};
-pub(crate) use evidence_types::{
-    ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
-    Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
-};
-pub(crate) use parallel_types::{
-    AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
-    ParentReviewResult, ParentVerdict,
-};
-#[cfg(test)]
-use routes_service::{langsmith_api_url, require_langsmith_api_key};
-/// API service application state type.
-pub type AppState = routes_state::AppState;
-pub(crate) use run_adapter_types::{
-    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
-};
-pub(crate) use run_request_types::{ReviewRequest, StopRequest};
-pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
 pub(crate) use schedules_route::{
     create_schedule, list_schedules, pause_schedule, process_due_schedules, resume_schedule,
 };
@@ -173,11 +193,5 @@ pub(crate) use trace_types::{
     TraceStatus,
 };
 
-use storage_service::{
-    init_db, load_flow, load_flows, load_run, load_runs, load_schedule, load_schedules, save_flow,
-    save_run, save_schedule,
-};
-
-#[cfg(test)]
-#[path = "api_service_tests.rs"]
-mod tests;
+use storage_service::{init_db, load_flow, load_flows, load_run, load_runs};
+use storage_service::{load_schedule, load_schedules, save_flow, save_run, save_schedule};

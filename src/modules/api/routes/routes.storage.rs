@@ -39,9 +39,12 @@ pub(crate) fn load_flows(db: &Connection) -> Result<Vec<Flow>, ApiError> {
 /// Load flow operation for the product API server.
 pub(crate) fn load_flow(db: &Connection, id: &str) -> Result<Option<Flow>, ApiError> {
     let data: Option<String> = db
-        .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| row.get(0))
+        .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
         .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
+    data.map(|value| Ok(serde_json::from_str(&value)?))
+        .transpose()
 }
 
 /// Save flow operation for the product API server.
@@ -63,16 +66,24 @@ pub(crate) fn load_runs(db: &Connection) -> Result<Vec<StoredRun>, ApiError> {
 /// Load run operation for the product API server.
 pub(crate) fn load_run(db: &Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
     let data: Option<String> = db
-        .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| row.get(0))
+        .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
         .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
+    data.map(|value| Ok(serde_json::from_str(&value)?))
+        .transpose()
 }
 
 /// Save run operation for the product API server.
 pub(crate) fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError> {
     db.execute(
         "INSERT OR REPLACE INTO runs (id, flow_id, data, created_at) VALUES (?1, ?2, ?3, ?4)",
-        params![run.run.id, run.run.flow_id, serde_json::to_string(run)?, run.run.created_at],
+        params![
+            run.run.id,
+            run.run.flow_id,
+            serde_json::to_string(run)?,
+            run.run.created_at
+        ],
     )?;
     Ok(())
 }
@@ -87,9 +98,12 @@ pub(crate) fn load_schedules(db: &Connection) -> Result<Vec<Schedule>, ApiError>
 /// Load schedule operation for the product API server.
 pub(crate) fn load_schedule(db: &Connection, id: &str) -> Result<Option<Schedule>, ApiError> {
     let data: Option<String> = db
-        .query_row("SELECT data FROM schedules WHERE id = ?1", [id], |row| row.get(0))
+        .query_row("SELECT data FROM schedules WHERE id = ?1", [id], |row| {
+            row.get(0)
+        })
         .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
+    data.map(|value| Ok(serde_json::from_str(&value)?))
+        .transpose()
 }
 
 /// Save schedule operation for the product API server.

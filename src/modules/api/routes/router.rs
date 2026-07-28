@@ -8,8 +8,8 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, get_evidence, health, list_flows,
-    list_runs, list_schedules, pause_schedule, resume_schedule, review_run, start_run, stop_run,
-    unarchive_run, AppState,
+    list_runs, list_schedules, mcp, pause_schedule, resume_schedule, review_run, start_run,
+    stop_run, unarchive_run, AppState,
 };
 
 /// Builds the product API server router.
@@ -27,6 +27,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/runs/{run_id}/review", post(review_run))
         .route("/api/runs/{run_id}/archive", post(archive_run))
         .route("/api/runs/{run_id}/unarchive", post(unarchive_run))
+        .route("/mcp", post(mcp))
         .route("/artifacts/{*path}", get(artifact))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
