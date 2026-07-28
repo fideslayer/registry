@@ -34,6 +34,9 @@ mod evidence_report_text;
 /// Evidence route handlers for the product API service.
 #[path = "routes/evidence/evidence.controller.rs"]
 mod evidence_route;
+/// Evidence adapter status helpers for route modules.
+#[path = "routes/evidence/evidence.service.rs"]
+mod evidence_service;
 /// Evidence timeline and trace status helpers.
 #[path = "routes/evidence/evidence.trace.rs"]
 mod evidence_trace;
@@ -64,6 +67,9 @@ mod routes_service;
 /// API route application state.
 #[path = "routes/routes.state.rs"]
 mod routes_state;
+/// Run adapter/runtime status DTOs for API route modules.
+#[path = "routes/runs/runs.adapter.rs"]
+mod run_adapter_types;
 /// Run request DTOs for API route modules.
 #[path = "routes/runs/runs.service.rs"]
 mod run_request_types;
@@ -99,6 +105,7 @@ pub(crate) use comparison_helpers::comparison_key;
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
+pub(crate) use evidence_service::adapter_status_snapshot;
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
 pub(crate) use flows_route::{create_flow, list_flows};
 pub(crate) use flows_route_service::{CreateFlowRequest, Flow};
@@ -130,6 +137,9 @@ pub(crate) use parallel_types::{
 use routes_service::{langsmith_api_url, require_langsmith_api_key};
 /// API service application state type.
 pub type AppState = routes_state::AppState;
+pub(crate) use run_adapter_types::{
+    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
+};
 pub(crate) use run_request_types::{ReviewRequest, StopRequest};
 pub(crate) use run_types::{ReviewDecision, Run, RunStatus, StoredRun};
 pub(crate) use trace_types::{

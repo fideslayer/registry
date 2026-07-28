@@ -36,15 +36,23 @@ pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), Api
 
 /// Merge from manager operation for the product API server.
 pub(crate) fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
-    let current = status
+    let mut current = status
         .get("current")
         .cloned()
         .filter(|value| !value.is_null());
-    let last_result = status
+    let mut last_result = status
         .get("last_result")
         .cloned()
         .filter(|value| !value.is_null())
         .or_else(|| stored.manager_last_result.clone());
+
+    if let Some(kubernetes) = status.get("kubernetes").filter(|value| !value.is_null()) {
+        if let Some(Value::Object(current)) = current.as_mut() {
+            current.insert("kubernetes".to_string(), kubernetes.clone());
+        } else if let Some(Value::Object(last_result)) = last_result.as_mut() {
+            last_result.insert("kubernetes".to_string(), kubernetes.clone());
+        }
+    }
     let source = current.clone().or_else(|| {
         last_result
             .as_ref()

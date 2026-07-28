@@ -1,10 +1,10 @@
 use crate::modules::api::service::runs_status::refresh_running_run;
 
 use super::{
-    artifact_summary, extract_artifacts, extract_logs, load_flow, load_run, load_runs,
-    parallelism_review, parent_review_result, run_comparison, run_timeline, runtime_failure,
-    trace_review_status, ApiError, AppState, Arc, AxumPath, Evidence, EvidenceManager, Json, State,
-    Value,
+    adapter_status_snapshot, artifact_summary, extract_artifacts, extract_logs, load_flow,
+    load_run, load_runs, parallelism_review, parent_review_result, run_comparison, run_timeline,
+    runtime_failure, trace_review_status, ApiError, AppState, Arc, AxumPath, Evidence,
+    EvidenceManager, Json, State, Value,
 };
 
 /// Get evidence operation for the product API server.
@@ -56,6 +56,7 @@ pub(crate) async fn get_evidence(
     };
     let parallelism = parallelism_review(&flow, &stored);
     let parent_review = parent_review_result(&stored, &comparison, &parallelism);
+    let adapter_status = adapter_status_snapshot(&stored);
     let run = stored.run;
 
     Ok(Json(Evidence {
@@ -68,6 +69,7 @@ pub(crate) async fn get_evidence(
         comparison,
         parallelism,
         parent_review,
+        adapter_status,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,

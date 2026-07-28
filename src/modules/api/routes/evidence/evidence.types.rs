@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{
-    ParallelismReview, ParentReviewResult, Run, RunComparison, RunTimelineEvent, TraceReviewStatus,
+    AdapterStatusSnapshot, ParallelismReview, ParentReviewResult, Run, RunComparison,
+    RunTimelineEvent, TraceReviewStatus,
 };
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -26,6 +27,8 @@ pub struct Evidence {
     pub(crate) parallelism: ParallelismReview,
     /// Compact parent review result merged from comparison and child agents.
     pub(crate) parent_review: ParentReviewResult,
+    /// Product-normalized adapter/runtime status snapshot.
+    pub(crate) adapter_status: AdapterStatusSnapshot,
     /// Langsmith value for this API data type.
     pub(crate) langsmith: Option<Value>,
     /// Manager value for this API data type.
