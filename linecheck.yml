@@ -2,8 +2,8 @@
 
 rules:
   - pattern: "**/*.rs"
-    warn: 1000
-    error: 1000
+    warn: 500
+    error: 500
 
 exclude:
   - "Cargo.lock"

@@ -2,55 +2,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-/// Flow data used by the product API server.
-pub struct Flow {
-    /// Id value for this API data type.
-    pub(crate) id: String,
-    /// Name value for this API data type.
-    pub(crate) name: String,
-    /// Target url value for this API data type.
-    pub(crate) target_url: String,
-    /// Goal value for this API data type.
-    pub(crate) goal: String,
-    /// Auth hint value for this API data type.
-    pub(crate) auth_hint: Option<String>,
-    /// Success hint value for this API data type.
-    pub(crate) success_hint: Option<String>,
-    #[serde(default)]
-    /// Report template JSON that tells the agent which answers to return.
-    pub(crate) report_template: Option<Value>,
-    #[serde(default)]
-    /// Requested number of child agents for the flow.
-    pub(crate) agent_count: Option<u8>,
-    #[serde(default)]
-    /// Optional advanced child-agent roles.
-    pub(crate) agent_roles: Option<Vec<String>>,
-    /// Created at value for this API data type.
-    pub(crate) created_at: String,
-}
-
-#[derive(Debug, Deserialize)]
-/// Create flow request data used by the product API server.
-pub struct CreateFlowRequest {
-    /// Name value for this API data type.
-    pub(crate) name: Option<String>,
-    /// Target url value for this API data type.
-    pub(crate) target_url: String,
-    /// Goal value for this API data type.
-    pub(crate) goal: String,
-    /// Auth hint value for this API data type.
-    pub(crate) auth_hint: Option<String>,
-    /// Success hint value for this API data type.
-    pub(crate) success_hint: Option<String>,
-    /// Report template JSON that tells the agent which answers to return.
-    pub(crate) report_template: Option<Value>,
-    /// Requested number of child agents for the flow.
-    pub(crate) agent_count: Option<u8>,
-    /// Optional advanced child-agent roles.
-    pub(crate) agent_roles: Option<Vec<String>>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 /// Run data used by the product API server.
 pub struct Run {
     /// Id value for this API data type.
