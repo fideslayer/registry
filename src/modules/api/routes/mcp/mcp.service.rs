@@ -38,7 +38,7 @@ const MUTATING_TOOLS: &[McpTool] = &[
     },
     McpTool {
         name: "record_review_decision",
-        description: "Record a pass or exception review decision for a run.",
+        description: "Record a pass, block, or exception review decision for a run.",
         mutating: true,
     },
     McpTool {

@@ -82,6 +82,8 @@ pub enum RunStatus {
 pub enum ReviewDecision {
     /// Pass state for this API enum.
     Pass,
+    /// Block state for this API enum.
+    Block,
     /// Exception state for this API enum.
     Exception,
 }
