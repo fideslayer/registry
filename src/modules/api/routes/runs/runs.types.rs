@@ -36,6 +36,26 @@ pub struct Run {
     pub(crate) reviewed_at: Option<String>,
     /// Archived at value for this API data type.
     pub(crate) archived_at: Option<String>,
+    #[serde(default)]
+    /// Source that created the run.
+    pub(crate) trigger: RunTrigger,
+    #[serde(default)]
+    /// Owning schedule id when this was a scheduled run.
+    pub(crate) schedule_id: Option<String>,
+    #[serde(default)]
+    /// Scheduled occurrence timestamp when this was a scheduled run.
+    pub(crate) scheduled_for: Option<String>,
+}
+
+#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Run trigger sources used by the product API server.
+pub enum RunTrigger {
+    /// User-started run.
+    #[default]
+    Manual,
+    /// Scheduler-started run.
+    Scheduled,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]

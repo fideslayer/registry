@@ -73,6 +73,9 @@ mod run_adapter_types;
 /// Run request DTOs for API route modules.
 #[path = "routes/runs/runs.service.rs"]
 mod run_request_types;
+/// Shared run creation path for manual and scheduled runs.
+#[path = "routes/runs/runs.create.service.rs"]
+mod run_create_service;
 /// Run DTOs for API route modules.
 #[path = "routes/runs/runs.types.rs"]
 mod run_types;
@@ -91,6 +94,15 @@ mod runs_status;
 /// `SQLite` persistence helpers for API route modules.
 #[path = "routes/routes.storage.rs"]
 mod storage_service;
+/// Schedule route handlers for the product API service.
+#[path = "routes/schedules/schedules.controller.rs"]
+mod schedules_route;
+/// Schedule time helpers for the product API service.
+#[path = "routes/schedules/schedules.time.rs"]
+mod schedules_time;
+/// Schedule DTOs for API route modules.
+#[path = "routes/schedules/schedules.types.rs"]
+mod schedules_types;
 /// Trace DTOs for API route modules.
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
@@ -114,6 +126,7 @@ pub(crate) use parallel::{parallelism_review, parent_review_result};
 pub(crate) use parallel_policy::agent_policy;
 pub(crate) use runs_lifecycle::{archive_run, review_run, start_run, stop_run, unarchive_run};
 pub(crate) use runs_route::list_runs;
+pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
 pub(crate) use runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,
     startup_task, truncate,
@@ -137,17 +150,28 @@ pub(crate) use parallel_types::{
 use routes_service::{langsmith_api_url, require_langsmith_api_key};
 /// API service application state type.
 pub type AppState = routes_state::AppState;
+pub(crate) use schedules_route::{
+    create_schedule, list_schedules, pause_schedule, process_due_schedules, resume_schedule,
+};
+pub(crate) use schedules_time::{following_weekday_run, is_due, next_weekday_run};
+pub(crate) use schedules_types::{
+    CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,
+    ScheduledOccurrence,
+};
 pub(crate) use run_adapter_types::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
 };
 pub(crate) use run_request_types::{ReviewRequest, StopRequest};
-pub(crate) use run_types::{ReviewDecision, Run, RunStatus, StoredRun};
+pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunTimelineEvent, TraceCorrelationStatus, TraceReviewStatus,
     TraceStatus,
 };
 
-use storage_service::{init_db, load_flow, load_flows, load_run, load_runs, save_flow, save_run};
+use storage_service::{
+    init_db, load_flow, load_flows, load_run, load_runs, load_schedule, load_schedules,
+    save_flow, save_run, save_schedule,
+};
 
 #[cfg(test)]
 #[path = "api_service_tests.rs"]

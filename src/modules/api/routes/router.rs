@@ -7,8 +7,9 @@ use axum::{
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use crate::modules::api::service::{
-    archive_run, artifact, create_flow, get_evidence, health, list_flows, list_runs, review_run,
-    start_run, stop_run, unarchive_run, AppState,
+    archive_run, artifact, create_flow, create_schedule, get_evidence, health, list_flows,
+    list_runs, list_schedules, pause_schedule, resume_schedule, review_run, start_run, stop_run,
+    unarchive_run, AppState,
 };
 
 /// Builds the product API server router.
@@ -16,6 +17,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/api/flows", get(list_flows).post(create_flow))
+        .route("/api/schedules", get(list_schedules).post(create_schedule))
+        .route("/api/schedules/{schedule_id}/pause", post(pause_schedule))
+        .route("/api/schedules/{schedule_id}/resume", post(resume_schedule))
         .route("/api/runs", get(list_runs))
         .route("/api/runs/{flow_id}/start", post(start_run))
         .route("/api/runs/{run_id}/evidence", get(get_evidence))

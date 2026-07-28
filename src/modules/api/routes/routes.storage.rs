@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
-use super::{ApiError, Flow, StoredRun};
+use super::{ApiError, Flow, Schedule, StoredRun};
 
 /// Init db operation for the product API server.
 pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
@@ -14,6 +14,14 @@ pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
             id TEXT PRIMARY KEY,
             flow_id TEXT NOT NULL,
             data TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(flow_id) REFERENCES flows(id)
+        );
+        CREATE TABLE IF NOT EXISTS schedules (
+            id TEXT PRIMARY KEY,
+            flow_id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            next_run_at TEXT NOT NULL,
             created_at TEXT NOT NULL,
             FOREIGN KEY(flow_id) REFERENCES flows(id)
         );",
@@ -31,12 +39,9 @@ pub(crate) fn load_flows(db: &Connection) -> Result<Vec<Flow>, ApiError> {
 /// Load flow operation for the product API server.
 pub(crate) fn load_flow(db: &Connection, id: &str) -> Result<Option<Flow>, ApiError> {
     let data: Option<String> = db
-        .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| {
-            row.get(0)
-        })
+        .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| row.get(0))
         .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
-        .transpose()
+    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
 }
 
 /// Save flow operation for the product API server.
@@ -58,23 +63,46 @@ pub(crate) fn load_runs(db: &Connection) -> Result<Vec<StoredRun>, ApiError> {
 /// Load run operation for the product API server.
 pub(crate) fn load_run(db: &Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
     let data: Option<String> = db
-        .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| {
-            row.get(0)
-        })
+        .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| row.get(0))
         .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
-        .transpose()
+    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
 }
 
 /// Save run operation for the product API server.
 pub(crate) fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError> {
     db.execute(
         "INSERT OR REPLACE INTO runs (id, flow_id, data, created_at) VALUES (?1, ?2, ?3, ?4)",
+        params![run.run.id, run.run.flow_id, serde_json::to_string(run)?, run.run.created_at],
+    )?;
+    Ok(())
+}
+
+/// Load schedules operation for the product API server.
+pub(crate) fn load_schedules(db: &Connection) -> Result<Vec<Schedule>, ApiError> {
+    let mut statement = db.prepare("SELECT data FROM schedules ORDER BY created_at DESC")?;
+    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+}
+
+/// Load schedule operation for the product API server.
+pub(crate) fn load_schedule(db: &Connection, id: &str) -> Result<Option<Schedule>, ApiError> {
+    let data: Option<String> = db
+        .query_row("SELECT data FROM schedules WHERE id = ?1", [id], |row| row.get(0))
+        .optional()?;
+    data.map(|value| Ok(serde_json::from_str(&value)?)).transpose()
+}
+
+/// Save schedule operation for the product API server.
+pub(crate) fn save_schedule(db: &Connection, schedule: &Schedule) -> Result<(), ApiError> {
+    db.execute(
+        "INSERT OR REPLACE INTO schedules (id, flow_id, data, next_run_at, created_at)
+        VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
-            run.run.id,
-            run.run.flow_id,
-            serde_json::to_string(run)?,
-            run.run.created_at
+            schedule.id,
+            schedule.flow_id,
+            serde_json::to_string(schedule)?,
+            schedule.next_run_at,
+            schedule.created_at
         ],
     )?;
     Ok(())
