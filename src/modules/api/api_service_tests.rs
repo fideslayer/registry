@@ -213,6 +213,8 @@ fn startup_task_includes_report_template_for_agent_answers() {
                 { "id": "reaches_payment", "question": "Can the user reach payment?", "answer_type": "boolean" }
             ]
         })),
+        agent_count: None,
+        agent_roles: None,
         created_at: now_iso(),
     };
     let run = Run {
@@ -247,7 +249,81 @@ fn startup_task_propagates_adapter_owned_trace_context() {
     assert_eq!(task["trace_context"]["run_id"], "run-1");
     assert_eq!(task["trace_context"]["flow_id"], "flow-1");
     assert_eq!(task["trace_context"]["trace_id"], adapter_trace_id(&run.id));
-    assert_eq!(task["trace_context"]["traceparent"], adapter_traceparent(&run.id));
+    assert_eq!(
+        task["trace_context"]["traceparent"],
+        adapter_traceparent(&run.id)
+    );
+}
+
+#[test]
+fn startup_task_defaults_to_two_bounded_role_distinct_agents() {
+    let flow = flow_for_test();
+    let run = run_for_test();
+
+    let task = startup_task(&flow, &run);
+
+    assert_eq!(task["agent_policy"]["requested_agent_count"], 2);
+    assert_eq!(task["agent_policy"]["effective_agent_count"], 2);
+    assert_eq!(task["agent_policy"]["parallelism_status"], "complete");
+    assert_eq!(task["agent_policy"]["roles"][0]["role"], "primary_path");
+    assert_eq!(task["agent_policy"]["roles"][1]["role"], "challenge_edge");
+    assert_ne!(
+        task["agent_policy"]["roles"][0]["agent_run_id"],
+        task["agent_policy"]["roles"][1]["agent_run_id"]
+    );
+}
+
+#[test]
+fn agent_policy_clamps_advanced_agent_count_to_three() {
+    let flow = Flow {
+        agent_count: Some(7),
+        ..flow_for_test()
+    };
+
+    let policy = agent_policy(&flow, &run_for_test());
+
+    assert_eq!(policy.requested_agent_count, 7);
+    assert_eq!(policy.effective_agent_count, 3);
+    assert_eq!(policy.parallelism_status, ParallelismStatus::Degraded);
+    assert_eq!(
+        policy.degraded_reason.as_deref(),
+        Some("agent_count_capped_at_three")
+    );
+}
+
+#[test]
+fn parent_review_result_surfaces_child_agent_degradation() {
+    let flow = flow_for_test();
+    let stored = StoredRun {
+        run: Run {
+            status: RunStatus::Done,
+            agent_result: Some(0.91),
+            agent_summary: Some("Primary path passed; challenge agent timed out.".to_string()),
+            finished_at: Some("2026-07-26T09:25:00Z".to_string()),
+            ..run_for_test()
+        },
+        child_results: Some(serde_json::json!([
+                { "agent_run_id": "run-1-primary-path", "role": "primary_path", "status": "done", "verdict": "passed", "summary": "Checkout reached payment.", "evidence_refs": ["/artifacts/run/primary.png"] },
+                { "agent_run_id": "run-1-challenge-edge", "role": "challenge_edge", "status": "timed_out", "verdict": "degraded", "degraded_reason": "deadline_exceeded" }
+        ])),
+        ..stored_run_for_test()
+    };
+    let comparison =
+        inconclusive_comparison(&stored, comparison_key(&stored), "no_compatible_baseline");
+    let parallelism = parallelism_review(&flow, &stored);
+
+    let review = parent_review_result(&stored, &comparison, &parallelism);
+
+    assert_eq!(review.verdict, ParentVerdict::Degraded);
+    assert_eq!(review.recommended_action, RecommendedAction::Investigate);
+    assert!(review
+        .agent_outcomes
+        .iter()
+        .any(|outcome| outcome.role == "challenge_edge" && outcome.status == "timed_out"));
+    assert!(review
+        .merge_notes
+        .iter()
+        .any(|note| note.contains("deadline_exceeded")));
 }
 
 #[test]
@@ -256,7 +332,9 @@ fn evidence_trace_status_separates_local_remote_and_correlation_state() {
         serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
         serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
     ];
-    let langsmith = Some(serde_json::json!({ "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/r/abc" }));
+    let langsmith = Some(
+        serde_json::json!({ "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/r/abc" }),
+    );
     let stored = StoredRun {
         trace_id: Some("trace-123".to_string()),
         traceparent: Some("00-trace-123-0000000000000001-01".to_string()),
@@ -267,8 +345,14 @@ fn evidence_trace_status_separates_local_remote_and_correlation_state() {
     let status = trace_review_status(&stored, &artifacts, langsmith.as_ref());
 
     assert_eq!(status.trace_status, TraceStatus::Available);
-    assert_eq!(status.remote_trace_export_status, RemoteTraceExportStatus::Available);
-    assert_eq!(status.trace_correlation_status, TraceCorrelationStatus::Available);
+    assert_eq!(
+        status.remote_trace_export_status,
+        RemoteTraceExportStatus::Available
+    );
+    assert_eq!(
+        status.trace_correlation_status,
+        TraceCorrelationStatus::Available
+    );
     assert_eq!(status.trace_id.as_deref(), Some("trace-123"));
     assert_eq!(status.harness_job_id.as_deref(), Some("container-123"));
 }
@@ -284,7 +368,9 @@ fn run_timeline_projects_review_relevant_events_and_links_artifacts() {
         trace_status: TraceStatus::Available,
         trace_status_reason: None,
         remote_trace_export_status: RemoteTraceExportStatus::Unavailable,
-        remote_trace_export_status_reason: Some("OTEL_EXPORTER_OTLP_ENDPOINT is not configured".to_string()),
+        remote_trace_export_status_reason: Some(
+            "OTEL_EXPORTER_OTLP_ENDPOINT is not configured".to_string(),
+        ),
         trace_correlation_status: TraceCorrelationStatus::Degraded,
         trace_correlation_status_reason: Some("harness job id is unavailable".to_string()),
         trace_id: Some("trace-123".to_string()),
@@ -292,16 +378,28 @@ fn run_timeline_projects_review_relevant_events_and_links_artifacts() {
         harness_job_id: None,
     };
 
-    let timeline = run_timeline(&run, &["agent selected checkout path".to_string()], &artifacts, &trace);
+    let timeline = run_timeline(
+        &run,
+        &["agent selected checkout path".to_string()],
+        &artifacts,
+        &trace,
+    );
 
     assert_eq!(timeline[0].event_type, "run_started");
-    assert!(timeline.iter().any(|event| event.event_type == "agent_event"));
+    assert!(timeline
+        .iter()
+        .any(|event| event.event_type == "agent_event"));
     let screenshot = timeline
         .iter()
         .find(|event| event.event_type == "evidence_capture" && event.label.contains("checkout"))
         .unwrap();
-    assert_eq!(screenshot.artifact_url.as_deref(), Some("/artifacts/run/screenshots/checkout.png"));
-    assert!(timeline.iter().any(|event| event.event_type == "trace_status"));
+    assert_eq!(
+        screenshot.artifact_url.as_deref(),
+        Some("/artifacts/run/screenshots/checkout.png")
+    );
+    assert!(timeline
+        .iter()
+        .any(|event| event.event_type == "trace_status"));
 }
 
 #[test]
@@ -409,7 +507,12 @@ fn comparison_selects_latest_completed_prior_run_with_same_key() {
 
     let comparison = run_comparison(
         &current,
-        &[older_baseline, latest_baseline, different_flow, current.clone()],
+        &[
+            older_baseline,
+            latest_baseline,
+            different_flow,
+            current.clone(),
+        ],
     );
 
     assert_eq!(comparison.baseline_run_id.as_deref(), Some("run-latest"));
@@ -437,7 +540,10 @@ fn comparison_is_inconclusive_without_compatible_baseline() {
     assert_eq!(comparison.verdict, ComparisonVerdict::Inconclusive);
     assert_eq!(comparison.comparison_status, ComparisonStatus::Inconclusive);
     assert_eq!(comparison.reason.as_deref(), Some("no_compatible_baseline"));
-    assert_eq!(comparison.recommended_action, RecommendedAction::ManualReview);
+    assert_eq!(
+        comparison.recommended_action,
+        RecommendedAction::ManualReview
+    );
 }
 
 #[test]
@@ -468,7 +574,10 @@ fn comparison_marks_changed_report_questions_partial() {
     let comparison = run_comparison(&current, &[baseline, current.clone()]);
 
     assert_eq!(comparison.comparison_status, ComparisonStatus::Partial);
-    assert_eq!(comparison.reason.as_deref(), Some("report_questions_changed"));
+    assert_eq!(
+        comparison.reason.as_deref(),
+        Some("report_questions_changed")
+    );
     assert!(comparison
         .meaningful_changes
         .iter()
@@ -500,6 +609,7 @@ fn stored_run_for_test() -> StoredRun {
         trace_id: None,
         traceparent: None,
         harness_job_id: None,
+        child_results: None,
     }
 }
 
@@ -512,6 +622,8 @@ fn flow_for_test() -> Flow {
         auth_hint: None,
         success_hint: None,
         report_template: None,
+        agent_count: None,
+        agent_roles: None,
         created_at: now_iso(),
     }
 }

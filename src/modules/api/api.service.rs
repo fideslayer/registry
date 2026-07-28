@@ -1,5 +1,4 @@
 use std::{
-    cmp::Ordering,
     fs,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard},
@@ -19,6 +18,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
 use uuid::Uuid;
+
+#[path = "api.parallel.rs"]
+/// Bounded parallel-agent and comparison helpers for the product API service.
+mod parallel;
+pub(crate) use parallel::{agent_policy, parallelism_review, parent_review_result, run_comparison};
+#[cfg(test)]
+pub(crate) use parallel::{comparison_key, inconclusive_comparison};
 
 #[derive(Debug, Clone)]
 /// Settings data used by the product API server.
@@ -183,6 +189,12 @@ pub struct Flow {
     #[serde(default)]
     /// Report template JSON that tells the agent which answers to return.
     report_template: Option<Value>,
+    #[serde(default)]
+    /// Requested number of child agents for the flow.
+    agent_count: Option<u8>,
+    #[serde(default)]
+    /// Optional advanced child-agent roles.
+    agent_roles: Option<Vec<String>>,
     /// Created at value for this API data type.
     created_at: String,
 }
@@ -202,6 +214,10 @@ pub struct CreateFlowRequest {
     success_hint: Option<String>,
     /// Report template JSON that tells the agent which answers to return.
     report_template: Option<Value>,
+    /// Requested number of child agents for the flow.
+    agent_count: Option<u8>,
+    /// Optional advanced child-agent roles.
+    agent_roles: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -290,6 +306,9 @@ pub struct StoredRun {
     #[serde(default)]
     /// Harness job identifier correlated by the adapter.
     harness_job_id: Option<String>,
+    #[serde(default)]
+    /// Merged child-agent results reported by the runtime harness.
+    child_results: Option<Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -309,6 +328,10 @@ pub struct Evidence {
     trace: TraceReviewStatus,
     /// Canonical current-vs-baseline comparison for this run.
     comparison: RunComparison,
+    /// Parallel child-agent merge status for the parent run.
+    parallelism: ParallelismReview,
+    /// Compact parent review result merged from comparison and child agents.
+    parent_review: ParentReviewResult,
     /// Langsmith value for this API data type.
     langsmith: Option<Value>,
     /// Manager value for this API data type.
@@ -347,6 +370,105 @@ pub struct EvidenceManager {
     current: Option<Value>,
     /// Last result value for this API data type.
     last_result: Option<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Bounded parallel child-agent policy for a flow run.
+pub struct AgentPolicy {
+    /// User-requested child-agent count before clamping.
+    requested_agent_count: u8,
+    /// Effective child-agent count after product bounds are applied.
+    effective_agent_count: u8,
+    /// Child-agent roles sent to the runtime.
+    roles: Vec<AgentRoleAssignment>,
+    /// Parallelism status for this run.
+    parallelism_status: ParallelismStatus,
+    /// Degradation reason when requested parallelism is constrained.
+    degraded_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Role assignment for one child agent under a parent run.
+pub struct AgentRoleAssignment {
+    /// Stable child-agent run identifier.
+    agent_run_id: String,
+    /// Role name for this child agent.
+    role: String,
+    /// Natural-language mission for this child agent.
+    mission: String,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Parallel child-agent completeness states.
+pub enum ParallelismStatus {
+    /// Requested parallelism was fully planned and observed.
+    Complete,
+    /// Parallelism ran with partial or constrained evidence.
+    Degraded,
+    /// Only one agent is configured for this flow.
+    SingleAgent,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Review status for child agents under one parent run.
+pub struct ParallelismReview {
+    /// Child-agent policy used for this run.
+    agent_policy: AgentPolicy,
+    /// Observed child-agent outcomes from runtime output.
+    agent_outcomes: Vec<AgentOutcome>,
+    /// Merge notes that explain degraded or contradictory child evidence.
+    merge_notes: Vec<String>,
+    /// Overall parallel evidence status for the parent run.
+    parallelism_status: ParallelismStatus,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// One child-agent outcome included in the merged parent result.
+pub struct AgentOutcome {
+    /// Child-agent run identifier.
+    agent_run_id: String,
+    /// Child-agent role.
+    role: String,
+    /// Child-agent execution status.
+    status: String,
+    /// Child-agent product verdict, when reported.
+    verdict: Option<String>,
+    /// Child-agent summary, when reported.
+    summary: Option<String>,
+    /// Evidence references produced by this child agent.
+    evidence_refs: Vec<String>,
+    /// Reason this child outcome is degraded, timed out, or missing.
+    degraded_reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Compact review result synthesized for the parent run.
+pub struct ParentReviewResult {
+    /// Parent-level verdict after union-plus-severity merge.
+    verdict: ParentVerdict,
+    /// Recommended reviewer action.
+    recommended_action: RecommendedAction,
+    /// One-sentence merged review summary.
+    summary: String,
+    /// Child-agent outcome summaries included in the merge.
+    agent_outcomes: Vec<AgentOutcome>,
+    /// Merge notes and uncertainty/degradation explanations.
+    merge_notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Parent review verdict after merging child-agent evidence.
+pub enum ParentVerdict {
+    /// All credible child evidence supports passing the flow.
+    Pass,
+    /// One or more credible child agents found a product blocker.
+    Blocked,
+    /// Child evidence is incomplete or runtime-constrained.
+    Degraded,
+    /// Child evidence contradicts and needs a human reviewer.
+    NeedsHumanReview,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -608,6 +730,8 @@ pub(crate) async fn create_flow(
         auth_hint: empty_to_none(request.auth_hint),
         success_hint: empty_to_none(request.success_hint),
         report_template: request.report_template,
+        agent_count: request.agent_count,
+        agent_roles: request.agent_roles,
         created_at: now_iso(),
     };
 
@@ -663,6 +787,7 @@ pub(crate) async fn start_run(
         trace_id: None,
         traceparent: None,
         harness_job_id: None,
+        child_results: None,
     };
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
@@ -758,10 +883,17 @@ pub(crate) async fn get_evidence(
             .and_then(runtime_failure),
     );
 
-    let langsmith = enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
+    let langsmith =
+        enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
     let trace = trace_review_status(&stored, &artifacts, langsmith.as_ref());
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
     let comparison = run_comparison(&stored, &all_runs);
+    let flow = {
+        let db = state.lock_db()?;
+        load_flow(&db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
+    };
+    let parallelism = parallelism_review(&flow, &stored);
+    let parent_review = parent_review_result(&stored, &comparison, &parallelism);
     let run = stored.run;
 
     Ok(Json(Evidence {
@@ -772,6 +904,8 @@ pub(crate) async fn get_evidence(
         run_timeline,
         trace,
         comparison,
+        parallelism,
+        parent_review,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
@@ -1076,6 +1210,11 @@ fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
             .cloned()
             .filter(|value| !value.is_null())
             .or_else(|| stored.run.report_answers.clone());
+        stored.child_results = agent_report
+            .get("child_results")
+            .cloned()
+            .filter(|value| !value.is_null())
+            .or_else(|| stored.child_results.clone());
     }
 
     stored.manager_current = current;
@@ -1399,12 +1538,14 @@ fn describe_snapshot(snapshot: &Value) -> String {
 
 /// Startup task operation for the product API server.
 fn startup_task(flow: &Flow, run: &Run) -> Value {
+    let policy = agent_policy(flow, run);
     serde_json::json!({
         "prompt": flow.goal,
         "target_url": flow.target_url,
         "auth_hint": flow.auth_hint,
         "success_hint": flow.success_hint,
         "report_template": flow.report_template,
+        "agent_policy": policy,
         "flow_id": flow.id,
         "flow_name": flow.name,
         "run_id": run.id,
@@ -1429,7 +1570,9 @@ fn adapter_trace_context(flow: &Flow, run: &Run) -> Value {
 fn adapter_trace_id(run_id: &str) -> String {
     let compact = run_id
         .chars()
-        .filter(|character| character.is_ascii_digit() || matches!(character, 'a'..='f' | 'A'..='F'))
+        .filter(|character| {
+            character.is_ascii_digit() || matches!(character, 'a'..='f' | 'A'..='F')
+        })
         .map(|character| character.to_ascii_lowercase())
         .collect::<String>();
     format!("{compact:0<32}").chars().take(32).collect()
@@ -1460,7 +1603,9 @@ fn trace_review_status(
     let trace_status_reason = match trace_status {
         TraceStatus::Available => None,
         TraceStatus::Partial => Some("local trace capture is still in progress".to_string()),
-        TraceStatus::Unavailable => Some("local full-trace.jsonl artifact is unavailable".to_string()),
+        TraceStatus::Unavailable => {
+            Some("local full-trace.jsonl artifact is unavailable".to_string())
+        }
     };
     let remote_available = langsmith
         .and_then(|value| value.get("url"))
@@ -1471,8 +1616,9 @@ fn trace_review_status(
     } else {
         RemoteTraceExportStatus::Unavailable
     };
-    let remote_trace_export_status_reason = (!remote_available)
-        .then(|| "OTEL_EXPORTER_OTLP_ENDPOINT is not configured or remote trace link is pending".to_string());
+    let remote_trace_export_status_reason = (!remote_available).then(|| {
+        "OTEL_EXPORTER_OTLP_ENDPOINT is not configured or remote trace link is pending".to_string()
+    });
     let trace_correlation_ready = stored.trace_id.is_some() && stored.harness_job_id.is_some();
     let trace_correlation_status = if trace_correlation_ready {
         TraceCorrelationStatus::Available
@@ -1511,16 +1657,18 @@ fn run_timeline(
         detail: Some(format!("run_id={} flow_id={}", run.id, run.flow_id)),
     }];
 
-    events.extend(logs.iter().filter(|line| review_relevant_log(line)).map(|line| {
-        RunTimelineEvent {
-            event_type: "agent_event".to_string(),
-            label: line.clone(),
-            occurred_at: None,
-            source: "agent_log".to_string(),
-            artifact_url: None,
-            detail: None,
-        }
-    }));
+    events.extend(
+        logs.iter()
+            .filter(|line| review_relevant_log(line))
+            .map(|line| RunTimelineEvent {
+                event_type: "agent_event".to_string(),
+                label: line.clone(),
+                occurred_at: None,
+                source: "agent_log".to_string(),
+                artifact_url: None,
+                detail: None,
+            }),
+    );
     events.extend(artifacts.iter().filter_map(timeline_event_from_artifact));
     events.push(RunTimelineEvent {
         event_type: "trace_status".to_string(),
@@ -1578,227 +1726,6 @@ fn timeline_event_from_artifact(artifact: &Value) -> Option<RunTimelineEvent> {
         artifact_url: url,
         detail: Some(kind.to_string()),
     })
-}
-
-/// Run comparison operation for the product API server.
-fn run_comparison(current: &StoredRun, all_runs: &[StoredRun]) -> RunComparison {
-    let comparison_key = comparison_key(current);
-    let baseline = all_runs
-        .iter()
-        .filter(|candidate| compatible_baseline(current, candidate, &comparison_key))
-        .max_by_key(|candidate| candidate.run.finished_at.as_deref().unwrap_or(""));
-    let Some(baseline) = baseline else {
-        return inconclusive_comparison(current, comparison_key, "no_compatible_baseline");
-    };
-    let mut meaningful_changes = meaningful_changes(&baseline.run, &current.run);
-    let report_questions_changed = report_question_keys(baseline.run.report_answers.as_ref())
-        != report_question_keys(current.run.report_answers.as_ref());
-    if report_questions_changed
-        && !meaningful_changes
-            .iter()
-            .any(|change| change.change_type == "report_answers")
-    {
-        meaningful_changes.push(MeaningfulChange {
-            change_type: "report_answers".to_string(),
-            label: "Report questions changed".to_string(),
-            baseline: report_question_keys(baseline.run.report_answers.as_ref()).map(|keys| keys.join(", ")),
-            current: report_question_keys(current.run.report_answers.as_ref()).map(|keys| keys.join(", ")),
-        });
-    }
-    let verdict = comparison_verdict(&baseline.run, &current.run);
-    let comparison_status = if report_questions_changed {
-        ComparisonStatus::Partial
-    } else if missing_evidence(current) || missing_evidence(baseline) {
-        ComparisonStatus::Degraded
-    } else {
-        ComparisonStatus::Complete
-    };
-    let reason = match comparison_status {
-        ComparisonStatus::Partial => Some("report_questions_changed".to_string()),
-        ComparisonStatus::Degraded => Some("evidence_missing".to_string()),
-        ComparisonStatus::Complete | ComparisonStatus::Inconclusive => None,
-    };
-    let recommended_action = recommended_action(&verdict, &comparison_status);
-    RunComparison {
-        verdict,
-        current_run_id: current.run.id.clone(),
-        baseline_run_id: Some(baseline.run.id.clone()),
-        comparison_key,
-        baseline_selection: BaselineSelection {
-            strategy: "latest_completed_prior_same_comparison_key".to_string(),
-            selected_completed_at: baseline.run.finished_at.clone(),
-            reason: None,
-        },
-        baseline_run: Some(comparison_run_summary(baseline)),
-        current_run: comparison_run_summary(current),
-        meaningful_changes,
-        evidence_links: evidence_links(current, Some(baseline)),
-        recommended_action,
-        comparison_status,
-        reason,
-    }
-}
-
-/// Inconclusive comparison operation for the product API server.
-fn inconclusive_comparison(
-    current: &StoredRun,
-    comparison_key: ComparisonKey,
-    reason: &str,
-) -> RunComparison {
-    RunComparison {
-        verdict: ComparisonVerdict::Inconclusive,
-        current_run_id: current.run.id.clone(),
-        baseline_run_id: None,
-        comparison_key,
-        baseline_selection: BaselineSelection {
-            strategy: "latest_completed_prior_same_comparison_key".to_string(),
-            selected_completed_at: None,
-            reason: Some(reason.to_string()),
-        },
-        baseline_run: None,
-        current_run: comparison_run_summary(current),
-        meaningful_changes: Vec::new(),
-        evidence_links: evidence_links(current, None),
-        recommended_action: RecommendedAction::ManualReview,
-        comparison_status: ComparisonStatus::Inconclusive,
-        reason: Some(reason.to_string()),
-    }
-}
-
-/// Compatible baseline operation for the product API server.
-fn compatible_baseline(
-    current: &StoredRun,
-    candidate: &StoredRun,
-    comparison_key: &ComparisonKey,
-) -> bool {
-    candidate.run.id != current.run.id
-        && candidate.run.finished_at.is_some()
-        && current.run.finished_at.is_some()
-        && candidate.run.finished_at < current.run.finished_at
-        && matches!(
-            candidate.run.status,
-            RunStatus::Done | RunStatus::Failed | RunStatus::Blocked | RunStatus::Stopped
-        )
-        && comparison_key_matches(candidate, comparison_key)
-}
-
-/// Comparison key operation for the product API server.
-fn comparison_key(stored: &StoredRun) -> ComparisonKey {
-    ComparisonKey {
-        flow_id: stored.run.flow_id.clone(),
-        flow_version: report_question_keys(stored.run.report_answers.as_ref())
-            .map(|keys| keys.join("|"))
-            .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| "unversioned".to_string()),
-        environment_key: "default".to_string(),
-    }
-}
-
-/// Comparison key matches operation for the product API server.
-fn comparison_key_matches(stored: &StoredRun, key: &ComparisonKey) -> bool {
-    let candidate_key = comparison_key(stored);
-    candidate_key.flow_id == key.flow_id && candidate_key.environment_key == key.environment_key
-}
-
-/// Comparison run summary operation for the product API server.
-fn comparison_run_summary(stored: &StoredRun) -> ComparisonRunSummary {
-    ComparisonRunSummary {
-        run_id: stored.run.id.clone(),
-        status: stored.run.status,
-        agent_result: stored.run.agent_result,
-        environment_key: comparison_key(stored).environment_key,
-        completed_at: stored.run.finished_at.clone(),
-    }
-}
-
-/// Comparison verdict operation for the product API server.
-fn comparison_verdict(baseline: &Run, current: &Run) -> ComparisonVerdict {
-    if current.status == RunStatus::Done && baseline.status != RunStatus::Done {
-        return ComparisonVerdict::Improved;
-    }
-    if current.status != RunStatus::Done && baseline.status == RunStatus::Done {
-        return ComparisonVerdict::Regressed;
-    }
-    match (baseline.agent_result, current.agent_result) {
-        (Some(base), Some(now)) => match now.partial_cmp(&base) {
-            Some(Ordering::Greater) => ComparisonVerdict::Improved,
-            Some(Ordering::Less) => ComparisonVerdict::Regressed,
-            Some(Ordering::Equal) | None => ComparisonVerdict::Unchanged,
-        },
-        _ => ComparisonVerdict::Inconclusive,
-    }
-}
-
-/// Meaningful changes operation for the product API server.
-fn meaningful_changes(baseline: &Run, current: &Run) -> Vec<MeaningfulChange> {
-    let mut changes = Vec::new();
-    if baseline.status != current.status {
-        changes.push(MeaningfulChange {
-            change_type: "status".to_string(),
-            label: "Run status changed".to_string(),
-            baseline: Some(format!("{:?}", baseline.status).to_ascii_lowercase()),
-            current: Some(format!("{:?}", current.status).to_ascii_lowercase()),
-        });
-    }
-    if baseline.agent_result != current.agent_result {
-        changes.push(MeaningfulChange {
-            change_type: "agent_result".to_string(),
-            label: "Agent score changed".to_string(),
-            baseline: baseline.agent_result.map(|value| format!("{value:.2}")),
-            current: current.agent_result.map(|value| format!("{value:.2}")),
-        });
-    }
-    if baseline.report_answers != current.report_answers {
-        changes.push(MeaningfulChange {
-            change_type: "report_answers".to_string(),
-            label: "Report answers changed".to_string(),
-            baseline: report_question_keys(baseline.report_answers.as_ref()).map(|keys| keys.join(", ")),
-            current: report_question_keys(current.report_answers.as_ref()).map(|keys| keys.join(", ")),
-        });
-    }
-    changes
-}
-
-/// Report question keys operation for the product API server.
-fn report_question_keys(answers: Option<&Value>) -> Option<Vec<String>> {
-    let mut keys = answers?
-        .as_object()?
-        .keys()
-        .cloned()
-        .collect::<Vec<_>>();
-    keys.sort();
-    Some(keys)
-}
-
-/// Missing evidence operation for the product API server.
-const fn missing_evidence(stored: &StoredRun) -> bool {
-    stored.manager_last_result.is_none() && stored.manager_current.is_none()
-}
-
-/// Recommended action operation for the product API server.
-const fn recommended_action(
-    verdict: &ComparisonVerdict,
-    status: &ComparisonStatus,
-) -> RecommendedAction {
-    match (verdict, status) {
-        (_, ComparisonStatus::Inconclusive) => RecommendedAction::ManualReview,
-        (_, ComparisonStatus::Degraded | ComparisonStatus::Partial) => RecommendedAction::Investigate,
-        (ComparisonVerdict::Regressed, _) => RecommendedAction::BlockRelease,
-        (ComparisonVerdict::Improved | ComparisonVerdict::Unchanged, _) => RecommendedAction::NoAction,
-        (ComparisonVerdict::Inconclusive, _) => RecommendedAction::ManualReview,
-    }
-}
-
-/// Evidence links operation for the product API server.
-fn evidence_links(
-    current: &StoredRun,
-    baseline: Option<&StoredRun>,
-) -> Vec<ComparisonEvidenceLink> {
-    vec![ComparisonEvidenceLink {
-        label: "Evidence Bundle".to_string(),
-        current_url: Some(format!("/api/runs/{}/evidence", current.run.id)),
-        baseline_url: baseline.map(|stored| format!("/api/runs/{}/evidence", stored.run.id)),
-    }]
 }
 
 /// Extract logs operation for the product API server.
