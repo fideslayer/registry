@@ -1,4 +1,4 @@
-use crate::modules::api::service::runs_route::refresh_running_run;
+use crate::modules::api::service::runs_status::refresh_running_run;
 
 use super::{
     artifact_summary, extract_artifacts, extract_logs, load_flow, load_run, load_runs,

@@ -1,9 +1,8 @@
 use std::path::Path;
 
-use super::{
-    header, ApiError, AppState, Arc, AxumPath, Body, HeaderMap, IntoResponse, PathBuf, Response,
-    State,
-};
+use axum::response::IntoResponse;
+
+use super::{header, ApiError, AppState, Arc, AxumPath, Body, HeaderMap, PathBuf, Response, State};
 
 /// Artifact operation for the product API server.
 pub(crate) async fn artifact(

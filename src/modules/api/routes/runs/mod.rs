@@ -1,7 +1,23 @@
 #[path = "runs.controller.rs"]
-/// Module containing run controller behavior for the product API server.
+/// Module containing run list controller behavior for the product API server.
 pub mod controller;
 
+#[path = "runs.lifecycle.controller.rs"]
+/// Module containing run lifecycle controller behavior for the product API server.
+pub mod lifecycle_controller;
+
 #[path = "runs.service.rs"]
-/// Module containing run service DTOs for the product API server.
+/// Module containing run request DTOs for the product API server.
 pub mod service;
+
+#[path = "runs.startup.service.rs"]
+/// Module containing run startup payload helpers for the product API server.
+pub mod startup_service;
+
+#[path = "runs.status.service.rs"]
+/// Module containing run manager-status merge behavior for the product API server.
+pub mod status_service;
+
+#[path = "runs.types.rs"]
+/// Module containing run DTOs for the product API server.
+pub mod types;
