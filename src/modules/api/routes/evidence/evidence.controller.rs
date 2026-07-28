@@ -1,10 +1,10 @@
 use crate::modules::api::service::runs_status::refresh_running_run;
 
 use super::{
-    adapter_status_snapshot, artifact_summary, extract_artifacts, extract_logs, load_flow,
-    load_run, load_runs, parallelism_review, parent_review_result, run_comparison, run_timeline,
-    runtime_failure, trace_review_status, ApiError, AppState, Arc, AxumPath, Evidence,
-    EvidenceManager, Json, State, Value,
+    adapter_status_snapshot, artifact_manifest, artifact_status, artifact_summary,
+    extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
+    parent_review_result, run_comparison, run_timeline, runtime_failure, trace_review_status,
+    ApiError, AppState, Arc, AxumPath, Evidence, EvidenceManager, Json, State, Value,
 };
 
 /// Get evidence operation for the product API server.
@@ -37,13 +37,13 @@ pub(crate) async fn get_evidence(
         stored.manager_current.as_ref(),
         stored.manager_last_result.as_ref(),
     );
-    let artifact_summary = artifact_summary(
-        &artifacts,
-        stored
-            .manager_last_result
-            .as_ref()
-            .and_then(runtime_failure),
-    );
+    let failure = stored
+        .manager_last_result
+        .as_ref()
+        .and_then(runtime_failure);
+    let artifact_summary = artifact_summary(&artifacts, failure);
+    let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
+    let artifact_status = artifact_status(&artifact_manifest);
 
     let langsmith =
         enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
@@ -64,6 +64,8 @@ pub(crate) async fn get_evidence(
         logs,
         artifacts,
         artifact_summary,
+        artifact_manifest,
+        artifact_status,
         run_timeline,
         trace,
         comparison,

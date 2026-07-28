@@ -17,6 +17,10 @@ pub struct Evidence {
     pub(crate) artifacts: Vec<Value>,
     /// Artifact summary value for this API data type.
     pub(crate) artifact_summary: Vec<EvidenceArtifactSummary>,
+    /// Durable artifact manifest with object-store references.
+    pub(crate) artifact_manifest: Vec<ArtifactReference>,
+    /// Overall artifact persistence status for reviewability.
+    pub(crate) artifact_status: EvidenceArtifactStatus,
     /// Review-oriented timeline derived from useful trace and fallback events.
     pub(crate) run_timeline: Vec<RunTimelineEvent>,
     /// Trace availability and correlation status for this run.
@@ -41,8 +45,75 @@ pub struct Evidence {
 pub enum EvidenceArtifactStatus {
     /// Required evidence artifact is present.
     Ready,
+    /// Optional or debug artifacts are missing or degraded.
+    Warning,
+    /// Required review evidence is missing.
+    Blocked,
     /// Required evidence artifact is not present.
     Missing,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Requirement level for a durable artifact reference.
+pub enum ArtifactRequirementLevel {
+    /// Artifact is required for a reviewable run.
+    Required,
+    /// Artifact is required only when the Report cites it or policy asks for it.
+    Conditional,
+    /// Artifact is useful debug context but not required for reviewability.
+    Optional,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Product purpose for a durable artifact reference.
+pub enum ArtifactPurpose {
+    /// Artifact is part of the review contract.
+    Review,
+    /// Artifact is debug-only evidence.
+    Debug,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Retention state for artifact bytes.
+pub enum ArtifactRetentionStatus {
+    /// Artifact bytes are retained or expected to be retained.
+    Retained,
+    /// Artifact metadata exists but bytes were removed by an operator.
+    ManuallyRemoved,
+    /// Artifact bytes are missing.
+    Missing,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Durable artifact metadata exposed in Evidence.
+pub struct ArtifactReference {
+    /// Product artifact identifier.
+    pub(crate) artifact_id: String,
+    /// Artifact kind.
+    pub(crate) kind: String,
+    /// Human-readable artifact label.
+    pub(crate) label: String,
+    /// Requirement level for reviewability.
+    pub(crate) requirement: ArtifactRequirementLevel,
+    /// Product purpose.
+    pub(crate) purpose: ArtifactPurpose,
+    /// Upload/access status.
+    pub(crate) status: EvidenceArtifactStatus,
+    /// Stable object key, when bytes exist in durable storage.
+    pub(crate) object_key: Option<String>,
+    /// Content type, when known.
+    pub(crate) content_type: Option<String>,
+    /// Product-owned artifact URL.
+    pub(crate) url: Option<String>,
+    /// Retention state.
+    pub(crate) retention_status: ArtifactRetentionStatus,
+    /// Missing or removed reason.
+    pub(crate) reason: Option<String>,
+    /// Report fields or findings that cite this artifact.
+    pub(crate) cited_by: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

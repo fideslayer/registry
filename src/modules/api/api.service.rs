@@ -25,6 +25,9 @@ mod comparison_helpers;
 /// Comparison DTOs for API route modules.
 #[path = "routes/evidence/comparison.types.rs"]
 mod comparison_types;
+/// Evidence artifact manifest helpers.
+#[path = "routes/evidence/evidence.artifacts.rs"]
+mod evidence_artifacts;
 /// Evidence service helpers for bundle summaries.
 #[path = "routes/evidence/evidence.report.rs"]
 mod evidence_report;
@@ -70,12 +73,12 @@ mod routes_state;
 /// Run adapter/runtime status DTOs for API route modules.
 #[path = "routes/runs/runs.adapter.rs"]
 mod run_adapter_types;
-/// Run request DTOs for API route modules.
-#[path = "routes/runs/runs.service.rs"]
-mod run_request_types;
 /// Shared run creation path for manual and scheduled runs.
 #[path = "routes/runs/runs.create.service.rs"]
 mod run_create_service;
+/// Run request DTOs for API route modules.
+#[path = "routes/runs/runs.service.rs"]
+mod run_request_types;
 /// Run DTOs for API route modules.
 #[path = "routes/runs/runs.types.rs"]
 mod run_types;
@@ -91,9 +94,6 @@ mod runs_startup;
 /// Run manager-status merge helpers for the product API service.
 #[path = "routes/runs/runs.status.service.rs"]
 mod runs_status;
-/// `SQLite` persistence helpers for API route modules.
-#[path = "routes/routes.storage.rs"]
-mod storage_service;
 /// Schedule route handlers for the product API service.
 #[path = "routes/schedules/schedules.controller.rs"]
 mod schedules_route;
@@ -103,6 +103,9 @@ mod schedules_time;
 /// Schedule DTOs for API route modules.
 #[path = "routes/schedules/schedules.types.rs"]
 mod schedules_types;
+/// `SQLite` persistence helpers for API route modules.
+#[path = "routes/routes.storage.rs"]
+mod storage_service;
 /// Trace DTOs for API route modules.
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
@@ -114,6 +117,7 @@ pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
 #[cfg(test)]
 pub(crate) use comparison_helpers::comparison_key;
+pub(crate) use evidence_artifacts::{artifact_manifest, artifact_status};
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
@@ -124,9 +128,9 @@ pub(crate) use flows_route_service::{CreateFlowRequest, Flow};
 pub(crate) use health_route::health;
 pub(crate) use parallel::{parallelism_review, parent_review_result};
 pub(crate) use parallel_policy::agent_policy;
+pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
 pub(crate) use runs_lifecycle::{archive_run, review_run, start_run, stop_run, unarchive_run};
 pub(crate) use runs_route::list_runs;
-pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
 pub(crate) use runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,
     startup_task, truncate,
@@ -140,6 +144,7 @@ pub(crate) use comparison_types::{
     ComparisonStatus, ComparisonVerdict, MeaningfulChange, RecommendedAction, RunComparison,
 };
 pub(crate) use evidence_types::{
+    ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
     Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
 };
 pub(crate) use parallel_types::{
@@ -150,6 +155,11 @@ pub(crate) use parallel_types::{
 use routes_service::{langsmith_api_url, require_langsmith_api_key};
 /// API service application state type.
 pub type AppState = routes_state::AppState;
+pub(crate) use run_adapter_types::{
+    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
+};
+pub(crate) use run_request_types::{ReviewRequest, StopRequest};
+pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
 pub(crate) use schedules_route::{
     create_schedule, list_schedules, pause_schedule, process_due_schedules, resume_schedule,
 };
@@ -158,19 +168,14 @@ pub(crate) use schedules_types::{
     CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,
     ScheduledOccurrence,
 };
-pub(crate) use run_adapter_types::{
-    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
-};
-pub(crate) use run_request_types::{ReviewRequest, StopRequest};
-pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunTimelineEvent, TraceCorrelationStatus, TraceReviewStatus,
     TraceStatus,
 };
 
 use storage_service::{
-    init_db, load_flow, load_flows, load_run, load_runs, load_schedule, load_schedules,
-    save_flow, save_run, save_schedule,
+    init_db, load_flow, load_flows, load_run, load_runs, load_schedule, load_schedules, save_flow,
+    save_run, save_schedule,
 };
 
 #[cfg(test)]
