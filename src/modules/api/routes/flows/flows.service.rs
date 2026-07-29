@@ -8,8 +8,9 @@ pub struct Flow {
     pub(crate) id: String,
     /// Name value for this API data type.
     pub(crate) name: String,
-    /// Target url value for this API data type.
-    pub(crate) target_url: String,
+    /// Site URL configured by the flow owner.
+    #[serde(alias = "target_url")]
+    pub(crate) site_url: String,
     /// Goal value for this API data type.
     pub(crate) goal: String,
     /// Auth hint value for this API data type.
@@ -34,8 +35,8 @@ pub struct Flow {
 pub struct CreateFlowRequest {
     /// Name value for this API data type.
     pub(crate) name: Option<String>,
-    /// Target url value for this API data type.
-    pub(crate) target_url: String,
+    /// Site URL configured by the flow owner.
+    pub(crate) site_url: String,
     /// Goal value for this API data type.
     pub(crate) goal: String,
     /// Auth hint value for this API data type.

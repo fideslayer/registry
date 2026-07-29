@@ -49,7 +49,7 @@ fn flow_for_test() -> Flow {
     Flow {
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        target_url: "https://preview.example".to_string(),
+        site_url: "https://preview.example".to_string(),
         goal: "Verify checkout".to_string(),
         auth_hint: None,
         success_hint: None,

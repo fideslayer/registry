@@ -115,7 +115,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
     let flow = Flow {
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        target_url: "https://preview.example".to_string(),
+        site_url: "https://preview.example".to_string(),
         goal: "Verify checkout".to_string(),
         auth_hint: None,
         success_hint: None,
@@ -152,6 +152,17 @@ fn startup_task_includes_report_template_for_agent_answers() {
     let task = startup_task(&flow, &run);
 
     assert_eq!(task["report_template"], flow.report_template.unwrap());
+}
+
+#[test]
+fn startup_task_uses_flow_site_url_without_target_url_contract() {
+    let flow = flow_for_test();
+    let run = run_for_test();
+
+    let task = startup_task(&flow, &run);
+
+    assert_eq!(task["site_url"], flow.site_url);
+    assert!(task.get("target_url").is_none());
 }
 
 #[test]

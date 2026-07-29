@@ -8,7 +8,7 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run) -> Value {
     let policy = agent_policy(flow, run);
     serde_json::json!({
         "prompt": flow.goal,
-        "target_url": flow.target_url,
+        "site_url": flow.site_url,
         "auth_hint": flow.auth_hint,
         "success_hint": flow.success_hint,
         "report_template": flow.report_template,
