@@ -19,6 +19,7 @@ pub(crate) async fn get_evidence(
         let db = state.lock_db()?;
         let stored = load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?;
         let all_runs = load_runs(&db)?;
+        drop(db);
         (stored, all_runs)
     };
 

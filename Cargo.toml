@@ -53,7 +53,6 @@ return_and_then = { level = "allow", priority = 1 }
 semicolon_outside_block = { level = "allow", priority = 1 }
 shadow_reuse = { level = "allow", priority = 1 }
 shadow_unrelated = { level = "allow", priority = 1 }
-significant_drop_tightening = { level = "allow", priority = 1 }
 single_call_fn = { level = "allow", priority = 1 }
 std_instead_of_alloc = { level = "allow", priority = 1 }
 std_instead_of_core = { level = "allow", priority = 1 }

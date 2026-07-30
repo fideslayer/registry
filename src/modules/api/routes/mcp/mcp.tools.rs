@@ -39,6 +39,7 @@ fn get_flow_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow = load_flow(&db, flow_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "flow not found"))?;
+    drop(db);
     Ok(serde_json::json!({ "flow": flow }))
 }
 
@@ -49,6 +50,7 @@ fn get_run_status_tool(state: &AppState, args: &Value) -> Result<Value, McpError
     let stored = load_run(&db, run_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "run not found"))?;
+    drop(db);
     Ok(serde_json::json!({ "run": stored.run }))
 }
 
@@ -59,6 +61,7 @@ fn get_run_report_tool(state: &AppState, args: &Value) -> Result<Value, McpError
     let stored = load_run(&db, run_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "run not found"))?;
+    drop(db);
     Ok(serde_json::json!({
         "run_id": stored.run.id,
         "report": stored.run.report,
@@ -73,6 +76,7 @@ fn list_run_evidence_tool(state: &AppState, args: &Value) -> Result<Value, McpEr
     let stored = load_run(&db, run_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "run not found"))?;
+    drop(db);
     Ok(serde_json::json!({
         "run_id": run_id,
         "artifact_manifest": artifact_manifest(&stored, &[], None)
