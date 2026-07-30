@@ -32,6 +32,54 @@ fn evidence_trace_status_separates_local_remote_and_correlation_state() {
 }
 
 #[test]
+fn run_progress_projects_goal_language_phases_for_running_run() {
+    let stored = StoredRun {
+        manager_current: Some(serde_json::json!({
+            "name": "run-container",
+            "status": "running",
+            "running": true,
+            "logs_tail": ["agent selected checkout path"]
+        })),
+        ..stored_run_for_test()
+    };
+    let artifacts = vec![
+        serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+    ];
+    let summary = artifact_summary(&artifacts, None);
+    let timeline = run_timeline(
+        &stored.run,
+        &["agent selected checkout path".to_string()],
+        &artifacts,
+        &TraceReviewStatus {
+            trace_status: TraceStatus::Partial,
+            trace_status_reason: Some("local trace capture is still in progress".to_string()),
+            remote_trace_export_status: RemoteTraceExportStatus::Unavailable,
+            remote_trace_export_status_reason: None,
+            trace_correlation_status: TraceCorrelationStatus::Degraded,
+            trace_correlation_status_reason: None,
+            trace_id: None,
+            traceparent: None,
+            harness_job_id: None,
+        },
+    );
+
+    let progress = run_progress(&stored, &summary, &timeline);
+
+    assert_eq!(progress.len(), 5);
+    assert_eq!(progress[0].phase, RunProgressPhase::Queued);
+    assert_eq!(progress[0].state, RunProgressState::Complete);
+    assert_eq!(progress[1].phase, RunProgressPhase::StartingAgent);
+    assert_eq!(progress[1].state, RunProgressState::Complete);
+    assert_eq!(progress[2].phase, RunProgressPhase::RunningChecks);
+    assert_eq!(progress[2].state, RunProgressState::Complete);
+    assert_eq!(progress[3].phase, RunProgressPhase::CollectingEvidence);
+    assert_eq!(progress[3].state, RunProgressState::Complete);
+    assert_eq!(progress[4].phase, RunProgressPhase::ReportReady);
+    assert_eq!(progress[4].state, RunProgressState::Active);
+    assert_eq!(progress[4].label, "Report pending");
+}
+
+#[test]
 fn run_timeline_projects_review_relevant_events_and_links_artifacts() {
     let run = run_for_test();
     let artifacts = vec![

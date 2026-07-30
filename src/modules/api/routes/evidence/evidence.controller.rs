@@ -3,8 +3,9 @@ use crate::modules::api::service::runs_status::refresh_running_run;
 use super::{
     adapter_status_snapshot, artifact_manifest, artifact_status, artifact_summary,
     extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
-    parent_review_result, run_comparison, run_timeline, runtime_failure, trace_review_status,
-    ApiError, AppState, Arc, AxumPath, Evidence, EvidenceManager, Json, State, Value,
+    parent_review_result, run_comparison, run_progress, run_timeline, runtime_failure,
+    trace_review_status, ApiError, AppState, Arc, AxumPath, Evidence, EvidenceManager, Json, State,
+    Value,
 };
 
 /// Get evidence operation for the product API server.
@@ -50,6 +51,7 @@ pub(crate) async fn get_evidence(
         enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
     let trace = trace_review_status(&stored, &artifacts, langsmith.as_ref());
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
+    let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
     let comparison = run_comparison(&stored, &all_runs);
     let flow = {
         let db = state.lock_db()?;
@@ -68,6 +70,7 @@ pub(crate) async fn get_evidence(
         artifact_manifest,
         artifact_status,
         run_timeline,
+        run_progress,
         trace,
         comparison,
         parallelism,

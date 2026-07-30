@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::{
     AdapterStatusSnapshot, ParallelismReview, ParentReviewResult, Run, RunComparison,
-    RunTimelineEvent, TraceReviewStatus,
+    RunProgressItem, RunTimelineEvent, TraceReviewStatus,
 };
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -23,6 +23,8 @@ pub struct Evidence {
     pub(crate) artifact_status: EvidenceArtifactStatus,
     /// Review-oriented timeline derived from useful trace and fallback events.
     pub(crate) run_timeline: Vec<RunTimelineEvent>,
+    /// Goal-language progress phases for live Run review.
+    pub(crate) run_progress: Vec<RunProgressItem>,
     /// Trace availability and correlation status for this run.
     pub(crate) trace: TraceReviewStatus,
     /// Canonical current-vs-baseline comparison for this run.

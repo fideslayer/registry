@@ -30,6 +30,9 @@ mod comparison_types;
 /// Evidence artifact manifest helpers.
 #[path = "routes/evidence/evidence.artifacts.rs"]
 mod evidence_artifacts;
+/// Evidence goal-language progress helpers.
+#[path = "routes/evidence/evidence.progress.rs"]
+mod evidence_progress;
 /// Evidence service helpers for bundle summaries.
 #[path = "routes/evidence/evidence.report.rs"]
 mod evidence_report;
@@ -136,6 +139,7 @@ pub(crate) use comparison_types::{
     ComparisonStatus, ComparisonVerdict, MeaningfulChange, RecommendedAction, RunComparison,
 };
 pub(crate) use evidence_artifacts::{artifact_manifest, artifact_status};
+pub(crate) use evidence_progress::run_progress;
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
@@ -189,9 +193,8 @@ pub(crate) use schedules_types::{
     ScheduledOccurrence,
 };
 pub(crate) use trace_types::{
-    RemoteTraceExportStatus, RunTimelineEvent, TraceCorrelationStatus, TraceReviewStatus,
-    TraceStatus,
+    RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
+    TraceCorrelationStatus, TraceReviewStatus, TraceStatus,
 };
-
 use storage_service::{init_db, load_flow, load_flows, load_run, load_runs};
 use storage_service::{load_schedule, load_schedules, save_flow, save_run, save_schedule};
