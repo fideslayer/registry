@@ -104,6 +104,7 @@ fn merge_from_manager_persists_structured_report_answers() {
     merge_from_manager(&mut stored, &status);
 
     assert_eq!(stored.run.agent_result, Some(0.91));
+    assert_eq!(stored.run.confidence, Some(0.91));
     assert_eq!(
         stored.run.report_answers.unwrap()["reaches_payment"]["value"],
         true

@@ -60,7 +60,9 @@ pub(crate) fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
     });
 
     if let Some(agent_report) = status.get("agent_report").filter(|value| !value.is_null()) {
-        stored.run.agent_result = agent_report_score(agent_report).or(stored.run.agent_result);
+        let score = agent_report_score(agent_report);
+        stored.run.agent_result = score.or(stored.run.agent_result);
+        stored.run.confidence = score.or(stored.run.confidence);
         stored.run.agent_summary = agent_report
             .get("summary")
             .and_then(Value::as_str)

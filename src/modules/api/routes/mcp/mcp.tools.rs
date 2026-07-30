@@ -127,7 +127,12 @@ fn review_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
         "pass" => ReviewDecision::Pass,
         "block" => ReviewDecision::Block,
         "exception" => ReviewDecision::Exception,
-        _ => return Err(mcp_error(-32602, "decision must be pass, block, or exception")),
+        _ => {
+            return Err(mcp_error(
+                -32602,
+                "decision must be pass, block, or exception",
+            ))
+        }
     };
     let run = review_run_state(state, run_id, decision, opt_arg_str(args, "note"))
         .map_err(|error| api_error(&error))?;
