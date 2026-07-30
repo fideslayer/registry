@@ -80,6 +80,36 @@ fn run_progress_projects_goal_language_phases_for_running_run() {
 }
 
 #[test]
+fn run_progress_completes_checks_when_report_is_ready() {
+    let stored = StoredRun {
+        run: Run {
+            status: RunStatus::Done,
+            agent_result: Some(0.84),
+            agent_summary: Some("Real container smoke completed.".to_string()),
+            report: Some("Reached payment and captured evidence.".to_string()),
+            finished_at: Some("2026-07-26T00:03:00Z".to_string()),
+            ..run_for_test()
+        },
+        manager_last_result: Some(serde_json::json!({ "status": "exited" })),
+        ..stored_run_for_test()
+    };
+    let summary = vec![EvidenceArtifactSummary {
+        kind: "screenshot".to_string(),
+        label: "Checkout screenshot".to_string(),
+        status: EvidenceArtifactStatus::Ready,
+        url: Some("/artifacts/run/screenshots/checkout.png".to_string()),
+        reason: None,
+    }];
+
+    let progress = run_progress(&stored, &summary, &[]);
+
+    assert_eq!(progress[2].phase, RunProgressPhase::RunningChecks);
+    assert_eq!(progress[2].state, RunProgressState::Complete);
+    assert_eq!(progress[4].phase, RunProgressPhase::ReportReady);
+    assert_eq!(progress[4].state, RunProgressState::Complete);
+}
+
+#[test]
 fn run_timeline_projects_review_relevant_events_and_links_artifacts() {
     let run = run_for_test();
     let artifacts = vec![

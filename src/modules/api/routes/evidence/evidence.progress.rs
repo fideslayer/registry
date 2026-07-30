@@ -24,6 +24,7 @@ pub(crate) fn run_progress(
         || stored.manager_last_result.is_some()
         || timeline.iter().any(|event| event.source == "agent_log");
     let has_checks = stored.run.status == RunStatus::Running
+        || has_report
         || timeline
             .iter()
             .any(|event| event.source == "agent_log" || event.source == "manager");
