@@ -1,8 +1,8 @@
 use serde_json::Value;
 
 use super::{
-    adapter_trace_context, adapter_trace_id, adapter_traceparent, now_iso, save_run, startup_task,
-    AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
+    adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings, now_iso,
+    save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
@@ -79,7 +79,11 @@ async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let manager_start = manager_start_payload(flow, &stored.run)?;
+    let environment_settings = {
+        let db = state.lock_db()?;
+        load_environment_settings(&db)?
+    };
+    let manager_start = manager_start_payload(flow, &stored.run, &environment_settings)?;
     match state
         .client
         .post(format!("{}/start", state.settings.manager_base_url))
@@ -100,7 +104,11 @@ async fn start_manager_run(
 }
 
 /// Builds the runtime manager start payload for a run.
-fn manager_start_payload(flow: &Flow, run: &Run) -> Result<Value, ApiError> {
+fn manager_start_payload(
+    flow: &Flow,
+    run: &Run,
+    settings: &super::EnvironmentSettings,
+) -> Result<Value, ApiError> {
     let run_prefix = run.id.chars().take(8).collect::<String>();
     let langsmith_metadata = serde_json::json!({
         "startup_run_id": run.id,
@@ -113,7 +121,7 @@ fn manager_start_payload(flow: &Flow, run: &Run) -> Result<Value, ApiError> {
     Ok(serde_json::json!({
         "name": format!("startup-run-{run_prefix}"),
         "env": {
-            "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(flow, run))?,
+            "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
             "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),
             "OTEL_TRACE_CONTEXT": trace_context.to_string(),
             "LANGSMITH_METADATA": langsmith_metadata.to_string(),

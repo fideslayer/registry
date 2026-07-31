@@ -1,12 +1,12 @@
 use chrono::Utc;
 use serde_json::Value;
 
-use super::{agent_policy, Flow, Run};
+use super::{agent_policy, EnvironmentSettings, Flow, Run};
 
 /// Startup task operation for the product API server.
-pub(crate) fn startup_task(flow: &Flow, run: &Run) -> Value {
+pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
     let policy = agent_policy(flow, run);
-    let environment = selected_environment(flow, run);
+    let environment = selected_environment(settings, flow, run);
     let environment_prompt = environment.map(|item| item.initial_prompt.as_str());
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.goal),
@@ -25,16 +25,21 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run) -> Value {
     })
 }
 
-/// Select the run environment prompt, falling back to the first configured environment.
+/// Select the run environment prompt when the run explicitly chose an environment.
 fn selected_environment<'flow>(
+    settings: &'flow EnvironmentSettings,
     flow: &'flow Flow,
     run: &Run,
 ) -> Option<&'flow super::FlowEnvironment> {
-    let selected = run
-        .environment_key
+    run.environment_key
         .as_deref()
-        .and_then(|key| flow.environments.get(key));
-    selected.or_else(|| flow.environments.values().next())
+        .and_then(|key| settings.environments.get(key))
+        .or_else(|| {
+            run.environment_key
+                .as_deref()
+                .and_then(|key| flow.environments.get(key))
+        })
+        .or_else(|| flow.environments.values().next())
 }
 
 /// Build the task prompt by prepending the selected environment instruction.

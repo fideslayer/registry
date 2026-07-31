@@ -151,19 +151,22 @@ fn startup_task_includes_report_template_for_agent_answers() {
         environment_key: None,
     };
 
-    let task = startup_task(&flow, &run);
+    let settings = EnvironmentSettings::default();
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["report_template"], flow.report_template.unwrap());
 }
 
 #[test]
-fn startup_task_uses_flow_site_url_without_target_url_contract() {
+fn startup_task_uses_flow_site_url_as_legacy_fallback_without_target_url_contract() {
     let flow = flow_for_test();
     let run = run_for_test();
+    let settings = EnvironmentSettings::default();
 
-    let task = startup_task(&flow, &run);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["site_url"], flow.site_url);
+    assert_eq!(task["prompt"], flow.goal);
     assert!(task.get("target_url").is_none());
 }
 
@@ -171,7 +174,8 @@ fn startup_task_uses_flow_site_url_without_target_url_contract() {
 fn startup_task_propagates_adapter_owned_trace_context() {
     let flow = flow_for_test();
     let run = run_for_test();
-    let task = startup_task(&flow, &run);
+    let settings = EnvironmentSettings::default();
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["trace_context"]["run_id"], "run-1");
     assert_eq!(task["trace_context"]["flow_id"], "flow-1");

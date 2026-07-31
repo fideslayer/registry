@@ -8,7 +8,8 @@ fn startup_task_defaults_to_two_bounded_role_distinct_agents() {
     let flow = flow_for_test();
     let run = run_for_test();
 
-    let task = startup_task(&flow, &run);
+    let settings = EnvironmentSettings::default();
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["agent_policy"]["requested_agent_count"], 2);
     assert_eq!(task["agent_policy"]["effective_agent_count"], 2);

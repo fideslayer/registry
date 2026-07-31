@@ -10,11 +10,12 @@ pub struct Flow {
     pub(crate) id: String,
     /// Name value for this API data type.
     pub(crate) name: String,
-    /// Site URL configured by the flow owner.
+    /// Legacy fallback site URL for clients that have not moved to workspace environments.
     #[serde(alias = "target_url")]
+    #[serde(default)]
     pub(crate) site_url: String,
     #[serde(default)]
-    /// Named environment prompts available for this flow.
+    /// Legacy flow-owned environment prompts retained for backward compatibility.
     pub(crate) environments: BTreeMap<String, FlowEnvironment>,
     /// Goal value for this API data type.
     pub(crate) goal: String,
@@ -47,10 +48,11 @@ pub struct FlowEnvironment {
 pub struct CreateFlowRequest {
     /// Name value for this API data type.
     pub(crate) name: Option<String>,
-    /// Site URL configured by the flow owner.
+    /// Legacy fallback site URL for clients that have not moved to workspace environments.
+    #[serde(default)]
     pub(crate) site_url: String,
     #[serde(default)]
-    /// Named environment prompts available for this flow.
+    /// Legacy flow-owned environment prompts retained for backward compatibility.
     pub(crate) environments: BTreeMap<String, FlowEnvironment>,
     /// Goal value for this API data type.
     pub(crate) goal: String,
