@@ -18,6 +18,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "prod".to_string(),
             FlowEnvironment {
+                system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
                 initial_prompt: "Run against https://app.x.com using production release-owner data."
                     .to_string(),
@@ -26,6 +27,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "staging".to_string(),
             FlowEnvironment {
+                system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
                 initial_prompt: "Run against https://stg.x.com using staging seeded data."
                     .to_string(),

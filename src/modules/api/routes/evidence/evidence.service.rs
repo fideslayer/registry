@@ -4,7 +4,7 @@ use super::{
 
 /// Adapter status snapshot operation for the product API server.
 pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapshot {
-    if is_docker_runtime(stored) {
+    if is_legacy_container_snapshot(stored) {
         return AdapterStatusSnapshot {
             adapter_status: AdapterHealth::NotApplicable,
             namespace: None,
@@ -13,8 +13,8 @@ pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapsh
             pod_status_summary: None,
             artifact_status: docker_artifact_status(stored),
             last_transition_at: None,
-            reason: Some("docker_runtime".to_string()),
-            message: Some("Docker run does not use the Kubernetes adapter.".to_string()),
+            reason: Some("legacy_runtime_snapshot".to_string()),
+            message: Some("Legacy runtime snapshot has no Kubernetes adapter status.".to_string()),
             diagnostic_refs: Vec::new(),
         };
     }
@@ -58,8 +58,8 @@ pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapsh
     }
 }
 
-/// Returns whether manager state represents the local Docker runtime path.
-fn is_docker_runtime(stored: &StoredRun) -> bool {
+/// Returns whether manager state represents a legacy container runtime snapshot.
+fn is_legacy_container_snapshot(stored: &StoredRun) -> bool {
     runtime_status(stored).is_some_and(|status| {
         status.get("container_id").is_some()
             || status.get("inspect").is_some()
@@ -68,7 +68,7 @@ fn is_docker_runtime(stored: &StoredRun) -> bool {
     })
 }
 
-/// Returns the best artifact status for a Docker-backed run.
+/// Returns the best artifact status for a legacy container runtime snapshot.
 fn docker_artifact_status(stored: &StoredRun) -> AdapterArtifactStatus {
     runtime_status(stored)
         .and_then(|status| status.get("artifacts"))

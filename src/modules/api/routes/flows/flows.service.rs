@@ -39,22 +39,25 @@ pub struct Flow {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 /// Named environment startup instruction for a flow.
 pub struct FlowEnvironment {
+    /// Product system this environment belongs to, for example a managed website.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) system_name: Option<String>,
     /// Initial prompt prepended when running this environment.
     pub(crate) initial_prompt: String,
-    /// Runtime target used when this environment runs.
+    /// Legacy/runtime field accepted for backward compatibility; product runs always use Kubernetes.
     #[serde(default)]
     pub(crate) runtime: EnvironmentRuntime,
 }
 
 #[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// Runtime target selected by a predefined environment.
+/// Runtime target enum retained for manager compatibility; user-facing runs always use Kubernetes.
 pub enum EnvironmentRuntime {
     #[default]
-    /// Run with the local Docker-backed runtime manager path.
-    Docker,
     /// Run as a Kubernetes Job/Pod through the runtime manager adapter.
     Kubernetes,
+    /// Legacy local Docker-backed runtime manager path, not selectable by users.
+    Docker,
 }
 
 #[derive(Debug, Deserialize)]

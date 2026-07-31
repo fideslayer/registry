@@ -6,6 +6,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            system_name: Some("Checkout website".to_string()),
             runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
@@ -14,6 +15,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            system_name: Some("Checkout website".to_string()),
             runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
         },
@@ -28,12 +30,13 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["environment_key"], "staging");
+    assert_eq!(task["system_name"], "Checkout website");
     assert_eq!(
         task["environment_prompt"],
         "Run against https://stg.x.com using staging seeded data."
     );
     assert_eq!(task["site_url"], "https://stg.x.com");
-    assert_eq!(task["environment_runtime"], "docker");
+    assert_eq!(task["environment_runtime"], "kubernetes");
     assert_eq!(
         task["prompt"],
         "Run against https://stg.x.com using staging seeded data.\n\nVerify checkout"
@@ -46,6 +49,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            system_name: Some("Marketing website".to_string()),
             runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
                 .to_string(),
@@ -65,6 +69,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
     let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["environment_key"], "qa");
+    assert_eq!(task["system_name"], "Marketing website");
     assert_eq!(
         task["prompt"],
         "Run against https://qa.example.com as a workspace-managed target.\n\nVerify checkout"
@@ -73,14 +78,15 @@ fn startup_task_does_not_need_flow_owned_environments() {
 }
 
 #[test]
-fn manager_start_payload_uses_selected_workspace_environment_runtime() {
+fn manager_start_payload_always_uses_kubernetes_runtime() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            system_name: Some("Checkout website".to_string()),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
-            runtime: EnvironmentRuntime::Kubernetes,
+            runtime: EnvironmentRuntime::Docker,
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -93,5 +99,10 @@ fn manager_start_payload_uses_selected_workspace_environment_runtime() {
     let payload = manager_start_payload(&flow, &run, &settings).expect("manager payload");
 
     assert_eq!(payload["runtime"], "kubernetes");
+    assert_eq!(payload["env"]["STARTUP_SYSTEM_NAME"], "Checkout website");
+    assert!(payload["env"]["LANGSMITH_METADATA"]
+        .as_str()
+        .expect("metadata string")
+        .contains("startup_system_name"));
     assert_eq!(payload["env"]["STARTUP_ENVIRONMENT_KEY"], "prod");
 }

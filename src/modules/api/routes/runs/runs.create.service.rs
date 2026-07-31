@@ -117,12 +117,12 @@ pub(crate) fn manager_start_payload(
         .environment_key
         .as_deref()
         .or_else(|| environment.map(|(key, _)| key.as_str()));
-    let runtime = environment
-        .map(|(_, item)| item.runtime)
-        .unwrap_or_default();
+    let system_name = environment.and_then(|(_, item)| item.system_name.as_deref());
     let langsmith_metadata = serde_json::json!({
         "startup_run_id": run.id,
         "startup_flow_id": flow.id,
+        "startup_system_name": system_name,
+        "startup_environment_key": environment_key,
         "startup_trace_id": adapter_trace_id(&run.id),
         "startup_trigger": run.trigger,
         "startup_schedule_id": run.schedule_id,
@@ -130,11 +130,12 @@ pub(crate) fn manager_start_payload(
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({
         "name": format!("startup-run-{run_prefix}"),
-        "runtime": runtime,
+        "runtime": super::EnvironmentRuntime::Kubernetes,
         "env": {
             "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
             "STARTUP_RUN_ID": run.id,
             "STARTUP_FLOW_ID": flow.id,
+            "STARTUP_SYSTEM_NAME": system_name,
             "STARTUP_ENVIRONMENT_KEY": environment_key,
             "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),
             "OTEL_TRACE_CONTEXT": trace_context.to_string(),

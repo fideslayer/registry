@@ -80,7 +80,7 @@ fn adapter_status_snapshot_makes_unknown_kubernetes_state_explicit() {
 }
 
 #[test]
-fn adapter_status_snapshot_marks_docker_last_result_container_not_applicable() {
+fn adapter_status_snapshot_marks_legacy_container_snapshot_not_applicable() {
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(serde_json::json!({
         "final_reason": "completed",
@@ -95,7 +95,7 @@ fn adapter_status_snapshot_marks_docker_last_result_container_not_applicable() {
     assert_eq!(snapshot.adapter_status, AdapterHealth::NotApplicable);
     assert_eq!(snapshot.job_status, AdapterJobStatus::NotApplicable);
     assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Available);
-    assert_eq!(snapshot.reason.as_deref(), Some("docker_runtime"));
+    assert_eq!(snapshot.reason.as_deref(), Some("legacy_runtime_snapshot"));
 }
 
 #[test]

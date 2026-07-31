@@ -13,6 +13,7 @@ fn environment_settings_round_trip_through_server_storage() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            system_name: Some("Marketing website".to_string()),
             runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         },
@@ -23,6 +24,10 @@ fn environment_settings_round_trip_through_server_storage() {
     let loaded = load_environment_settings_for_test(&db).expect("load settings");
 
     assert_eq!(loaded, settings);
+    assert_eq!(
+        loaded.environments["qa"].system_name.as_deref(),
+        Some("Marketing website")
+    );
 }
 
 #[test]
@@ -31,6 +36,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         " ".to_string(),
         FlowEnvironment {
+            system_name: None,
             runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against staging.".to_string(),
         },
@@ -38,6 +44,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            system_name: None,
             runtime: EnvironmentRuntime::default(),
             initial_prompt: " ".to_string(),
         },

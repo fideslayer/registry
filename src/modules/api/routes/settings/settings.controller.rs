@@ -31,6 +31,12 @@ pub(crate) fn validate_environment_settings(
 
     for (key, environment) in settings.environments {
         let key = key.trim().to_string();
+        let system_name = environment
+            .system_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(ToString::to_string);
         let initial_prompt = environment.initial_prompt.trim().to_string();
         if key.is_empty() {
             errors.push("environment key is required".to_string());
@@ -45,8 +51,9 @@ pub(crate) fn validate_environment_settings(
             .insert(
                 key.clone(),
                 super::FlowEnvironment {
+                    system_name,
                     initial_prompt,
-                    runtime: environment.runtime,
+                    runtime: super::EnvironmentRuntime::Kubernetes,
                 },
             )
             .is_some()
