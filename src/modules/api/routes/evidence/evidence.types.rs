@@ -127,6 +127,8 @@ pub struct EvidenceArtifactSummary {
     pub(crate) label: String,
     /// Status value for this API data type.
     pub(crate) status: EvidenceArtifactStatus,
+    /// Requirement level for reviewability.
+    pub(crate) requirement: ArtifactRequirementLevel,
     /// Url value for this API data type.
     pub(crate) url: Option<String>,
     /// Reason value for this API data type.

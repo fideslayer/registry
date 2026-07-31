@@ -1,6 +1,6 @@
 use super::{
-    EvidenceArtifactStatus, EvidenceArtifactSummary, RunProgressItem, RunProgressPhase,
-    RunProgressState, RunStatus, RunTimelineEvent, StoredRun, Value,
+    ArtifactRequirementLevel, EvidenceArtifactStatus, EvidenceArtifactSummary, RunProgressItem,
+    RunProgressPhase, RunProgressState, RunStatus, RunTimelineEvent, StoredRun, Value,
 };
 
 /// Run progress operation for the product API server.
@@ -131,13 +131,22 @@ fn latest_timeline_label(timeline: &[RunTimelineEvent]) -> Option<String> {
     timeline.last().map(|event| event.label.clone())
 }
 
-/// Counts ready Evidence Bundle items as collection proof.
+/// Counts ready required/conditional Evidence Bundle items as collection proof.
 fn evidence_proof(summary: &[EvidenceArtifactSummary]) -> Option<String> {
-    let ready = summary
+    let review_items = summary
+        .iter()
+        .filter(|item| item.requirement != ArtifactRequirementLevel::Optional)
+        .collect::<Vec<_>>();
+    let ready = review_items
         .iter()
         .filter(|item| item.status == EvidenceArtifactStatus::Ready)
         .count();
-    (!summary.is_empty()).then(|| format!("{ready}/{} evidence items ready", summary.len()))
+    (!review_items.is_empty()).then(|| {
+        format!(
+            "{ready}/{} required evidence items ready",
+            review_items.len()
+        )
+    })
 }
 
 /// Returns the final phase label for this run status.

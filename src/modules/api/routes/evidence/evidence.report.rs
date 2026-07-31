@@ -1,4 +1,4 @@
-use super::{EvidenceArtifactStatus, EvidenceArtifactSummary, Value};
+use super::{ArtifactRequirementLevel, EvidenceArtifactStatus, EvidenceArtifactSummary, Value};
 
 /// Extract artifacts operation for the product API server.
 pub(crate) fn extract_artifacts(
@@ -22,27 +22,38 @@ pub(crate) fn artifact_summary(
         (
             "trace",
             "Runtime trace",
+            ArtifactRequirementLevel::Optional,
             "The bridge did not persist the full runtime trace.",
         ),
         (
             "log",
             "Agent log",
+            ArtifactRequirementLevel::Conditional,
             "The manager did not persist the agent log tail.",
         ),
         (
             "playwright-trace",
             "Playwright trace",
+            ArtifactRequirementLevel::Required,
             "No Playwright trace was captured for this run.",
         ),
         (
             "screenshot",
             "Screenshots",
+            ArtifactRequirementLevel::Conditional,
             "No standalone screenshots were captured for this run.",
         ),
     ]
     .into_iter()
-    .map(|(kind, label, fallback_reason)| {
-        artifact_summary_item(artifacts, failure, kind, label, fallback_reason)
+    .map(|(kind, label, requirement, fallback_reason)| {
+        artifact_summary_item(
+            artifacts,
+            failure,
+            kind,
+            label,
+            requirement,
+            fallback_reason,
+        )
     })
     .collect()
 }
@@ -53,6 +64,7 @@ pub(crate) fn artifact_summary_item(
     failure: Option<&Value>,
     kind: &str,
     label: &str,
+    requirement: ArtifactRequirementLevel,
     fallback_reason: &str,
 ) -> EvidenceArtifactSummary {
     let artifact = artifacts
@@ -73,6 +85,7 @@ pub(crate) fn artifact_summary_item(
         kind: kind.to_string(),
         label: label.to_string(),
         status,
+        requirement,
         url,
         reason,
     }

@@ -97,6 +97,7 @@ fn run_progress_completes_checks_when_report_is_ready() {
         kind: "screenshot".to_string(),
         label: "Checkout screenshot".to_string(),
         status: EvidenceArtifactStatus::Ready,
+        requirement: ArtifactRequirementLevel::Conditional,
         url: Some("/artifacts/run/screenshots/checkout.png".to_string()),
         reason: None,
     }];

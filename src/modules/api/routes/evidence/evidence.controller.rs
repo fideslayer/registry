@@ -45,7 +45,7 @@ pub(crate) async fn get_evidence(
         .and_then(runtime_failure);
     let artifact_summary = artifact_summary(&artifacts, failure);
     let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
-    let artifact_status = artifact_status(&artifact_manifest);
+    let artifact_status = artifact_status(&artifact_manifest, &artifact_summary);
 
     let langsmith =
         enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;

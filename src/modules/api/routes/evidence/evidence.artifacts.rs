@@ -1,6 +1,6 @@
 use super::{
     ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
-    EvidenceArtifactStatus, StoredRun, Value,
+    EvidenceArtifactStatus, EvidenceArtifactSummary, StoredRun, Value,
 };
 
 /// Builds durable object-store references for run evidence artifacts.
@@ -26,7 +26,16 @@ pub(crate) fn artifact_manifest(
 }
 
 /// Derives the top-level artifact persistence status.
-pub(crate) fn artifact_status(manifest: &[ArtifactReference]) -> EvidenceArtifactStatus {
+pub(crate) fn artifact_status(
+    manifest: &[ArtifactReference],
+    summary: &[EvidenceArtifactSummary],
+) -> EvidenceArtifactStatus {
+    if summary.iter().any(|item| {
+        item.requirement == ArtifactRequirementLevel::Required
+            && item.status != EvidenceArtifactStatus::Ready
+    }) {
+        return EvidenceArtifactStatus::Blocked;
+    }
     if manifest.iter().any(|item| {
         item.requirement == ArtifactRequirementLevel::Required
             && item.status != EvidenceArtifactStatus::Ready
@@ -36,6 +45,10 @@ pub(crate) fn artifact_status(manifest: &[ArtifactReference]) -> EvidenceArtifac
     if manifest
         .iter()
         .any(|item| item.status != EvidenceArtifactStatus::Ready)
+        || summary.iter().any(|item| {
+            item.requirement == ArtifactRequirementLevel::Conditional
+                && item.status != EvidenceArtifactStatus::Ready
+        })
     {
         return EvidenceArtifactStatus::Warning;
     }
@@ -130,7 +143,8 @@ fn missing_conditional(stored: &StoredRun, kind: &str, label: &str) -> ArtifactR
 /// Classifies requirement level by artifact kind.
 fn requirement_for(kind: &str) -> ArtifactRequirementLevel {
     match kind {
-        "log" | "screenshot" | "playwright-trace" => ArtifactRequirementLevel::Conditional,
+        "playwright-trace" => ArtifactRequirementLevel::Required,
+        "log" | "screenshot" => ArtifactRequirementLevel::Conditional,
         _ => ArtifactRequirementLevel::Optional,
     }
 }
