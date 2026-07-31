@@ -6,6 +6,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
         },
@@ -13,6 +14,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
         },
     );
@@ -31,6 +33,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         "Run against https://stg.x.com using staging seeded data."
     );
     assert_eq!(task["site_url"], "https://stg.x.com");
+    assert_eq!(task["environment_runtime"], "docker");
     assert_eq!(
         task["prompt"],
         "Run against https://stg.x.com using staging seeded data.\n\nVerify checkout"
@@ -43,6 +46,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
                 .to_string(),
         },
@@ -66,4 +70,28 @@ fn startup_task_does_not_need_flow_owned_environments() {
         "Run against https://qa.example.com as a workspace-managed target.\n\nVerify checkout"
     );
     assert_eq!(task["site_url"], "https://qa.example.com");
+}
+
+#[test]
+fn manager_start_payload_uses_selected_workspace_environment_runtime() {
+    let mut environments = std::collections::BTreeMap::new();
+    environments.insert(
+        "prod".to_string(),
+        FlowEnvironment {
+            initial_prompt: "Run against https://app.x.com using production release-owner data."
+                .to_string(),
+            runtime: EnvironmentRuntime::Kubernetes,
+        },
+    );
+    let settings = EnvironmentSettings { environments };
+    let flow = flow_for_test();
+    let run = Run {
+        environment_key: Some("prod".to_string()),
+        ..run_for_test()
+    };
+
+    let payload = manager_start_payload(&flow, &run, &settings).expect("manager payload");
+
+    assert_eq!(payload["runtime"], "kubernetes");
+    assert_eq!(payload["env"]["STARTUP_ENVIRONMENT_KEY"], "prod");
 }

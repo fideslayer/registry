@@ -13,6 +13,7 @@ fn environment_settings_round_trip_through_server_storage() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         },
     );
@@ -30,12 +31,14 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         " ".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: "Run against staging.".to_string(),
         },
     );
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            runtime: EnvironmentRuntime::default(),
             initial_prompt: " ".to_string(),
         },
     );

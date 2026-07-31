@@ -42,7 +42,13 @@ pub(crate) fn validate_environment_settings(
             continue;
         }
         if environments
-            .insert(key.clone(), super::FlowEnvironment { initial_prompt })
+            .insert(
+                key.clone(),
+                super::FlowEnvironment {
+                    initial_prompt,
+                    runtime: environment.runtime,
+                },
+            )
             .is_some()
         {
             errors.push(format!(

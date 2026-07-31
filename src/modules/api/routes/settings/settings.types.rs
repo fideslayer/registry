@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::FlowEnvironment;
+use super::{EnvironmentRuntime, FlowEnvironment};
 
 /// Shared environment prompt settings for dogfood runs.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -18,6 +18,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "prod".to_string(),
             FlowEnvironment {
+                runtime: EnvironmentRuntime::default(),
                 initial_prompt: "Run against https://app.x.com using production release-owner data."
                     .to_string(),
             },
@@ -25,6 +26,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "staging".to_string(),
             FlowEnvironment {
+                runtime: EnvironmentRuntime::default(),
                 initial_prompt: "Run against https://stg.x.com using staging seeded data."
                     .to_string(),
             },

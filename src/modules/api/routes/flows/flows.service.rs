@@ -41,6 +41,20 @@ pub struct Flow {
 pub struct FlowEnvironment {
     /// Initial prompt prepended when running this environment.
     pub(crate) initial_prompt: String,
+    /// Runtime target used when this environment runs.
+    #[serde(default)]
+    pub(crate) runtime: EnvironmentRuntime,
+}
+
+#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+/// Runtime target selected by a predefined environment.
+pub enum EnvironmentRuntime {
+    #[default]
+    /// Run with the local Docker-backed runtime manager path.
+    Docker,
+    /// Run as a Kubernetes Job/Pod through the runtime manager adapter.
+    Kubernetes,
 }
 
 #[derive(Debug, Deserialize)]

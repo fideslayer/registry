@@ -1,12 +1,14 @@
 use serde_json::Value;
 
 use super::{
-    adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings, now_iso,
-    save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
+    adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
+    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
 use crate::modules::api::service::ApiError;
+
+use super::{EnvironmentSettings, FlowEnvironment};
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
@@ -104,12 +106,20 @@ async fn start_manager_run(
 }
 
 /// Builds the runtime manager start payload for a run.
-fn manager_start_payload(
+pub(crate) fn manager_start_payload(
     flow: &Flow,
     run: &Run,
-    settings: &super::EnvironmentSettings,
+    settings: &EnvironmentSettings,
 ) -> Result<Value, ApiError> {
     let run_prefix = run.id.chars().take(8).collect::<String>();
+    let environment = selected_environment(settings, flow, run);
+    let environment_key = run
+        .environment_key
+        .as_deref()
+        .or_else(|| environment.map(|(key, _)| key.as_str()));
+    let runtime = environment
+        .map(|(_, item)| item.runtime)
+        .unwrap_or_default();
     let langsmith_metadata = serde_json::json!({
         "startup_run_id": run.id,
         "startup_flow_id": flow.id,
@@ -120,8 +130,12 @@ fn manager_start_payload(
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({
         "name": format!("startup-run-{run_prefix}"),
+        "runtime": runtime,
         "env": {
             "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
+            "STARTUP_RUN_ID": run.id,
+            "STARTUP_FLOW_ID": flow.id,
+            "STARTUP_ENVIRONMENT_KEY": environment_key,
             "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),
             "OTEL_TRACE_CONTEXT": trace_context.to_string(),
             "LANGSMITH_METADATA": langsmith_metadata.to_string(),
@@ -135,4 +149,24 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
     stored.run.status = RunStatus::Failed;
     stored.run.report = Some(format!("manager start failed: {reason}"));
     stored.run.finished_at = Some(now_iso());
+}
+
+/// Select the concrete environment for this run, falling back to the first configured one.
+fn selected_environment<'flow>(
+    settings: &'flow EnvironmentSettings,
+    flow: &'flow Flow,
+    run: &Run,
+) -> Option<(&'flow String, &'flow FlowEnvironment)> {
+    let selected = run
+        .environment_key
+        .as_deref()
+        .and_then(|key| settings.environments.get_key_value(key))
+        .or_else(|| {
+            run.environment_key
+                .as_deref()
+                .and_then(|key| flow.environments.get_key_value(key))
+        });
+    selected
+        .or_else(|| settings.environments.iter().next())
+        .or_else(|| flow.environments.iter().next())
 }
