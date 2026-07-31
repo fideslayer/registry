@@ -80,6 +80,22 @@ fn adapter_status_snapshot_makes_unknown_kubernetes_state_explicit() {
 }
 
 #[test]
+fn adapter_status_snapshot_marks_docker_runs_not_applicable() {
+    let mut stored = stored_run_for_test();
+    stored.manager_last_result = Some(serde_json::json!({
+        "exit_code": 0,
+        "artifacts": [{"name": "checkout.png"}]
+    }));
+
+    let snapshot = adapter_status_snapshot(&stored);
+
+    assert_eq!(snapshot.adapter_status, AdapterHealth::NotApplicable);
+    assert_eq!(snapshot.job_status, AdapterJobStatus::NotApplicable);
+    assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Available);
+    assert_eq!(snapshot.reason.as_deref(), Some("docker_runtime"));
+}
+
+#[test]
 fn merge_from_manager_persists_structured_report_answers() {
     let mut stored = stored_run_for_test();
     let status = serde_json::json!({

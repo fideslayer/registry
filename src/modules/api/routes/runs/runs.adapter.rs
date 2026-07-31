@@ -35,6 +35,8 @@ pub enum AdapterHealth {
     Degraded,
     /// Runtime adapter status is unavailable.
     Unavailable,
+    /// Runtime adapter is not part of this run path.
+    NotApplicable,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -53,6 +55,8 @@ pub enum AdapterJobStatus {
     TimedOut,
     /// Job state is unknown.
     Unknown,
+    /// Job state is not applicable for this runtime.
+    NotApplicable,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -65,4 +69,6 @@ pub enum AdapterArtifactStatus {
     Degraded,
     /// Required artifacts are missing.
     Missing,
+    /// Artifact upload state is not applicable for this adapter.
+    NotApplicable,
 }
