@@ -80,11 +80,14 @@ fn adapter_status_snapshot_makes_unknown_kubernetes_state_explicit() {
 }
 
 #[test]
-fn adapter_status_snapshot_marks_docker_runs_not_applicable() {
+fn adapter_status_snapshot_marks_docker_last_result_container_not_applicable() {
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(serde_json::json!({
-        "exit_code": 0,
-        "artifacts": [{"name": "checkout.png"}]
+        "final_reason": "completed",
+        "container": {
+            "exit_code": 0,
+            "artifacts": [{"name": "checkout.png"}]
+        }
     }));
 
     let snapshot = adapter_status_snapshot(&stored);

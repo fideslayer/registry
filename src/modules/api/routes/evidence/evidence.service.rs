@@ -79,12 +79,15 @@ fn docker_artifact_status(stored: &StoredRun) -> AdapterArtifactStatus {
         })
 }
 
-/// Returns current runtime state or completed result for a run.
+/// Returns current runtime state or completed container result for a run.
 fn runtime_status(stored: &StoredRun) -> Option<&Value> {
-    stored
-        .manager_current
-        .as_ref()
-        .or(stored.manager_last_result.as_ref())
+    stored.manager_current.as_ref().or_else(|| {
+        stored
+            .manager_last_result
+            .as_ref()
+            .and_then(|result| result.get("container"))
+            .or(stored.manager_last_result.as_ref())
+    })
 }
 
 /// String field operation for the product API server.
