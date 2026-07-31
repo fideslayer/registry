@@ -1,6 +1,9 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
-use super::{ApiError, Flow, Schedule, StoredRun};
+use super::{ApiError, EnvironmentSettings, Flow, Schedule, StoredRun};
+
+/// Settings-table key for shared dogfood environment prompts.
+const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
 
 /// Init db operation for the product API server.
 pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
@@ -24,6 +27,10 @@ pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
             next_run_at TEXT NOT NULL,
             created_at TEXT NOT NULL,
             FOREIGN KEY(flow_id) REFERENCES flows(id)
+        );
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            data TEXT NOT NULL
         );",
     )?;
     Ok(())
@@ -52,6 +59,32 @@ pub(crate) fn save_flow(db: &Connection, flow: &Flow) -> Result<(), ApiError> {
     db.execute(
         "INSERT OR REPLACE INTO flows (id, data, created_at) VALUES (?1, ?2, ?3)",
         params![flow.id, serde_json::to_string(flow)?, flow.created_at],
+    )?;
+    Ok(())
+}
+
+/// Load shared environment settings for dogfood runs.
+pub(crate) fn load_environment_settings(db: &Connection) -> Result<EnvironmentSettings, ApiError> {
+    let data: Option<String> = db
+        .query_row(
+            "SELECT data FROM settings WHERE key = ?1",
+            [ENVIRONMENT_SETTINGS_KEY],
+            |row| row.get(0),
+        )
+        .optional()?;
+    data.map(|value| Ok(serde_json::from_str(&value)?))
+        .transpose()
+        .map(Option::unwrap_or_default)
+}
+
+/// Save shared environment settings for dogfood runs.
+pub(crate) fn save_environment_settings(
+    db: &Connection,
+    settings: &EnvironmentSettings,
+) -> Result<(), ApiError> {
+    db.execute(
+        "INSERT OR REPLACE INTO settings (key, data) VALUES (?1, ?2)",
+        params![ENVIRONMENT_SETTINGS_KEY, serde_json::to_string(settings)?],
     )?;
     Ok(())
 }

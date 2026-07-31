@@ -14,6 +14,8 @@ mod mcp_tests;
 mod parallel_tests;
 #[path = "api_runs_tests.rs"]
 mod runs_tests;
+#[path = "api_settings_tests.rs"]
+mod settings_tests;
 
 fn stored_run_for_test() -> StoredRun {
     StoredRun {

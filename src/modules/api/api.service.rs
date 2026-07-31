@@ -1,4 +1,8 @@
 #![allow(clippy::pub_use, reason = "service module exports API entry types")]
+#![allow(
+    clippy::missing_docs_in_private_items,
+    reason = "module wiring is self-describing"
+)]
 
 use std::{path::PathBuf, sync::Arc};
 
@@ -12,118 +16,85 @@ use axum::{
 use serde_json::Value;
 use uuid::Uuid;
 
-/// API error mapping for product API routes.
 #[path = "api.error.rs"]
 mod api_error;
-/// Artifact file download route handlers for the product API service.
 #[path = "routes/artifacts/artifacts.controller.rs"]
 mod artifacts_route;
-/// Run comparison helpers for the product API service.
 #[path = "api.comparison.rs"]
 mod comparison;
-/// Run comparison helper internals for the product API service.
 #[path = "api.comparison.helpers.rs"]
 mod comparison_helpers;
-/// Comparison DTOs for API route modules.
 #[path = "routes/evidence/comparison.types.rs"]
 mod comparison_types;
-/// Evidence artifact manifest helpers.
 #[path = "routes/evidence/evidence.artifacts.rs"]
 mod evidence_artifacts;
-/// Evidence goal-language progress helpers.
 #[path = "routes/evidence/evidence.progress.rs"]
 mod evidence_progress;
-/// Evidence service helpers for bundle summaries.
 #[path = "routes/evidence/evidence.report.rs"]
 mod evidence_report;
-/// Evidence report text helpers.
 #[path = "routes/evidence/evidence.report_text.rs"]
 mod evidence_report_text;
-/// Evidence route handlers for the product API service.
 #[path = "routes/evidence/evidence.controller.rs"]
 mod evidence_route;
-/// Evidence adapter status helpers for route modules.
 #[path = "routes/evidence/evidence.service.rs"]
 mod evidence_service;
-/// Evidence timeline and trace status helpers.
 #[path = "routes/evidence/evidence.trace.rs"]
 mod evidence_trace;
-/// Evidence DTOs for API route modules.
 #[path = "routes/evidence/evidence.types.rs"]
 mod evidence_types;
-/// Flow route handlers for the product API service.
 #[path = "routes/flows/flows.controller.rs"]
 mod flows_route;
-/// Flow DTOs for the product API flow routes.
 #[path = "routes/flows/flows.service.rs"]
 mod flows_route_service;
-/// Health route handlers for the product API service.
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
-/// Centralized MCP route handlers.
 #[path = "routes/mcp/mcp.controller.rs"]
 mod mcp_route;
-/// Centralized MCP tool policy helpers.
 #[path = "routes/mcp/mcp.service.rs"]
 mod mcp_service;
-/// Centralized MCP tool implementations.
 #[path = "routes/mcp/mcp.tools.rs"]
 mod mcp_tools_impl;
-/// Centralized MCP DTOs.
 #[path = "routes/mcp/mcp.types.rs"]
 mod mcp_types;
 #[path = "api.parallel.rs"]
 /// Parallel-agent review helpers for the product API service.
 mod parallel;
-/// Parallel-agent policy helpers for the product API service.
 #[path = "api.parallel.policy.rs"]
 mod parallel_policy;
-/// Parallel-agent DTOs for API route modules.
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
-/// API route bootstrap settings.
 #[path = "routes/routes.service.rs"]
 mod routes_service;
-/// API route application state.
 #[path = "routes/routes.state.rs"]
 mod routes_state;
-/// Run adapter/runtime status DTOs for API route modules.
 #[path = "routes/runs/runs.adapter.rs"]
 mod run_adapter_types;
-/// Shared run creation path for manual and scheduled runs.
 #[path = "routes/runs/runs.create.service.rs"]
 mod run_create_service;
-/// Run request DTOs for API route modules.
 #[path = "routes/runs/runs.service.rs"]
 mod run_request_types;
-/// Run DTOs for API route modules.
 #[path = "routes/runs/runs.types.rs"]
 mod run_types;
-/// Run lifecycle route handlers for the product API service.
 #[path = "routes/runs/runs.lifecycle.controller.rs"]
 mod runs_lifecycle;
-/// Run list route handlers for the product API service.
 #[path = "routes/runs/runs.controller.rs"]
 mod runs_route;
-/// Run startup payload and utility helpers for the product API service.
 #[path = "routes/runs/runs.startup.service.rs"]
 mod runs_startup;
-/// Run manager-status merge helpers for the product API service.
 #[path = "routes/runs/runs.status.service.rs"]
 mod runs_status;
-/// Schedule route handlers for the product API service.
 #[path = "routes/schedules/schedules.controller.rs"]
 mod schedules_route;
-/// Schedule time helpers for the product API service.
 #[path = "routes/schedules/schedules.time.rs"]
 mod schedules_time;
-/// Schedule DTOs for API route modules.
 #[path = "routes/schedules/schedules.types.rs"]
 mod schedules_types;
-/// `SQLite` persistence helpers for API route modules.
+#[path = "routes/settings/settings.controller.rs"]
+mod settings_route;
+#[path = "routes/settings/settings.types.rs"]
+mod settings_types;
 #[path = "routes/routes.storage.rs"]
 mod storage_service;
-/// Trace DTOs for API route modules.
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
 
@@ -192,8 +163,19 @@ pub(crate) use schedules_types::{
     CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,
     ScheduledOccurrence,
 };
-use storage_service::{init_db, load_flow, load_flows, load_run, load_runs};
-use storage_service::{load_schedule, load_schedules, save_flow, save_run, save_schedule};
+pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
+pub(crate) use settings_types::EnvironmentSettings;
+use storage_service::{
+    init_db, load_environment_settings, load_flow, load_flows, load_run, load_runs,
+};
+#[cfg(test)]
+pub(crate) use storage_service::{
+    init_db as init_db_for_test, load_environment_settings as load_environment_settings_for_test,
+    save_environment_settings as save_environment_settings_for_test,
+};
+use storage_service::{
+    load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
+};
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,

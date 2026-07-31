@@ -35,7 +35,7 @@ pub struct Flow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 /// Named environment startup instruction for a flow.
 pub struct FlowEnvironment {
     /// Initial prompt prepended when running this environment.

@@ -1,0 +1,34 @@
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+use super::FlowEnvironment;
+
+/// Shared environment prompt settings for dogfood runs.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub(crate) struct EnvironmentSettings {
+    /// Predefined environment prompts keyed by stable environment name.
+    #[serde(default)]
+    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
+}
+
+impl Default for EnvironmentSettings {
+    fn default() -> Self {
+        let mut environments = BTreeMap::new();
+        environments.insert(
+            "prod".to_string(),
+            FlowEnvironment {
+                initial_prompt: "Run against https://app.x.com using production release-owner data."
+                    .to_string(),
+            },
+        );
+        environments.insert(
+            "staging".to_string(),
+            FlowEnvironment {
+                initial_prompt: "Run against https://stg.x.com using staging seeded data."
+                    .to_string(),
+            },
+        );
+        Self { environments }
+    }
+}
