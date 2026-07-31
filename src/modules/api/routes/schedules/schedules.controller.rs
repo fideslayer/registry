@@ -142,6 +142,7 @@ async fn enqueue_scheduled_run(
             trigger: RunTrigger::Scheduled,
             schedule_id: Some(schedule.id.clone()),
             scheduled_for: Some(scheduled_for.clone()),
+            environment_key: Some(schedule.environment_key.clone()),
         },
     )
     .await?;

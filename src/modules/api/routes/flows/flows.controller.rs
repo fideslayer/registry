@@ -16,8 +16,10 @@ pub(crate) async fn create_flow(
     State(state): State<Arc<AppState>>,
     Json(request): Json<CreateFlowRequest>,
 ) -> Result<Json<Flow>, ApiError> {
-    if request.site_url.trim().is_empty() {
-        return Err(ApiError::BadRequest("site_url is required".to_string()));
+    if request.site_url.trim().is_empty() && request.environments.is_empty() {
+        return Err(ApiError::BadRequest(
+            "site_url or environments are required".to_string(),
+        ));
     }
     if request.goal.trim().is_empty() {
         return Err(ApiError::BadRequest("goal is required".to_string()));
@@ -39,6 +41,7 @@ pub(crate) async fn create_flow(
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| truncate(&request.goal, 40)),
         site_url: request.site_url,
+        environments: request.environments,
         goal: request.goal,
         auth_hint: empty_to_none(request.auth_hint),
         success_hint: empty_to_none(request.success_hint),

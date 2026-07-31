@@ -6,9 +6,13 @@ use super::{agent_policy, Flow, Run};
 /// Startup task operation for the product API server.
 pub(crate) fn startup_task(flow: &Flow, run: &Run) -> Value {
     let policy = agent_policy(flow, run);
+    let environment = selected_environment(flow, run);
+    let environment_prompt = environment.map(|item| item.initial_prompt.as_str());
     serde_json::json!({
-        "prompt": flow.goal,
-        "site_url": flow.site_url,
+        "prompt": task_prompt(environment_prompt, &flow.goal),
+        "site_url": environment_prompt.and_then(extract_first_url).unwrap_or(flow.site_url.as_str()),
+        "environment_key": run.environment_key,
+        "environment_prompt": environment_prompt,
         "auth_hint": flow.auth_hint,
         "success_hint": flow.success_hint,
         "report_template": flow.report_template,
@@ -19,6 +23,34 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run) -> Value {
         "artifacts_dir": "/artifacts",
         "trace_context": adapter_trace_context(flow, run)
     })
+}
+
+/// Select the run environment prompt, falling back to the first configured environment.
+fn selected_environment<'flow>(
+    flow: &'flow Flow,
+    run: &Run,
+) -> Option<&'flow super::FlowEnvironment> {
+    let selected = run
+        .environment_key
+        .as_deref()
+        .and_then(|key| flow.environments.get(key));
+    selected.or_else(|| flow.environments.values().next())
+}
+
+/// Build the task prompt by prepending the selected environment instruction.
+fn task_prompt(environment_prompt: Option<&str>, goal: &str) -> String {
+    match environment_prompt {
+        Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{goal}", prompt.trim()),
+        _ => goal.to_string(),
+    }
+}
+
+/// Extract the first HTTP URL from an environment prompt.
+fn extract_first_url(prompt: &str) -> Option<&str> {
+    prompt
+        .split_whitespace()
+        .find(|word| word.starts_with("https://") || word.starts_with("http://"))
+        .map(|word| word.trim_end_matches(['.', ',', ')', ']']))
 }
 
 /// Adapter trace context operation for the product API server.

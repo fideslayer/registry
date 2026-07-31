@@ -99,6 +99,7 @@ async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
+            environment_key: opt_arg_str(args, "environment_key"),
         },
     )
     .await

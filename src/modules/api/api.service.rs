@@ -150,7 +150,7 @@ pub(crate) use evidence_types::{
     Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
 };
 pub(crate) use flows_route::{create_flow, list_flows};
-pub(crate) use flows_route_service::{CreateFlowRequest, Flow};
+pub(crate) use flows_route_service::{CreateFlowRequest, Flow, FlowEnvironment};
 pub(crate) use health_route::health;
 pub(crate) use mcp_route::mcp;
 #[cfg(test)]
@@ -172,7 +172,7 @@ pub(crate) use run_adapter_types::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
 };
 pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
-pub(crate) use run_request_types::{ReviewRequest, StopRequest};
+pub(crate) use run_request_types::{ReviewRequest, StartRunRequest, StopRequest};
 pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
 pub(crate) use runs_lifecycle::{
     archive_run, review_run, review_run_state, start_run, stop_run, stop_run_state, unarchive_run,

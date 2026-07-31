@@ -45,6 +45,9 @@ pub struct Run {
     #[serde(default)]
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
+    #[serde(default)]
+    /// Environment selected for this run.
+    pub(crate) environment_key: Option<String>,
 }
 
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]

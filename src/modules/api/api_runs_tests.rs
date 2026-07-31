@@ -116,6 +116,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         site_url: "https://preview.example".to_string(),
+        environments: std::collections::BTreeMap::new(),
         goal: "Verify checkout".to_string(),
         auth_hint: None,
         success_hint: None,
@@ -147,6 +148,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         trigger: RunTrigger::Manual,
         schedule_id: None,
         scheduled_for: None,
+        environment_key: None,
     };
 
     let task = startup_task(&flow, &run);

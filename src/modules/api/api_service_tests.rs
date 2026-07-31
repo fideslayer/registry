@@ -4,6 +4,8 @@ use serde_json::Value;
 
 use super::service::*;
 
+#[path = "api_environment_tests.rs"]
+mod environment_tests;
 #[path = "api_evidence_tests.rs"]
 mod evidence_tests;
 #[path = "api_mcp_tests.rs"]
@@ -34,6 +36,7 @@ fn stored_run_for_test() -> StoredRun {
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
+            environment_key: None,
         },
         manager_current: None,
         manager_last_result: None,
@@ -50,6 +53,7 @@ fn flow_for_test() -> Flow {
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         site_url: "https://preview.example".to_string(),
+        environments: std::collections::BTreeMap::new(),
         goal: "Verify checkout".to_string(),
         auth_hint: None,
         success_hint: None,
@@ -80,6 +84,7 @@ fn run_for_test() -> Run {
         trigger: RunTrigger::Manual,
         schedule_id: None,
         scheduled_for: None,
+        environment_key: None,
     }
 }
 

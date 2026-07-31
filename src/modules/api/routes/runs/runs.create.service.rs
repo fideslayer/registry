@@ -16,6 +16,8 @@ pub(crate) struct CreateRunOptions {
     pub(crate) schedule_id: Option<String>,
     /// Scheduled occurrence time for scheduled runs.
     pub(crate) scheduled_for: Option<String>,
+    /// Environment identity selected for this run.
+    pub(crate) environment_key: Option<String>,
 }
 
 /// Enqueues a flow run through the manager and stores normalized run state.
@@ -59,6 +61,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             trigger: options.trigger,
             schedule_id: options.schedule_id,
             scheduled_for: options.scheduled_for,
+            environment_key: options.environment_key,
         },
         manager_current: None,
         manager_last_result: None,

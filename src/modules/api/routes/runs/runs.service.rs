@@ -12,5 +12,12 @@ pub struct ReviewRequest {
 }
 
 #[derive(Debug, Deserialize)]
+/// Start run request data used by the product API server.
+pub struct StartRunRequest {
+    /// Environment identity selected for this run.
+    pub(crate) environment_key: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 /// Stop request data used by the product API server.
 pub struct StopRequest {}

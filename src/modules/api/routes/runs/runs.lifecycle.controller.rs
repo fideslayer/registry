@@ -1,18 +1,30 @@
+use axum::body::Bytes;
+
 use super::{
     create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, save_run, ApiError, AppState,
     Arc, AxumPath, CreateRunOptions, Json, ReviewDecision, ReviewRequest, Run, RunStatus,
-    RunTrigger, State, StopRequest, Value,
+    RunTrigger, StartRunRequest, State, StopRequest, Value,
 };
 
 /// Start run operation for the product API server.
 pub(crate) async fn start_run(
     State(state): State<Arc<AppState>>,
     AxumPath(flow_id): AxumPath<String>,
+    body: Bytes,
 ) -> Result<Json<Run>, ApiError> {
     let flow = {
         let db = state.lock_db()?;
         load_flow(&db, &flow_id)?.ok_or(ApiError::NotFound)?
     };
+    let request = if body.is_empty() {
+        None
+    } else {
+        Some(
+            serde_json::from_slice::<StartRunRequest>(&body)
+                .map_err(|error| ApiError::BadRequest(format!("invalid start request: {error}")))?,
+        )
+    };
+    let environment_key = request.and_then(|request| empty_to_none(request.environment_key));
 
     let stored = create_run_for_flow(
         &state,
@@ -21,6 +33,7 @@ pub(crate) async fn start_run(
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
+            environment_key,
         },
     )
     .await?;

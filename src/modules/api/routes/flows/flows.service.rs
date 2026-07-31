@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -11,6 +13,9 @@ pub struct Flow {
     /// Site URL configured by the flow owner.
     #[serde(alias = "target_url")]
     pub(crate) site_url: String,
+    #[serde(default)]
+    /// Named environment prompts available for this flow.
+    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
     /// Goal value for this API data type.
     pub(crate) goal: String,
     /// Auth hint value for this API data type.
@@ -30,6 +35,13 @@ pub struct Flow {
     pub(crate) created_at: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Named environment startup instruction for a flow.
+pub struct FlowEnvironment {
+    /// Initial prompt prepended when running this environment.
+    pub(crate) initial_prompt: String,
+}
+
 #[derive(Debug, Deserialize)]
 /// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
@@ -37,6 +49,9 @@ pub struct CreateFlowRequest {
     pub(crate) name: Option<String>,
     /// Site URL configured by the flow owner.
     pub(crate) site_url: String,
+    #[serde(default)]
+    /// Named environment prompts available for this flow.
+    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
     /// Goal value for this API data type.
     pub(crate) goal: String,
     /// Auth hint value for this API data type.
