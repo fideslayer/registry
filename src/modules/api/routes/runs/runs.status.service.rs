@@ -59,14 +59,17 @@ pub(crate) fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
             .and_then(|value| value.get("container").cloned())
     });
 
+    let mut agent_report_summary = None;
     if let Some(agent_report) = status.get("agent_report").filter(|value| !value.is_null()) {
         let score = agent_report_score(agent_report);
         stored.run.agent_result = score.or(stored.run.agent_result);
         stored.run.confidence = score.or(stored.run.confidence);
-        stored.run.agent_summary = agent_report
+        agent_report_summary = agent_report
             .get("summary")
             .and_then(Value::as_str)
-            .map(ToString::to_string)
+            .map(ToString::to_string);
+        stored.run.agent_summary = agent_report_summary
+            .clone()
             .or_else(|| stored.run.agent_summary.clone());
         stored.run.report_answers = agent_report
             .get("answers")
@@ -95,11 +98,14 @@ pub(crate) fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
         .as_ref()
         .and_then(harness_job_id)
         .or_else(|| stored.harness_job_id.clone());
-    stored.run.report = describe_report(
-        stored.manager_current.as_ref(),
-        stored.manager_last_result.as_ref(),
-    )
-    .or_else(|| stored.run.report.clone());
+    stored.run.report = agent_report_summary
+        .or_else(|| {
+            describe_report(
+                stored.manager_current.as_ref(),
+                stored.manager_last_result.as_ref(),
+            )
+        })
+        .or_else(|| stored.run.report.clone());
     stored.run.status = infer_run_status(
         source.as_ref(),
         stored.manager_last_result.as_ref(),
