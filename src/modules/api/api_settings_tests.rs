@@ -23,3 +23,26 @@ fn environment_settings_round_trip_through_server_storage() {
 
     assert_eq!(loaded, settings);
 }
+
+#[test]
+fn environment_settings_reject_blank_keys_and_prompts() {
+    let mut environments = std::collections::BTreeMap::new();
+    environments.insert(
+        " ".to_string(),
+        FlowEnvironment {
+            initial_prompt: "Run against staging.".to_string(),
+        },
+    );
+    environments.insert(
+        "staging".to_string(),
+        FlowEnvironment {
+            initial_prompt: " ".to_string(),
+        },
+    );
+    let settings = EnvironmentSettings { environments };
+
+    let error = validate_environment_settings_for_test(settings).expect_err("invalid settings");
+
+    assert!(error.to_string().contains("environment key is required"));
+    assert!(error.to_string().contains("initial_prompt is required"));
+}

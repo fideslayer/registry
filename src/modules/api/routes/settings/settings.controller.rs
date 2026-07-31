@@ -16,20 +16,44 @@ pub(crate) async fn update_environment_settings(
     State(state): State<Arc<AppState>>,
     Json(settings): Json<EnvironmentSettings>,
 ) -> Result<Json<EnvironmentSettings>, ApiError> {
-    let normalized = normalize_environment_settings(settings);
+    let normalized = validate_environment_settings(settings)?;
     let db = state.lock_db()?;
     save_environment_settings(&db, &normalized)?;
     Ok(Json(normalized))
 }
 
-/// Removes blank environment keys and prompts before persisting settings.
-fn normalize_environment_settings(settings: EnvironmentSettings) -> EnvironmentSettings {
-    let environments = settings
-        .environments
-        .into_iter()
-        .filter(|(key, environment)| {
-            !key.trim().is_empty() && !environment.initial_prompt.trim().is_empty()
-        })
-        .collect();
-    EnvironmentSettings { environments }
+/// Validates and normalizes environment settings before persistence.
+pub(crate) fn validate_environment_settings(
+    settings: EnvironmentSettings,
+) -> Result<EnvironmentSettings, ApiError> {
+    let mut errors = Vec::new();
+    let mut environments = std::collections::BTreeMap::new();
+
+    for (key, environment) in settings.environments {
+        let key = key.trim().to_string();
+        let initial_prompt = environment.initial_prompt.trim().to_string();
+        if key.is_empty() {
+            errors.push("environment key is required".to_string());
+        }
+        if initial_prompt.is_empty() {
+            errors.push("initial_prompt is required".to_string());
+        }
+        if key.is_empty() || initial_prompt.is_empty() {
+            continue;
+        }
+        if environments
+            .insert(key.clone(), super::FlowEnvironment { initial_prompt })
+            .is_some()
+        {
+            errors.push(format!(
+                "environment key '{key}' is duplicated after trimming"
+            ));
+        }
+    }
+
+    if errors.is_empty() {
+        Ok(EnvironmentSettings { environments })
+    } else {
+        Err(ApiError::BadRequest(errors.join("; ")))
+    }
 }
