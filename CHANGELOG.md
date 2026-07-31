@@ -1,5 +1,11 @@
 # api
 
+## 0.1.7
+
+### Patch Changes
+
+- [#83](https://github.com/tupe12334/startup/pull/83) [`bdb69e4`](https://github.com/tupe12334/startup/commit/bdb69e417ed8ce1925a7816505759279b2a08f3f) Thanks [@tupe12334](https://github.com/tupe12334)! - Treat completed runtime-manager container results as Docker-backed runs so release review pages do not show Kubernetes adapter unavailable noise.
+
 ## 0.1.6
 
 ### Patch Changes
