@@ -1,19 +1,37 @@
+use axum::http::HeaderMap;
+
 use super::{
-    empty_to_none, load_flows, now_iso, save_flow, truncate, ApiError, AppState, Arc,
-    CreateFlowRequest, Flow, Json, State, Uuid, Value,
+    can_view_system, empty_to_none, load_flows, normalized_system_id, now_iso,
+    require_system_action, save_flow, truncate, ApiError, AppState, Arc, CreateFlowRequest, Flow,
+    Json, State, Uuid, Value,
 };
+use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// List flows operation for the product API server.
 pub(crate) async fn list_flows(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
 ) -> Result<Json<Vec<Flow>>, ApiError> {
-    let db = state.lock_db()?;
-    Ok(Json(load_flows(&db)?))
+    let flows = {
+        let db = state.lock_db()?;
+        load_flows(&db)?
+    };
+    let mut visible = Vec::new();
+    for flow in flows {
+        let Some(system_id) = flow.system_id.as_deref() else {
+            continue;
+        };
+        if can_view_system(&state, &headers, system_id).await? {
+            visible.push(flow);
+        }
+    }
+    Ok(Json(visible))
 }
 
 /// Create flow operation for the product API server.
 pub(crate) async fn create_flow(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(request): Json<CreateFlowRequest>,
 ) -> Result<Json<Flow>, ApiError> {
     if request.goal.trim().is_empty() {
@@ -29,8 +47,12 @@ pub(crate) async fn create_flow(
         ));
     }
 
+    let system_id = normalized_system_id(request.system_id.as_deref().unwrap_or_default())?;
+    require_system_action(&state, &headers, &system_id, SystemAction::EditFlow).await?;
+
     let flow = Flow {
         id: Uuid::new_v4().to_string(),
+        system_id: Some(system_id),
         name: request
             .name
             .filter(|value| !value.trim().is_empty())

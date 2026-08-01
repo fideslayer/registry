@@ -1,28 +1,55 @@
 use super::{
-    load_environment_settings, save_environment_settings, ApiError, AppState, Arc,
-    EnvironmentSettings, Json, State,
+    can_view_system, load_environment_settings, normalized_system_id, require_system_action,
+    save_environment_settings, ApiError, AppState, Arc, EnvironmentSettings, Json, State,
 };
 use crate::modules::api::service::flows_route_service::access_policy::{
     can_access_system, SystemAccessPolicy, SystemAction, SystemPrincipal,
 };
+use axum::http::HeaderMap;
 
 /// Loads predefined system environment settings.
 pub(crate) async fn get_environment_settings(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
 ) -> Result<Json<EnvironmentSettings>, ApiError> {
-    let db = state.lock_db()?;
-    Ok(Json(load_environment_settings(&db)?))
+    let settings = {
+        let db = state.lock_db()?;
+        load_environment_settings(&db)?
+    };
+    let mut environments = std::collections::BTreeMap::new();
+    for (key, environment) in settings.environments {
+        let system_id = environment_system_id(&key, environment.system_name.as_deref())?;
+        if can_view_system(&state, &headers, &system_id).await? {
+            environments.insert(key, environment);
+        }
+    }
+    Ok(Json(EnvironmentSettings { environments }))
 }
 
 /// Replaces predefined system environment settings.
 pub(crate) async fn update_environment_settings(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     Json(settings): Json<EnvironmentSettings>,
 ) -> Result<Json<EnvironmentSettings>, ApiError> {
     let normalized = validate_environment_settings(settings)?;
+    for (key, environment) in &normalized.environments {
+        let system_id = environment_system_id(key, environment.system_name.as_deref())?;
+        require_system_action(
+            &state,
+            &headers,
+            &system_id,
+            SystemAction::ManageEnvironments,
+        )
+        .await?;
+    }
     let db = state.lock_db()?;
     save_environment_settings(&db, &normalized)?;
     Ok(Json(normalized))
+}
+
+fn environment_system_id(key: &str, system_name: Option<&str>) -> Result<String, ApiError> {
+    normalized_system_id(system_name.unwrap_or(key))
 }
 
 /// Validates and normalizes environment settings before persistence.

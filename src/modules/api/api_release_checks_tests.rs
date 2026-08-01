@@ -114,6 +114,7 @@ fn release_check_synthesis_prepares_suite_report_from_run_reports() {
 #[test]
 fn release_check_synthesis_projects_evidence_requirements_matrix() {
     let flow = Flow {
+        system_id: Some("marketing".to_string()),
         id: "flow-checkout".to_string(),
         name: "Checkout smoke".to_string(),
         site_url: "https://preview.example.com".to_string(),

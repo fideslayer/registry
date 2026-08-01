@@ -8,6 +8,9 @@ use serde_json::Value;
 pub struct Flow {
     /// Id value for this API data type.
     pub(crate) id: String,
+    /// Owning System id. Product authorization is scoped to this shared System resource.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: String,
     /// Legacy fallback site URL for clients that have not moved to workspace environments.
@@ -73,6 +76,8 @@ pub enum EnvironmentRuntime {
 #[derive(Debug, Deserialize)]
 /// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
+    /// Owning System id for this Flow.
+    pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: Option<String>,
     /// Legacy fallback site URL for clients that have not moved to workspace environments.

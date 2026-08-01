@@ -3,7 +3,7 @@ use super::{
     TraceReviewStatus, TraceStatus, Value,
 };
 
-use crate::modules::api::service::evidence_route::is_langsmith_trace_url;
+use crate::modules::api::service::evidence_langsmith::is_langsmith_trace_url;
 
 /// Trace review status operation for the product API server.
 pub(crate) fn trace_review_status(

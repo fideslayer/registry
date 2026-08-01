@@ -64,6 +64,7 @@ fn stored_run_for_test() -> StoredRun {
 
 fn flow_for_test() -> Flow {
     Flow {
+        system_id: Some("marketing".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         site_url: "https://preview.example".to_string(),

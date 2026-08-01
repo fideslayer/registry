@@ -113,6 +113,7 @@ fn stored_run_deserializes_block_review_decision() {
 #[test]
 fn startup_task_includes_report_template_for_agent_answers() {
     let flow = Flow {
+        system_id: Some("marketing".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         site_url: "https://preview.example".to_string(),
