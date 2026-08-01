@@ -8,10 +8,11 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSetting
     let policy = agent_policy(flow, run);
     let environment = selected_environment(settings, flow, run);
     let environment_prompt = environment.map(|item| item.initial_prompt.as_str());
+    let environment_site_url = environment.and_then(|item| item.site_url.as_deref());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.goal),
-        "site_url": environment_prompt.and_then(extract_first_url).unwrap_or(flow.site_url.as_str()),
+        "site_url": environment_site_url.or_else(|| environment_prompt.and_then(extract_first_url)).unwrap_or(flow.site_url.as_str()),
         "environment_key": run.environment_key,
         "system_name": system_name,
         "environment_prompt": environment_prompt,

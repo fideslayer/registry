@@ -42,6 +42,9 @@ pub struct FlowEnvironment {
     /// Product system this environment belongs to, for example a managed website.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) system_name: Option<String>,
+    /// First-class target URL for this System Environment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) site_url: Option<String>,
     /// Initial prompt prepended when running this environment.
     pub(crate) initial_prompt: String,
     /// Legacy/runtime field accepted for backward compatibility; product runs always use Kubernetes.

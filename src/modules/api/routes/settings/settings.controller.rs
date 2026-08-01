@@ -41,6 +41,12 @@ pub(crate) fn validate_environment_settings(
             .filter(|value| !value.is_empty())
             .map(ToString::to_string);
         let initial_prompt = environment.initial_prompt.trim().to_string();
+        let site_url = environment
+            .site_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(ToString::to_string);
         if key.is_empty() {
             errors.push("environment key is required".to_string());
         }
@@ -52,6 +58,7 @@ pub(crate) fn validate_environment_settings(
         }
         let environment = super::FlowEnvironment {
             system_name,
+            site_url,
             initial_prompt,
             runtime: super::EnvironmentRuntime::Kubernetes,
             access_policy: environment

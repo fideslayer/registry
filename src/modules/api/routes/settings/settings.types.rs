@@ -21,9 +21,9 @@ impl Default for EnvironmentSettings {
             FlowEnvironment {
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
+                site_url: Some("https://app.x.com".to_string()),
                 access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-                initial_prompt: "Run against https://app.x.com using production release-owner data."
-                    .to_string(),
+                initial_prompt: "Use production release-owner data.".to_string(),
             },
         );
         environments.insert(
@@ -31,9 +31,9 @@ impl Default for EnvironmentSettings {
             FlowEnvironment {
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
+                site_url: Some("https://stg.x.com".to_string()),
                 access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-                initial_prompt: "Run against https://stg.x.com using staging seeded data."
-                    .to_string(),
+                initial_prompt: "Use staging seeded data.".to_string(),
             },
         );
         Self { environments }

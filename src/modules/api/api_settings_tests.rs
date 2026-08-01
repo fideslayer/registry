@@ -18,6 +18,7 @@ fn environment_settings_round_trip_through_server_storage() {
         "qa".to_string(),
         FlowEnvironment {
             system_name: Some("Marketing website".to_string()),
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
@@ -42,6 +43,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
         " ".to_string(),
         FlowEnvironment {
             system_name: None,
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against staging.".to_string(),
@@ -51,6 +53,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
         "staging".to_string(),
         FlowEnvironment {
             system_name: None,
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: " ".to_string(),
@@ -68,6 +71,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
 fn system_access_policy_allows_actions_from_matching_attributes() {
     let environment = FlowEnvironment {
         system_name: Some("Marketing website".to_string()),
+        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-1")),
@@ -114,6 +118,7 @@ fn system_access_policy_allows_actions_from_matching_attributes() {
 fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
     let environment_without_policy = FlowEnvironment {
         system_name: Some("Marketing website".to_string()),
+        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: None,
@@ -134,6 +139,7 @@ fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
     );
     let environment = FlowEnvironment {
         system_name: Some("Marketing website".to_string()),
+        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy {

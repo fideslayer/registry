@@ -8,6 +8,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         "prod".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
@@ -18,6 +19,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         "staging".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
@@ -53,6 +55,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
         "qa".to_string(),
         FlowEnvironment {
             system_name: Some("Marketing website".to_string()),
+            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
@@ -82,12 +85,45 @@ fn startup_task_does_not_need_flow_owned_environments() {
 }
 
 #[test]
+fn workspace_environment_site_url_is_first_class_target_context() {
+    let mut environments = std::collections::BTreeMap::new();
+    environments.insert(
+        "qa".to_string(),
+        FlowEnvironment {
+            system_name: Some("Marketing website".to_string()),
+            site_url: Some("https://qa.example.com/signup".to_string()),
+            runtime: EnvironmentRuntime::default(),
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
+            initial_prompt: "Use seeded QA data for signup coverage.".to_string(),
+        },
+    );
+    let settings = EnvironmentSettings { environments };
+    let flow = Flow {
+        site_url: "https://legacy.example.com".to_string(),
+        ..flow_for_test()
+    };
+    let run = Run {
+        environment_key: Some("qa".to_string()),
+        ..run_for_test()
+    };
+
+    let task = startup_task(&flow, &run, &settings);
+
+    assert_eq!(task["site_url"], "https://qa.example.com/signup");
+    assert_eq!(
+        task["prompt"],
+        "Use seeded QA data for signup coverage.\n\nVerify checkout"
+    );
+}
+
+#[test]
 fn manager_start_payload_always_uses_kubernetes_runtime() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
+            site_url: None,
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
             runtime: EnvironmentRuntime::Docker,
