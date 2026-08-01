@@ -15,6 +15,12 @@ pub enum ApiError {
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
+    #[error("unauthorized")]
+    /// Unauthorized state for this API enum.
+    Unauthorized,
+    #[error("forbidden")]
+    /// Forbidden state for this API enum.
+    Forbidden,
     #[error("not found")]
     /// Not found state for this API enum.
     NotFound,
@@ -46,6 +52,8 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let status = match self {
             ApiError::BadRequest(_) | ApiError::Serde(_) => StatusCode::BAD_REQUEST,
+            ApiError::Unauthorized => StatusCode::UNAUTHORIZED,
+            ApiError::Forbidden => StatusCode::FORBIDDEN,
             ApiError::NotFound => StatusCode::NOT_FOUND,
             ApiError::Configuration(_)
             | ApiError::StatePoisoned

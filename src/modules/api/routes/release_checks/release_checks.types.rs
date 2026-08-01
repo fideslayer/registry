@@ -3,7 +3,10 @@ use serde_json::Value;
 
 /// Release check / run set record for one human release decision.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[expect(clippy::derive_partial_eq_without_eq, reason = "serde_json::Value is not Eq")]
+#[expect(
+    clippy::derive_partial_eq_without_eq,
+    reason = "serde_json::Value is not Eq"
+)]
 pub struct ReleaseCheck {
     /// Stable release-check identifier.
     pub(crate) id: String,

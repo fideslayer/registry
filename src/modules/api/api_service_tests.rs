@@ -20,6 +20,8 @@ mod release_checks_tests;
 mod runs_tests;
 #[path = "api_settings_tests.rs"]
 mod settings_tests;
+#[path = "api_system_members_tests.rs"]
+mod system_members_tests;
 
 fn stored_run_for_test() -> StoredRun {
     StoredRun {

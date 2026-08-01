@@ -36,6 +36,13 @@ pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             data TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS system_members (
+            system_id TEXT NOT NULL,
+            user_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY(system_id, user_id)
         );",
     )?;
     Ok(())

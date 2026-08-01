@@ -50,19 +50,32 @@ pub(crate) fn release_check_status(check: &ReleaseCheck, runs: &[StoredRun]) -> 
     if check.run_ids.is_empty() {
         return ReleaseCheckStatus::Pending;
     }
-    let attached = check.run_ids.iter().filter_map(|run_id| {
-        runs.iter().find(|stored| stored.run.id == *run_id)
-    }).collect::<Vec<_>>();
+    let attached = check
+        .run_ids
+        .iter()
+        .filter_map(|run_id| runs.iter().find(|stored| stored.run.id == *run_id))
+        .collect::<Vec<_>>();
     if attached.len() != check.run_ids.len() {
         return ReleaseCheckStatus::Running;
     }
-    if attached.iter().any(|stored| stored.run.review_decision == Some(super::ReviewDecision::Block) || stored.run.status == RunStatus::Blocked) {
+    if attached.iter().any(|stored| {
+        stored.run.review_decision == Some(super::ReviewDecision::Block)
+            || stored.run.status == RunStatus::Blocked
+    }) {
         return ReleaseCheckStatus::Blocked;
     }
-    if attached.iter().any(|stored| matches!(stored.run.status, RunStatus::Failed | RunStatus::Stopped)) {
+    if attached
+        .iter()
+        .any(|stored| matches!(stored.run.status, RunStatus::Failed | RunStatus::Stopped))
+    {
         return ReleaseCheckStatus::Failed;
     }
-    if attached.iter().any(|stored| matches!(stored.run.status, RunStatus::Initializing | RunStatus::Running)) {
+    if attached.iter().any(|stored| {
+        matches!(
+            stored.run.status,
+            RunStatus::Initializing | RunStatus::Running
+        )
+    }) {
         return ReleaseCheckStatus::Running;
     }
     ReleaseCheckStatus::Ready

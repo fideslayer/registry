@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::{
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
@@ -9,8 +9,9 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_release_check, create_schedule,
     get_environment_settings, get_evidence, health, list_flows, list_release_checks, list_runs,
-    list_schedules, mcp, pause_schedule, resume_schedule, review_run, start_run, stop_run,
-    unarchive_run, update_environment_settings, AppState,
+    list_schedules, list_system_members, mcp, pause_schedule, remove_system_member,
+    resume_schedule, review_run, start_run, stop_run, unarchive_run, update_environment_settings,
+    upsert_system_member, AppState,
 };
 
 /// Builds the product API server router.
@@ -34,6 +35,11 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/runs/{run_id}/evidence", get(get_evidence))
         .route("/api/runs/{run_id}/stop", post(stop_run))
         .route("/api/runs/{run_id}/review", post(review_run))
+        .route("/api/systems/{system_id}/members", get(list_system_members))
+        .route(
+            "/api/systems/{system_id}/members/{user_id}",
+            put(upsert_system_member).delete(remove_system_member),
+        )
         .route("/api/runs/{run_id}/archive", post(archive_run))
         .route("/api/runs/{run_id}/unarchive", post(unarchive_run))
         .route("/mcp", post(mcp))

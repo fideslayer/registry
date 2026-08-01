@@ -1,0 +1,21 @@
+#[path = "system_members.controller.rs"]
+mod controller;
+#[path = "system_members.storage.rs"]
+mod storage;
+#[path = "system_members.types.rs"]
+mod types;
+
+#[cfg(test)]
+pub(crate) use controller::UpsertSystemMemberRequest;
+pub(crate) use controller::{list_system_members, remove_system_member, upsert_system_member};
+pub(crate) use storage::{
+    authorize_system_member, count_system_members, delete_system_member, load_system_members,
+    save_system_member,
+};
+#[cfg(test)]
+pub(crate) use storage::{
+    authorize_system_member as authorize_system_member_for_test,
+    load_system_members as load_system_members_for_test,
+    save_system_member as save_system_member_for_test,
+};
+pub(crate) use types::{SystemMember, SystemMemberRole};
