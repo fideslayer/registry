@@ -5,17 +5,17 @@ use serde::Serialize;
 
 use super::UserManagementSettings;
 
-pub(crate) const TEST_ISSUER: &str = "https://startup-test.auth0.com/";
-pub(crate) const TEST_AUDIENCE: &str = "startup-api";
-const TEST_KID: &str = "startup-test-key";
-const TEST_SECRET: &[u8] = b"startup-test-secret-with-enough-entropy";
+pub(crate) const TEST_ISSUER: &str = "https://fideslayer-test.auth0.com/";
+pub(crate) const TEST_AUDIENCE: &str = "fideslayer-api";
+const TEST_KID: &str = "fideslayer-test-key";
+const TEST_SECRET: &[u8] = b"fideslayer-test-secret-with-enough-entropy";
 const TEST_JWKS: &str = r#"{
   "keys": [
     {
       "kty": "oct",
-      "kid": "startup-test-key",
+      "kid": "fideslayer-test-key",
       "alg": "HS256",
-      "k": "c3RhcnR1cC10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"
+      "k": "ZmlkZXNsYXllci10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"
     }
   ]
 }"#;
@@ -28,7 +28,7 @@ struct TestClaims {
     exp: i64,
     email: String,
     email_verified: bool,
-    #[serde(rename = "https://startup.dev/workspace_ids")]
+    #[serde(rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
 }
 
@@ -47,7 +47,7 @@ pub(crate) fn auth_test_settings() -> UserManagementSettings {
     UserManagementSettings {
         issuer: TEST_ISSUER.to_string(),
         audience: TEST_AUDIENCE.to_string(),
-        jwks_url: "https://startup-test.auth0.com/.well-known/jwks.json".to_string(),
+        jwks_url: "https://fideslayer-test.auth0.com/.well-known/jwks.json".to_string(),
         jwks_json: Some(TEST_JWKS.to_string()),
         algorithm: "HS256".to_string(),
     }

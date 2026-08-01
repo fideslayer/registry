@@ -43,7 +43,7 @@ async fn handle_mcp(
     match request.method.as_str() {
         "initialize" => Ok(serde_json::json!({
             "protocolVersion": "2024-11-05",
-            "serverInfo": { "name": "startup-product-mcp", "version": env!("CARGO_PKG_VERSION") },
+            "serverInfo": { "name": "fideslayer-product-mcp", "version": env!("CARGO_PKG_VERSION") },
             "capabilities": { "tools": {} }
         })),
         "tools/list" => Ok(serde_json::json!({ "tools": mcp_tools(&state.settings) })),

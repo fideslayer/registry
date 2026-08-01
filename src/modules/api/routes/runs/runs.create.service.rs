@@ -119,24 +119,24 @@ pub(crate) fn manager_start_payload(
         .or_else(|| environment.map(|(key, _)| key.as_str()));
     let system_name = environment.and_then(|(_, item)| item.system_name.as_deref());
     let langsmith_metadata = serde_json::json!({
-        "startup_run_id": run.id,
-        "startup_flow_id": flow.id,
-        "startup_system_name": system_name,
-        "startup_environment_key": environment_key,
-        "startup_trace_id": adapter_trace_id(&run.id),
-        "startup_trigger": run.trigger,
-        "startup_schedule_id": run.schedule_id,
+        "fideslayer_run_id": run.id,
+        "fideslayer_flow_id": flow.id,
+        "fideslayer_system_name": system_name,
+        "fideslayer_environment_key": environment_key,
+        "fideslayer_trace_id": adapter_trace_id(&run.id),
+        "fideslayer_trigger": run.trigger,
+        "fideslayer_schedule_id": run.schedule_id,
     });
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({
-        "name": format!("startup-run-{run_prefix}"),
+        "name": format!("fideslayer-run-{run_prefix}"),
         "runtime": super::EnvironmentRuntime::Kubernetes,
         "env": {
-            "BRIDGE_STARTUP_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
-            "STARTUP_RUN_ID": run.id,
-            "STARTUP_FLOW_ID": flow.id,
-            "STARTUP_SYSTEM_NAME": system_name,
-            "STARTUP_ENVIRONMENT_KEY": environment_key,
+            "BRIDGE_FIDESLAYER_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
+            "FIDESLAYER_RUN_ID": run.id,
+            "FIDESLAYER_FLOW_ID": flow.id,
+            "FIDESLAYER_SYSTEM_NAME": system_name,
+            "FIDESLAYER_ENVIRONMENT_KEY": environment_key,
             "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),
             "OTEL_TRACE_CONTEXT": trace_context.to_string(),
             "LANGSMITH_METADATA": langsmith_metadata.to_string(),

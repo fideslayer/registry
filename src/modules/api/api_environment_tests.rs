@@ -140,10 +140,10 @@ fn manager_start_payload_always_uses_kubernetes_runtime() {
     let payload = manager_start_payload(&flow, &run, &settings).expect("manager payload");
 
     assert_eq!(payload["runtime"], "kubernetes");
-    assert_eq!(payload["env"]["STARTUP_SYSTEM_NAME"], "Checkout website");
+    assert_eq!(payload["env"]["FIDESLAYER_SYSTEM_NAME"], "Checkout website");
     assert!(payload["env"]["LANGSMITH_METADATA"]
         .as_str()
         .expect("metadata string")
-        .contains("startup_system_name"));
-    assert_eq!(payload["env"]["STARTUP_ENVIRONMENT_KEY"], "prod");
+        .contains("fideslayer_system_name"));
+    assert_eq!(payload["env"]["FIDESLAYER_ENVIRONMENT_KEY"], "prod");
 }

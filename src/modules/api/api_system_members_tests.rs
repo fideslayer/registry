@@ -119,7 +119,7 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
 
 #[tokio::test]
 async fn system_members_api_requires_owner_for_member_management() {
-    let root = std::env::temp_dir().join(format!("startup-system-members-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("fideslayer-system-members-{}", std::process::id()));
     let state = std::sync::Arc::new(
         AppState::new(member_test_settings(
             root.join("api.sqlite3"),
@@ -174,7 +174,7 @@ async fn system_members_api_requires_owner_for_member_management() {
         300,
     ));
     viewer_headers.insert(
-        "x-startup-user-id",
+        "x-fideslayer-user-id",
         "ofek".parse().expect("spoofed header value"),
     );
     let forbidden = upsert_system_member(

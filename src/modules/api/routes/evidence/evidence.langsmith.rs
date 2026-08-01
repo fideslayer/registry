@@ -88,7 +88,7 @@ async fn fetch_langsmith_trace_app_path(
             items.iter().find(|item| {
                 item.get("extra")
                     .and_then(|extra| extra.get("metadata"))
-                    .and_then(|metadata| metadata.get("startup_run_id"))
+                    .and_then(|metadata| metadata.get("fideslayer_run_id"))
                     .and_then(Value::as_str)
                     == Some(run_id)
             })

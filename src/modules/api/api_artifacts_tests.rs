@@ -10,7 +10,7 @@ fn recorded_artifact_file_uses_runtime_path_when_api_root_differs() {
     ));
 
     let resolved =
-        recorded_artifact_file(&[stored], "startup-run-1/screenshots/home-dashboard.png");
+        recorded_artifact_file(&[stored], "fideslayer-run-1/screenshots/home-dashboard.png");
 
     assert_eq!(resolved.as_deref(), Some(artifact_path.as_path()));
     std::fs::remove_file(artifact_path).expect("artifact fixture removed");
@@ -18,7 +18,7 @@ fn recorded_artifact_file_uses_runtime_path_when_api_root_differs() {
 
 #[tokio::test]
 async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
-    let root = std::env::temp_dir().join(format!("startup-api-root-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("fideslayer-api-root-{}", std::process::id()));
     let db_path = root.join("api.sqlite3");
     let api_artifacts = root.join("api-artifacts");
     let runtime_artifact = artifact_fixture("route");
@@ -38,7 +38,7 @@ async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
 
     let response = artifact(
         axum::extract::State(std::sync::Arc::new(state)),
-        axum::extract::Path("startup-run-1/screenshots/home-dashboard.png".to_string()),
+        axum::extract::Path("fideslayer-run-1/screenshots/home-dashboard.png".to_string()),
     )
     .await
     .expect("artifact served");
@@ -56,7 +56,7 @@ async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
 fn recorded_artifact_file_maps_container_artifacts_mount_to_project_data() {
     let mut stored = stored_run_for_test();
     let relative = format!(
-        "startup-artifact-serving-{}/screenshots/mounted-home.png",
+        "fideslayer-artifact-serving-{}/screenshots/mounted-home.png",
         std::process::id()
     );
     let project_path = PathBuf::from("data/artifacts").join(&relative);
@@ -87,7 +87,7 @@ fn recorded_artifact_file_requires_exact_recorded_url() {
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(manager_artifact_snapshot("/tmp/secret.png"));
 
-    let resolved = recorded_artifact_file(&[stored], "startup-run-1/screenshots/other.png");
+    let resolved = recorded_artifact_file(&[stored], "fideslayer-run-1/screenshots/other.png");
 
     assert!(resolved.is_none());
 }
@@ -99,7 +99,7 @@ fn manager_artifact_snapshot(path: &str) -> Value {
                 "kind": "screenshot",
                 "name": "home-dashboard",
                 "path": path,
-                "url": "/artifacts/startup-run-1/screenshots/home-dashboard.png"
+                "url": "/artifacts/fideslayer-run-1/screenshots/home-dashboard.png"
             }]
         }
     })
@@ -107,7 +107,7 @@ fn manager_artifact_snapshot(path: &str) -> Value {
 
 fn artifact_fixture(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
-        "startup-artifact-serving-{}-{label}.png",
+        "fideslayer-artifact-serving-{}-{label}.png",
         std::process::id()
     ))
 }

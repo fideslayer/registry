@@ -85,7 +85,7 @@ struct JwtClaims {
     #[serde(default)]
     email_verified: bool,
     /// Namespaced workspace claim.
-    #[serde(default, rename = "https://startup.dev/workspace_ids")]
+    #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
     workspace_ids: Vec<String>,
 }
 

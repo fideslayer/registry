@@ -7,7 +7,7 @@ fn evidence_trace_status_separates_local_remote_and_correlation_state() {
         serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
     ];
     let langsmith = Some(
-        serde_json::json!({ "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/r/abc" }),
+        serde_json::json!({ "enabled": true, "project": "fideslayer-e2e", "url": "https://smith.langchain.com/r/abc" }),
     );
     let stored = StoredRun {
         trace_id: Some("trace-123".to_string()),

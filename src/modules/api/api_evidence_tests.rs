@@ -40,14 +40,14 @@ fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
         "kubernetes": {
             "adapter_status": "available",
             "namespace": "staging",
-            "job_name": "startup-run-run-done",
+            "job_name": "fideslayer-run-run-done",
             "job_status": "running",
             "pod_status_summary": "1/1 running",
             "artifact_status": "uploaded",
             "last_transition_at": "2026-07-28T09:00:00Z",
             "reason": "JobRunning",
             "message": "Kubernetes Job is running",
-            "diagnostic_refs": ["k8s:event/startup-run-run-done"]
+            "diagnostic_refs": ["k8s:event/fideslayer-run-run-done"]
         }
     }));
 
@@ -55,12 +55,12 @@ fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
 
     assert_eq!(snapshot.adapter_status, AdapterHealth::Available);
     assert_eq!(snapshot.namespace.as_deref(), Some("staging"));
-    assert_eq!(snapshot.job_name.as_deref(), Some("startup-run-run-done"));
+    assert_eq!(snapshot.job_name.as_deref(), Some("fideslayer-run-run-done"));
     assert_eq!(snapshot.job_status, AdapterJobStatus::Running);
     assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Available);
     assert_eq!(
         snapshot.diagnostic_refs,
-        vec!["k8s:event/startup-run-run-done"]
+        vec!["k8s:event/fideslayer-run-run-done"]
     );
 }
 
@@ -139,11 +139,11 @@ fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
         "last_result": {
             "final_reason": "completed",
             "container": {
-                "name": "startup-run-1",
-                "image": "startup-agent:create-run-feedback",
+                "name": "fideslayer-run-1",
+                "image": "fideslayer-agent:create-run-feedback",
                 "status": "exited",
                 "running": false,
-                "command_line": "startup-agent:create-run-feedback",
+                "command_line": "fideslayer-agent:create-run-feedback",
                 "exit_code": 0
             }
         },
@@ -172,7 +172,7 @@ fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
         .run
         .report
         .unwrap()
-        .contains("container startup-run-1"));
+        .contains("container fideslayer-run-1"));
 }
 
 #[test]
@@ -184,13 +184,13 @@ fn merge_from_manager_persists_langsmith_info_from_server_status() {
             "current": null,
             "last_result": null,
             "agent_report": null,
-            "langsmith": { "enabled": true, "project": "startup-e2e", "url": "https://smith.langchain.com/" }
+            "langsmith": { "enabled": true, "project": "fideslayer-e2e", "url": "https://smith.langchain.com/" }
     });
     merge_from_manager(&mut stored, &status);
 
     assert_eq!(
         stored.manager_langsmith.as_ref().unwrap()["project"],
-        "startup-e2e"
+        "fideslayer-e2e"
     );
     assert!(!serde_json::to_string(&stored.manager_langsmith)
         .unwrap()

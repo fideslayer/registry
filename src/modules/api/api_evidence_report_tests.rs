@@ -10,7 +10,7 @@ fn describe_report_includes_runtime_failure_and_trace_absence_reason() {
             "browser_trace_reason": "No Playwright trace was produced because browser tracing tools never ran.",
             "evidence": "OpenAI API error (401): Incorrect API key provided: [redacted] invalid_api_key"
         },
-        "container": { "name": "startup-run-1", "image": "agent", "status": "exited", "running": false, "exit_code": 0, "command_line": "agent" }
+        "container": { "name": "fideslayer-run-1", "image": "agent", "status": "exited", "running": false, "exit_code": 0, "command_line": "agent" }
     });
 
     let report = describe_report(None, Some(&result)).expect("report should be described");

@@ -27,7 +27,7 @@ async fn auth0_jwt_derives_principal_from_verified_token() {
         .expect("authorization header"),
     );
     headers.insert(
-        "x-startup-user-id",
+        "x-fideslayer-user-id",
         "attacker".parse().expect("spoofed legacy header"),
     );
 
