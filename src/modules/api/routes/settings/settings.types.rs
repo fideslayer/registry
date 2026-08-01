@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{EnvironmentRuntime, FlowEnvironment};
+use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
 /// Shared environment prompt settings for dogfood runs.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -20,6 +21,7 @@ impl Default for EnvironmentSettings {
             FlowEnvironment {
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
+                access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
                 initial_prompt: "Run against https://app.x.com using production release-owner data."
                     .to_string(),
             },
@@ -29,6 +31,7 @@ impl Default for EnvironmentSettings {
             FlowEnvironment {
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
+                access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
                 initial_prompt: "Run against https://stg.x.com using staging seeded data."
                     .to_string(),
             },

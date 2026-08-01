@@ -47,7 +47,14 @@ pub struct FlowEnvironment {
     /// Legacy/runtime field accepted for backward compatibility; product runs always use Kubernetes.
     #[serde(default)]
     pub(crate) runtime: EnvironmentRuntime,
+    /// Attribute-based access policy for this System boundary.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) access_policy: Option<SystemAccessPolicy>,
 }
+
+#[path = "flows.access.rs"]
+pub(crate) mod access_policy;
+pub(crate) use access_policy::SystemAccessPolicy;
 
 #[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

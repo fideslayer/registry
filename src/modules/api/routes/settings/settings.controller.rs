@@ -2,6 +2,9 @@ use super::{
     load_environment_settings, save_environment_settings, ApiError, AppState, Arc,
     EnvironmentSettings, Json, State,
 };
+use crate::modules::api::service::flows_route_service::access_policy::{
+    can_access_system, SystemAccessPolicy, SystemAction, SystemPrincipal,
+};
 
 /// Loads predefined dogfood environment settings.
 pub(crate) async fn get_environment_settings(
@@ -47,17 +50,29 @@ pub(crate) fn validate_environment_settings(
         if key.is_empty() || initial_prompt.is_empty() {
             continue;
         }
-        if environments
-            .insert(
-                key.clone(),
-                super::FlowEnvironment {
-                    system_name,
-                    initial_prompt,
-                    runtime: super::EnvironmentRuntime::Kubernetes,
-                },
-            )
-            .is_some()
-        {
+        let environment = super::FlowEnvironment {
+            system_name,
+            initial_prompt,
+            runtime: super::EnvironmentRuntime::Kubernetes,
+            access_policy: environment
+                .access_policy
+                .or_else(|| Some(SystemAccessPolicy::default_for_workspace("default"))),
+        };
+        let admin = SystemPrincipal::new(
+            "policy-validator",
+            environment
+                .access_policy
+                .as_ref()
+                .map_or("default", |policy| policy.workspace_id.as_str()),
+            [("system_role", "admin")],
+        );
+        if !can_access_system(&environment, SystemAction::ManageAccess, &admin) {
+            errors.push(format!(
+                "environment key '{key}' must leave admin manage-access enabled"
+            ));
+            continue;
+        }
+        if environments.insert(key.clone(), environment).is_some() {
             errors.push(format!(
                 "environment key '{key}' is duplicated after trimming"
             ));

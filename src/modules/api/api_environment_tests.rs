@@ -1,4 +1,5 @@
 use super::*;
+use crate::modules::api::service::flows_route_service::SystemAccessPolicy;
 
 #[test]
 fn startup_task_uses_selected_workspace_environment_initial_prompt() {
@@ -8,6 +9,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
             runtime: EnvironmentRuntime::default(),
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
         },
@@ -17,6 +19,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
             runtime: EnvironmentRuntime::default(),
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
         },
     );
@@ -51,6 +54,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
         FlowEnvironment {
             system_name: Some("Marketing website".to_string()),
             runtime: EnvironmentRuntime::default(),
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
                 .to_string(),
         },
@@ -87,6 +91,7 @@ fn manager_start_payload_always_uses_kubernetes_runtime() {
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
             runtime: EnvironmentRuntime::Docker,
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
         },
     );
     let settings = EnvironmentSettings { environments };

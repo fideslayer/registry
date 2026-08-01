@@ -45,7 +45,7 @@ mod evidence_types;
 #[path = "routes/flows/flows.controller.rs"]
 mod flows_route;
 #[path = "routes/flows/flows.service.rs"]
-mod flows_route_service;
+pub(crate) mod flows_route_service;
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
 #[path = "routes/mcp/mcp.controller.rs"]
