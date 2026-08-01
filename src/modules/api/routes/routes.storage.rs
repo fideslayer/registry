@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
-use super::{ApiError, EnvironmentSettings, Flow, Schedule, StoredRun};
+use super::{ApiError, EnvironmentSettings, Flow, ReleaseCheck, Schedule, StoredRun};
 
 /// Settings-table key for shared system environment prompts.
 const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
@@ -27,6 +27,11 @@ pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
             next_run_at TEXT NOT NULL,
             created_at TEXT NOT NULL,
             FOREIGN KEY(flow_id) REFERENCES flows(id)
+        );
+        CREATE TABLE IF NOT EXISTS release_checks (
+            id TEXT PRIMARY KEY,
+            data TEXT NOT NULL,
+            created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
@@ -117,6 +122,22 @@ pub(crate) fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError>
             serde_json::to_string(run)?,
             run.run.created_at
         ],
+    )?;
+    Ok(())
+}
+
+/// Load release checks operation for the product API server.
+pub(crate) fn load_release_checks(db: &Connection) -> Result<Vec<ReleaseCheck>, ApiError> {
+    let mut statement = db.prepare("SELECT data FROM release_checks ORDER BY created_at DESC")?;
+    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+}
+
+/// Save release check operation for the product API server.
+pub(crate) fn save_release_check(db: &Connection, check: &ReleaseCheck) -> Result<(), ApiError> {
+    db.execute(
+        "INSERT OR REPLACE INTO release_checks (id, data, created_at) VALUES (?1, ?2, ?3)",
+        params![check.id, serde_json::to_string(check)?, check.created_at],
     )?;
     Ok(())
 }

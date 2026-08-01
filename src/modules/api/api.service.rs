@@ -63,6 +63,10 @@ mod parallel;
 mod parallel_policy;
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
+#[path = "routes/release_checks/release_checks.controller.rs"]
+mod release_checks_route;
+#[path = "routes/release_checks/release_checks.types.rs"]
+mod release_checks_types;
 #[path = "routes/routes.service.rs"]
 mod routes_service;
 #[path = "routes/routes.state.rs"]
@@ -123,9 +127,7 @@ pub(crate) use evidence_types::{
     Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
 };
 pub(crate) use flows_route::{create_flow, list_flows};
-pub(crate) use flows_route_service::{
-    CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment,
-};
+pub(crate) use flows_route_service::{CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment};
 pub(crate) use health_route::health;
 pub(crate) use mcp_route::mcp;
 #[cfg(test)]
@@ -139,13 +141,15 @@ pub(crate) use parallel_types::{
     AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
     ParentReviewResult, ParentVerdict,
 };
+pub(crate) use release_checks_route::{create_release_check, list_release_checks};
+#[cfg(test)]
+pub(crate) use release_checks_route::release_check_status;
+pub(crate) use release_checks_types::{CreateReleaseCheckRequest, ReleaseCheck, ReleaseCheckStatus};
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{langsmith_api_url, require_langsmith_api_key};
 pub use routes_state::AppState;
-pub(crate) use run_adapter_types::{
-    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
-};
+pub(crate) use run_adapter_types::{AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot};
 #[cfg(test)]
 pub(crate) use run_create_service::manager_start_payload;
 pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
@@ -173,18 +177,16 @@ pub(crate) use schedules_types::{
 pub(crate) use settings_route::validate_environment_settings as validate_environment_settings_for_test;
 pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
 pub(crate) use settings_types::EnvironmentSettings;
-use storage_service::{
-    init_db, load_environment_settings, load_flow, load_flows, load_run, load_runs,
-};
+use storage_service::{init_db, load_environment_settings, load_flow, load_flows, load_release_checks, load_run, load_runs};
 #[cfg(test)]
 pub(crate) use storage_service::{
     init_db as init_db_for_test, load_environment_settings as load_environment_settings_for_test,
+    load_release_checks as load_release_checks_for_test,
     save_environment_settings as save_environment_settings_for_test,
-    save_flow as save_flow_for_test, save_run as save_run_for_test,
+    save_flow as save_flow_for_test, save_release_check as save_release_check_for_test,
+    save_run as save_run_for_test,
 };
-use storage_service::{
-    load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
-};
+use storage_service::{load_schedule, load_schedules, save_environment_settings, save_flow, save_release_check, save_run, save_schedule};
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,

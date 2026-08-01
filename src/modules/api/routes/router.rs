@@ -7,9 +7,10 @@ use axum::{
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use crate::modules::api::service::{
-    archive_run, artifact, create_flow, create_schedule, get_environment_settings, get_evidence,
-    health, list_flows, list_runs, list_schedules, mcp, pause_schedule, resume_schedule,
-    review_run, start_run, stop_run, unarchive_run, update_environment_settings, AppState,
+    archive_run, artifact, create_flow, create_release_check, create_schedule,
+    get_environment_settings, get_evidence, health, list_flows, list_release_checks, list_runs,
+    list_schedules, mcp, pause_schedule, resume_schedule, review_run, start_run, stop_run,
+    unarchive_run, update_environment_settings, AppState,
 };
 
 /// Builds the product API server router.
@@ -17,6 +18,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/health", get(health))
         .route("/api/flows", get(list_flows).post(create_flow))
+        .route(
+            "/api/release-checks",
+            get(list_release_checks).post(create_release_check),
+        )
         .route(
             "/api/settings/environments",
             get(get_environment_settings).put(update_environment_settings),
