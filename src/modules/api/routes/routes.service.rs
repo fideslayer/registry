@@ -25,6 +25,8 @@ pub struct Settings {
     pub mcp_require_auth: bool,
     /// API key used by trusted centralized MCP clients.
     pub mcp_api_key: Option<String>,
+    /// User-management JWT validation settings.
+    pub user_management: super::UserManagementSettings,
 }
 
 impl Settings {
@@ -58,6 +60,7 @@ impl Settings {
             mcp_mutating_tools_enabled: env_bool("MCP_MUTATING_TOOLS_ENABLED", false),
             mcp_require_auth: env_bool("MCP_REQUIRE_AUTH", false),
             mcp_api_key: env_first(&["MCP_API_KEY"]),
+            user_management: super::UserManagementSettings::from_env(),
         };
         super::validate_mcp_settings(&settings)?;
         Ok(settings)

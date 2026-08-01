@@ -103,5 +103,7 @@ mod storage_service;
 mod system_members;
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
+#[path = "user_management.rs"]
+mod user_management;
 
 include!("api.exports.rs");

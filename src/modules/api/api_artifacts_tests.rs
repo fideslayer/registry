@@ -124,5 +124,6 @@ fn test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Settings {
         mcp_mutating_tools_enabled: false,
         mcp_require_auth: false,
         mcp_api_key: None,
+        user_management: UserManagementSettings::default(),
     }
 }

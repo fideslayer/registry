@@ -1,0 +1,73 @@
+use axum::http::HeaderMap;
+use chrono::{Duration, Utc};
+use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
+use serde::Serialize;
+
+use super::UserManagementSettings;
+
+pub(crate) const TEST_ISSUER: &str = "https://startup-test.auth0.com/";
+pub(crate) const TEST_AUDIENCE: &str = "startup-api";
+const TEST_KID: &str = "startup-test-key";
+const TEST_SECRET: &[u8] = b"startup-test-secret-with-enough-entropy";
+const TEST_JWKS: &str = r#"{
+  "keys": [
+    {
+      "kty": "oct",
+      "kid": "startup-test-key",
+      "alg": "HS256",
+      "k": "c3RhcnR1cC10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"
+    }
+  ]
+}"#;
+
+#[derive(Serialize)]
+struct TestClaims {
+    sub: String,
+    aud: String,
+    iss: String,
+    exp: i64,
+    email: String,
+    email_verified: bool,
+    #[serde(rename = "https://startup.dev/workspace_ids")]
+    workspace_ids: Vec<String>,
+}
+
+pub(crate) fn auth_headers(token: &str) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "authorization",
+        format!("Bearer {token}")
+            .parse()
+            .expect("authorization header"),
+    );
+    headers
+}
+
+pub(crate) fn auth_test_settings() -> UserManagementSettings {
+    UserManagementSettings {
+        issuer: TEST_ISSUER.to_string(),
+        audience: TEST_AUDIENCE.to_string(),
+        jwks_url: "https://startup-test.auth0.com/.well-known/jwks.json".to_string(),
+        jwks_json: Some(TEST_JWKS.to_string()),
+        algorithm: "HS256".to_string(),
+    }
+}
+
+pub(crate) fn test_jwt(sub: &str, audience: &str, lifetime_seconds: i64) -> String {
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(TEST_KID.to_string());
+    encode(
+        &header,
+        &TestClaims {
+            sub: sub.to_string(),
+            aud: audience.to_string(),
+            iss: TEST_ISSUER.to_string(),
+            exp: (Utc::now() + Duration::seconds(lifetime_seconds)).timestamp(),
+            email: "ofek@example.com".to_string(),
+            email_verified: true,
+            workspace_ids: vec!["workspace-main".to_string()],
+        },
+        &EncodingKey::from_secret(TEST_SECRET),
+    )
+    .expect("test jwt signed")
+}

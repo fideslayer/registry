@@ -105,3 +105,6 @@ pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,
 };
+#[cfg(test)]
+pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
+pub(crate) use user_management::UserManagementSettings;

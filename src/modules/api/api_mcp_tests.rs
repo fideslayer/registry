@@ -13,6 +13,7 @@ fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
         mcp_mutating_tools_enabled: false,
         mcp_require_auth: false,
         mcp_api_key: None,
+        user_management: UserManagementSettings::default(),
     };
 
     let names = mcp_tool_names(&settings);
@@ -36,6 +37,7 @@ fn mcp_mutating_tools_fail_fast_without_auth_configuration() {
         mcp_mutating_tools_enabled: true,
         mcp_require_auth: false,
         mcp_api_key: None,
+        user_management: UserManagementSettings::default(),
     };
 
     assert!(validate_mcp_settings(&settings).is_err());

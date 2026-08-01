@@ -6,6 +6,8 @@ use super::service::*;
 
 #[path = "api_artifacts_tests.rs"]
 mod artifacts_tests;
+#[path = "api_auth_test_support.rs"]
+mod auth_test_support;
 #[path = "api_environment_tests.rs"]
 mod environment_tests;
 #[path = "api_evidence_tests.rs"]
@@ -22,6 +24,8 @@ mod runs_tests;
 mod settings_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
+#[path = "api_user_management_tests.rs"]
+mod user_management_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
 

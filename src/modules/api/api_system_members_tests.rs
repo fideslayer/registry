@@ -113,6 +113,7 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
         mcp_mutating_tools_enabled: false,
         mcp_require_auth: false,
         mcp_api_key: None,
+        user_management: auth_test_support::auth_test_settings(),
     }
 }
 
@@ -136,8 +137,11 @@ async fn system_members_api_requires_owner_for_member_management() {
     .expect_err("missing principal denied");
     assert!(matches!(unauthorized, ApiError::Unauthorized));
 
-    let mut owner_headers = axum::http::HeaderMap::new();
-    owner_headers.insert("x-startup-user-id", "ofek".parse().expect("header value"));
+    let owner_headers = auth_test_support::auth_headers(&auth_test_support::test_jwt(
+        "ofek",
+        auth_test_support::TEST_AUDIENCE,
+        300,
+    ));
     let owner = upsert_system_member(
         axum::extract::State(std::sync::Arc::clone(&state)),
         axum::extract::Path(("marketing".to_string(), "ofek".to_string())),
@@ -164,10 +168,14 @@ async fn system_members_api_requires_owner_for_member_management() {
     .0;
     assert_eq!(viewer.role, SystemMemberRole::Viewer);
 
-    let mut viewer_headers = axum::http::HeaderMap::new();
+    let mut viewer_headers = auth_test_support::auth_headers(&auth_test_support::test_jwt(
+        "stakeholder",
+        auth_test_support::TEST_AUDIENCE,
+        300,
+    ));
     viewer_headers.insert(
         "x-startup-user-id",
-        "stakeholder".parse().expect("header value"),
+        "ofek".parse().expect("spoofed header value"),
     );
     let forbidden = upsert_system_member(
         axum::extract::State(state),
