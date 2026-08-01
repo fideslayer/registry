@@ -4,7 +4,7 @@
     reason = "module wiring is self-describing"
 )]
 
-use std::{path::PathBuf, sync::Arc};
+use std::sync::Arc;
 
 use axum::{
     body::Body,
@@ -101,6 +101,8 @@ mod trace_types;
 pub(crate) use api_error::ApiError;
 pub(crate) use artifacts_route::artifact;
 #[cfg(test)]
+pub(crate) use artifacts_route::recorded_artifact_file;
+#[cfg(test)]
 pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
 #[cfg(test)]
@@ -178,6 +180,7 @@ use storage_service::{
 pub(crate) use storage_service::{
     init_db as init_db_for_test, load_environment_settings as load_environment_settings_for_test,
     save_environment_settings as save_environment_settings_for_test,
+    save_flow as save_flow_for_test, save_run as save_run_for_test,
 };
 use storage_service::{
     load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,

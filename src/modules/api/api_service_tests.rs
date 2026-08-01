@@ -4,6 +4,8 @@ use serde_json::Value;
 
 use super::service::*;
 
+#[path = "api_artifacts_tests.rs"]
+mod artifacts_tests;
 #[path = "api_environment_tests.rs"]
 mod environment_tests;
 #[path = "api_evidence_tests.rs"]
