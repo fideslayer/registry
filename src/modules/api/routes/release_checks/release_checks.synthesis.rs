@@ -1,0 +1,101 @@
+use super::{Flow, ReleaseCheck, ReleaseCheckStatus, ReleaseCheckSynthesis, RunStatus, StoredRun};
+
+/// Builds the suite-level report synthesis after all attached Flow Run reports settle.
+pub(crate) fn release_check_synthesis(
+    check: &ReleaseCheck,
+    runs: &[StoredRun],
+    flows: &[Flow],
+) -> Option<ReleaseCheckSynthesis> {
+    let attached = attached_runs(check, runs);
+    if attached.is_empty() || synthesis_is_waiting(check, runs) {
+        return None;
+    }
+    let blockers = attached
+        .iter()
+        .copied()
+        .filter_map(blocker_for_run)
+        .collect::<Vec<_>>();
+    let gaps = attached
+        .iter()
+        .copied()
+        .filter_map(gap_for_run)
+        .collect::<Vec<_>>();
+    let conclusions = attached
+        .iter()
+        .copied()
+        .map(conclusion_for_run)
+        .collect::<Vec<_>>();
+    let open_questions = blockers_and_gaps_to_questions(&blockers, &gaps);
+    let run_report_count = attached.len();
+    Some(ReleaseCheckSynthesis {
+        summary: format!(
+            "Agent synthesis prepared a full Release Report from {run_report_count} Flow Run reports across {} selected flows.",
+            check.flow_ids.len()
+        ),
+        run_report_count,
+        flow_count: check.flow_ids.len(),
+        conclusions,
+        blockers,
+        gaps,
+        open_questions,
+        evidence_matrix: super::evidence_matrix(check, &attached, flows),
+    })
+}
+
+fn synthesis_is_waiting(check: &ReleaseCheck, runs: &[StoredRun]) -> bool {
+    matches!(
+        super::release_check_status(check, runs),
+        ReleaseCheckStatus::Pending | ReleaseCheckStatus::Running
+    )
+}
+
+fn attached_runs<'run>(check: &ReleaseCheck, runs: &'run [StoredRun]) -> Vec<&'run StoredRun> {
+    check
+        .run_ids
+        .iter()
+        .filter_map(|id| runs.iter().find(|stored| stored.run.id == *id))
+        .collect()
+}
+
+fn blocker_for_run(stored: &StoredRun) -> Option<String> {
+    let run = &stored.run;
+    if run.review_decision == Some(super::ReviewDecision::Block) || run.status == RunStatus::Blocked
+    {
+        let bucket = run
+            .blocked_bucket
+            .as_deref()
+            .unwrap_or("blocked")
+            .replace('_', " ");
+        return Some(format!("{}: {bucket}", run.id));
+    }
+    None
+}
+
+fn gap_for_run(stored: &StoredRun) -> Option<String> {
+    let run = &stored.run;
+    if matches!(run.status, RunStatus::Failed | RunStatus::Stopped) {
+        return Some(format!(
+            "{}: run ended before a complete report was ready",
+            run.id
+        ));
+    }
+    if run.agent_summary.is_none() && run.report.is_none() && run.report_answers.is_none() {
+        return Some(format!("{}: missing Flow Run report evidence", run.id));
+    }
+    None
+}
+
+fn conclusion_for_run(stored: &StoredRun) -> String {
+    let run = &stored.run;
+    let summary = run.agent_summary.as_deref().or(run.report.as_deref());
+    let text = summary.unwrap_or("Report evidence needs human review.");
+    format!("{}: {}", run.id, super::truncate(text, 160))
+}
+
+fn blockers_and_gaps_to_questions(blockers: &[String], gaps: &[String]) -> Vec<String> {
+    blockers
+        .iter()
+        .chain(gaps.iter())
+        .map(|item| format!("What follow-up is needed for {item}?"))
+        .collect()
+}

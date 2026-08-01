@@ -63,8 +63,12 @@ mod parallel;
 mod parallel_policy;
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
+#[path = "routes/release_checks/release_checks.requirements.rs"]
+mod release_checks_requirements;
 #[path = "routes/release_checks/release_checks.controller.rs"]
 mod release_checks_route;
+#[path = "routes/release_checks/release_checks.synthesis.rs"]
+mod release_checks_synthesis;
 #[path = "routes/release_checks/release_checks.types.rs"]
 mod release_checks_types;
 #[path = "routes/routes.service.rs"]

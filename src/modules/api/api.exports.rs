@@ -39,11 +39,13 @@ pub(crate) use parallel_types::{
     AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
     ParentReviewResult, ParentVerdict,
 };
-#[cfg(test)]
-pub(crate) use release_checks_route::{release_check_status, release_check_synthesis};
+pub(crate) use release_checks_requirements::evidence_matrix;
+pub(crate) use release_checks_route::release_check_status;
 pub(crate) use release_checks_route::{create_release_check, list_release_checks};
+pub(crate) use release_checks_synthesis::release_check_synthesis;
 pub(crate) use release_checks_types::{
-    CreateReleaseCheckRequest, ReleaseCheck, ReleaseCheckStatus, ReleaseCheckSynthesis,
+    CreateReleaseCheckRequest, EvidenceRequirementRow, EvidenceRequirementStatus, ReleaseCheck,
+    ReleaseCheckStatus, ReleaseCheckSynthesis,
 };
 pub use routes_service::Settings;
 #[cfg(test)]

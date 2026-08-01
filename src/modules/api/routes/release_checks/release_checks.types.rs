@@ -62,6 +62,34 @@ pub struct ReleaseCheckSynthesis {
     pub(crate) gaps: Vec<String>,
     /// Questions left for the human reviewer.
     pub(crate) open_questions: Vec<String>,
+    /// Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them.
+    #[serde(default)]
+    pub(crate) evidence_matrix: Vec<EvidenceRequirementRow>,
+}
+
+/// One Flow-owned evidence requirement projected into the suite report.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EvidenceRequirementRow {
+    /// Flow that owns this required evidence.
+    pub(crate) flow_id: String,
+    /// Run report that was checked for this evidence, when a run exists.
+    pub(crate) run_id: Option<String>,
+    /// Required evidence text from the Flow report template.
+    pub(crate) requirement: String,
+    /// Whether the attached Run report cites evidence for this requirement.
+    pub(crate) status: EvidenceRequirementStatus,
+    /// Evidence refs found in the Run report answers.
+    pub(crate) evidence_refs: Vec<String>,
+}
+
+/// Requirement coverage status in the release report evidence matrix.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EvidenceRequirementStatus {
+    /// The requirement has at least one cited evidence reference in the run report.
+    Satisfied,
+    /// The flow is selected but no run report evidence currently satisfies the requirement.
+    Missing,
 }
 
 /// Request body for creating a release check/run set.

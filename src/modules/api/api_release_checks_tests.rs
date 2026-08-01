@@ -92,7 +92,7 @@ fn release_check_synthesis_prepares_suite_report_from_run_reports() {
         updated_at: now_iso(),
     };
 
-    let synthesis = release_check_synthesis(&check, &[checkout, account]).unwrap();
+    let synthesis = release_check_synthesis(&check, &[checkout, account], &[]).unwrap();
 
     assert_eq!(synthesis.run_report_count, 2);
     assert_eq!(synthesis.flow_count, 2);
@@ -109,4 +109,56 @@ fn release_check_synthesis_prepares_suite_report_from_run_reports() {
         .open_questions
         .iter()
         .any(|item| item.contains("run-account")));
+}
+
+#[test]
+fn release_check_synthesis_projects_evidence_requirements_matrix() {
+    let flow = Flow {
+        id: "flow-checkout".to_string(),
+        name: "Checkout smoke".to_string(),
+        site_url: "https://preview.example.com".to_string(),
+        environments: std::collections::BTreeMap::default(),
+        goal: "Complete checkout".to_string(),
+        auth_hint: None,
+        success_hint: None,
+        report_template: Some(serde_json::json!({
+            "evidence_requirements": ["receipt screenshot", "payment trace"]
+        })),
+        agent_count: None,
+        agent_roles: None,
+        created_at: now_iso(),
+    };
+    let mut run = stored_run_for_test();
+    run.run.id = "run-checkout".to_string();
+    run.run.flow_id = "flow-checkout".to_string();
+    run.run.status = RunStatus::Done;
+    run.run.report_answers = Some(serde_json::json!({
+        "receipt": { "value": true, "evidence_refs": ["screenshot:receipt"] }
+    }));
+    let check = ReleaseCheck {
+        id: "check-evidence".to_string(),
+        change_context: serde_json::json!({ "summary": "Checkout release" }),
+        environment_key: "staging".to_string(),
+        flow_ids: vec!["flow-checkout".to_string()],
+        run_ids: vec!["run-checkout".to_string()],
+        status: ReleaseCheckStatus::Running,
+        synthesis: None,
+        created_at: now_iso(),
+        updated_at: now_iso(),
+    };
+
+    let synthesis = release_check_synthesis(&check, &[run], &[flow]).unwrap();
+
+    assert_eq!(synthesis.evidence_matrix.len(), 2);
+    assert!(synthesis.evidence_matrix.iter().any(|row| {
+        row.flow_id == "flow-checkout"
+            && row.requirement == "receipt screenshot"
+            && row.status == EvidenceRequirementStatus::Satisfied
+            && row.evidence_refs == vec!["screenshot:receipt".to_string()]
+    }));
+    assert!(synthesis.evidence_matrix.iter().any(|row| {
+        row.requirement == "payment trace"
+            && row.status == EvidenceRequirementStatus::Missing
+            && row.evidence_refs.is_empty()
+    }));
 }

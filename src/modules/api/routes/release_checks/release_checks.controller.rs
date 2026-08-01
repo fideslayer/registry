@@ -1,4 +1,4 @@
-use super::{Json, ReleaseCheck, ReleaseCheckStatus, ReleaseCheckSynthesis, RunStatus, StoredRun};
+use super::{Json, ReleaseCheck, ReleaseCheckStatus, RunStatus, StoredRun};
 
 /// List release checks operation for the product API server.
 pub(crate) async fn list_release_checks(
@@ -6,11 +6,12 @@ pub(crate) async fn list_release_checks(
 ) -> Result<Json<Vec<ReleaseCheck>>, super::ApiError> {
     let db = state.lock_db()?;
     let runs = super::load_runs(&db)?;
+    let flows = super::load_flows(&db)?;
     let checks = super::load_release_checks(&db)?
         .into_iter()
         .map(|mut check| {
             check.status = release_check_status(&check, &runs);
-            check.synthesis = release_check_synthesis(&check, &runs);
+            check.synthesis = super::release_check_synthesis(&check, &runs, &flows);
             check
         })
         .collect();
@@ -80,56 +81,6 @@ pub(crate) fn release_check_status(check: &ReleaseCheck, runs: &[StoredRun]) -> 
     ReleaseCheckStatus::Ready
 }
 
-/// Builds the suite-level report synthesis after all attached Flow Run reports settle.
-pub(crate) fn release_check_synthesis(
-    check: &ReleaseCheck,
-    runs: &[StoredRun],
-) -> Option<ReleaseCheckSynthesis> {
-    let attached = attached_runs(check, runs);
-    let status = release_check_status(check, runs);
-    if attached.is_empty()
-        || matches!(
-            status,
-            ReleaseCheckStatus::Pending | ReleaseCheckStatus::Running
-        )
-    {
-        return None;
-    }
-    let run_report_count = attached.len();
-    let blockers = attached
-        .iter()
-        .copied()
-        .filter_map(blocker_for_run)
-        .collect::<Vec<_>>();
-    let gaps = attached
-        .iter()
-        .copied()
-        .filter_map(gap_for_run)
-        .collect::<Vec<_>>();
-    let conclusions = attached
-        .iter()
-        .copied()
-        .map(conclusion_for_run)
-        .collect::<Vec<_>>();
-    let open_questions = blockers
-        .iter()
-        .chain(gaps.iter())
-        .map(|item| format!("What follow-up is needed for {item}?"))
-        .collect::<Vec<_>>();
-    Some(ReleaseCheckSynthesis {
-        summary: format!(
-            "Agent synthesis prepared a full Release Report from {run_report_count} Flow Run reports across {} selected flows.",
-            check.flow_ids.len()
-        ),
-        run_report_count,
-        flow_count: check.flow_ids.len(),
-        conclusions,
-        blockers,
-        gaps,
-        open_questions,
-    })
-}
-
 /// Normalizes and validates selected flow ids.
 fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::ApiError> {
     let ids = ids
@@ -157,39 +108,4 @@ fn attached_runs<'run>(check: &ReleaseCheck, runs: &'run [StoredRun]) -> Vec<&'r
         .iter()
         .filter_map(|run_id| runs.iter().find(|stored| stored.run.id == *run_id))
         .collect::<Vec<_>>()
-}
-
-fn conclusion_for_run(stored: &StoredRun) -> String {
-    let run = &stored.run;
-    let summary = run.agent_summary.as_deref().or(run.report.as_deref());
-    let text = summary.unwrap_or("Report evidence needs human review.");
-    format!("{}: {}", run.id, super::truncate(text, 160))
-}
-
-fn blocker_for_run(stored: &StoredRun) -> Option<String> {
-    let run = &stored.run;
-    if run.review_decision == Some(super::ReviewDecision::Block) || run.status == RunStatus::Blocked
-    {
-        let bucket = run
-            .blocked_bucket
-            .as_deref()
-            .unwrap_or("blocked")
-            .replace('_', " ");
-        return Some(format!("{}: {bucket}", run.id));
-    }
-    None
-}
-
-fn gap_for_run(stored: &StoredRun) -> Option<String> {
-    let run = &stored.run;
-    if matches!(run.status, RunStatus::Failed | RunStatus::Stopped) {
-        return Some(format!(
-            "{}: run ended before a complete report was ready",
-            run.id
-        ));
-    }
-    if run.agent_summary.is_none() && run.report.is_none() && run.report_answers.is_none() {
-        return Some(format!("{}: missing Flow Run report evidence", run.id));
-    }
-    None
 }
