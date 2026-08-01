@@ -6,7 +6,7 @@ use crate::modules::api::service::flows_route_service::access_policy::{
     can_access_system, SystemAccessPolicy, SystemAction, SystemPrincipal,
 };
 
-/// Loads predefined dogfood environment settings.
+/// Loads predefined system environment settings.
 pub(crate) async fn get_environment_settings(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<EnvironmentSettings>, ApiError> {
@@ -14,7 +14,7 @@ pub(crate) async fn get_environment_settings(
     Ok(Json(load_environment_settings(&db)?))
 }
 
-/// Replaces predefined dogfood environment settings.
+/// Replaces predefined system environment settings.
 pub(crate) async fn update_environment_settings(
     State(state): State<Arc<AppState>>,
     Json(settings): Json<EnvironmentSettings>,

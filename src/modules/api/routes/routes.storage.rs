@@ -2,7 +2,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use super::{ApiError, EnvironmentSettings, Flow, Schedule, StoredRun};
 
-/// Settings-table key for shared dogfood environment prompts.
+/// Settings-table key for shared system environment prompts.
 const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
 
 /// Init db operation for the product API server.
@@ -63,7 +63,7 @@ pub(crate) fn save_flow(db: &Connection, flow: &Flow) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Load shared environment settings for dogfood runs.
+/// Load shared environment settings for product runs.
 pub(crate) fn load_environment_settings(db: &Connection) -> Result<EnvironmentSettings, ApiError> {
     let data: Option<String> = db
         .query_row(
@@ -77,7 +77,7 @@ pub(crate) fn load_environment_settings(db: &Connection) -> Result<EnvironmentSe
         .map(Option::unwrap_or_default)
 }
 
-/// Save shared environment settings for dogfood runs.
+/// Save shared environment settings for product runs.
 pub(crate) fn save_environment_settings(
     db: &Connection,
     settings: &EnvironmentSettings,

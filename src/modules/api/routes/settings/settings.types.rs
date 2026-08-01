@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::{EnvironmentRuntime, FlowEnvironment};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
-/// Shared environment prompt settings for dogfood runs.
+/// Shared environment prompt settings for product runs.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub(crate) struct EnvironmentSettings {
     /// Predefined environment prompts keyed by stable environment name.
