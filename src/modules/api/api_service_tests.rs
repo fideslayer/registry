@@ -22,6 +22,8 @@ mod runs_tests;
 mod settings_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
+#[path = "api_versioning_tests.rs"]
+mod versioning_tests;
 
 fn stored_run_for_test() -> StoredRun {
     StoredRun {

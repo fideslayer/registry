@@ -16,35 +16,51 @@ use crate::modules::api::service::{
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    Router::new()
+    let product_router = api_version_prefixes()
+        .into_iter()
+        .fold(Router::new(), |router: Router<Arc<AppState>>, prefix| {
+            router.nest(prefix, product_api_routes())
+        });
+
+    product_router
         .route("/health", get(health))
-        .route("/api/flows", get(list_flows).post(create_flow))
-        .route(
-            "/api/release-checks",
-            get(list_release_checks).post(create_release_check),
-        )
-        .route(
-            "/api/settings/environments",
-            get(get_environment_settings).put(update_environment_settings),
-        )
-        .route("/api/schedules", get(list_schedules).post(create_schedule))
-        .route("/api/schedules/{schedule_id}/pause", post(pause_schedule))
-        .route("/api/schedules/{schedule_id}/resume", post(resume_schedule))
-        .route("/api/runs", get(list_runs))
-        .route("/api/runs/{flow_id}/start", post(start_run))
-        .route("/api/runs/{run_id}/evidence", get(get_evidence))
-        .route("/api/runs/{run_id}/stop", post(stop_run))
-        .route("/api/runs/{run_id}/review", post(review_run))
-        .route("/api/systems/{system_id}/members", get(list_system_members))
-        .route(
-            "/api/systems/{system_id}/members/{user_id}",
-            put(upsert_system_member).delete(remove_system_member),
-        )
-        .route("/api/runs/{run_id}/archive", post(archive_run))
-        .route("/api/runs/{run_id}/unarchive", post(unarchive_run))
         .route("/mcp", post(mcp))
         .route("/artifacts/{*path}", get(artifact))
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Builds reusable product API routes before mounting each supported prefix.
+fn product_api_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/flows", get(list_flows).post(create_flow))
+        .route(
+            "/release-checks",
+            get(list_release_checks).post(create_release_check),
+        )
+        .route(
+            "/settings/environments",
+            get(get_environment_settings).put(update_environment_settings),
+        )
+        .route("/systems/{system_id}/members", get(list_system_members))
+        .route(
+            "/systems/{system_id}/members/{user_id}",
+            put(upsert_system_member).delete(remove_system_member),
+        )
+        .route("/schedules", get(list_schedules).post(create_schedule))
+        .route("/schedules/{schedule_id}/pause", post(pause_schedule))
+        .route("/schedules/{schedule_id}/resume", post(resume_schedule))
+        .route("/runs", get(list_runs))
+        .route("/runs/{flow_id}/start", post(start_run))
+        .route("/runs/{run_id}/evidence", get(get_evidence))
+        .route("/runs/{run_id}/stop", post(stop_run))
+        .route("/runs/{run_id}/review", post(review_run))
+        .route("/runs/{run_id}/archive", post(archive_run))
+        .route("/runs/{run_id}/unarchive", post(unarchive_run))
+}
+
+/// Returns supported product API mount prefixes, oldest to newest.
+pub(crate) const fn api_version_prefixes() -> [&'static str; 2] {
+    ["/api", "/api/v1"]
 }
