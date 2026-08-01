@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// Release check / run set record for one human release decision.
+/// Release check / run set record for one human release report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[expect(
     clippy::derive_partial_eq_without_eq,
@@ -20,6 +20,9 @@ pub struct ReleaseCheck {
     pub(crate) run_ids: Vec<String>,
     /// Current roll-up status for the check.
     pub(crate) status: ReleaseCheckStatus,
+    /// Suite-level report synthesis prepared from each Flow Run report.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) synthesis: Option<ReleaseCheckSynthesis>,
     /// Creation timestamp.
     pub(crate) created_at: String,
     /// Last update timestamp.
@@ -38,8 +41,27 @@ pub enum ReleaseCheckStatus {
     Blocked,
     /// At least one run failed before a reviewable report could be produced.
     Failed,
-    /// All attached runs are complete and ready for human Go/No-Go review.
+    /// All attached runs are complete and ready for human review.
     Ready,
+}
+
+/// Agent-prepared full report synthesis over all Flow Run reports in the suite.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReleaseCheckSynthesis {
+    /// Human-readable summary for the full release report.
+    pub(crate) summary: String,
+    /// Number of Flow Run reports included in the synthesis.
+    pub(crate) run_report_count: usize,
+    /// Number of selected flows expected in the run set.
+    pub(crate) flow_count: usize,
+    /// Conclusions extracted across the individual Flow Run reports.
+    pub(crate) conclusions: Vec<String>,
+    /// Blocking findings that need product/engineering ownership.
+    pub(crate) blockers: Vec<String>,
+    /// Missing evidence or gaps across the suite.
+    pub(crate) gaps: Vec<String>,
+    /// Questions left for the human reviewer.
+    pub(crate) open_questions: Vec<String>,
 }
 
 /// Request body for creating a release check/run set.

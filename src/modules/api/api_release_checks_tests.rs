@@ -17,6 +17,7 @@ fn release_check_status_projects_run_set_for_human_review() {
         flow_ids: vec!["flow-pass".to_string(), "flow-blocked".to_string()],
         run_ids: vec!["run-pass".to_string(), "run-blocked".to_string()],
         status: ReleaseCheckStatus::Running,
+        synthesis: None,
         created_at: now_iso(),
         updated_at: now_iso(),
     };
@@ -37,6 +38,7 @@ fn release_check_round_trips_through_storage() {
         flow_ids: vec!["flow-1".to_string(), "flow-2".to_string()],
         run_ids: vec!["run-1".to_string(), "run-2".to_string()],
         status: ReleaseCheckStatus::Running,
+        synthesis: None,
         created_at: now_iso(),
         updated_at: now_iso(),
     };
@@ -58,4 +60,53 @@ fn create_release_check_request_accepts_attached_run_ids() {
     .unwrap();
 
     assert_eq!(request.run_ids, vec!["run-1", "run-2"]);
+}
+
+#[test]
+fn release_check_synthesis_prepares_suite_report_from_run_reports() {
+    let mut checkout = stored_run_for_test();
+    checkout.run.id = "run-checkout".to_string();
+    checkout.run.flow_id = "flow-checkout".to_string();
+    checkout.run.status = RunStatus::Done;
+    checkout.run.confidence = Some(0.8);
+    checkout.run.agent_summary = Some("Checkout flow completed with payment evidence.".to_string());
+    checkout.run.report = Some("Checkout report captured receipt screenshots.".to_string());
+
+    let mut account = stored_run_for_test();
+    account.run.id = "run-account".to_string();
+    account.run.flow_id = "flow-account".to_string();
+    account.run.status = RunStatus::Blocked;
+    account.run.blocked_bucket = Some("missing_evidence".to_string());
+    account.run.agent_summary =
+        Some("Account settings flow is blocked by missing audit evidence.".to_string());
+
+    let check = ReleaseCheck {
+        id: "check-synthesis".to_string(),
+        change_context: serde_json::json!({ "summary": "Checkout release" }),
+        environment_key: "staging".to_string(),
+        flow_ids: vec!["flow-checkout".to_string(), "flow-account".to_string()],
+        run_ids: vec!["run-checkout".to_string(), "run-account".to_string()],
+        status: ReleaseCheckStatus::Running,
+        synthesis: None,
+        created_at: now_iso(),
+        updated_at: now_iso(),
+    };
+
+    let synthesis = release_check_synthesis(&check, &[checkout, account]).unwrap();
+
+    assert_eq!(synthesis.run_report_count, 2);
+    assert_eq!(synthesis.flow_count, 2);
+    assert!(synthesis.summary.contains("2 Flow Run reports"));
+    assert!(synthesis
+        .conclusions
+        .iter()
+        .any(|item| item.contains("Checkout flow completed")));
+    assert!(synthesis
+        .blockers
+        .iter()
+        .any(|item| item.contains("missing evidence")));
+    assert!(synthesis
+        .open_questions
+        .iter()
+        .any(|item| item.contains("run-account")));
 }
