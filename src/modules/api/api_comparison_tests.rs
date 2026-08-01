@@ -128,3 +128,36 @@ fn comparison_marks_changed_report_questions_partial() {
         .iter()
         .any(|change| change.change_type == "report_answers"));
 }
+
+#[test]
+fn comparison_evidence_links_use_versioned_api_contract() {
+    let current = StoredRun {
+        run: Run {
+            id: "run-current".to_string(),
+            status: RunStatus::Done,
+            finished_at: Some("2026-08-01T10:00:00Z".to_string()),
+            ..run_for_test()
+        },
+        ..stored_run_for_test()
+    };
+    let baseline = StoredRun {
+        run: Run {
+            id: "run-baseline".to_string(),
+            status: RunStatus::Done,
+            finished_at: Some("2026-08-01T09:00:00Z".to_string()),
+            ..run_for_test()
+        },
+        ..stored_run_for_test()
+    };
+
+    let comparison = run_comparison(&current, &[baseline, current.clone()]);
+
+    assert_eq!(
+        comparison.evidence_links[0].current_url.as_deref(),
+        Some("/api/v1/runs/run-current/evidence")
+    );
+    assert_eq!(
+        comparison.evidence_links[0].baseline_url.as_deref(),
+        Some("/api/v1/runs/run-baseline/evidence")
+    );
+}

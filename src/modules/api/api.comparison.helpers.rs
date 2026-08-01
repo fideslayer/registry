@@ -140,7 +140,7 @@ pub(crate) fn evidence_links(
 ) -> Vec<ComparisonEvidenceLink> {
     vec![ComparisonEvidenceLink {
         label: "Evidence Bundle".to_string(),
-        current_url: Some(format!("/api/runs/{}/evidence", current.run.id)),
-        baseline_url: baseline.map(|stored| format!("/api/runs/{}/evidence", stored.run.id)),
+        current_url: Some(format!("/api/v1/runs/{}/evidence", current.run.id)),
+        baseline_url: baseline.map(|stored| format!("/api/v1/runs/{}/evidence", stored.run.id)),
     }]
 }

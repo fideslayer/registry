@@ -26,13 +26,13 @@ Defaults:
 ## HTTP surface
 
 - `GET /health`
-- `GET /api/flows`
-- `POST /api/flows`
-- `GET /api/runs`
-- `POST /api/runs/{flow_id}/start`
-- `GET /api/runs/{run_id}/evidence`
-- `POST /api/runs/{run_id}/stop`
-- `POST /api/runs/{run_id}/review`
-- `POST /api/runs/{run_id}/archive`
-- `POST /api/runs/{run_id}/unarchive`
+- `GET /api/v1/flows`
+- `POST /api/v1/flows`
+- `GET /api/v1/runs`
+- `POST /api/v1/runs/{flow_id}/start`
+- `GET /api/v1/runs/{run_id}/evidence`
+- `POST /api/v1/runs/{run_id}/stop`
+- `POST /api/v1/runs/{run_id}/review`
+- `POST /api/v1/runs/{run_id}/archive`
+- `POST /api/v1/runs/{run_id}/unarchive`
 - `GET /artifacts/{path}`
