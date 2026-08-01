@@ -46,3 +46,16 @@ fn release_check_round_trips_through_storage() {
 
     assert_eq!(loaded, vec![check]);
 }
+
+#[test]
+fn create_release_check_request_accepts_attached_run_ids() {
+    let request: CreateReleaseCheckRequest = serde_json::from_value(serde_json::json!({
+        "change_context": { "summary": "Checkout report" },
+        "environment_key": "staging",
+        "flow_ids": ["flow-1", "flow-2"],
+        "run_ids": ["run-1", "run-2"]
+    }))
+    .unwrap();
+
+    assert_eq!(request.run_ids, vec!["run-1", "run-2"]);
+}

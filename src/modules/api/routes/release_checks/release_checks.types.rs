@@ -51,4 +51,7 @@ pub(crate) struct CreateReleaseCheckRequest {
     pub(crate) environment_key: String,
     /// Flow ids to run/review as one release check.
     pub(crate) flow_ids: Vec<String>,
+    /// Optional run ids already started for this release check.
+    #[serde(default)]
+    pub(crate) run_ids: Vec<String>,
 }
