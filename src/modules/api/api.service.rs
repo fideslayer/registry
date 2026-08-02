@@ -115,5 +115,7 @@ mod system_members;
 mod trace_types;
 #[path = "user_management.rs"]
 mod user_management;
+#[path = "user_management.settings.rs"]
+mod user_management_settings;
 
 include!("api.exports.rs");

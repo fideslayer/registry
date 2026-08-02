@@ -1,10 +1,14 @@
 use std::sync::Arc;
 
 use axum::{
+    http::{header, HeaderValue, Method},
     routing::{get, post, put},
     Router,
 };
-use tower_http::{cors::CorsLayer, trace::TraceLayer};
+use tower_http::{
+    cors::{AllowOrigin, CorsLayer},
+    trace::TraceLayer,
+};
 
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_release_check, create_schedule,
@@ -22,13 +26,26 @@ pub fn build_router(state: Arc<AppState>) -> Router {
             router.nest(prefix, product_api_routes())
         });
 
+    let cors = cors_layer(&state.settings.cors_allowed_origins);
     product_router
         .route("/health", get(health))
         .route("/mcp", post(mcp))
         .route("/artifacts/{*path}", get(artifact))
-        .layer(CorsLayer::permissive())
+        .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Builds a restrictive CORS layer from configured browser origins.
+fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
+    let origins = allowed_origins
+        .iter()
+        .filter_map(|origin| origin.parse::<HeaderValue>().ok())
+        .collect::<Vec<_>>();
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
 }
 
 /// Builds reusable product API routes before mounting each supported prefix.

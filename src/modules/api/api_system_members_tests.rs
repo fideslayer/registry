@@ -114,12 +114,14 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
         mcp_require_auth: false,
         mcp_api_key: None,
         user_management: auth_test_support::auth_test_settings(),
+        cors_allowed_origins: Vec::new(),
     }
 }
 
 #[tokio::test]
 async fn system_members_api_requires_owner_for_member_management() {
-    let root = std::env::temp_dir().join(format!("fideslayer-system-members-{}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("fideslayer-system-members-{}", std::process::id()));
     let state = std::sync::Arc::new(
         AppState::new(member_test_settings(
             root.join("api.sqlite3"),

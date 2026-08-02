@@ -125,5 +125,6 @@ fn test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Settings {
         mcp_require_auth: false,
         mcp_api_key: None,
         user_management: UserManagementSettings::default(),
+        cors_allowed_origins: Vec::new(),
     }
 }

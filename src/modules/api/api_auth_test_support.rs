@@ -2,6 +2,7 @@ use axum::http::HeaderMap;
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use serde::Serialize;
+use serde_json::Value;
 
 use super::UserManagementSettings;
 
@@ -70,4 +71,11 @@ pub(crate) fn test_jwt(sub: &str, audience: &str, lifetime_seconds: i64) -> Stri
         &EncodingKey::from_secret(TEST_SECRET),
     )
     .expect("test jwt signed")
+}
+
+pub(crate) fn test_jwt_from_claims(mut claims: Value) -> String {
+    claims["exp"] = Value::from((Utc::now() + Duration::seconds(300)).timestamp());
+    let mut header = Header::new(Algorithm::HS256);
+    header.kid = Some(TEST_KID.to_string());
+    encode(&header, &claims, &EncodingKey::from_secret(TEST_SECRET)).expect("test jwt signed")
 }

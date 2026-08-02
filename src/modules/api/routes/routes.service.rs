@@ -27,6 +27,8 @@ pub struct Settings {
     pub mcp_api_key: Option<String>,
     /// User-management JWT validation settings.
     pub user_management: super::UserManagementSettings,
+    /// Browser origins allowed to call the protected API.
+    pub cors_allowed_origins: Vec<String>,
 }
 
 impl Settings {
@@ -60,11 +62,38 @@ impl Settings {
             mcp_mutating_tools_enabled: env_bool("MCP_MUTATING_TOOLS_ENABLED", false),
             mcp_require_auth: env_bool("MCP_REQUIRE_AUTH", false),
             mcp_api_key: env_first(&["MCP_API_KEY"]),
-            user_management: super::UserManagementSettings::from_env(),
+            user_management: super::UserManagementSettings::from_env()?,
+            cors_allowed_origins: parse_cors_allowed_origins(
+                env_first(&["API_CORS_ALLOWED_ORIGINS"]).as_deref(),
+            )?,
         };
         super::validate_mcp_settings(&settings)?;
         Ok(settings)
     }
+}
+
+/// Parses the comma-separated API CORS origin allowlist.
+pub(crate) fn parse_cors_allowed_origins(value: Option<&str>) -> Result<Vec<String>, ApiError> {
+    let raw = value.unwrap_or("http://localhost:5173,http://127.0.0.1:5173");
+    let mut origins = Vec::new();
+    for origin in raw
+        .split(',')
+        .map(str::trim)
+        .filter(|origin| !origin.is_empty())
+    {
+        if origin == "*" {
+            return Err(ApiError::Configuration(
+                "API_CORS_ALLOWED_ORIGINS cannot include *".to_string(),
+            ));
+        }
+        if !origin.starts_with("http://") && !origin.starts_with("https://") {
+            return Err(ApiError::Configuration(format!(
+                "API_CORS_ALLOWED_ORIGINS contains invalid origin {origin}"
+            )));
+        }
+        origins.push(origin.trim_end_matches('/').to_string());
+    }
+    Ok(origins)
 }
 
 /// Env or operation for the product API server.

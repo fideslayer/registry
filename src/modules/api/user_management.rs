@@ -2,62 +2,11 @@ use axum::http::{header, HeaderMap};
 use jsonwebtoken::{
     decode, decode_header,
     jwk::{Jwk, JwkSet},
-    Algorithm, DecodingKey, Validation,
+    DecodingKey, Validation,
 };
 use serde::Deserialize;
 
-use super::ApiError;
-
-#[derive(Debug, Clone)]
-/// User-management settings used to validate Auth0 JWTs.
-pub struct UserManagementSettings {
-    /// Expected issuer value for Auth0 JWTs.
-    pub issuer: String,
-    /// Expected API audience value for Auth0 JWTs.
-    pub audience: String,
-    /// Auth0 JWKS endpoint used outside tests.
-    pub jwks_url: String,
-    /// Optional inline JWKS JSON used by deterministic tests.
-    pub jwks_json: Option<String>,
-    /// Expected JWT signing algorithm, normally RS256 for Auth0.
-    pub algorithm: String,
-}
-
-impl UserManagementSettings {
-    /// Builds user-management settings from environment variables.
-    pub(crate) fn from_env() -> Self {
-        Self {
-            issuer: env_or("AUTH0_ISSUER", ""),
-            audience: env_or("AUTH0_AUDIENCE", ""),
-            jwks_url: env_or("AUTH0_JWKS_URL", ""),
-            jwks_json: env_first(&["AUTH0_JWKS_JSON"]),
-            algorithm: env_or("AUTH0_JWT_ALGORITHM", "RS256"),
-        }
-    }
-
-    fn algorithm(&self) -> Result<Algorithm, ApiError> {
-        match self.algorithm.as_str() {
-            "RS256" => Ok(Algorithm::RS256),
-            "HS256" => Ok(Algorithm::HS256),
-            _ => Err(ApiError::Configuration(format!(
-                "unsupported AUTH0_JWT_ALGORITHM {}",
-                self.algorithm
-            ))),
-        }
-    }
-}
-
-impl Default for UserManagementSettings {
-    fn default() -> Self {
-        Self {
-            issuer: String::new(),
-            audience: String::new(),
-            jwks_url: String::new(),
-            jwks_json: None,
-            algorithm: "RS256".to_string(),
-        }
-    }
-}
+use super::{user_management_settings::UserManagementSettings, ApiError};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 /// Authenticated principal derived from a verified JWT.
@@ -109,6 +58,7 @@ pub(crate) async fn authenticated_principal(
     client: &reqwest::Client,
     settings: &UserManagementSettings,
 ) -> Result<AuthenticatedPrincipal, ApiError> {
+    settings.validate_for_startup()?;
     let token = bearer_token(headers)?;
     let algorithm = settings.algorithm()?;
     let header = decode_header(token).map_err(|_jwt_error| ApiError::Unauthorized)?;
@@ -120,6 +70,8 @@ pub(crate) async fn authenticated_principal(
     let jwk = jwk_by_key_id(&jwks, &kid).ok_or(ApiError::Unauthorized)?;
     let key = DecodingKey::from_jwk(jwk).map_err(|_jwt_error| ApiError::Unauthorized)?;
     let mut validation = Validation::new(algorithm);
+    validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
+    validation.validate_nbf = true;
     validation.set_audience(&[settings.audience.as_str()]);
     validation.set_issuer(&[settings.issuer.as_str()]);
     let data = decode::<JwtClaims>(token, &key, &validation)
@@ -163,18 +115,6 @@ fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
     jwks.keys
         .iter()
         .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
-}
-
-fn env_or(key: &str, fallback: &str) -> String {
-    std::env::var(key).unwrap_or_else(|_| fallback.to_string())
-}
-
-fn env_first(keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|key| {
-        std::env::var(key)
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-    })
 }
 
 #[cfg(test)]

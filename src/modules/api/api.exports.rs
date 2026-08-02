@@ -12,11 +12,11 @@ pub(crate) use comparison_types::{
     ComparisonStatus, ComparisonVerdict, MeaningfulChange, RecommendedAction, RunComparison,
 };
 pub(crate) use evidence_artifacts::{artifact_manifest, artifact_status};
+pub(crate) use evidence_langsmith::enrich_langsmith_trace_url;
 pub(crate) use evidence_progress::run_progress;
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
-pub(crate) use evidence_langsmith::enrich_langsmith_trace_url;
 pub(crate) use evidence_service::adapter_status_snapshot;
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
 pub(crate) use evidence_types::{
@@ -50,7 +50,10 @@ pub(crate) use release_checks_types::{
 };
 pub use routes_service::Settings;
 #[cfg(test)]
-pub(crate) use routes_service::{langsmith_api_url, require_langsmith_api_key};
+pub(crate) use routes_service::{
+    langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
+    require_langsmith_api_key,
+};
 pub use routes_state::AppState;
 pub(crate) use run_adapter_types::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
@@ -59,11 +62,9 @@ pub(crate) use run_adapter_types::{
 pub(crate) use run_create_service::manager_start_payload;
 pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
 pub(crate) use run_request_types::{ReviewRequest, StartRunRequest, StopRequest};
-pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
-pub(crate) use runs_lifecycle::{
-    archive_run, review_run, start_run, stop_run, unarchive_run,
-};
 pub(crate) use run_state_service::{review_run_state, stop_run_state};
+pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
+pub(crate) use runs_lifecycle::{archive_run, review_run, start_run, stop_run, unarchive_run};
 pub(crate) use runs_route::list_runs;
 pub(crate) use runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,
@@ -100,20 +101,21 @@ use storage_service::{
     save_run, save_schedule,
 };
 pub(crate) use system_access::{
-    can_view_system, load_runs_with_flows, normalized_system_id,
-    required_flow_system_id, require_system_action, run_belongs_to_viewable_system,
+    can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
+    required_flow_system_id, run_belongs_to_viewable_system,
 };
+pub(crate) use system_members::authorize_system_member;
 #[cfg(test)]
 pub(crate) use system_members::{
     authorize_system_member_for_test, load_system_members_for_test, save_system_member_for_test,
     SystemMember, SystemMemberRole, UpsertSystemMemberRequest,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
-pub(crate) use system_members::authorize_system_member;
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,
 };
+pub(crate) use user_management::authenticated_principal;
 #[cfg(test)]
 pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
-pub(crate) use user_management::{authenticated_principal, UserManagementSettings};
+pub(crate) use user_management_settings::UserManagementSettings;
