@@ -14,8 +14,8 @@ use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_release_check, create_schedule,
     get_environment_settings, get_evidence, health, list_flows, list_release_checks, list_runs,
     list_schedules, list_system_members, mcp, pause_schedule, remove_system_member,
-    resume_schedule, review_run, start_run, stop_run, unarchive_run, update_environment_settings,
-    upsert_system_member, AppState,
+    resume_schedule, review_run, start_release_check_runs, start_run, stop_run, unarchive_run,
+    update_environment_settings, upsert_system_member, AppState,
 };
 
 /// Builds the product API server router.
@@ -69,6 +69,7 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route("/schedules/{schedule_id}/pause", post(pause_schedule))
         .route("/schedules/{schedule_id}/resume", post(resume_schedule))
         .route("/runs", get(list_runs))
+        .route("/runs/start", post(start_release_check_runs))
         .route("/runs/{flow_id}/start", post(start_run))
         .route("/runs/{run_id}/evidence", get(get_evidence))
         .route("/runs/{run_id}/stop", post(stop_run))

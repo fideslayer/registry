@@ -43,10 +43,14 @@ pub(crate) use parallel_types::{
 pub(crate) use release_checks_requirements::evidence_matrix;
 pub(crate) use release_checks_route::release_check_status;
 pub(crate) use release_checks_route::{create_release_check, list_release_checks};
+pub(crate) use release_checks_start::start_release_check_runs;
+#[cfg(test)]
+pub(crate) use release_checks_start::validate_selected_environment as validate_selected_environment_for_test;
 pub(crate) use release_checks_synthesis::release_check_synthesis;
 pub(crate) use release_checks_types::{
     CreateReleaseCheckRequest, EvidenceRequirementRow, EvidenceRequirementStatus, ReleaseCheck,
-    ReleaseCheckStatus, ReleaseCheckSynthesis,
+    ReleaseCheckStatus, ReleaseCheckSynthesis, StartReleaseCheckRunsRequest,
+    StartReleaseCheckRunsResponse,
 };
 pub use routes_service::Settings;
 #[cfg(test)]

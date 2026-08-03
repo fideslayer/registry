@@ -63,6 +63,41 @@ fn create_release_check_request_accepts_attached_run_ids() {
 }
 
 #[test]
+fn start_release_check_runs_request_carries_unified_trigger_intent() {
+    let request: StartReleaseCheckRunsRequest = serde_json::from_value(serde_json::json!({
+        "change_context": { "kind": "branch", "reference": "feat/manual-run" },
+        "environment_key": "staging",
+        "flow_ids": ["flow-1", "flow-2"]
+    }))
+    .unwrap();
+
+    assert_eq!(request.environment_key, "staging");
+    assert_eq!(request.flow_ids, vec!["flow-1", "flow-2"]);
+    assert_eq!(request.change_context["kind"], "branch");
+}
+
+#[test]
+fn unified_run_trigger_requires_environment_url_and_prompt() {
+    let mut settings = EnvironmentSettings::default();
+    settings.environments.insert(
+        "staging".to_string(),
+        FlowEnvironment {
+            system_name: Some("marketing".to_string()),
+            site_url: Some("https://preview.example.com".to_string()),
+            initial_prompt: "Run against staging.".to_string(),
+            runtime: EnvironmentRuntime::Kubernetes,
+            access_policy: None,
+        },
+    );
+
+    validate_selected_environment_for_test(&settings, "staging").unwrap();
+    settings.environments.get_mut("staging").unwrap().site_url = None;
+
+    let err = validate_selected_environment_for_test(&settings, "staging").unwrap_err();
+
+    assert!(err.to_string().contains("missing site_url"));
+}
+#[test]
 fn release_check_synthesis_prepares_suite_report_from_run_reports() {
     let mut checkout = stored_run_for_test();
     checkout.run.id = "run-checkout".to_string();

@@ -105,3 +105,26 @@ pub(crate) struct CreateReleaseCheckRequest {
     #[serde(default)]
     pub(crate) run_ids: Vec<String>,
 }
+
+/// Request body for the unified manual run trigger endpoint.
+#[derive(Debug, Deserialize)]
+pub(crate) struct StartReleaseCheckRunsRequest {
+    /// Product change context under review.
+    #[serde(default)]
+    pub(crate) change_context: Value,
+    /// Selected system environment key shared by every Flow Run.
+    pub(crate) environment_key: String,
+    /// Flow ids to trigger as one release check/run set.
+    pub(crate) flow_ids: Vec<String>,
+}
+
+/// Response body returned after triggering a grouped manual run.
+#[derive(Debug, Serialize)]
+pub(crate) struct StartReleaseCheckRunsResponse {
+    /// Parent release-check/run-set record.
+    pub(crate) release_check: ReleaseCheck,
+    /// Flow Run records created by this trigger.
+    pub(crate) runs: Vec<super::Run>,
+    /// Flow definitions selected for this grouped run.
+    pub(crate) flows: Vec<super::Flow>,
+}

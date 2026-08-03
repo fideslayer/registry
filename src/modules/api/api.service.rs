@@ -69,6 +69,8 @@ mod parallel_types;
 mod release_checks_requirements;
 #[path = "routes/release_checks/release_checks.controller.rs"]
 mod release_checks_route;
+#[path = "routes/release_checks/release_checks.start.rs"]
+mod release_checks_start;
 #[path = "routes/release_checks/release_checks.synthesis.rs"]
 mod release_checks_synthesis;
 #[path = "routes/release_checks/release_checks.types.rs"]
