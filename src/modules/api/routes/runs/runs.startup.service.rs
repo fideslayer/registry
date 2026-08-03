@@ -10,13 +10,15 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSetting
     let environment_prompt = environment.map(|item| item.initial_prompt.as_str());
     let environment_site_url = environment.and_then(|item| item.site_url.as_deref());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
+    let environment_runtime =
+        environment.map_or(super::EnvironmentRuntime::Kubernetes, |item| item.runtime);
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.goal),
-        "site_url": environment_site_url.or_else(|| environment_prompt.and_then(extract_first_url)).unwrap_or(flow.site_url.as_str()),
+        "site_url": environment_site_url.unwrap_or(flow.site_url.as_str()),
         "environment_key": run.environment_key,
         "system_name": system_name,
         "environment_prompt": environment_prompt,
-        "environment_runtime": super::EnvironmentRuntime::Kubernetes,
+        "environment_runtime": environment_runtime,
         "auth_hint": flow.auth_hint,
         "success_hint": flow.success_hint,
         "report_template": flow.report_template,
@@ -52,14 +54,6 @@ fn task_prompt(environment_prompt: Option<&str>, goal: &str) -> String {
         Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{goal}", prompt.trim()),
         _ => goal.to_string(),
     }
-}
-
-/// Extract the first HTTP URL from an environment prompt.
-fn extract_first_url(prompt: &str) -> Option<&str> {
-    prompt
-        .split_whitespace()
-        .find(|word| word.starts_with("https://") || word.starts_with("http://"))
-        .map(|word| word.trim_end_matches(['.', ',', ')', ']']))
 }
 
 /// Adapter trace context operation for the product API server.

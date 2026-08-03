@@ -87,7 +87,7 @@ pub(crate) fn validate_environment_settings(
             system_name,
             site_url,
             initial_prompt,
-            runtime: super::EnvironmentRuntime::Kubernetes,
+            runtime: environment.runtime,
             access_policy: environment
                 .access_policy
                 .or_else(|| Some(SystemAccessPolicy::default_for_workspace("default"))),

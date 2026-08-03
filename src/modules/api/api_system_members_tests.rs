@@ -107,6 +107,7 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
         database_path,
         artifacts_dir,
         manager_base_url: "http://127.0.0.1:5790".to_string(),
+        api_base_url: "http://127.0.0.1:8787".to_string(),
         langsmith_api_key: Some("test".to_string()),
         langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
         mcp_readonly_tools_enabled: true,

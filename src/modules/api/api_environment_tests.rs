@@ -8,7 +8,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         "prod".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
-            site_url: None,
+            site_url: Some("https://app.x.com".to_string()),
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
@@ -19,7 +19,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         "staging".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
-            site_url: None,
+            site_url: Some("https://stg.x.com".to_string()),
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
@@ -55,7 +55,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
         "qa".to_string(),
         FlowEnvironment {
             system_name: Some("Marketing website".to_string()),
-            site_url: None,
+            site_url: Some("https://qa.example.com".to_string()),
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
@@ -117,16 +117,16 @@ fn workspace_environment_site_url_is_first_class_target_context() {
 }
 
 #[test]
-fn manager_start_payload_always_uses_kubernetes_runtime() {
+fn manager_start_payload_uses_selected_runtime_and_canonical_ecs_env() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
             system_name: Some("Checkout website".to_string()),
-            site_url: None,
+            site_url: Some("https://app.x.com".to_string()),
             initial_prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
-            runtime: EnvironmentRuntime::Docker,
+            runtime: EnvironmentRuntime::Ecs,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
         },
     );
@@ -137,13 +137,26 @@ fn manager_start_payload_always_uses_kubernetes_runtime() {
         ..run_for_test()
     };
 
-    let payload = manager_start_payload(&flow, &run, &settings).expect("manager payload");
+    let payload = manager_start_payload(&flow, &run, &settings, "https://api.fideslayer.local/")
+        .expect("manager payload");
 
-    assert_eq!(payload["runtime"], "kubernetes");
+    assert_eq!(payload["runtime"], "ecs");
     assert_eq!(payload["env"]["FIDESLAYER_SYSTEM_NAME"], "Checkout website");
+    assert_eq!(payload["env"]["FIDESLAYER_ENVIRONMENT_KEY"], "prod");
+    assert_eq!(
+        payload["env"]["FIDESLAYER_TARGET_BASE_URL"],
+        "https://app.x.com"
+    );
+    assert_eq!(
+        payload["env"]["FIDESLAYER_API_BASE_URL"],
+        "https://api.fideslayer.local"
+    );
+    assert_eq!(
+        payload["env"]["FIDESLAYER_ARTIFACTS_S3_PREFIX"],
+        format!("runs/{}", run.id)
+    );
     assert!(payload["env"]["LANGSMITH_METADATA"]
         .as_str()
         .expect("metadata string")
         .contains("fideslayer_system_name"));
-    assert_eq!(payload["env"]["FIDESLAYER_ENVIRONMENT_KEY"], "prod");
 }

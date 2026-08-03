@@ -68,6 +68,29 @@ fn environment_settings_reject_blank_keys_and_prompts() {
 }
 
 #[test]
+fn environment_settings_preserve_internal_runtime_selection() {
+    let mut environments = std::collections::BTreeMap::new();
+    environments.insert(
+        "prod".to_string(),
+        FlowEnvironment {
+            system_name: Some("Checkout website".to_string()),
+            site_url: Some("https://app.example.com".to_string()),
+            runtime: EnvironmentRuntime::Ecs,
+            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
+            initial_prompt: "Run against production checkout.".to_string(),
+        },
+    );
+    let settings = EnvironmentSettings { environments };
+
+    let normalized = validate_environment_settings_for_test(settings).expect("valid settings");
+
+    assert_eq!(
+        normalized.environments["prod"].runtime,
+        EnvironmentRuntime::Ecs
+    );
+}
+
+#[test]
 fn system_access_policy_allows_actions_from_matching_attributes() {
     let environment = FlowEnvironment {
         system_name: Some("Marketing website".to_string()),

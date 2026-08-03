@@ -13,6 +13,8 @@ pub struct Settings {
     pub artifacts_dir: PathBuf,
     /// Manager base url value for this API data type.
     pub manager_base_url: String,
+    /// API base url forwarded to production runners for callbacks.
+    pub api_base_url: String,
     /// `LangSmith` API key value for trace lookup.
     pub langsmith_api_key: Option<String>,
     /// `LangSmith` API url value for trace lookup.
@@ -43,6 +45,9 @@ impl Settings {
             database_path: PathBuf::from(env_or("API_DATABASE_PATH", "data/api.sqlite3")),
             artifacts_dir: PathBuf::from(env_or("API_ARTIFACTS_DIR", "data/artifacts")),
             manager_base_url: env_or("API_MANAGER_BASE_URL", "http://127.0.0.1:5790")
+                .trim_end_matches('/')
+                .to_string(),
+            api_base_url: env_or("API_BASE_URL", "http://127.0.0.1:8787")
                 .trim_end_matches('/')
                 .to_string(),
             langsmith_api_key: Some(require_langsmith_api_key(env_first(&[

@@ -50,7 +50,7 @@ pub struct FlowEnvironment {
     pub(crate) site_url: Option<String>,
     /// Initial prompt prepended when running this environment.
     pub(crate) initial_prompt: String,
-    /// Legacy/runtime field accepted for backward compatibility; product runs always use Kubernetes.
+    /// Runtime field accepted for internal adapter selection; not exposed as a user choice.
     #[serde(default)]
     pub(crate) runtime: EnvironmentRuntime,
     /// Attribute-based access policy for this System boundary.
@@ -64,13 +64,15 @@ pub(crate) use access_policy::SystemAccessPolicy;
 
 #[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-/// Runtime target enum retained for manager compatibility; user-facing runs always use Kubernetes.
+/// Runtime target enum retained for manager compatibility.
 pub enum EnvironmentRuntime {
     #[default]
     /// Run as a Kubernetes Job/Pod through the runtime manager adapter.
     Kubernetes,
     /// Legacy local Docker-backed runtime manager path, not selectable by users.
     Docker,
+    /// ECS/Fargate-backed production runtime manager path.
+    Ecs,
 }
 
 #[derive(Debug, Deserialize)]
