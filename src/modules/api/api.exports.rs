@@ -77,8 +77,10 @@ pub(crate) use runs_startup::{
 #[cfg(test)]
 pub(crate) use runs_status::{agent_report_score, infer_run_status, merge_from_manager};
 pub(crate) use schedules_route::{
-    create_schedule, list_schedules, pause_schedule, process_due_schedules, resume_schedule,
+    create_schedule, create_system_schedule, list_schedules, list_system_schedules,
+    pause_schedule, resume_schedule,
 };
+pub(crate) use schedules_process::process_due_schedules;
 pub(crate) use schedules_time::{following_weekday_run, is_due, next_weekday_run};
 pub(crate) use schedules_types::{
     CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,

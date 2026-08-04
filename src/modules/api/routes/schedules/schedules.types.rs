@@ -7,6 +7,9 @@ use super::RunStatus;
 pub struct Schedule {
     /// Id value for this schedule.
     pub(crate) id: String,
+    /// Owning System id. Scheduling is configured at the System boundary.
+    #[serde(default)]
+    pub(crate) system_id: String,
     /// Flow id targeted by this schedule.
     pub(crate) flow_id: String,
     /// Flow version snapshot to use for comparison identity.

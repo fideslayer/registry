@@ -97,6 +97,8 @@ mod runs_route;
 mod runs_startup;
 #[path = "routes/runs/runs.status.service.rs"]
 mod runs_status;
+#[path = "routes/schedules/schedules.process.rs"]
+mod schedules_process;
 #[path = "routes/schedules/schedules.controller.rs"]
 mod schedules_route;
 #[path = "routes/schedules/schedules.time.rs"]

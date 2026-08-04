@@ -12,10 +12,11 @@ use tower_http::{
 
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_release_check, create_schedule,
-    get_environment_settings, get_evidence, health, list_flows, list_release_checks, list_runs,
-    list_schedules, list_system_members, mcp, pause_schedule, remove_system_member,
-    resume_schedule, review_run, start_release_check_runs, start_run, stop_run, unarchive_run,
-    update_environment_settings, upsert_system_member, AppState,
+    create_system_schedule, get_environment_settings, get_evidence, health, list_flows,
+    list_release_checks, list_runs, list_schedules, list_system_members, list_system_schedules,
+    mcp, pause_schedule, remove_system_member, resume_schedule, review_run,
+    start_release_check_runs, start_run, stop_run, unarchive_run, update_environment_settings,
+    upsert_system_member, AppState,
 };
 
 /// Builds the product API server router.
@@ -61,6 +62,10 @@ fn product_api_routes() -> Router<Arc<AppState>> {
             get(get_environment_settings).put(update_environment_settings),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
+        .route(
+            "/systems/{system_id}/schedules",
+            get(list_system_schedules).post(create_system_schedule),
+        )
         .route(
             "/systems/{system_id}/members/{user_id}",
             put(upsert_system_member).delete(remove_system_member),
