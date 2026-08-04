@@ -1,0 +1,165 @@
+use super::RestOperation;
+
+/// Returns all mounted REST operations that must appear in `OpenAPI`.
+#[must_use]
+pub fn documented_rest_operations() -> Vec<RestOperation> {
+    let mut operations = root_rest_operations();
+    for prefix in super::super::router::api_version_prefixes() {
+        operations.extend(product_rest_operations(prefix));
+    }
+    operations
+}
+
+/// Builds root-level REST operations that are not mounted under an API prefix.
+fn root_rest_operations() -> Vec<RestOperation> {
+    vec![
+        RestOperation {
+            method: "get",
+            path: "/health".to_string(),
+            summary: "Check product API health",
+            tag: "health",
+        },
+        RestOperation {
+            method: "post",
+            path: "/mcp".to_string(),
+            summary: "Call product MCP JSON-RPC endpoint",
+            tag: "mcp",
+        },
+        RestOperation {
+            method: "get",
+            path: "/artifacts/{path}".to_string(),
+            summary: "Download a recorded run artifact",
+            tag: "artifacts",
+        },
+    ]
+}
+
+/// Builds product REST operations under one API version prefix.
+fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
+    product_operation_templates()
+        .into_iter()
+        .map(|(method, path, summary, tag)| RestOperation {
+            method,
+            path: format!("{prefix}{path}"),
+            summary,
+            tag,
+        })
+        .collect()
+}
+
+/// Returns product route templates before API prefixes are applied.
+#[expect(
+    clippy::too_many_lines,
+    reason = "complete REST route inventory is easier to audit as one table"
+)]
+const fn product_operation_templates(
+) -> [(&'static str, &'static str, &'static str, &'static str); 26] {
+    [
+        ("get", "/flows", "List flows", "flows"),
+        ("post", "/flows", "Create a flow", "flows"),
+        (
+            "get",
+            "/release-checks",
+            "List legacy Release Check aliases",
+            "validations",
+        ),
+        (
+            "post",
+            "/release-checks",
+            "Create a legacy Release Check alias",
+            "validations",
+        ),
+        ("get", "/validations", "List validations", "validations"),
+        ("post", "/validations", "Create a validation", "validations"),
+        (
+            "post",
+            "/validations/start",
+            "Start a grouped validation",
+            "validations",
+        ),
+        (
+            "get",
+            "/settings/environments",
+            "Get environment settings",
+            "settings",
+        ),
+        (
+            "put",
+            "/settings/environments",
+            "Update environment settings",
+            "settings",
+        ),
+        (
+            "get",
+            "/systems/{system_id}/members",
+            "List system members",
+            "systems",
+        ),
+        (
+            "get",
+            "/systems/{system_id}/schedules",
+            "List system schedules",
+            "schedules",
+        ),
+        (
+            "post",
+            "/systems/{system_id}/schedules",
+            "Create a system schedule",
+            "schedules",
+        ),
+        (
+            "put",
+            "/systems/{system_id}/members/{user_id}",
+            "Upsert a system member",
+            "systems",
+        ),
+        (
+            "delete",
+            "/systems/{system_id}/members/{user_id}",
+            "Remove a system member",
+            "systems",
+        ),
+        ("get", "/schedules", "List schedules", "schedules"),
+        ("post", "/schedules", "Create a schedule", "schedules"),
+        (
+            "post",
+            "/schedules/{schedule_id}/pause",
+            "Pause a schedule",
+            "schedules",
+        ),
+        (
+            "post",
+            "/schedules/{schedule_id}/resume",
+            "Resume a schedule",
+            "schedules",
+        ),
+        ("get", "/runs", "List runs", "runs"),
+        (
+            "post",
+            "/runs/start",
+            "Start a grouped validation through the legacy run alias",
+            "runs",
+        ),
+        (
+            "post",
+            "/runs/{flow_id}/start",
+            "Start a single flow run",
+            "runs",
+        ),
+        (
+            "get",
+            "/runs/{run_id}/evidence",
+            "Get run evidence",
+            "evidence",
+        ),
+        ("post", "/runs/{run_id}/stop", "Stop a run", "runs"),
+        ("post", "/runs/{run_id}/review", "Review a run", "reviews"),
+        ("post", "/runs/{run_id}/archive", "Archive a run", "runs"),
+        (
+            "post",
+            "/runs/{run_id}/unarchive",
+            "Unarchive a run",
+            "runs",
+        ),
+    ]
+}

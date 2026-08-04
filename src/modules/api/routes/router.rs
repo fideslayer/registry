@@ -19,6 +19,8 @@ use crate::modules::api::service::{
     upsert_system_member, AppState,
 };
 
+use super::openapi::{openapi_json, swagger_ui};
+
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
     let product_router = api_version_prefixes()
@@ -32,6 +34,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/health", get(health))
         .route("/mcp", post(mcp))
         .route("/artifacts/{*path}", get(artifact))
+        .route("/api-docs/openapi.json", get(openapi_json))
+        .route("/swagger-ui", get(swagger_ui))
+        .route("/swagger-ui/", get(swagger_ui))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

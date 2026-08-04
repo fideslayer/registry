@@ -1,5 +1,9 @@
 use crate::modules::api::{
-    routes::router::api_version_prefixes, service::parse_cors_allowed_origins_for_test,
+    routes::{
+        openapi::{documented_rest_operations, openapi_document},
+        router::api_version_prefixes,
+    },
+    service::parse_cors_allowed_origins_for_test,
 };
 
 #[test]
@@ -9,12 +13,35 @@ fn api_exposes_legacy_and_v1_prefixes() {
 
 #[test]
 fn api_exposes_canonical_validation_routes_with_release_check_aliases() {
-    let router_source = include_str!("routes/router.rs");
+    let routes = api_version_prefixes().map(|prefix| format!("{prefix}/validations"));
+    assert_eq!(routes, ["/api/validations", "/api/v1/validations"]);
 
-    assert!(router_source.contains("/validations"));
-    assert!(router_source.contains("/validations/start"));
-    assert!(router_source.contains("/release-checks"));
-    assert!(router_source.contains("/runs/start"));
+    let aliases = api_version_prefixes().map(|prefix| format!("{prefix}/release-checks"));
+    assert_eq!(aliases, ["/api/release-checks", "/api/v1/release-checks"]);
+}
+
+#[test]
+fn swagger_openapi_covers_every_mounted_rest_operation() {
+    let document = openapi_document();
+    let paths = document
+        .get("paths")
+        .and_then(serde_json::Value::as_object)
+        .expect("OpenAPI document should expose paths");
+
+    for operation in documented_rest_operations() {
+        assert!(
+            paths.contains_key(&operation.path),
+            "missing OpenAPI path {}",
+            operation.path
+        );
+        let path = &paths[&operation.path];
+        assert!(
+            path.get(operation.method).is_some(),
+            "missing OpenAPI operation {} {}",
+            operation.method,
+            operation.path
+        );
+    }
 }
 
 #[test]

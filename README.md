@@ -34,14 +34,9 @@ Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example
 
 ## HTTP surface
 
-- `GET /health`
-- `GET /api/v1/flows`
-- `POST /api/v1/flows`
-- `GET /api/v1/runs`
-- `POST /api/v1/runs/{flow_id}/start`
-- `GET /api/v1/runs/{run_id}/evidence`
-- `POST /api/v1/runs/{run_id}/stop`
-- `POST /api/v1/runs/{run_id}/review`
-- `POST /api/v1/runs/{run_id}/archive`
-- `POST /api/v1/runs/{run_id}/unarchive`
-- `GET /artifacts/{path}`
+Swagger/OpenAPI is the canonical REST endpoint inventory:
+
+- `GET /swagger-ui` — interactive Swagger UI for the product API
+- `GET /api-docs/openapi.json` — machine-readable OpenAPI JSON
+
+The OpenAPI document covers the root service endpoints plus every mounted `/api` and `/api/v1` product route, including Flows, Validations, Runs, Evidence, Schedules, System members, Settings, MCP, and artifact reads.
