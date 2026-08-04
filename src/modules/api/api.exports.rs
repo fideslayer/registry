@@ -49,9 +49,11 @@ pub(crate) use release_checks_start::validate_selected_environment as validate_s
 pub(crate) use release_checks_synthesis::release_check_synthesis;
 pub(crate) use release_checks_types::{
     CreateReleaseCheckRequest, EvidenceRequirementRow, EvidenceRequirementStatus, ReleaseCheck,
-    ReleaseCheckStatus, ReleaseCheckSynthesis, StartReleaseCheckRunsRequest,
-    StartReleaseCheckRunsResponse,
+    ReleaseCheckStatus, ReleaseCheckSynthesis, StartValidationRunsRequest,
+    StartValidationRunsResponse,
 };
+#[cfg(test)]
+pub(crate) use release_checks_types::StartReleaseCheckRunsRequest;
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{

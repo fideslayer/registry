@@ -118,10 +118,15 @@ pub(crate) struct StartReleaseCheckRunsRequest {
     pub(crate) flow_ids: Vec<String>,
 }
 
+/// Request body for the canonical Validation start endpoint.
+pub(crate) type StartValidationRunsRequest = StartReleaseCheckRunsRequest;
+
 /// Response body returned after triggering a grouped manual run.
 #[derive(Debug, Serialize)]
-pub(crate) struct StartReleaseCheckRunsResponse {
-    /// Parent release-check/run-set record.
+pub(crate) struct StartValidationRunsResponse {
+    /// Canonical parent Validation record.
+    pub(crate) validation: ReleaseCheck,
+    /// Transitional compatibility alias for older Release Check clients.
     pub(crate) release_check: ReleaseCheck,
     /// Flow Run records created by this trigger.
     pub(crate) runs: Vec<super::Run>,

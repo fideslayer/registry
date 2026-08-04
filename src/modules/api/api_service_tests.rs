@@ -26,6 +26,8 @@ mod settings_tests;
 mod system_members_tests;
 #[path = "api_user_management_tests.rs"]
 mod user_management_tests;
+#[path = "api_validations_tests.rs"]
+mod validations_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
 

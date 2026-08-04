@@ -4,7 +4,7 @@ use super::{
     create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     release_check_status, require_system_action, required_flow_system_id, save_release_check,
     CreateRunOptions, Flow, Json, ReleaseCheck, ReleaseCheckStatus, Run, RunTrigger,
-    StartReleaseCheckRunsResponse, StoredRun,
+    StartValidationRunsResponse, StoredRun,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -12,8 +12,8 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 pub(crate) async fn start_release_check_runs(
     super::State(state): super::State<super::Arc<super::AppState>>,
     headers: HeaderMap,
-    Json(request): Json<super::StartReleaseCheckRunsRequest>,
-) -> Result<Json<StartReleaseCheckRunsResponse>, super::ApiError> {
+    Json(request): Json<super::StartValidationRunsRequest>,
+) -> Result<Json<StartValidationRunsResponse>, super::ApiError> {
     let environment_key = validate_environment_key(&state, &request.environment_key)?;
     let flow_ids = normalize_ids(request.flow_ids, "run trigger requires at least one flow")?;
     let flows = load_requested_flows(&state, &flow_ids)?;
@@ -37,7 +37,8 @@ pub(crate) async fn start_release_check_runs(
         let db = state.lock_db()?;
         save_release_check(&db, &release_check)?;
     }
-    Ok(Json(StartReleaseCheckRunsResponse {
+    Ok(Json(StartValidationRunsResponse {
+        validation: release_check.clone(),
         release_check,
         runs,
         flows,

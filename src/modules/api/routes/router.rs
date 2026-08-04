@@ -58,6 +58,11 @@ fn product_api_routes() -> Router<Arc<AppState>> {
             get(list_release_checks).post(create_release_check),
         )
         .route(
+            "/validations",
+            get(list_release_checks).post(create_release_check),
+        )
+        .route("/validations/start", post(start_release_check_runs))
+        .route(
             "/settings/environments",
             get(get_environment_settings).put(update_environment_settings),
         )
