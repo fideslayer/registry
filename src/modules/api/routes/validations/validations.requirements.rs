@@ -1,9 +1,9 @@
 use serde_json::Value;
 
-use super::{EvidenceRequirementRow, EvidenceRequirementStatus, Flow, ReleaseCheck, StoredRun};
+use super::{EvidenceRequirementRow, EvidenceRequirementStatus, Flow, StoredRun, Validation};
 
 pub(crate) fn evidence_matrix(
-    check: &ReleaseCheck,
+    check: &Validation,
     attached: &[&StoredRun],
     flows: &[Flow],
 ) -> Vec<EvidenceRequirementRow> {

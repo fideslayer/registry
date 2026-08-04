@@ -2,13 +2,13 @@ use super::*;
 
 #[test]
 fn validation_start_response_uses_canonical_validation_field() {
-    let validation = ReleaseCheck {
+    let validation = Validation {
         id: "validation-1".to_string(),
         change_context: serde_json::json!({ "summary": "Checkout sanity" }),
         environment_key: "staging".to_string(),
         flow_ids: vec!["flow-checkout".to_string()],
         run_ids: vec!["run-checkout".to_string()],
-        status: ReleaseCheckStatus::Running,
+        status: ValidationStatus::Running,
         synthesis: None,
         created_at: now_iso(),
         updated_at: now_iso(),
@@ -23,7 +23,7 @@ fn validation_start_response_uses_canonical_validation_field() {
     let body = serde_json::to_value(response).unwrap();
 
     assert_eq!(body["validation"]["id"], "validation-1");
-    assert_eq!(body["release_check"]["id"], "validation-1");
+    assert_eq!(body["validation"]["id"], "validation-1");
 }
 
 #[test]

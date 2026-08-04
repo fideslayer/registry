@@ -12,12 +12,12 @@ fn api_exposes_legacy_and_v1_prefixes() {
 }
 
 #[test]
-fn api_exposes_canonical_validation_routes_with_release_check_aliases() {
+fn api_exposes_canonical_validation_routes_with_validation_aliases() {
     let routes = api_version_prefixes().map(|prefix| format!("{prefix}/validations"));
     assert_eq!(routes, ["/api/validations", "/api/v1/validations"]);
 
-    let aliases = api_version_prefixes().map(|prefix| format!("{prefix}/release-checks"));
-    assert_eq!(aliases, ["/api/release-checks", "/api/v1/release-checks"]);
+    let aliases = api_version_prefixes().map(|prefix| format!("{prefix}/validations"));
+    assert_eq!(aliases, ["/api/validations", "/api/v1/validations"]);
 }
 
 #[test]

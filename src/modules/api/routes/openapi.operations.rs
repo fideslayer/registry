@@ -59,13 +59,13 @@ const fn product_operation_templates(
         ("post", "/flows", "Create a flow", "flows"),
         (
             "get",
-            "/release-checks",
+            "/validations",
             "List legacy Release Check aliases",
             "validations",
         ),
         (
             "post",
-            "/release-checks",
+            "/validations",
             "Create a legacy Release Check alias",
             "validations",
         ),

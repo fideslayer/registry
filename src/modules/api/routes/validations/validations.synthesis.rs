@@ -1,11 +1,11 @@
-use super::{Flow, ReleaseCheck, ReleaseCheckStatus, ReleaseCheckSynthesis, RunStatus, StoredRun};
+use super::{Flow, RunStatus, StoredRun, Validation, ValidationStatus, ValidationSynthesis};
 
 /// Builds the suite-level report synthesis after all attached Flow Run reports settle.
-pub(crate) fn release_check_synthesis(
-    check: &ReleaseCheck,
+pub(crate) fn validation_synthesis(
+    check: &Validation,
     runs: &[StoredRun],
     flows: &[Flow],
-) -> Option<ReleaseCheckSynthesis> {
+) -> Option<ValidationSynthesis> {
     let attached = attached_runs(check, runs);
     if attached.is_empty() || synthesis_is_waiting(check, runs) {
         return None;
@@ -27,7 +27,7 @@ pub(crate) fn release_check_synthesis(
         .collect::<Vec<_>>();
     let open_questions = blockers_and_gaps_to_questions(&blockers, &gaps);
     let run_report_count = attached.len();
-    Some(ReleaseCheckSynthesis {
+    Some(ValidationSynthesis {
         summary: format!(
             "Agent synthesis prepared a full Release Report from {run_report_count} Flow Run reports across {} selected flows.",
             check.flow_ids.len()
@@ -42,14 +42,14 @@ pub(crate) fn release_check_synthesis(
     })
 }
 
-fn synthesis_is_waiting(check: &ReleaseCheck, runs: &[StoredRun]) -> bool {
+fn synthesis_is_waiting(check: &Validation, runs: &[StoredRun]) -> bool {
     matches!(
-        super::release_check_status(check, runs),
-        ReleaseCheckStatus::Pending | ReleaseCheckStatus::Running
+        super::validation_status(check, runs),
+        ValidationStatus::Pending | ValidationStatus::Running
     )
 }
 
-fn attached_runs<'run>(check: &ReleaseCheck, runs: &'run [StoredRun]) -> Vec<&'run StoredRun> {
+fn attached_runs<'run>(check: &Validation, runs: &'run [StoredRun]) -> Vec<&'run StoredRun> {
     check
         .run_ids
         .iter()

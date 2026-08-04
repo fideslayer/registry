@@ -65,16 +65,6 @@ mod parallel;
 mod parallel_policy;
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
-#[path = "routes/release_checks/release_checks.requirements.rs"]
-mod release_checks_requirements;
-#[path = "routes/release_checks/release_checks.controller.rs"]
-mod release_checks_route;
-#[path = "routes/release_checks/release_checks.start.rs"]
-mod release_checks_start;
-#[path = "routes/release_checks/release_checks.synthesis.rs"]
-mod release_checks_synthesis;
-#[path = "routes/release_checks/release_checks.types.rs"]
-mod release_checks_types;
 #[path = "routes/routes.service.rs"]
 mod routes_service;
 #[path = "routes/routes.state.rs"]
@@ -121,5 +111,15 @@ mod trace_types;
 mod user_management;
 #[path = "user_management.settings.rs"]
 mod user_management_settings;
+#[path = "routes/validations/validations.requirements.rs"]
+mod validations_requirements;
+#[path = "routes/validations/validations.controller.rs"]
+mod validations_route;
+#[path = "routes/validations/validations.start.rs"]
+mod validations_start;
+#[path = "routes/validations/validations.synthesis.rs"]
+mod validations_synthesis;
+#[path = "routes/validations/validations.types.rs"]
+mod validations_types;
 
 include!("api.exports.rs");

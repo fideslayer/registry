@@ -2,14 +2,14 @@ use axum::http::HeaderMap;
 
 use super::{
     create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
-    release_check_status, require_system_action, required_flow_system_id, save_release_check,
-    CreateRunOptions, Flow, Json, ReleaseCheck, ReleaseCheckStatus, Run, RunTrigger,
-    StartValidationRunsResponse, StoredRun,
+    require_system_action, required_flow_system_id, save_validation, validation_status,
+    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsResponse, StoredRun,
+    Validation, ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// Starts a grouped manual run through the unified trigger endpoint.
-pub(crate) async fn start_release_check_runs(
+pub(crate) async fn start_validation_runs(
     super::State(state): super::State<super::Arc<super::AppState>>,
     headers: HeaderMap,
     Json(request): Json<super::StartValidationRunsRequest>,
@@ -30,16 +30,16 @@ pub(crate) async fn start_release_check_runs(
     }
 
     let runs = start_runs(&state, &flows, &environment_key).await?;
-    let mut release_check =
-        release_check_for_request(request.change_context, environment_key, &flows, &runs);
-    release_check.status = release_check_status(&release_check, &stored_runs_from_runs(&runs));
+    let mut validation =
+        validation_for_request(request.change_context, environment_key, &flows, &runs);
+    validation.status = validation_status(&validation, &stored_runs_from_runs(&runs));
     {
         let db = state.lock_db()?;
-        save_release_check(&db, &release_check)?;
+        save_validation(&db, &validation)?;
     }
     Ok(Json(StartValidationRunsResponse {
-        validation: release_check.clone(),
-        release_check,
+        validation: validation.clone(),
+        release_check: validation,
         runs,
         flows,
     }))
@@ -144,20 +144,20 @@ fn create_options(environment_key: &str) -> CreateRunOptions {
     }
 }
 
-fn release_check_for_request(
+fn validation_for_request(
     change_context: serde_json::Value,
     environment_key: String,
     flows: &[Flow],
     runs: &[Run],
-) -> ReleaseCheck {
+) -> Validation {
     let now = super::now_iso();
-    ReleaseCheck {
+    Validation {
         id: super::Uuid::new_v4().to_string(),
         change_context,
         environment_key,
         flow_ids: flows.iter().map(|flow| flow.id.clone()).collect(),
         run_ids: runs.iter().map(|run| run.id.clone()).collect(),
-        status: ReleaseCheckStatus::Running,
+        status: ValidationStatus::Running,
         synthesis: None,
         created_at: now.clone(),
         updated_at: now,

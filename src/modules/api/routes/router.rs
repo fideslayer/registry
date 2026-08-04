@@ -11,12 +11,11 @@ use tower_http::{
 };
 
 use crate::modules::api::service::{
-    archive_run, artifact, create_flow, create_release_check, create_schedule,
-    create_system_schedule, get_environment_settings, get_evidence, health, list_flows,
-    list_release_checks, list_runs, list_schedules, list_system_members, list_system_schedules,
-    mcp, pause_schedule, remove_system_member, resume_schedule, review_run,
-    start_release_check_runs, start_run, stop_run, unarchive_run, update_environment_settings,
-    upsert_system_member, AppState,
+    archive_run, artifact, create_flow, create_schedule, create_system_schedule, create_validation,
+    get_environment_settings, get_evidence, health, list_flows, list_runs, list_schedules,
+    list_system_members, list_system_schedules, list_validations, mcp, pause_schedule,
+    remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
+    unarchive_run, update_environment_settings, upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -60,13 +59,13 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route("/flows", get(list_flows).post(create_flow))
         .route(
             "/release-checks",
-            get(list_release_checks).post(create_release_check),
+            get(list_validations).post(create_validation),
         )
         .route(
             "/validations",
-            get(list_release_checks).post(create_release_check),
+            get(list_validations).post(create_validation),
         )
-        .route("/validations/start", post(start_release_check_runs))
+        .route("/validations/start", post(start_validation_runs))
         .route(
             "/settings/environments",
             get(get_environment_settings).put(update_environment_settings),
@@ -84,7 +83,7 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route("/schedules/{schedule_id}/pause", post(pause_schedule))
         .route("/schedules/{schedule_id}/resume", post(resume_schedule))
         .route("/runs", get(list_runs))
-        .route("/runs/start", post(start_release_check_runs))
+        .route("/runs/start", post(start_validation_runs))
         .route("/runs/{flow_id}/start", post(start_run))
         .route("/runs/{run_id}/evidence", get(get_evidence))
         .route("/runs/{run_id}/stop", post(stop_run))

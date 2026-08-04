@@ -40,20 +40,6 @@ pub(crate) use parallel_types::{
     AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
     ParentReviewResult, ParentVerdict,
 };
-pub(crate) use release_checks_requirements::evidence_matrix;
-pub(crate) use release_checks_route::release_check_status;
-pub(crate) use release_checks_route::{create_release_check, list_release_checks};
-pub(crate) use release_checks_start::start_release_check_runs;
-#[cfg(test)]
-pub(crate) use release_checks_start::validate_selected_environment as validate_selected_environment_for_test;
-pub(crate) use release_checks_synthesis::release_check_synthesis;
-pub(crate) use release_checks_types::{
-    CreateReleaseCheckRequest, EvidenceRequirementRow, EvidenceRequirementStatus, ReleaseCheck,
-    ReleaseCheckStatus, ReleaseCheckSynthesis, StartValidationRunsRequest,
-    StartValidationRunsResponse,
-};
-#[cfg(test)]
-pub(crate) use release_checks_types::StartReleaseCheckRunsRequest;
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{
@@ -78,11 +64,11 @@ pub(crate) use runs_startup::{
 };
 #[cfg(test)]
 pub(crate) use runs_status::{agent_report_score, infer_run_status, merge_from_manager};
-pub(crate) use schedules_route::{
-    create_schedule, create_system_schedule, list_schedules, list_system_schedules,
-    pause_schedule, resume_schedule,
-};
 pub(crate) use schedules_process::process_due_schedules;
+pub(crate) use schedules_route::{
+    create_schedule, create_system_schedule, list_schedules, list_system_schedules, pause_schedule,
+    resume_schedule,
+};
 pub(crate) use schedules_time::{following_weekday_run, is_due, next_weekday_run};
 pub(crate) use schedules_types::{
     CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,
@@ -93,20 +79,20 @@ pub(crate) use settings_route::validate_environment_settings as validate_environ
 pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
 pub(crate) use settings_types::EnvironmentSettings;
 use storage_service::{
-    init_db, load_environment_settings, load_flow, load_flows, load_release_checks, load_run,
-    load_runs,
+    init_db, load_environment_settings, load_flow, load_flows, load_run, load_runs,
+    load_validations,
 };
 #[cfg(test)]
 pub(crate) use storage_service::{
     init_db as init_db_for_test, load_environment_settings as load_environment_settings_for_test,
-    load_release_checks as load_release_checks_for_test,
+    load_validations as load_validations_for_test,
     save_environment_settings as save_environment_settings_for_test,
-    save_flow as save_flow_for_test, save_release_check as save_release_check_for_test,
-    save_run as save_run_for_test,
+    save_flow as save_flow_for_test, save_run as save_run_for_test,
+    save_validation as save_validation_for_test,
 };
 use storage_service::{
-    load_schedule, load_schedules, save_environment_settings, save_flow, save_release_check,
-    save_run, save_schedule,
+    load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
+    save_validation,
 };
 pub(crate) use system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
@@ -127,3 +113,15 @@ pub(crate) use user_management::authenticated_principal;
 #[cfg(test)]
 pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
 pub(crate) use user_management_settings::UserManagementSettings;
+pub(crate) use validations_requirements::evidence_matrix;
+pub(crate) use validations_route::validation_status;
+pub(crate) use validations_route::{create_validation, list_validations};
+pub(crate) use validations_start::start_validation_runs;
+#[cfg(test)]
+pub(crate) use validations_start::validate_selected_environment as validate_selected_environment_for_test;
+pub(crate) use validations_synthesis::validation_synthesis;
+pub(crate) use validations_types::{
+    CreateValidationRequest, EvidenceRequirementRow, EvidenceRequirementStatus,
+    StartValidationRunsRequest, StartValidationRunsResponse, Validation, ValidationStatus,
+    ValidationSynthesis,
+};

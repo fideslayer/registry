@@ -16,8 +16,6 @@ mod evidence_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
-#[path = "api_release_checks_tests.rs"]
-mod release_checks_tests;
 #[path = "api_runs_tests.rs"]
 mod runs_tests;
 #[path = "api_settings_tests.rs"]
@@ -26,6 +24,8 @@ mod settings_tests;
 mod system_members_tests;
 #[path = "api_user_management_tests.rs"]
 mod user_management_tests;
+#[path = "api_validations_domain_tests.rs"]
+mod validations_domain_tests;
 #[path = "api_validations_tests.rs"]
 mod validations_tests;
 #[path = "api_versioning_tests.rs"]
