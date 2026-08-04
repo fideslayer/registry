@@ -16,12 +16,8 @@ The runtime execution boundary stays in `runtime-agent-manager`; this service ca
 cargo run --manifest-path server/Cargo.toml
 ```
 
-Defaults:
-
-- `API_BIND_ADDR=127.0.0.1:8787`
-- `API_DATABASE_PATH=data/api.sqlite3`
-- `API_ARTIFACTS_DIR=data/artifacts`
-- `API_MANAGER_BASE_URL=http://127.0.0.1:5790`
+Local configuration is documented in [`server/.env.example`](./.env.example).
+Copy it to `server/.env` and load it in the shell before starting the API.
 
 Required Auth0 production configuration:
 
