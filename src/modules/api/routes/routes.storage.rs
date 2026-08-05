@@ -1,200 +1,341 @@
-use rusqlite::{params, Connection, OptionalExtension};
+use sea_query::{Alias, Expr, OnConflict, Order, Query};
+use serde::de::DeserializeOwned;
 
-use super::{ApiError, EnvironmentSettings, Flow, Schedule, StoredRun, Validation};
+use crate::modules::api::{
+    query::{execute, query_map, query_optional},
+    service::{ApiError, EnvironmentSettings, Flow, Schedule, StoredRun, Validation},
+};
 
-/// Settings-table key for shared system environment prompts.
 const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
+const FLOWS: &str = "flows";
+const RUNS: &str = "runs";
+const SCHEDULES: &str = "schedules";
+const VALIDATIONS: &str = "validations";
+const RELEASE_CHECKS: &str = "release_checks";
+const SETTINGS: &str = "settings";
 
-/// Init db operation for the product API server.
-pub(crate) fn init_db(db: &Connection) -> Result<(), ApiError> {
-    db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS flows (
-            id TEXT PRIMARY KEY,
-            data TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS runs (
-            id TEXT PRIMARY KEY,
-            flow_id TEXT NOT NULL,
-            data TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            FOREIGN KEY(flow_id) REFERENCES flows(id)
-        );
-        CREATE TABLE IF NOT EXISTS schedules (
-            id TEXT PRIMARY KEY,
-            flow_id TEXT NOT NULL,
-            data TEXT NOT NULL,
-            next_run_at TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            FOREIGN KEY(flow_id) REFERENCES flows(id)
-        );
-        CREATE TABLE IF NOT EXISTS validations (
-            id TEXT PRIMARY KEY,
-            data TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS release_checks (
-            id TEXT PRIMARY KEY,
-            data TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            data TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS system_members (
-            system_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            PRIMARY KEY(system_id, user_id)
-        );",
-    )?;
-    Ok(())
+fn load_json<T, Q>(db: &rusqlite::Connection, statement: Q) -> Result<Vec<T>, ApiError>
+where
+    T: DeserializeOwned,
+    Q: sea_query_rusqlite::RusqliteBinder,
+{
+    query_map(db, statement, |row| row.get::<_, String>(0))?
+        .into_iter()
+        .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
+        .collect()
 }
 
-/// Load flows operation for the product API server.
-pub(crate) fn load_flows(db: &Connection) -> Result<Vec<Flow>, ApiError> {
-    let mut statement = db.prepare("SELECT data FROM flows ORDER BY created_at DESC")?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
-}
-
-/// Load flow operation for the product API server.
-pub(crate) fn load_flow(db: &Connection, id: &str) -> Result<Option<Flow>, ApiError> {
-    let data: Option<String> = db
-        .query_row("SELECT data FROM flows WHERE id = ?1", [id], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
+fn load_optional_json<T, Q>(db: &rusqlite::Connection, statement: Q) -> Result<Option<T>, ApiError>
+where
+    T: DeserializeOwned,
+    Q: sea_query_rusqlite::RusqliteBinder,
+{
+    query_optional(db, statement, |row| row.get::<_, String>(0))?
+        .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
         .transpose()
 }
 
-/// Save flow operation for the product API server.
-pub(crate) fn save_flow(db: &Connection, flow: &Flow) -> Result<(), ApiError> {
-    db.execute(
-        "INSERT OR REPLACE INTO flows (id, data, created_at) VALUES (?1, ?2, ?3)",
-        params![flow.id, serde_json::to_string(flow)?, flow.created_at],
-    )?;
+fn json_insert<Q>(db: &rusqlite::Connection, statement: Q) -> Result<(), ApiError>
+where
+    Q: sea_query_rusqlite::RusqliteBinder,
+{
+    execute(db, statement)?;
     Ok(())
 }
 
-/// Load shared environment settings for product runs.
-pub(crate) fn load_environment_settings(db: &Connection) -> Result<EnvironmentSettings, ApiError> {
-    let data: Option<String> = db
-        .query_row(
-            "SELECT data FROM settings WHERE key = ?1",
-            [ENVIRONMENT_SETTINGS_KEY],
-            |row| row.get(0),
-        )
-        .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
-        .transpose()
-        .map(Option::unwrap_or_default)
+/// Loads all flows ordered by creation time.
+pub(crate) fn load_flows(db: &rusqlite::Connection) -> Result<Vec<Flow>, ApiError> {
+    load_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(FLOWS))
+            .order_by(Alias::new("created_at"), Order::Desc)
+            .to_owned(),
+    )
 }
 
-/// Save shared environment settings for product runs.
+/// Loads one flow by identifier.
+pub(crate) fn load_flow(db: &rusqlite::Connection, id: &str) -> Result<Option<Flow>, ApiError> {
+    load_optional_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(FLOWS))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )
+}
+
+/// Saves one flow with an upsert.
+pub(crate) fn save_flow(db: &rusqlite::Connection, flow: &Flow) -> Result<(), ApiError> {
+    json_insert(
+        db,
+        Query::insert()
+            .into_table(Alias::new(FLOWS))
+            .columns([
+                Alias::new("id"),
+                Alias::new("data"),
+                Alias::new("created_at"),
+            ])
+            .values_panic([
+                flow.id.clone().into(),
+                serde_json::to_string(flow)?.into(),
+                flow.created_at.clone().into(),
+            ])
+            .on_conflict(
+                OnConflict::column(Alias::new("id"))
+                    .update_columns([Alias::new("data"), Alias::new("created_at")])
+                    .to_owned(),
+            )
+            .to_owned(),
+    )
+}
+
+/// Loads shared environment settings.
+pub(crate) fn load_environment_settings(
+    db: &rusqlite::Connection,
+) -> Result<EnvironmentSettings, ApiError> {
+    load_optional_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(SETTINGS))
+            .and_where(Expr::col(Alias::new("key")).eq(ENVIRONMENT_SETTINGS_KEY))
+            .to_owned(),
+    )
+    .map(Option::unwrap_or_default)
+}
+
+/// Saves shared environment settings with an upsert.
 pub(crate) fn save_environment_settings(
-    db: &Connection,
+    db: &rusqlite::Connection,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
-    db.execute(
-        "INSERT OR REPLACE INTO settings (key, data) VALUES (?1, ?2)",
-        params![ENVIRONMENT_SETTINGS_KEY, serde_json::to_string(settings)?],
+    json_insert(
+        db,
+        Query::insert()
+            .into_table(Alias::new(SETTINGS))
+            .columns([Alias::new("key"), Alias::new("data")])
+            .values_panic([
+                ENVIRONMENT_SETTINGS_KEY.into(),
+                serde_json::to_string(settings)?.into(),
+            ])
+            .on_conflict(
+                OnConflict::column(Alias::new("key"))
+                    .update_column(Alias::new("data"))
+                    .to_owned(),
+            )
+            .to_owned(),
+    )
+}
+
+/// Loads all stored runs ordered by creation time.
+pub(crate) fn load_runs(db: &rusqlite::Connection) -> Result<Vec<StoredRun>, ApiError> {
+    load_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(RUNS))
+            .order_by(Alias::new("created_at"), Order::Desc)
+            .to_owned(),
+    )
+}
+
+/// Loads one stored run by identifier.
+pub(crate) fn load_run(db: &rusqlite::Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
+    load_optional_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(RUNS))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )
+}
+
+/// Saves one stored run with an upsert.
+pub(crate) fn save_run(db: &rusqlite::Connection, run: &StoredRun) -> Result<(), ApiError> {
+    json_insert(
+        db,
+        Query::insert()
+            .into_table(Alias::new(RUNS))
+            .columns([
+                Alias::new("id"),
+                Alias::new("flow_id"),
+                Alias::new("data"),
+                Alias::new("created_at"),
+            ])
+            .values_panic([
+                run.run.id.clone().into(),
+                run.run.flow_id.clone().into(),
+                serde_json::to_string(run)?.into(),
+                run.run.created_at.clone().into(),
+            ])
+            .on_conflict(
+                OnConflict::column(Alias::new("id"))
+                    .update_columns([
+                        Alias::new("flow_id"),
+                        Alias::new("data"),
+                        Alias::new("created_at"),
+                    ])
+                    .to_owned(),
+            )
+            .to_owned(),
+    )
+}
+
+struct ValidationRow {
+    id: String,
+    data: String,
+    created_at: String,
+}
+
+/// Loads validations and legacy release checks in one deterministic result.
+pub(crate) fn load_validations(db: &rusqlite::Connection) -> Result<Vec<Validation>, ApiError> {
+    let mut rows = query_map(
+        db,
+        Query::select()
+            .columns([
+                Alias::new("id"),
+                Alias::new("data"),
+                Alias::new("created_at"),
+            ])
+            .from(Alias::new(VALIDATIONS))
+            .to_owned(),
+        |row| {
+            Ok(ValidationRow {
+                id: row.get(0)?,
+                data: row.get(1)?,
+                created_at: row.get(2)?,
+            })
+        },
     )?;
-    Ok(())
-}
-
-/// Load runs operation for the product API server.
-pub(crate) fn load_runs(db: &Connection) -> Result<Vec<StoredRun>, ApiError> {
-    let mut statement = db.prepare("SELECT data FROM runs ORDER BY created_at DESC")?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
-}
-
-/// Load run operation for the product API server.
-pub(crate) fn load_run(db: &Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
-    let data: Option<String> = db
-        .query_row("SELECT data FROM runs WHERE id = ?1", [id], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
-        .transpose()
-}
-
-/// Save run operation for the product API server.
-pub(crate) fn save_run(db: &Connection, run: &StoredRun) -> Result<(), ApiError> {
-    db.execute(
-        "INSERT OR REPLACE INTO runs (id, flow_id, data, created_at) VALUES (?1, ?2, ?3, ?4)",
-        params![
-            run.run.id,
-            run.run.flow_id,
-            serde_json::to_string(run)?,
-            run.run.created_at
-        ],
+    let legacy_rows = query_map(
+        db,
+        Query::select()
+            .columns([
+                Alias::new("id"),
+                Alias::new("data"),
+                Alias::new("created_at"),
+            ])
+            .from(Alias::new(RELEASE_CHECKS))
+            .to_owned(),
+        |row| {
+            Ok(ValidationRow {
+                id: row.get(0)?,
+                data: row.get(1)?,
+                created_at: row.get(2)?,
+            })
+        },
     )?;
-    Ok(())
+    let known_ids = rows
+        .iter()
+        .map(|row| row.id.clone())
+        .collect::<std::collections::HashSet<_>>();
+    rows.extend(
+        legacy_rows
+            .into_iter()
+            .filter(|row| !known_ids.contains(&row.id)),
+    );
+    rows.sort_by(|left, right| right.created_at.cmp(&left.created_at));
+    rows.into_iter()
+        .map(|row| serde_json::from_str(&row.data).map_err(ApiError::from))
+        .collect()
 }
 
-/// Load validations operation for the product API server.
-pub(crate) fn load_validations(db: &Connection) -> Result<Vec<Validation>, ApiError> {
-    let mut statement = db.prepare(
-        "SELECT data FROM (
-            SELECT data, created_at FROM validations
-            UNION ALL
-            SELECT data, created_at FROM release_checks WHERE id NOT IN (SELECT id FROM validations)
-        ) ORDER BY created_at DESC",
-    )?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
-}
-
-/// Save validation operation for the product API server.
-pub(crate) fn save_validation(db: &Connection, validation: &Validation) -> Result<(), ApiError> {
+/// Saves a validation in both current and legacy storage tables.
+pub(crate) fn save_validation(
+    db: &rusqlite::Connection,
+    validation: &Validation,
+) -> Result<(), ApiError> {
     let data = serde_json::to_string(validation)?;
-    db.execute(
-        "INSERT OR REPLACE INTO validations (id, data, created_at) VALUES (?1, ?2, ?3)",
-        params![validation.id, data, validation.created_at],
-    )?;
-    db.execute(
-        "INSERT OR REPLACE INTO release_checks (id, data, created_at) VALUES (?1, ?2, ?3)",
-        params![validation.id, data, validation.created_at],
-    )?;
+    for table in [VALIDATIONS, RELEASE_CHECKS] {
+        json_insert(
+            db,
+            Query::insert()
+                .into_table(Alias::new(table))
+                .columns([
+                    Alias::new("id"),
+                    Alias::new("data"),
+                    Alias::new("created_at"),
+                ])
+                .values_panic([
+                    validation.id.clone().into(),
+                    data.clone().into(),
+                    validation.created_at.clone().into(),
+                ])
+                .on_conflict(
+                    OnConflict::column(Alias::new("id"))
+                        .update_columns([Alias::new("data"), Alias::new("created_at")])
+                        .to_owned(),
+                )
+                .to_owned(),
+        )?;
+    }
     Ok(())
 }
 
-/// Load schedules operation for the product API server.
-pub(crate) fn load_schedules(db: &Connection) -> Result<Vec<Schedule>, ApiError> {
-    let mut statement = db.prepare("SELECT data FROM schedules ORDER BY created_at DESC")?;
-    let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
-    rows.map(|row| Ok(serde_json::from_str(&row?)?)).collect()
+/// Loads all schedules ordered by creation time.
+pub(crate) fn load_schedules(db: &rusqlite::Connection) -> Result<Vec<Schedule>, ApiError> {
+    load_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(SCHEDULES))
+            .order_by(Alias::new("created_at"), Order::Desc)
+            .to_owned(),
+    )
 }
 
-/// Load schedule operation for the product API server.
-pub(crate) fn load_schedule(db: &Connection, id: &str) -> Result<Option<Schedule>, ApiError> {
-    let data: Option<String> = db
-        .query_row("SELECT data FROM schedules WHERE id = ?1", [id], |row| {
-            row.get(0)
-        })
-        .optional()?;
-    data.map(|value| Ok(serde_json::from_str(&value)?))
-        .transpose()
+/// Loads one schedule by identifier.
+pub(crate) fn load_schedule(
+    db: &rusqlite::Connection,
+    id: &str,
+) -> Result<Option<Schedule>, ApiError> {
+    load_optional_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(SCHEDULES))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )
 }
 
-/// Save schedule operation for the product API server.
-pub(crate) fn save_schedule(db: &Connection, schedule: &Schedule) -> Result<(), ApiError> {
-    db.execute(
-        "INSERT OR REPLACE INTO schedules (id, flow_id, data, next_run_at, created_at)
-        VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![
-            schedule.id,
-            schedule.flow_id,
-            serde_json::to_string(schedule)?,
-            schedule.next_run_at,
-            schedule.created_at
-        ],
-    )?;
-    Ok(())
+/// Saves one schedule with an upsert.
+pub(crate) fn save_schedule(
+    db: &rusqlite::Connection,
+    schedule: &Schedule,
+) -> Result<(), ApiError> {
+    json_insert(
+        db,
+        Query::insert()
+            .into_table(Alias::new(SCHEDULES))
+            .columns([
+                Alias::new("id"),
+                Alias::new("flow_id"),
+                Alias::new("data"),
+                Alias::new("next_run_at"),
+                Alias::new("created_at"),
+            ])
+            .values_panic([
+                schedule.id.clone().into(),
+                schedule.flow_id.clone().into(),
+                serde_json::to_string(schedule)?.into(),
+                schedule.next_run_at.clone().into(),
+                schedule.created_at.clone().into(),
+            ])
+            .on_conflict(
+                OnConflict::column(Alias::new("id"))
+                    .update_columns([
+                        Alias::new("flow_id"),
+                        Alias::new("data"),
+                        Alias::new("next_run_at"),
+                        Alias::new("created_at"),
+                    ])
+                    .to_owned(),
+            )
+            .to_owned(),
+    )
 }

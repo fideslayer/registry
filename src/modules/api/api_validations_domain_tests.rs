@@ -29,8 +29,8 @@ fn validation_status_projects_run_set_for_human_review() {
 
 #[test]
 fn validation_round_trips_through_storage() {
-    let db = rusqlite::Connection::open_in_memory().unwrap();
-    init_db_for_test(&db).unwrap();
+    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    run_migrations_for_test(&mut db).expect("schema migration");
     let check = Validation {
         id: "check-1".to_string(),
         change_context: serde_json::json!({ "kind": "pull_request", "number": 108 }),

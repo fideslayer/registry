@@ -33,6 +33,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Db state for this API enum.
     Db(#[from] rusqlite::Error),
+    #[error("database migration failed: {0}")]
+    /// Migration state for this API enum.
+    Migration(String),
     #[error(transparent)]
     /// Serde state for this API enum.
     Serde(#[from] serde_json::Error),
@@ -59,6 +62,7 @@ impl IntoResponse for ApiError {
             | ApiError::StatePoisoned
             | ApiError::Io(_)
             | ApiError::Db(_)
+            | ApiError::Migration(_)
             | ApiError::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         (

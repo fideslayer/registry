@@ -19,6 +19,24 @@ cargo run --manifest-path server/Cargo.toml
 Local configuration is documented in [`server/.env.example`](./.env.example).
 Copy it to `server/.env` and load it in the shell before starting the API.
 
+## Database migrations
+
+The API uses SQLite locally and applies all schema changes through Refinery.
+Checked-in migrations live in [`server/migrations/`](./migrations/). Do not edit
+production schemas manually or add boot-time `CREATE TABLE IF NOT EXISTS` logic.
+Application CRUD uses SeaQuery through the shared `rusqlite` adapter; new direct
+SQL should not be added to storage code. Existing `rusqlite` queries are
+transitional and are migrated incrementally when their storage module is
+touched. Refinery migration files are the explicit SQL exception.
+The application runs the migration manager before serving requests:
+
+```sh
+cargo test --manifest-path server/Cargo.toml
+```
+
+Schema changes must include a new versioned migration and be verified against a
+clean database and a database containing existing data.
+
 Required Auth0 production configuration:
 
 - `AUTH0_ISSUER=https://fideslayer.us.auth0.com/`

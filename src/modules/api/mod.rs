@@ -2,8 +2,20 @@
 /// Module containing service behavior for the product API server.
 pub mod service;
 
+#[path = "api.migrations.rs"]
+/// Module containing checked-in database migration behavior.
+pub mod migrations;
+
+#[path = "api.query.rs"]
+/// Module containing the application query-builder boundary.
+pub mod query;
+
 /// Module containing route behavior for the product API server.
 pub mod routes;
+
+#[cfg(test)]
+#[path = "api_migrations_tests.rs"]
+mod migrations_tests;
 
 #[cfg(test)]
 #[path = "api_service_tests.rs"]

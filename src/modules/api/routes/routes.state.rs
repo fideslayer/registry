@@ -6,7 +6,10 @@ use std::{
 use reqwest::Client;
 use rusqlite::Connection;
 
-use super::{init_db, ApiError, Settings};
+use crate::modules::api::{
+    migrations,
+    service::{ApiError, Settings},
+};
 
 /// App state data used by the product API server.
 pub struct AppState {
@@ -30,8 +33,8 @@ impl AppState {
             fs::create_dir_all(parent)?;
         }
         fs::create_dir_all(&settings.artifacts_dir)?;
-        let db = Connection::open(&settings.database_path)?;
-        init_db(&db)?;
+        let mut db = Connection::open(&settings.database_path)?;
+        migrations::run(&mut db)?;
         Ok(Self {
             db: Mutex::new(db),
             settings,

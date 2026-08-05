@@ -6,8 +6,8 @@ use std::collections::BTreeMap;
 
 #[test]
 fn environment_settings_round_trip_through_server_storage() {
-    let db = rusqlite::Connection::open_in_memory().expect("in-memory db");
-    init_db_for_test(&db).expect("schema init");
+    let mut db = rusqlite::Connection::open_in_memory().expect("in-memory db");
+    run_migrations_for_test(&mut db).expect("schema migration");
 
     let defaults = load_environment_settings_for_test(&db).expect("default settings");
     assert!(defaults.environments.contains_key("staging"));

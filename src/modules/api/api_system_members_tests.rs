@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 #[test]
 fn system_members_persist_roles_per_system() {
-    let db = rusqlite::Connection::open_in_memory().expect("in-memory db");
-    init_db_for_test(&db).expect("schema init");
+    let mut db = rusqlite::Connection::open_in_memory().expect("in-memory db");
+    run_migrations_for_test(&mut db).expect("schema migration");
 
     save_system_member_for_test(
         &db,
@@ -53,8 +53,8 @@ fn system_member_roles_are_deny_by_default_for_actions() {
 
 #[test]
 fn stored_members_authorize_system_actions_by_user_and_system() {
-    let db = rusqlite::Connection::open_in_memory().expect("in-memory db");
-    init_db_for_test(&db).expect("schema init");
+    let mut db = rusqlite::Connection::open_in_memory().expect("in-memory db");
+    run_migrations_for_test(&mut db).expect("schema migration");
     save_system_member_for_test(
         &db,
         &SystemMember {
