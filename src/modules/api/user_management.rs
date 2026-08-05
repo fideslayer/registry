@@ -1,7 +1,7 @@
 use axum::http::{header, HeaderMap};
 use serde::{Deserialize, Serialize};
 
-use super::{user_management_settings::UserManagementSettings, ApiError};
+use super::{ApiError, user_management_settings::UserManagementSettings};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 /// Authenticated principal projected by the standalone auth service.

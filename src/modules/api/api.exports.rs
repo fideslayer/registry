@@ -52,7 +52,7 @@ pub(crate) use run_adapter_types::{
 };
 #[cfg(test)]
 pub(crate) use run_create_service::manager_start_payload;
-pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
+pub(crate) use run_create_service::{CreateRunOptions, create_run_for_flow};
 pub(crate) use run_request_types::{ReviewRequest, StartRunRequest, StopRequest};
 pub(crate) use run_state_service::{review_run_state, stop_run_state};
 pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
@@ -104,8 +104,8 @@ pub(crate) use system_access::{
 pub(crate) use system_members::authorize_system_member;
 #[cfg(test)]
 pub(crate) use system_members::{
-    authorize_system_member_for_test, load_system_members_for_test, save_system_member_for_test,
-    SystemMember, SystemMemberRole, UpsertSystemMemberRequest,
+    SystemMember, SystemMemberRole, UpsertSystemMemberRequest, authorize_system_member_for_test,
+    load_system_members_for_test, save_system_member_for_test,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
 pub(crate) use trace_types::{

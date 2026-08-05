@@ -37,12 +37,12 @@ cargo test --manifest-path server/Cargo.toml
 Schema changes must include a new versioned migration and be verified against a
 clean database and a database containing existing data.
 
-Required Auth0 production configuration:
+Required authentication configuration:
 
-- `AUTH0_ISSUER=https://fideslayer.us.auth0.com/`
-- `AUTH0_AUDIENCE=<FidesLayer Auth0 API audience>`
-- `AUTH0_JWKS_URL=https://fideslayer.us.auth0.com/.well-known/jwks.json`
-- `AUTH0_JWT_ALGORITHM=RS256`
+- `AUTH_SERVICE_BASE_URL=http://auth-service:8788`
+- `AUTH_SERVICE_API_KEY=<shared private service key>`
+
+The standalone auth service owns Auth0 issuer, audience, JWKS, algorithm, and JWT verification. The product API receives only a trusted principal from `POST /v1/verify` and retains product authorization decisions.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
