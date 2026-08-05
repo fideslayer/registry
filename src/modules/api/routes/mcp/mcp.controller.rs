@@ -43,7 +43,12 @@ async fn handle_mcp(
     match request.method.as_str() {
         "initialize" => Ok(serde_json::json!({
             "protocolVersion": "2024-11-05",
-            "serverInfo": { "name": "fideslayer-product-mcp", "version": env!("CARGO_PKG_VERSION") },
+            "serverInfo": {
+                "name": "fideslayer-mcp",
+                "title": "FidesLayer MCP",
+                "version": env!("CARGO_PKG_VERSION")
+            },
+            "instructions": "Use FidesLayer MCP to inspect and operate Flows, Runs, Reports, and Evidence.",
             "capabilities": { "tools": {} }
         })),
         "tools/list" => Ok(serde_json::json!({ "tools": mcp_tools(&state.settings) })),

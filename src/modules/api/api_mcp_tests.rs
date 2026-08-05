@@ -24,6 +24,13 @@ fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
     assert!(names.contains(&"get_run_status"));
     assert!(!names.contains(&"start_run"));
     assert!(!names.contains(&"record_review_decision"));
+
+    let report_tool = mcp_tools(&settings)
+        .into_iter()
+        .find(|tool| tool.name == "get_run_report")
+        .expect("get_run_report tool");
+    assert_eq!(report_tool.input_schema["type"], "object");
+    assert_eq!(report_tool.input_schema["required"][0], "run_id");
 }
 
 #[test]

@@ -36,3 +36,15 @@ Swagger/OpenAPI is the canonical REST endpoint inventory:
 - `GET /api-docs/openapi.json` — machine-readable OpenAPI JSON
 
 The OpenAPI document covers the root service endpoints plus every mounted `/api` and `/api/v1` product route, including Flows, Validations, Runs, Evidence, Schedules, System members, Settings, MCP, and artifact reads.
+
+## FidesLayer MCP
+
+The unified product MCP endpoint is `POST /mcp`. It identifies itself as
+`FidesLayer MCP` (`fideslayer-mcp`) and exposes Flow, Run, Report, and Evidence
+capabilities through `tools/list` and `tools/call`. Read-only tools are enabled
+by default; mutating tools require `MCP_API_KEY` and explicit
+`MCP_MUTATING_TOOLS_ENABLED=true`.
+
+For production deployments, set `MCP_REQUIRE_AUTH=true` and provide
+`MCP_API_KEY` through the deployment secret store. The API key is sent in the
+`x-mcp-api-key` header by the trusted MCP client or agent runtime.
