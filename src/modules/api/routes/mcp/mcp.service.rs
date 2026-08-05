@@ -1,56 +1,34 @@
+use serde_json::json;
+
 use super::{ApiError, McpTool, Settings};
 
 /// Read-only MCP tools enabled by default.
-const READONLY_TOOLS: &[McpTool] = &[
-    McpTool {
-        name: "list_flows",
-        description: "List configured QA flows.",
-        mutating: false,
-    },
-    McpTool {
-        name: "get_flow",
-        description: "Read one configured QA flow by flow_id.",
-        mutating: false,
-    },
-    McpTool {
-        name: "get_run_status",
-        description: "Read one run status by run_id.",
-        mutating: false,
-    },
-    McpTool {
-        name: "get_run_report",
-        description: "Read one run Report by run_id.",
-        mutating: false,
-    },
-    McpTool {
-        name: "list_run_evidence",
-        description: "List one run Evidence Bundle artifacts by run_id.",
-        mutating: false,
-    },
+const READONLY_TOOLS: &[(&str, &str, bool)] = &[
+    ("list_flows", "List configured QA flows.", false),
+    ("get_flow", "Read one configured QA flow by flow_id.", false),
+    ("get_run_status", "Read one run status by run_id.", false),
+    ("get_run_report", "Read one run Report by run_id.", false),
+    (
+        "list_run_evidence",
+        "List one run Evidence Bundle artifacts by run_id.",
+        false,
+    ),
 ];
 
 /// Mutating MCP tools enabled only with explicit auth configuration.
-const MUTATING_TOOLS: &[McpTool] = &[
-    McpTool {
-        name: "start_run",
-        description: "Start a flow run by flow_id.",
-        mutating: true,
-    },
-    McpTool {
-        name: "record_review_decision",
-        description: "Record a pass, block, or exception review decision for a run.",
-        mutating: true,
-    },
-    McpTool {
-        name: "stop_run",
-        description: "Stop a running run by run_id.",
-        mutating: true,
-    },
-    McpTool {
-        name: "retry_run",
-        description: "Start a retry run for the same flow as an existing run.",
-        mutating: true,
-    },
+const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
+    ("start_run", "Start a flow run by flow_id.", true),
+    (
+        "record_review_decision",
+        "Record a pass, block, or exception review decision for a run.",
+        true,
+    ),
+    ("stop_run", "Stop a running run by run_id.", true),
+    (
+        "retry_run",
+        "Start a retry run for the same flow as an existing run.",
+        true,
+    ),
 ];
 
 /// Validates centralized MCP configuration before the API starts.
@@ -68,16 +46,64 @@ pub(crate) fn validate_mcp_settings(settings: &Settings) -> Result<(), ApiError>
     Ok(())
 }
 
-/// Returns the enabled centralized MCP tool descriptors.
+/// Returns the enabled FidesLayer MCP tool descriptors.
 pub(crate) fn mcp_tools(settings: &Settings) -> Vec<McpTool> {
     let mut tools = Vec::new();
     if settings.mcp_readonly_tools_enabled {
-        tools.extend_from_slice(READONLY_TOOLS);
+        tools.extend(
+            READONLY_TOOLS
+                .iter()
+                .map(|(name, description, mutating)| mcp_tool(name, description, *mutating)),
+        );
     }
     if settings.mcp_mutating_tools_enabled {
-        tools.extend_from_slice(MUTATING_TOOLS);
+        tools.extend(
+            MUTATING_TOOLS
+                .iter()
+                .map(|(name, description, mutating)| mcp_tool(name, description, *mutating)),
+        );
     }
     tools
+}
+
+/// Builds one MCP tool descriptor with the arguments used by its dispatcher.
+fn mcp_tool(name: &'static str, description: &'static str, mutating: bool) -> McpTool {
+    McpTool {
+        name,
+        description,
+        input_schema: input_schema(name),
+        mutating,
+    }
+}
+
+/// Builds the JSON Schema for one FidesLayer MCP tool.
+fn input_schema(name: &str) -> serde_json::Value {
+    let required = match name {
+        "list_flows" => Vec::new(),
+        "get_run_report" | "get_run_status" | "list_run_evidence" => vec!["run_id"],
+        "get_flow" | "start_run" => vec!["flow_id"],
+        "record_review_decision" => vec!["run_id", "decision"],
+        "stop_run" | "retry_run" => vec!["run_id"],
+        _ => Vec::new(),
+    };
+    let properties = match name {
+        "get_flow" | "start_run" => json!({ "flow_id": { "type": "string" } }),
+        "get_run_report" | "get_run_status" | "list_run_evidence" | "stop_run" | "retry_run" => {
+            json!({ "run_id": { "type": "string" } })
+        }
+        "record_review_decision" => json!({
+            "run_id": { "type": "string" },
+            "decision": { "type": "string", "enum": ["pass", "block", "exception"] },
+            "note": { "type": "string" }
+        }),
+        _ => json!({}),
+    };
+    json!({
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": false
+    })
 }
 
 /// Returns enabled centralized MCP tool names.
