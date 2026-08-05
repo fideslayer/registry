@@ -79,21 +79,24 @@ pub(crate) use settings_route::validate_environment_settings as validate_environ
 pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
 pub(crate) use settings_types::EnvironmentSettings;
 use storage_service::{
-    init_db, load_environment_settings, load_flow, load_flows, load_run, load_runs,
-    load_validations,
+    load_environment_settings, load_flow, load_flows, load_run, load_runs, load_validations,
 };
 #[cfg(test)]
 pub(crate) use storage_service::{
-    init_db as init_db_for_test, load_environment_settings as load_environment_settings_for_test,
+    load_environment_settings as load_environment_settings_for_test,
     load_validations as load_validations_for_test,
     save_environment_settings as save_environment_settings_for_test,
     save_flow as save_flow_for_test, save_run as save_run_for_test,
     save_validation as save_validation_for_test,
 };
-use storage_service::{
+#[cfg(test)]
+pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;
+
+pub(crate) use storage_service::{
     load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
     save_validation,
 };
+
 pub(crate) use system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
     required_flow_system_id, run_belongs_to_viewable_system,
