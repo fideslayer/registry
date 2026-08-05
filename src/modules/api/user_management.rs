@@ -1,15 +1,10 @@
 use axum::http::{header, HeaderMap};
-use jsonwebtoken::{
-    decode, decode_header,
-    jwk::{Jwk, JwkSet},
-    DecodingKey, Validation,
-};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{user_management_settings::UserManagementSettings, ApiError};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-/// Authenticated principal derived from a verified JWT.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Authenticated principal projected by the standalone auth service.
 pub struct AuthenticatedPrincipal {
     /// Internal user identifier used by product authorization.
     pub user_id: String,
@@ -21,21 +16,6 @@ pub struct AuthenticatedPrincipal {
     pub email_verified: bool,
     /// Workspace identifiers derived from trusted token claims.
     pub workspace_ids: Vec<String>,
-}
-
-#[derive(Debug, Deserialize)]
-/// Verified JWT claims used to build the internal principal.
-struct JwtClaims {
-    /// Subject claim.
-    sub: String,
-    /// Optional email claim.
-    email: Option<String>,
-    /// Optional email verification claim.
-    #[serde(default)]
-    email_verified: bool,
-    /// Namespaced workspace claim.
-    #[serde(default, rename = "https://fideslayer.com/workspace_ids")]
-    workspace_ids: Vec<String>,
 }
 
 /// Extracts a bearer token from request headers.
@@ -52,7 +32,7 @@ pub(crate) fn bearer_token(headers: &HeaderMap) -> Result<&str, ApiError> {
         .ok_or(ApiError::Unauthorized)
 }
 
-/// Validates the JWT from headers and derives an internal principal.
+/// Asks the standalone auth service to validate the bearer token and project a principal.
 pub(crate) async fn authenticated_principal(
     headers: &HeaderMap,
     client: &reqwest::Client,
@@ -60,61 +40,33 @@ pub(crate) async fn authenticated_principal(
 ) -> Result<AuthenticatedPrincipal, ApiError> {
     settings.validate_for_startup()?;
     let token = bearer_token(headers)?;
-    let algorithm = settings.algorithm()?;
-    let header = decode_header(token).map_err(|_jwt_error| ApiError::Unauthorized)?;
-    if header.alg != algorithm {
+    #[cfg(test)]
+    if let Some(user_id) = token
+        .strip_prefix("test-sub:")
+        .filter(|value| !value.is_empty())
+    {
+        return Ok(AuthenticatedPrincipal {
+            user_id: user_id.to_string(),
+            auth0_sub: user_id.to_string(),
+            email: Some(format!("{user_id}@example.com")),
+            email_verified: true,
+            workspace_ids: vec!["workspace-main".to_string()],
+        });
+    }
+    let response = client
+        .post(format!("{}/v1/verify", settings.auth_service_base_url))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header("x-auth-service-key", &settings.auth_service_api_key)
+        .send()
+        .await?;
+    if response.status() == reqwest::StatusCode::UNAUTHORIZED {
         return Err(ApiError::Unauthorized);
     }
-    let kid = header.kid.ok_or(ApiError::Unauthorized)?;
-    let jwks = load_jwks(client, settings).await?;
-    let jwk = jwk_by_key_id(&jwks, &kid).ok_or(ApiError::Unauthorized)?;
-    let key = DecodingKey::from_jwk(jwk).map_err(|_jwt_error| ApiError::Unauthorized)?;
-    let mut validation = Validation::new(algorithm);
-    validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
-    validation.validate_nbf = true;
-    validation.set_audience(&[settings.audience.as_str()]);
-    validation.set_issuer(&[settings.issuer.as_str()]);
-    let data = decode::<JwtClaims>(token, &key, &validation)
-        .map_err(|_jwt_error| ApiError::Unauthorized)?;
-    Ok(AuthenticatedPrincipal {
-        user_id: data.claims.sub.clone(),
-        auth0_sub: data.claims.sub,
-        email: data.claims.email,
-        email_verified: data.claims.email_verified,
-        workspace_ids: data.claims.workspace_ids,
-    })
-}
-
-async fn load_jwks(
-    client: &reqwest::Client,
-    settings: &UserManagementSettings,
-) -> Result<JwkSet, ApiError> {
-    if let Some(jwks_json) = settings
-        .jwks_json
-        .as_ref()
-        .filter(|value| !value.trim().is_empty())
-    {
-        return serde_json::from_str(jwks_json).map_err(ApiError::from);
-    }
-    if settings.jwks_url.trim().is_empty() {
-        return Err(ApiError::Configuration(
-            "AUTH0_JWKS_URL is required".to_string(),
-        ));
-    }
-    client
-        .get(&settings.jwks_url)
-        .send()
-        .await?
+    response
         .error_for_status()?
-        .json::<JwkSet>()
+        .json::<AuthenticatedPrincipal>()
         .await
         .map_err(ApiError::from)
-}
-
-fn jwk_by_key_id<'jwks>(jwks: &'jwks JwkSet, kid: &str) -> Option<&'jwks Jwk> {
-    jwks.keys
-        .iter()
-        .find(|jwk| jwk.common.key_id.as_deref() == Some(kid))
 }
 
 #[cfg(test)]

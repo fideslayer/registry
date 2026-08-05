@@ -1,7 +1,11 @@
 use std::sync::Arc;
 
 use axum::{
-    http::{header, HeaderValue, Method},
+    body::Body,
+    extract::State,
+    http::{header, HeaderValue, Method, Request},
+    middleware::{from_fn_with_state, Next},
+    response::Response,
     routing::{get, post, put},
     Router,
 };
@@ -11,34 +15,47 @@ use tower_http::{
 };
 
 use crate::modules::api::service::{
-    archive_run, artifact, create_flow, create_schedule, create_system_schedule, create_validation,
-    get_environment_settings, get_evidence, health, list_flows, list_runs, list_schedules,
-    list_system_members, list_system_schedules, list_validations, mcp, pause_schedule,
-    remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
-    unarchive_run, update_environment_settings, upsert_system_member, AppState,
+    archive_run, artifact, authenticated_principal, create_flow, create_schedule,
+    create_system_schedule, create_validation, get_environment_settings, get_evidence, health,
+    list_flows, list_runs, list_schedules, list_system_members, list_system_schedules,
+    list_validations, mcp, pause_schedule, remove_system_member, resume_schedule, review_run,
+    start_run, start_validation_runs, stop_run, unarchive_run, update_environment_settings,
+    upsert_system_member, ApiError, AppState,
 };
-
-use super::openapi::{openapi_json, swagger_ui};
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    let product_router = api_version_prefixes()
+    let protected_router = api_version_prefixes()
         .into_iter()
         .fold(Router::new(), |router: Router<Arc<AppState>>, prefix| {
             router.nest(prefix, product_api_routes())
-        });
+        })
+        .route("/artifacts/{*path}", get(artifact))
+        .layer(from_fn_with_state(Arc::clone(&state), authenticate_request));
 
     let cors = cors_layer(&state.settings.cors_allowed_origins);
-    product_router
+    Router::new()
+        .merge(protected_router)
         .route("/health", get(health))
         .route("/mcp", post(mcp))
-        .route("/artifacts/{*path}", get(artifact))
-        .route("/api-docs/openapi.json", get(openapi_json))
-        .route("/swagger-ui", get(swagger_ui))
-        .route("/swagger-ui/", get(swagger_ui))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
+}
+
+/// Requires a verified Auth0 bearer token before entering protected API routes.
+async fn authenticate_request(
+    State(state): State<Arc<AppState>>,
+    request: Request<Body>,
+    next: Next,
+) -> Result<Response, ApiError> {
+    authenticated_principal(
+        request.headers(),
+        &state.client,
+        &state.settings.user_management,
+    )
+    .await?;
+    Ok(next.run(request).await)
 }
 
 /// Builds a restrictive CORS layer from configured browser origins.

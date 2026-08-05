@@ -114,7 +114,10 @@ pub(crate) use trace_types::{
 };
 pub(crate) use user_management::authenticated_principal;
 #[cfg(test)]
-pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
+#[expect(unused_imports, reason = "Re-exported for route and test compatibility.")]
+pub(crate) use user_management::authenticated_principal_for_test;
+#[cfg(test)]
+pub(crate) use user_management::bearer_token_for_test;
 pub(crate) use user_management_settings::UserManagementSettings;
 pub(crate) use validations_requirements::evidence_matrix;
 pub(crate) use validations_route::validation_status;

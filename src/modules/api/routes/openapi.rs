@@ -47,12 +47,12 @@ pub fn documented_rest_operations() -> Vec<RestOperation> {
 }
 
 /// Serves the `OpenAPI` JSON document.
-pub async fn openapi_json() -> Json<Value> {
+pub fn openapi_json() -> Json<Value> {
     Json(openapi_document())
 }
 
 /// Serves a Swagger UI page backed by the generated `OpenAPI` document.
-pub async fn swagger_ui() -> Html<&'static str> {
+pub const fn swagger_ui() -> Html<&'static str> {
     Html(SWAGGER_UI_HTML)
 }
 

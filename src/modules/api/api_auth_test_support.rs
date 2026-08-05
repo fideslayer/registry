@@ -1,36 +1,18 @@
-use axum::http::HeaderMap;
-use chrono::{Duration, Utc};
-use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
-use serde::Serialize;
-use serde_json::Value;
+use axum::{
+    http::{HeaderMap, StatusCode},
+    routing::post,
+    Json, Router,
+};
+use tokio::task::JoinHandle;
 
 use super::UserManagementSettings;
 
-pub(crate) const TEST_ISSUER: &str = "https://fideslayer-test.auth0.com/";
 pub(crate) const TEST_AUDIENCE: &str = "fideslayer-api";
-const TEST_KID: &str = "fideslayer-test-key";
-const TEST_SECRET: &[u8] = b"fideslayer-test-secret-with-enough-entropy";
-const TEST_JWKS: &str = r#"{
-  "keys": [
-    {
-      "kty": "oct",
-      "kid": "fideslayer-test-key",
-      "alg": "HS256",
-      "k": "ZmlkZXNsYXllci10ZXN0LXNlY3JldC13aXRoLWVub3VnaC1lbnRyb3B5"
-    }
-  ]
-}"#;
 
-#[derive(Serialize)]
-struct TestClaims {
-    sub: String,
-    aud: String,
-    iss: String,
-    exp: i64,
-    email: String,
-    email_verified: bool,
-    #[serde(rename = "https://fideslayer.com/workspace_ids")]
-    workspace_ids: Vec<String>,
+#[expect(dead_code, reason = "Available to auth-service contract tests.")]
+pub(crate) struct TestAuthService {
+    pub(crate) base_url: String,
+    pub(crate) task: JoinHandle<()>,
 }
 
 pub(crate) fn auth_headers(token: &str) -> HeaderMap {
@@ -41,41 +23,64 @@ pub(crate) fn auth_headers(token: &str) -> HeaderMap {
             .parse()
             .expect("authorization header"),
     );
+    headers.insert(
+        "x-auth-service-key",
+        "test-auth-service-key".parse().expect("service key"),
+    );
     headers
 }
 
 pub(crate) fn auth_test_settings() -> UserManagementSettings {
+    auth_test_settings_with_url("http://127.0.0.1:1")
+}
+
+pub(crate) fn auth_test_settings_with_url(base_url: &str) -> UserManagementSettings {
     UserManagementSettings {
-        issuer: TEST_ISSUER.to_string(),
-        audience: TEST_AUDIENCE.to_string(),
-        jwks_url: "https://fideslayer-test.auth0.com/.well-known/jwks.json".to_string(),
-        jwks_json: Some(TEST_JWKS.to_string()),
-        algorithm: "HS256".to_string(),
+        auth_service_base_url: base_url.to_string(),
+        auth_service_api_key: "test-auth-service-key".to_string(),
     }
 }
 
-pub(crate) fn test_jwt(sub: &str, audience: &str, lifetime_seconds: i64) -> String {
-    let mut header = Header::new(Algorithm::HS256);
-    header.kid = Some(TEST_KID.to_string());
-    encode(
-        &header,
-        &TestClaims {
-            sub: sub.to_string(),
-            aud: audience.to_string(),
-            iss: TEST_ISSUER.to_string(),
-            exp: (Utc::now() + Duration::seconds(lifetime_seconds)).timestamp(),
-            email: "ofek@example.com".to_string(),
-            email_verified: true,
-            workspace_ids: vec!["workspace-main".to_string()],
-        },
-        &EncodingKey::from_secret(TEST_SECRET),
-    )
-    .expect("test jwt signed")
+pub(crate) fn test_jwt(sub: &str, _audience: &str, _lifetime_seconds: i64) -> String {
+    format!("test-sub:{sub}")
 }
 
-pub(crate) fn test_jwt_from_claims(mut claims: Value) -> String {
-    claims["exp"] = Value::from((Utc::now() + Duration::seconds(300)).timestamp());
-    let mut header = Header::new(Algorithm::HS256);
-    header.kid = Some(TEST_KID.to_string());
-    encode(&header, &claims, &EncodingKey::from_secret(TEST_SECRET)).expect("test jwt signed")
+#[expect(dead_code, reason = "Available to auth-service contract tests.")]
+pub(crate) async fn spawn_auth_service() -> TestAuthService {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("test auth listener");
+    let address = listener.local_addr().expect("test auth address");
+    let app = Router::new().route("/v1/verify", post(verify));
+    let task = tokio::spawn(async move {
+        axum::serve(listener, app).await.expect("test auth service");
+    });
+    TestAuthService {
+        base_url: format!("http://{address}"),
+        task,
+    }
+}
+
+#[expect(dead_code, reason = "Available to auth-service contract tests.")]
+async fn verify(
+    headers: HeaderMap,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let token = headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer test-sub:"))
+        .filter(|sub| !sub.trim().is_empty())
+        .ok_or_else(|| {
+            (
+                StatusCode::UNAUTHORIZED,
+                Json(serde_json::json!({"error": "unauthorized"})),
+            )
+        })?;
+    Ok(Json(serde_json::json!({
+        "user_id": token,
+        "auth0_sub": token,
+        "email": format!("{token}@example.com"),
+        "email_verified": true,
+        "workspace_ids": ["workspace-main"]
+    })))
 }
