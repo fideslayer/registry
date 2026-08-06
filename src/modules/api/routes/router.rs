@@ -6,7 +6,7 @@ use axum::{
     http::{header, HeaderValue, Method, Request},
     middleware::{from_fn_with_state, Next},
     response::Response,
-    routing::{get, post, put},
+    routing::{delete, get, post, put},
     Router,
 };
 use tower_http::{
@@ -16,11 +16,11 @@ use tower_http::{
 
 use crate::modules::api::service::{
     archive_run, artifact, authenticated_principal, create_flow, create_schedule,
-    create_system_schedule, create_validation, get_environment_settings, get_evidence, health,
-    list_flows, list_runs, list_schedules, list_system_members, list_system_schedules,
-    list_validations, mcp, pause_schedule, remove_system_member, resume_schedule, review_run,
-    start_run, start_validation_runs, stop_run, unarchive_run, update_environment_settings,
-    upsert_system_member, ApiError, AppState,
+    create_system_schedule, create_validation, delete_account, get_environment_settings,
+    get_evidence, health, list_flows, list_runs, list_schedules, list_system_members,
+    list_system_schedules, list_validations, mcp, pause_schedule, remove_system_member,
+    resume_schedule, review_run, start_run, start_validation_runs, stop_run, unarchive_run,
+    update_environment_settings, upsert_system_member, ApiError, AppState,
 };
 
 /// Builds the product API server router.
@@ -46,15 +46,16 @@ pub fn build_router(state: Arc<AppState>) -> Router {
 /// Requires a verified Auth0 bearer token before entering protected API routes.
 async fn authenticate_request(
     State(state): State<Arc<AppState>>,
-    request: Request<Body>,
+    mut request: Request<Body>,
     next: Next,
 ) -> Result<Response, ApiError> {
-    authenticated_principal(
+    let principal = authenticated_principal(
         request.headers(),
         &state.client,
         &state.settings.user_management,
     )
     .await?;
+    request.extensions_mut().insert(principal);
     Ok(next.run(request).await)
 }
 
@@ -73,6 +74,7 @@ fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
 /// Builds reusable product API routes before mounting each supported prefix.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
+        .route("/account", delete(delete_account))
         .route("/flows", get(list_flows).post(create_flow))
         .route(
             "/release-checks",

@@ -115,6 +115,21 @@ pub(crate) fn delete_system_member(
     Ok(())
 }
 
+/// Deletes every System membership row owned by one user.
+pub(crate) fn delete_system_members_for_user(
+    db: &rusqlite::Connection,
+    user_id: &str,
+) -> Result<(), ApiError> {
+    execute(
+        db,
+        Query::delete()
+            .from_table(Alias::new(SYSTEM_MEMBERS))
+            .and_where(Expr::col(Alias::new("user_id")).eq(user_id))
+            .to_owned(),
+    )?;
+    Ok(())
+}
+
 /// Counts members for a System.
 pub(crate) fn count_system_members(
     db: &rusqlite::Connection,

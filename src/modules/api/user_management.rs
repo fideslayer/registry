@@ -1,7 +1,15 @@
-use axum::http::{header, HeaderMap};
+use std::sync::Arc;
+
+use axum::{
+    extract::{Extension, State},
+    http::{header, HeaderMap, StatusCode},
+};
 use serde::{Deserialize, Serialize};
 
-use super::{ApiError, user_management_settings::UserManagementSettings};
+use super::{
+    system_members::delete_system_members_for_user,
+    user_management_settings::UserManagementSettings, ApiError, AppState,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 /// Authenticated principal projected by the standalone auth service.
@@ -67,6 +75,34 @@ pub(crate) async fn authenticated_principal(
         .json::<AuthenticatedPrincipal>()
         .await
         .map_err(ApiError::from)
+}
+
+/// Deletes product memberships, then deletes the corresponding Auth0 account.
+pub(crate) async fn delete_account(
+    State(state): State<Arc<AppState>>,
+    Extension(principal): Extension<AuthenticatedPrincipal>,
+    headers: HeaderMap,
+) -> Result<StatusCode, ApiError> {
+    let token = bearer_token(&headers)?;
+    {
+        let db = state.lock_db()?;
+        delete_system_members_for_user(&db, &principal.user_id)?;
+    }
+    state
+        .client
+        .delete(format!(
+            "{}/v1/account",
+            state.settings.user_management.auth_service_base_url
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(
+            "x-auth-service-key",
+            &state.settings.user_management.auth_service_api_key,
+        )
+        .send()
+        .await?
+        .error_for_status()?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[cfg(test)]
