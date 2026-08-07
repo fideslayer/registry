@@ -99,7 +99,7 @@ mod schedules_types;
 mod settings_route;
 #[path = "routes/settings/settings.types.rs"]
 mod settings_types;
-#[path = "routes/routes.storage.rs"]
+#[path = "routes/storage/mod.rs"]
 mod storage_service;
 #[path = "system_access.rs"]
 mod system_access;
