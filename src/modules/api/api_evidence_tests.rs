@@ -55,7 +55,10 @@ fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
 
     assert_eq!(snapshot.adapter_status, AdapterHealth::Available);
     assert_eq!(snapshot.namespace.as_deref(), Some("staging"));
-    assert_eq!(snapshot.job_name.as_deref(), Some("fideslayer-run-run-done"));
+    assert_eq!(
+        snapshot.job_name.as_deref(),
+        Some("fideslayer-run-run-done")
+    );
     assert_eq!(snapshot.job_status, AdapterJobStatus::Running);
     assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Available);
     assert_eq!(
