@@ -38,9 +38,9 @@ pub(crate) fn validate_mcp_settings(settings: &Settings) -> Result<(), ApiError>
             "MCP_API_KEY is required when MCP mutating tools are enabled".to_string(),
         ));
     }
-    if settings.mcp_require_auth && settings.mcp_api_key.is_none() {
+    if settings.mcp_require_auth && settings.mcp_gateway_context_secret.is_none() {
         return Err(ApiError::Configuration(
-            "MCP_API_KEY is required when MCP auth is required".to_string(),
+            "MCP_GATEWAY_CONTEXT_SECRET is required when MCP auth is required".to_string(),
         ));
     }
     Ok(())

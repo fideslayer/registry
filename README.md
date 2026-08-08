@@ -64,5 +64,10 @@ by default; mutating tools require `MCP_API_KEY` and explicit
 `MCP_MUTATING_TOOLS_ENABLED=true`.
 
 For production deployments, set `MCP_REQUIRE_AUTH=true` and provide
-`MCP_API_KEY` through the deployment secret store. The API key is sent in the
-`x-mcp-api-key` header by the trusted MCP client or agent runtime.
+`MCP_GATEWAY_CONTEXT_SECRET` through the deployment secret store. The trusted
+gateway signs `v1` contexts with a SHA-256 message authentication code over newline-separated
+`version`, `principal_sub`, `workspace_id`, `issued_at`, and `nonce`; it sends
+the values in the corresponding `x-fideslayer-context-*` headers. Contexts are
+accepted for at most 60 seconds and are resolved against persisted System
+membership before a read tool returns data. `MCP_API_KEY` remains reserved for
+explicitly enabled mutating tools.

@@ -2,6 +2,7 @@ use axum::{http::HeaderMap, Json};
 use serde_json::Value;
 use std::sync::Arc;
 
+use super::mcp_context::{verify_gateway_context, GatewayPrincipal};
 use super::{
     mcp_error, mcp_tool_call, mcp_tool_is_mutating, mcp_tools, AppState, McpError, McpRequest,
     McpResponse,
@@ -67,18 +68,30 @@ async fn call_tool(
         .get("name")
         .and_then(Value::as_str)
         .ok_or_else(|| mcp_error(-32602, "tool name is required"))?;
-    authorize_tool(state, headers, name)?;
+    let principal = authorize_tool(state, headers, name)?;
     let args = params.get("arguments").unwrap_or(&Value::Null);
-    mcp_tool_call(state, name, args).await
+    mcp_tool_call(state, name, args, principal.as_ref()).await
 }
 
 /// Authorizes MCP tool access based on mutability and API key state.
-fn authorize_tool(state: &AppState, headers: &HeaderMap, name: &str) -> Result<(), McpError> {
+fn authorize_tool(
+    state: &AppState,
+    headers: &HeaderMap,
+    name: &str,
+) -> Result<Option<GatewayPrincipal>, McpError> {
     let Some(mutating) = mcp_tool_is_mutating(&state.settings, name) else {
         return Err(mcp_error(-32601, "unknown or disabled MCP tool"));
     };
     if !state.settings.mcp_require_auth && !mutating {
-        return Ok(());
+        return Ok(None);
+    }
+    if state.settings.mcp_require_auth && !mutating {
+        let secret = state
+            .settings
+            .mcp_gateway_context_secret
+            .as_deref()
+            .ok_or_else(|| mcp_error(-32001, "MCP gateway context is not configured"))?;
+        return verify_gateway_context(headers, secret, chrono::Utc::now().timestamp()).map(Some);
     }
     let expected = state
         .settings
@@ -89,7 +102,7 @@ fn authorize_tool(state: &AppState, headers: &HeaderMap, name: &str) -> Result<(
         .get("x-mcp-api-key")
         .and_then(|value| value.to_str().ok());
     if provided == Some(expected) {
-        Ok(())
+        Ok(None)
     } else {
         Err(mcp_error(-32000, "MCP authorization failed"))
     }

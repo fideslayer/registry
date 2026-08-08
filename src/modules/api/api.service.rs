@@ -50,6 +50,12 @@ mod flows_route;
 pub(crate) mod flows_route_service;
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
+#[path = "routes/mcp/mcp.authorization.rs"]
+mod mcp_authorization;
+#[path = "routes/mcp/mcp.context.rs"]
+mod mcp_context;
+#[path = "routes/mcp/mcp.read_tools.rs"]
+mod mcp_read_tools;
 #[path = "routes/mcp/mcp.controller.rs"]
 mod mcp_route;
 #[path = "routes/mcp/mcp.service.rs"]

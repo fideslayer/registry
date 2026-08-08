@@ -28,7 +28,12 @@ pub(crate) use flows_route_service::{
     CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment,
 };
 pub(crate) use health_route::health;
+pub(crate) use mcp_authorization::{require_flow_access, visible_flows};
+pub(crate) use mcp_context::GatewayPrincipal;
 pub(crate) use mcp_route::mcp;
+pub(crate) use mcp_read_tools::mcp_read_tool;
+#[cfg(test)]
+pub(crate) use mcp_context::verify_gateway_context;
 #[cfg(test)]
 pub(crate) use mcp_service::mcp_tool_names;
 pub(crate) use mcp_service::{mcp_tool_is_mutating, mcp_tools, validate_mcp_settings};

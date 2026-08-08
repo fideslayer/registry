@@ -181,7 +181,6 @@ fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
 #[test]
 fn merge_from_manager_persists_langsmith_info_from_server_status() {
     let mut stored = stored_run_for_test();
-
     let status = serde_json::json!({
             "ok": true,
             "current": null,

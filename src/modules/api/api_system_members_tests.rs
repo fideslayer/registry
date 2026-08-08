@@ -114,6 +114,7 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
         mcp_mutating_tools_enabled: false,
         mcp_require_auth: false,
         mcp_api_key: None,
+        mcp_gateway_context_secret: None,
         user_management: auth_test_support::auth_test_settings(),
         cors_allowed_origins: Vec::new(),
     }
