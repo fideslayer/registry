@@ -1,11 +1,11 @@
 -- Initial product API schema.
-CREATE TABLE flows (
+CREATE TABLE IF NOT EXISTS flows (
     id TEXT PRIMARY KEY,
     data TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
-CREATE TABLE runs (
+CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY,
     flow_id TEXT NOT NULL,
     data TEXT NOT NULL,
@@ -13,7 +13,7 @@ CREATE TABLE runs (
     FOREIGN KEY(flow_id) REFERENCES flows(id)
 );
 
-CREATE TABLE schedules (
+CREATE TABLE IF NOT EXISTS schedules (
     id TEXT PRIMARY KEY,
     flow_id TEXT NOT NULL,
     data TEXT NOT NULL,
@@ -22,24 +22,24 @@ CREATE TABLE schedules (
     FOREIGN KEY(flow_id) REFERENCES flows(id)
 );
 
-CREATE TABLE validations (
+CREATE TABLE IF NOT EXISTS validations (
     id TEXT PRIMARY KEY,
     data TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
-CREATE TABLE release_checks (
+CREATE TABLE IF NOT EXISTS release_checks (
     id TEXT PRIMARY KEY,
     data TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
-CREATE TABLE settings (
+CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     data TEXT NOT NULL
 );
 
-CREATE TABLE system_members (
+CREATE TABLE IF NOT EXISTS system_members (
     system_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     role TEXT NOT NULL,
