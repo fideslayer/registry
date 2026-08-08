@@ -101,7 +101,11 @@ fn stored_members_authorize_system_actions_by_user_and_system() {
     .expect("stranger denied"));
 }
 
-fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Settings {
+fn member_test_settings(
+    database_path: PathBuf,
+    artifacts_dir: PathBuf,
+    auth_service_url: String,
+) -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_path,
@@ -115,19 +119,68 @@ fn member_test_settings(database_path: PathBuf, artifacts_dir: PathBuf) -> Setti
         mcp_require_auth: false,
         mcp_api_key: None,
         mcp_gateway_context_secret: None,
-        user_management: auth_test_support::auth_test_settings(),
+        user_management: UserManagementSettings {
+            auth_service_url,
+            auth_service_api_key: "registry-secret".to_string(),
+        },
         cors_allowed_origins: Vec::new(),
     }
 }
 
 #[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the endpoint test documents the full local-membership authorization flow"
+)]
 async fn system_members_api_requires_owner_for_member_management() {
+    use axum::{
+        http::{header, HeaderMap, StatusCode},
+        routing::post,
+        Json, Router,
+    };
+
+    async fn verify(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
+        if headers
+            .get("x-auth-service-key")
+            .and_then(|value| value.to_str().ok())
+            != Some("registry-secret")
+        {
+            return Err(StatusCode::UNAUTHORIZED);
+        }
+        let user_id = match headers
+            .get(header::AUTHORIZATION)
+            .and_then(|value| value.to_str().ok())
+        {
+            Some("Bearer owner-token") => "ofek",
+            Some("Bearer viewer-token") => "stakeholder",
+            _ => return Err(StatusCode::UNAUTHORIZED),
+        };
+        Ok(Json(serde_json::json!({
+            "user_id": user_id,
+            "auth0_sub": format!("auth0|{user_id}"),
+            "email": null,
+            "email_verified": false,
+            "workspace_ids": ["workspace-main"]
+        })))
+    }
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("mock Auth Service listener");
+    let address = listener.local_addr().expect("mock Auth Service address");
+    let server = tokio::spawn(async move {
+        axum::serve(listener, Router::new().route("/v1/verify", post(verify)))
+            .await
+            .expect("mock Auth Service serves");
+    });
+    let auth_service_url = format!("http://{address}");
     let root =
         std::env::temp_dir().join(format!("fideslayer-system-members-{}", std::process::id()));
     let state = std::sync::Arc::new(
         AppState::new(member_test_settings(
             root.join("api.sqlite3"),
             root.join("artifacts"),
+            auth_service_url,
         ))
         .expect("app state created"),
     );
@@ -141,11 +194,7 @@ async fn system_members_api_requires_owner_for_member_management() {
     .expect_err("missing principal denied");
     assert!(matches!(unauthorized, ApiError::Unauthorized));
 
-    let owner_headers = auth_test_support::auth_headers(&auth_test_support::test_jwt(
-        "ofek",
-        auth_test_support::TEST_AUDIENCE,
-        300,
-    ));
+    let owner_headers = auth_test_support::auth_headers("owner-token");
     let owner = upsert_system_member(
         axum::extract::State(std::sync::Arc::clone(&state)),
         axum::extract::Path(("marketing".to_string(), "ofek".to_string())),
@@ -172,11 +221,7 @@ async fn system_members_api_requires_owner_for_member_management() {
     .0;
     assert_eq!(viewer.role, SystemMemberRole::Viewer);
 
-    let mut viewer_headers = auth_test_support::auth_headers(&auth_test_support::test_jwt(
-        "stakeholder",
-        auth_test_support::TEST_AUDIENCE,
-        300,
-    ));
+    let mut viewer_headers = auth_test_support::auth_headers("viewer-token");
     viewer_headers.insert(
         "x-fideslayer-user-id",
         "ofek".parse().expect("spoofed header value"),
@@ -192,5 +237,6 @@ async fn system_members_api_requires_owner_for_member_management() {
     .await
     .expect_err("viewer cannot manage access");
     assert!(matches!(forbidden, ApiError::Forbidden));
+    server.abort();
     std::fs::remove_dir_all(root).expect("test root removed");
 }

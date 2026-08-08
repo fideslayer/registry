@@ -29,7 +29,7 @@ pub struct Settings {
     pub mcp_api_key: Option<String>,
     /// Shared secret that verifies trusted gateway identity contexts.
     pub mcp_gateway_context_secret: Option<String>,
-    /// User-management JWT validation settings.
+    /// Auth Service delegation settings for user-management verification.
     pub user_management: super::UserManagementSettings,
     /// Browser origins allowed to call the protected API.
     pub cors_allowed_origins: Vec<String>,

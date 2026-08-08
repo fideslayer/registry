@@ -70,7 +70,6 @@ chrono = { version = "0.4", features = ["serde"] }
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
-jsonwebtoken = "9"
 refinery = { version = "0.9.2", features = ["rusqlite-bundled"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
