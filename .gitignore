@@ -1,0 +1,9 @@
+# Rust build output
+target/
+
+# Local configuration and database/artifact state
+.env
+.env.*
+!.env.example
+*.sqlite3
+artifacts/

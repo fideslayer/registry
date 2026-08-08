@@ -2,7 +2,7 @@
 //!
 use std::{net::SocketAddr, sync::Arc};
 
-use api::modules::api::{
+use registry::modules::api::{
     routes::router::build_router,
     service::{AppState, Settings},
 };

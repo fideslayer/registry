@@ -1,10 +1,10 @@
 [package]
-name = "api"
+name = "registry"
 version = "0.1.5"
 edition = "2021"
-description = "Product API server for QA flows, runs, reviews, and evidence"
+description = "FidesLayer product API registry for flows, validations, runs, and evidence"
 license = "MIT"
-repository = "https://github.com/tupe12334/fideslayer"
+repository = "https://github.com/fideslayer/registry"
 keywords = ["api", "qa", "runs"]
 categories = ["development-tools"]
 publish = false
