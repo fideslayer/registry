@@ -49,7 +49,6 @@ pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{
     langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
-    require_langsmith_api_key,
 };
 pub use routes_state::AppState;
 pub(crate) use run_adapter_types::{
