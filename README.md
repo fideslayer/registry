@@ -1,6 +1,7 @@
-# API server
+# FidesLayer Registry
 
-This is the product API service. It owns product state that is not part of the agent runtime itself:
+The Registry is FidesLayer's product API service. It owns product state that is
+not part of the agent runtime itself:
 
 - flow definitions
 - run records
@@ -13,11 +14,11 @@ The runtime execution boundary stays in the [runtime-manager repository](https:/
 ## Run locally
 
 ```sh
-cargo run --manifest-path server/Cargo.toml
+cargo run
 ```
 
-Local configuration is documented in [`server/.env.example`](./.env.example).
-Copy it to `server/.env` and load it in the shell before starting the API.
+Local configuration is documented in [`.env.example`](./.env.example).
+Copy it to `.env` and load it in the shell before starting the API.
 
 ## Database migrations
 
@@ -31,7 +32,7 @@ touched. Refinery migration files are the explicit SQL exception.
 The application runs the migration manager before serving requests:
 
 ```sh
-cargo test --manifest-path server/Cargo.toml
+cargo test
 ```
 
 Schema changes must include a new versioned migration and be verified against a

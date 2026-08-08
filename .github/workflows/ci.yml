@@ -1,0 +1,29 @@
+name: registry-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: taiki-e/install-action@nextest
+      - name: Format
+        run: cargo fmt -- --check
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Documentation
+        run: RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
+      - name: Tests
+        run: cargo nextest run
+      - name: Build image
+        run: docker build --tag fideslayer-registry:ci .

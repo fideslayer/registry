@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+linecheck_bin="${CARGO_HOME:-$HOME/.cargo}/bin/linecheck"
+nextest_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest"
+
+cd "$repo_root"
+
+echo "== cargo fmt =="
+cargo fmt -- --check
+
+echo "== cargo clippy =="
+cargo clippy --all-targets -- -D warnings
+
+echo "== cargo doc =="
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
+
+echo "== cargo nextest =="
+if [[ -x "$nextest_bin" ]]; then
+  cargo nextest run
+else
+  cargo test
+fi
+
+echo "== linecheck =="
+if [[ -x "$linecheck_bin" ]]; then
+  "$linecheck_bin" .
+else
+  echo "linecheck is not installed; continuing without it" >&2
+fi
