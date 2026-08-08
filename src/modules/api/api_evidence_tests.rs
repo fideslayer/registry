@@ -22,17 +22,6 @@ fn langsmith_api_url_uses_versioned_api_base() {
 }
 
 #[test]
-fn require_langsmith_api_key_errors_when_missing() {
-    let result = require_langsmith_api_key(None);
-
-    assert!(result.is_err());
-    assert!(result
-        .unwrap_err()
-        .to_string()
-        .contains("LANGSMITH_API_KEY is required"));
-}
-
-#[test]
 fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
     let mut stored = stored_run_for_test();
     stored.manager_current = Some(serde_json::json!({

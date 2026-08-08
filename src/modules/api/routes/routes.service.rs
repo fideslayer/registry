@@ -40,7 +40,7 @@ impl Settings {
     ///
     /// # Errors
     ///
-    /// Returns an error if required MCP or tracing configuration is missing.
+    /// Returns an error if required MCP configuration is missing.
     pub fn from_env() -> Result<Self, ApiError> {
         let settings = Self {
             bind_addr: env_or("API_BIND_ADDR", "127.0.0.1:8787"),
@@ -52,11 +52,11 @@ impl Settings {
             api_base_url: env_or("API_BASE_URL", "http://127.0.0.1:8787")
                 .trim_end_matches('/')
                 .to_string(),
-            langsmith_api_key: Some(require_langsmith_api_key(env_first(&[
+            langsmith_api_key: env_first(&[
                 "LANGSMITH_PI_API_KEY",
                 "LANGSMITH_API_KEY",
                 "LANGCHAIN_API_KEY",
-            ]))?),
+            ]),
             langsmith_api_url: langsmith_api_url(
                 env_first(&[
                     "LANGSMITH_PI_ENDPOINT",
@@ -141,11 +141,4 @@ pub(crate) fn langsmith_api_url(endpoint: Option<&str>) -> String {
     } else {
         format!("{base}/api/v1")
     }
-}
-
-/// Requires a `LangSmith` API key for trace lookup.
-pub(crate) fn require_langsmith_api_key(value: Option<String>) -> Result<String, ApiError> {
-    value
-        .filter(|api_key| !api_key.trim().is_empty())
-        .ok_or_else(|| ApiError::Configuration("LANGSMITH_API_KEY is required".to_string()))
 }
