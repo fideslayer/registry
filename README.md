@@ -38,12 +38,12 @@ cargo test
 Schema changes must include a new versioned migration and be verified against a
 clean database and a database containing existing data.
 
-Required Auth0 production configuration:
+Required Auth Service production configuration:
 
-- `AUTH0_ISSUER=https://fideslayer.us.auth0.com/`
-- `AUTH0_AUDIENCE=<FidesLayer Auth0 API audience>`
-- `AUTH0_JWKS_URL=https://fideslayer.us.auth0.com/.well-known/jwks.json`
-- `AUTH0_JWT_ALGORITHM=RS256`
+- `AUTH_SERVICE_URL=http://auth-service:8788`
+- `AUTH_SERVICE_API_KEY=<shared Auth Service key>`
+
+Registry delegates bearer-token validation to `POST ${AUTH_SERVICE_URL}/v1/verify`, forwarding the request's `Authorization: Bearer …` header and its service key as `X-Auth-Service-Key`. Auth Service is the only component in this boundary that validates Auth0 JWTs/JWKS. Registry consumes the trusted principal response and still applies its local System membership and product ABAC authorization.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
