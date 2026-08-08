@@ -21,6 +21,16 @@ fn api_exposes_canonical_validation_routes_with_validation_aliases() {
 }
 
 #[test]
+fn checked_in_openapi_artifact_matches_the_generated_contract() {
+    let artifact = std::fs::read_to_string("openapi.json")
+        .expect("openapi.json should be generated and checked in");
+    let checked_in: serde_json::Value =
+        serde_json::from_str(&artifact).expect("openapi.json should contain valid JSON");
+
+    assert_eq!(checked_in, openapi_document());
+}
+
+#[test]
 fn swagger_openapi_covers_every_mounted_rest_operation() {
     let document = openapi_document();
     let paths = document

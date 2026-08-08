@@ -22,7 +22,7 @@ fn migrations_apply_to_clean_database_and_are_idempotent() {
         .expect("count migration history");
 
     assert_eq!(flow_count, 1);
-    assert_eq!(migration_count, 1);
+    assert_eq!(migration_count, 2);
 }
 
 #[test]
@@ -48,5 +48,5 @@ fn migrations_adopt_existing_initial_schema() {
         .expect("count migration history");
 
     assert_eq!(flow_count, 1);
-    assert_eq!(migration_count, 1);
+    assert_eq!(migration_count, 2);
 }
