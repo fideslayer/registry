@@ -8,7 +8,7 @@ This is the product API service. It owns product state that is not part of the a
 - persisted manager snapshots for evidence review
 - local artifact reads under `/artifacts/*`
 
-The runtime execution boundary stays in `runtime-agent-manager`; this service calls that manager over HTTP when a run starts, stops, or refreshes status.
+The runtime execution boundary stays in the [runtime-manager repository](https://github.com/fideslayer/runtime-manager); this service calls that manager over HTTP when a run starts, stops, or refreshes status.
 
 ## Run locally
 
