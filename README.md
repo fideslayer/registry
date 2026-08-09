@@ -20,6 +20,19 @@ cargo run
 Local configuration is documented in [`.env.example`](./.env.example).
 Copy it to `.env` and load it in the shell before starting the API.
 
+## Observability
+
+Registry always emits structured logs. To export request spans through its existing
+Axum `TraceLayer`, configure either standard OTLP endpoint variable:
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT` (for example, `http://collector:4318`)
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (for example,
+  `http://collector:4318/v1/traces`)
+
+OTLP is optional and uses OTLP/HTTP protobuf, so it works with any compatible
+collector or backend. It is disabled without an endpoint. This operational
+tracing does not change the product's persisted run `traceparent` metadata.
+
 ## Database migrations
 
 The API uses SQLite locally and applies all schema changes through Refinery.
