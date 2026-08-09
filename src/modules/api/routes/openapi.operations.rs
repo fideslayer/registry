@@ -53,8 +53,9 @@ fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
     reason = "complete REST route inventory is easier to audit as one table"
 )]
 const fn product_operation_templates(
-) -> [(&'static str, &'static str, &'static str, &'static str); 26] {
+) -> [(&'static str, &'static str, &'static str, &'static str); 27] {
     [
+        ("post", "/systems", "Create a System", "systems"),
         ("get", "/flows", "List flows", "flows"),
         ("post", "/flows", "Create a flow", "flows"),
         (

@@ -111,6 +111,8 @@ mod storage_service;
 mod system_access;
 #[path = "routes/system_members/mod.rs"]
 mod system_members;
+#[path = "routes/systems/systems.controller.rs"]
+mod systems_route;
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
 #[path = "user_management.rs"]

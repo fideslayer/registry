@@ -470,6 +470,33 @@
         ]
       }
     },
+    "/api/systems": {
+      "post": {
+        "operationId": "post_api_systems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Create a System",
+        "tags": [
+          "systems"
+        ]
+      }
+    },
     "/api/systems/{system_id}/members": {
       "get": {
         "operationId": "get_api_systems_system_id_members",
@@ -1090,6 +1117,33 @@
         "summary": "Update environment settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/v1/systems": {
+      "post": {
+        "operationId": "post_api_v1_systems",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Create a System",
+        "tags": [
+          "systems"
         ]
       }
     },
