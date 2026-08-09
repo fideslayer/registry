@@ -83,6 +83,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
         auth_test_support::auth_headers("creator-token"),
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
+            workspace_id: "workspace-main".to_string(),
         }),
     )
     .await
@@ -93,9 +94,20 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
     assert_eq!(system.name, "Google");
     assert_eq!(
         *owner_grant.lock().expect("grant lock"),
-        Some(serde_json::json!({"resource_type":"system","resource_id":"google"}))
+        Some(serde_json::json!({
+            "resource_type":"system", "resource_id":"google", "workspace_id":"workspace-main"
+        }))
     );
     let db = state.lock_db().expect("db");
+    assert_eq!(
+        db.query_row(
+            "SELECT workspace_id FROM systems WHERE id = 'google'",
+            [],
+            |row| row.get::<_, String>(0)
+        )
+        .expect("stored system workspace"),
+        "workspace-main"
+    );
     assert_eq!(
         db.query_row("SELECT name FROM systems WHERE id = 'google'", [], |row| {
             row.get::<_, String>(0)
