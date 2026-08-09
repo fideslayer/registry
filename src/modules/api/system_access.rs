@@ -1,9 +1,8 @@
-use axum::http::HeaderMap;
+use axum::http::{header, HeaderMap, StatusCode};
+use rusqlite::OptionalExtension;
+use serde::Deserialize;
 
-use super::{
-    authenticated_principal, authorize_system_member, load_runs, ApiError, AppState, Flow, Run,
-    StoredRun,
-};
+use super::{bearer_token, load_runs, ApiError, AppState, Flow, Run, StoredRun};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 pub(crate) async fn require_system_action(
@@ -12,10 +11,7 @@ pub(crate) async fn require_system_action(
     system_id: &str,
     action: SystemAction,
 ) -> Result<(), ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
-    let db = state.lock_db()?;
-    if authorize_system_member(&db, system_id, &principal.user_id, action)? {
+    if authorize_system_action(state, headers, system_id, action).await? {
         Ok(())
     } else {
         Err(ApiError::Forbidden)
@@ -27,10 +23,75 @@ pub(crate) async fn can_view_system(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Result<bool, ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
-    let db = state.lock_db()?;
-    authorize_system_member(&db, system_id, &principal.user_id, SystemAction::ViewSystem)
+    authorize_system_action(state, headers, system_id, SystemAction::ViewSystem).await
+}
+
+async fn authorize_system_action(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    action: SystemAction,
+) -> Result<bool, ApiError> {
+    let workspace_id = {
+        let db = state.lock_db()?;
+        db.query_row(
+            "SELECT workspace_id FROM systems WHERE id = ?1",
+            [system_id],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?
+    };
+    let Some(workspace_id) = workspace_id else {
+        return Ok(false);
+    };
+    let token = bearer_token(headers)?;
+    let response = state
+        .client
+        .post(format!(
+            "{}/v1/authorize",
+            state.settings.user_management.auth_service_url
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(
+            "X-Auth-Service-Key",
+            &state.settings.user_management.auth_service_api_key,
+        )
+        .json(&serde_json::json!({
+            "action": action_name(action),
+            "resource": {
+                "resource_type": "system",
+                "resource_id": system_id,
+                "workspace_id": workspace_id,
+            },
+            "context": {"mfa_required": false},
+        }))
+        .send()
+        .await?;
+    if response.status() == StatusCode::UNAUTHORIZED {
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(response
+        .error_for_status()?
+        .json::<AuthorizationDecision>()
+        .await?
+        .allow)
+}
+
+#[derive(Deserialize)]
+struct AuthorizationDecision {
+    allow: bool,
+}
+
+fn action_name(action: SystemAction) -> &'static str {
+    match action {
+        SystemAction::ViewSystem | SystemAction::ViewReport => "view",
+        SystemAction::EditSystem
+        | SystemAction::ManageEnvironments
+        | SystemAction::CreateFlow
+        | SystemAction::EditFlow
+        | SystemAction::TriggerRun => "edit",
+        SystemAction::ManageAccess => "manage_access",
+    }
 }
 
 pub(crate) fn required_flow_system_id(flow: &Flow) -> Result<&str, ApiError> {
