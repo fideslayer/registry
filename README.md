@@ -36,13 +36,14 @@ tracing does not change the product's persisted run `traceparent` metadata.
 ## Database migrations
 
 The API uses SQLite locally and applies all schema changes through Refinery.
-Checked-in migrations live in [`server/migrations/`](./migrations/). Do not edit
+Checked-in migrations live in [`migrations/`](./migrations/). Do not edit
 production schemas manually or add boot-time `CREATE TABLE IF NOT EXISTS` logic.
 Application CRUD uses SeaQuery through the shared `rusqlite` adapter; new direct
 SQL should not be added to storage code. Existing `rusqlite` queries are
 transitional and are migrated incrementally when their storage module is
 touched. Refinery migration files are the explicit SQL exception.
-The application runs the migration manager before serving requests:
+The application runs the migration manager before serving requests. Verify
+migration behavior with the test suite:
 
 ```sh
 cargo test
