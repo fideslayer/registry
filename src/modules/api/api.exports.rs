@@ -112,11 +112,14 @@ pub(crate) use system_members::{
     SystemMember, SystemMemberRole, UpsertSystemMemberRequest,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
+pub(crate) use systems_route::create_system;
+#[cfg(test)]
+pub(crate) use systems_route::CreateSystemRequest;
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,
 };
-pub(crate) use user_management::authenticated_principal;
+pub(crate) use user_management::bearer_token;
 #[cfg(test)]
 pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
 pub(crate) use user_management_settings::UserManagementSettings;
