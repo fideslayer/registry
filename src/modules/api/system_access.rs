@@ -45,6 +45,8 @@ async fn authorize_system_action(
         return Ok(false);
     };
     let token = bearer_token(headers)?;
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let response = state
         .client
         .post(format!(
@@ -56,6 +58,7 @@ async fn authorize_system_action(
             "X-Auth-Service-Key",
             &state.settings.user_management.auth_service_api_key,
         )
+        .headers(trace_headers)
         .json(&serde_json::json!({
             "action": action_name(action),
             "resource": {

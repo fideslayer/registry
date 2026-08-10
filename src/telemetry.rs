@@ -2,9 +2,13 @@
 
 use std::time::Duration;
 
+use axum::http::{HeaderMap, Request};
 use opentelemetry::{global, trace::TracerProvider as _};
+use opentelemetry_http::{HeaderExtractor, HeaderInjector};
 use opentelemetry_otlp::{Protocol, WithExportConfig};
 use opentelemetry_sdk::{trace::SdkTracerProvider, Resource};
+use tracing::{debug, info_span, Span};
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
 /// Owns the process-wide provider and flushes pending spans on drop.
@@ -25,6 +29,32 @@ impl Drop for TelemetryGuard {
     }
 }
 
+/// Builds an inbound server span whose parent is the W3C context sent by the caller.
+pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
+    let span = info_span!(
+        "request",
+        method = %request.method(),
+        uri = %request.uri(),
+        version = ?request.version(),
+    );
+    global::get_text_map_propagator(|propagator| {
+        if span
+            .set_parent(propagator.extract(&HeaderExtractor(request.headers())))
+            .is_err()
+        {
+            debug!("request span already had an OpenTelemetry parent");
+        }
+    });
+    span
+}
+
+/// Adds the current tracing span's W3C context to downstream HTTP headers.
+pub(crate) fn inject_current_context(headers: &mut HeaderMap) {
+    global::get_text_map_propagator(|propagator| {
+        propagator.inject_context(&Span::current().context(), &mut HeaderInjector(headers));
+    });
+}
+
 /// Initializes structured logs and optional OTLP tracing.
 ///
 /// OTLP is enabled only when a standard OTLP endpoint variable is configured.
@@ -37,6 +67,7 @@ impl Drop for TelemetryGuard {
 pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::error::Error>> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     let fmt_layer = tracing_subscriber::fmt::layer().with_target(false);
+    global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
 
     if otlp_enabled() {
         let resource = Resource::builder().with_service_name(service_name).build();

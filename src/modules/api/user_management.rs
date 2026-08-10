@@ -40,10 +40,13 @@ pub(crate) async fn authenticated_principal(
 ) -> Result<AuthenticatedPrincipal, ApiError> {
     settings.validate_for_startup()?;
     let token = bearer_token(headers)?;
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let response = client
         .post(format!("{}/v1/verify", settings.auth_service_url))
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .header("X-Auth-Service-Key", &settings.auth_service_api_key)
+        .headers(trace_headers)
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
