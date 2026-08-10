@@ -13,12 +13,13 @@ fn migrations_create_a_persistent_systems_table() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::items_after_statements,
+    reason = "test-local mock handler keeps its request-capture state in the enclosing test"
+)]
 async fn create_system_persists_product_data_then_grants_creator_owner_through_auth_service() {
     use axum::{http::HeaderMap, routing::post, Json, Router};
-    use std::{
-        path::PathBuf,
-        sync::{Arc, Mutex},
-    };
+    use std::sync::{Arc, Mutex};
 
     let owner_grant = Arc::new(Mutex::new(None));
     let recorded_grant = Arc::clone(&owner_grant);
@@ -60,7 +61,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
     let root = std::env::temp_dir().join(format!("fideslayer-systems-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: PathBuf::from(root.join("api.sqlite3")),
+        database_path: root.join("api.sqlite3"),
         artifacts_dir: root.join("artifacts"),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -115,16 +116,18 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
         .expect("stored system"),
         "Google"
     );
+    drop(db);
     server.abort();
 }
 
 #[tokio::test]
+#[expect(
+    clippy::items_after_statements,
+    reason = "test-local mock handler keeps its request-capture state in the enclosing test"
+)]
 async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
     use axum::{http::HeaderMap, routing::post, Json, Router};
-    use std::{
-        path::PathBuf,
-        sync::{Arc, Mutex},
-    };
+    use std::sync::{Arc, Mutex};
 
     let authorization_request = Arc::new(Mutex::new(None));
     let captured_request = Arc::clone(&authorization_request);
@@ -152,7 +155,7 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
     let root = std::env::temp_dir().join(format!("fideslayer-system-view-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: PathBuf::from(root.join("api.sqlite3")),
+        database_path: root.join("api.sqlite3"),
         artifacts_dir: root.join("artifacts"),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),

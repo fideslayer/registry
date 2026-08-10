@@ -82,7 +82,7 @@ struct AuthorizationDecision {
     allow: bool,
 }
 
-fn action_name(action: SystemAction) -> &'static str {
+const fn action_name(action: SystemAction) -> &'static str {
     match action {
         SystemAction::ViewSystem | SystemAction::ViewReport => "view",
         SystemAction::EditSystem
