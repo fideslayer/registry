@@ -471,6 +471,21 @@
       }
     },
     "/api/systems": {
+      "get": {
+        "operationId": "get_api_systems",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "List authorized Systems",
+        "tags": [
+          "systems"
+        ]
+      },
       "post": {
         "operationId": "post_api_systems",
         "requestBody": {
@@ -1121,6 +1136,21 @@
       }
     },
     "/api/v1/systems": {
+      "get": {
+        "operationId": "get_api_v1_systems",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "List authorized Systems",
+        "tags": [
+          "systems"
+        ]
+      },
       "post": {
         "operationId": "post_api_v1_systems",
         "requestBody": {
