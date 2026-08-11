@@ -135,4 +135,7 @@ pub(crate) use validations_types::{
     StartValidationRunsRequest, StartValidationRunsResponse, Validation, ValidationStatus,
     ValidationSynthesis,
 };
-pub(crate) use workspaces_route::list_workspaces;
+pub(crate) use workspaces_route::{
+    create_workspace_membership, delete_workspace_membership, list_workspace_memberships,
+    list_workspaces, update_workspace_membership,
+};
