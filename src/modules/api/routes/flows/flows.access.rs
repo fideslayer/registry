@@ -55,6 +55,7 @@ pub enum SystemAction {
     TriggerRun,
     ViewReport,
     ManageAccess,
+    DeleteSystem,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]

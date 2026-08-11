@@ -103,7 +103,7 @@ pub(crate) use storage_service::{
 
 pub(crate) use system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
-    required_flow_system_id, run_belongs_to_viewable_system,
+    require_workspace_membership, required_flow_system_id, run_belongs_to_viewable_system,
 };
 pub(crate) use system_members::authorize_system_member;
 #[cfg(test)]
@@ -112,7 +112,7 @@ pub(crate) use system_members::{
     SystemMember, SystemMemberRole, UpsertSystemMemberRequest,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
-pub(crate) use systems_route::{create_system, list_systems};
+pub(crate) use systems_route::{create_system, delete_system, get_system, list_systems, update_system};
 #[cfg(test)]
 pub(crate) use systems_route::CreateSystemRequest;
 pub(crate) use trace_types::{

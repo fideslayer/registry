@@ -25,6 +25,7 @@ impl SystemMemberRole {
                     | SystemAction::EditFlow
                     | SystemAction::TriggerRun
                     | SystemAction::ViewReport
+                    | SystemAction::DeleteSystem
             ),
             Self::Viewer => matches!(action, SystemAction::ViewSystem | SystemAction::ViewReport),
         }

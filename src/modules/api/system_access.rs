@@ -26,6 +26,46 @@ pub(crate) async fn can_view_system(
     authorize_system_action(state, headers, system_id, SystemAction::ViewSystem).await
 }
 
+/// Requires an Auth Service workspace-membership decision for a supplied workspace.
+///
+/// Auth Service owns workspace metadata and resolves membership through `OpenFGA`.
+/// Registry consumes its protected workspace-read result rather than trusting Auth0
+/// claims or caller-provided workspace membership.
+pub(crate) async fn require_workspace_membership(
+    state: &AppState,
+    headers: &HeaderMap,
+    workspace_id: &str,
+) -> Result<(), ApiError> {
+    state.settings.user_management.validate_for_startup()?;
+    let token = bearer_token(headers)?;
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
+    let encoded_workspace_id =
+        url::form_urlencoded::byte_serialize(workspace_id.as_bytes()).collect::<String>();
+    let response = state
+        .client
+        .get(format!(
+            "{}/v1/workspaces/{encoded_workspace_id}",
+            state.settings.user_management.auth_service_url
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(
+            "X-Auth-Service-Key",
+            &state.settings.user_management.auth_service_api_key,
+        )
+        .headers(trace_headers)
+        .send()
+        .await?;
+    match response.status() {
+        StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
+        StatusCode::FORBIDDEN | StatusCode::NOT_FOUND => Err(ApiError::Forbidden),
+        _ => {
+            response.error_for_status()?;
+            Ok(())
+        }
+    }
+}
+
 async fn authorize_system_action(
     state: &AppState,
     headers: &HeaderMap,
@@ -96,6 +136,7 @@ const fn action_name(action: SystemAction) -> &'static str {
         | SystemAction::EditFlow
         | SystemAction::TriggerRun => "edit",
         SystemAction::ManageAccess => "manage_access",
+        SystemAction::DeleteSystem => "delete",
     }
 }
 
