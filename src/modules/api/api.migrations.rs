@@ -1,4 +1,4 @@
-use rusqlite::Connection;
+use postgres::Client as Connection;
 
 use crate::modules::api::service::ApiError;
 

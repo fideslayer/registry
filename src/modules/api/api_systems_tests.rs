@@ -2,20 +2,24 @@ use super::*;
 
 #[test]
 fn migrations_create_a_persistent_systems_table() {
-    let mut db = rusqlite::Connection::open_in_memory().expect("in-memory db");
+    let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
 
     db.execute(
-        "INSERT INTO systems (id, name, created_at) VALUES (?1, ?2, ?3)",
-        rusqlite::params!["marketing", "Marketing", "2026-08-08T00:00:00Z"],
+        "INSERT INTO systems (id, name, created_at) VALUES ($1, $2, $3)",
+        &[&"marketing", &"Marketing", &"2026-08-08T00:00:00Z"],
     )
     .expect("systems table accepts persisted System records");
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 #[expect(
     clippy::items_after_statements,
     reason = "test-local mock handler keeps its request-capture state in the enclosing test"
+)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "test-local mock server and assertions are intentionally co-located"
 )]
 async fn create_system_persists_product_data_then_grants_creator_owner_through_auth_service() {
     use axum::{http::HeaderMap, routing::post, Json, Router};
@@ -61,7 +65,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
     let root = std::env::temp_dir().join(format!("fideslayer-systems-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: root.join("api.sqlite3"),
+        database_url: test_database_url(),
         artifacts_dir: root.join("artifacts"),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -78,7 +82,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
         },
         cors_allowed_origins: Vec::new(),
     };
-    let state = Arc::new(AppState::new(settings).expect("state"));
+    let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
     let system = create_system(
         axum::extract::State(Arc::clone(&state)),
         auth_test_support::auth_headers("creator-token"),
@@ -99,28 +103,33 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
             "resource_type":"system", "resource_id":"google", "workspace_id":"workspace-main"
         }))
     );
-    let db = state.lock_db().expect("db");
+    let mut db = state.lock_db().expect("db");
     assert_eq!(
-        db.query_row(
-            "SELECT workspace_id FROM systems WHERE id = 'google'",
-            [],
-            |row| row.get::<_, String>(0)
+        tokio::task::block_in_place(
+            || db.query_one("SELECT workspace_id FROM systems WHERE id = 'google'", &[])
         )
-        .expect("stored system workspace"),
+        .expect("stored system workspace")
+        .try_get::<_, String>(0)
+        .expect("stored workspace id"),
         "workspace-main"
     );
     assert_eq!(
-        db.query_row("SELECT name FROM systems WHERE id = 'google'", [], |row| {
-            row.get::<_, String>(0)
-        })
-        .expect("stored system"),
+        tokio::task::block_in_place(
+            || db.query_one("SELECT name FROM systems WHERE id = 'google'", &[])
+        )
+        .expect("stored system")
+        .try_get::<_, String>(0)
+        .expect("stored system name"),
         "Google"
     );
     drop(db);
     server.abort();
+    std::thread::spawn(move || drop(state))
+        .join()
+        .expect("app state dropped outside Tokio runtime");
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 #[expect(
     clippy::items_after_statements,
     reason = "test-local mock handler keeps its request-capture state in the enclosing test"
@@ -155,7 +164,7 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
     let root = std::env::temp_dir().join(format!("fideslayer-system-view-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: root.join("api.sqlite3"),
+        database_url: test_database_url(),
         artifacts_dir: root.join("artifacts"),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -172,10 +181,13 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
         },
         cors_allowed_origins: Vec::new(),
     };
-    let state = Arc::new(AppState::new(settings).expect("state"));
-    state.lock_db().expect("db").execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ('google', 'Google', 'workspace-main', '2026-08-09T00:00:00Z')", [],
-    ).expect("system");
+    let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
+    {
+        let mut db = state.lock_db().expect("db");
+        tokio::task::block_in_place(|| db.execute(
+            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ('google', 'Google', 'workspace-main', '2026-08-09T00:00:00Z')", &[]
+        )).expect("system");
+    }
 
     assert!(can_view_system(
         &state,
@@ -191,9 +203,12 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
         }))
     );
     server.abort();
+    std::thread::spawn(move || drop(state))
+        .join()
+        .expect("app state dropped outside Tokio runtime");
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
     use axum::{routing::post, Json, Router};
     use std::sync::Arc;
@@ -219,7 +234,7 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
     let root = std::env::temp_dir().join(format!("fideslayer-list-systems-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: root.join("api.sqlite3"),
+        database_url: test_database_url(),
         artifacts_dir: root.join("artifacts"),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -237,15 +252,26 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
         cors_allowed_origins: Vec::new(),
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
-    state
-        .lock_db()
-        .expect("db")
-        .execute_batch(
-            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES
-             ('allowed', 'Allowed', 'workspace-main', '2026-08-10T00:00:00Z'),
-             ('denied', 'Denied', 'workspace-main', '2026-08-10T00:00:00Z');",
-        )
+    {
+        let mut db = state.lock_db().expect("db");
+        tokio::task::block_in_place(|| {
+            db.execute(
+                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES
+                 ($1, $2, $3, $4), ($5, $6, $7, $8)",
+                &[
+                    &"allowed",
+                    &"Allowed",
+                    &"workspace-main",
+                    &"2026-08-10T00:00:00Z",
+                    &"denied",
+                    &"Denied",
+                    &"workspace-main",
+                    &"2026-08-10T00:00:00Z",
+                ],
+            )
+        })
         .expect("systems");
+    }
 
     let systems = list_systems(
         axum::extract::State(state),

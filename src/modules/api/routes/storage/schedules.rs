@@ -1,11 +1,11 @@
-use sea_query::{Alias, Expr, OnConflict, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{ApiError, Schedule};
 
 use super::{json_insert, load_json, load_optional_json, SCHEDULES};
 
 /// Loads all schedules ordered by creation time.
-pub(crate) fn load_schedules(db: &rusqlite::Connection) -> Result<Vec<Schedule>, ApiError> {
+pub(crate) fn load_schedules(db: &mut postgres::Client) -> Result<Vec<Schedule>, ApiError> {
     load_json(
         db,
         Query::select()
@@ -18,7 +18,7 @@ pub(crate) fn load_schedules(db: &rusqlite::Connection) -> Result<Vec<Schedule>,
 
 /// Loads one schedule by identifier.
 pub(crate) fn load_schedule(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
     id: &str,
 ) -> Result<Option<Schedule>, ApiError> {
     load_optional_json(
@@ -33,7 +33,7 @@ pub(crate) fn load_schedule(
 
 /// Saves one schedule with an upsert.
 pub(crate) fn save_schedule(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
     schedule: &Schedule,
 ) -> Result<(), ApiError> {
     json_insert(

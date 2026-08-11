@@ -1,4 +1,4 @@
-use rusqlite::Connection;
+use postgres::Client;
 
 use super::flows_route_service::access_policy::SystemAction;
 use super::mcp_context::GatewayPrincipal;
@@ -6,7 +6,7 @@ use super::{authorize_system_member, mcp_error, Flow, McpError};
 
 /// Returns flows visible to a verified gateway principal.
 pub(crate) fn visible_flows(
-    db: &Connection,
+    db: &mut Client,
     flows: Vec<Flow>,
     principal: &GatewayPrincipal,
 ) -> Vec<Flow> {
@@ -20,7 +20,7 @@ pub(crate) fn visible_flows(
 
 /// Requires persisted System membership for a flow action.
 pub(crate) fn require_flow_access(
-    db: &Connection,
+    db: &mut Client,
     flow: &Flow,
     principal: &GatewayPrincipal,
     action: SystemAction,
@@ -34,7 +34,7 @@ pub(crate) fn require_flow_access(
 
 /// Checks a flow's System mapping, workspace boundary, and stored member role.
 fn can_access_flow(
-    db: &Connection,
+    db: &mut Client,
     flow: &Flow,
     principal: &GatewayPrincipal,
     action: SystemAction,

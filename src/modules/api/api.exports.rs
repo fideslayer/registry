@@ -48,7 +48,7 @@ pub(crate) use parallel_types::{
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{
-    langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
+    database_url, langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
 };
 pub use routes_state::AppState;
 pub(crate) use run_adapter_types::{

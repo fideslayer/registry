@@ -29,7 +29,7 @@ fn validation_status_projects_run_set_for_human_review() {
 
 #[test]
 fn validation_round_trips_through_storage() {
-    let mut db = rusqlite::Connection::open_in_memory().unwrap();
+    let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
     let check = Validation {
         id: "check-1".to_string(),
@@ -43,8 +43,8 @@ fn validation_round_trips_through_storage() {
         updated_at: now_iso(),
     };
 
-    save_validation_for_test(&db, &check).unwrap();
-    let loaded = load_validations_for_test(&db).unwrap();
+    save_validation_for_test(&mut db, &check).unwrap();
+    let loaded = load_validations_for_test(&mut db).unwrap();
 
     assert_eq!(loaded, vec![check]);
 }

@@ -29,8 +29,8 @@ pub(crate) async fn mcp_tool_call(
 async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
     let flow = {
-        let db = state.lock_db().map_err(|error| api_error(&error))?;
-        load_flow(&db, flow_id)
+        let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+        load_flow(&mut db, flow_id)
             .map_err(|error| api_error(&error))?
             .ok_or_else(|| mcp_error(-32004, "flow not found"))?
     };
@@ -53,8 +53,8 @@ async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
 async fn retry_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let run_id = arg_str(args, "run_id")?;
     let flow_id = {
-        let db = state.lock_db().map_err(|error| api_error(&error))?;
-        super::load_run(&db, run_id)
+        let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+        super::load_run(&mut db, run_id)
             .map_err(|error| api_error(&error))?
             .ok_or_else(|| mcp_error(-32004, "run not found"))?
             .run

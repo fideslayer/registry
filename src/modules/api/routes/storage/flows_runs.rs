@@ -1,4 +1,4 @@
-use sea_query::{Alias, Expr, OnConflict, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{ApiError, EnvironmentSettings, Flow, StoredRun};
 
@@ -7,7 +7,7 @@ use super::{
 };
 
 /// Loads all flows ordered by creation time.
-pub(crate) fn load_flows(db: &rusqlite::Connection) -> Result<Vec<Flow>, ApiError> {
+pub(crate) fn load_flows(db: &mut postgres::Client) -> Result<Vec<Flow>, ApiError> {
     load_json(
         db,
         Query::select()
@@ -19,7 +19,7 @@ pub(crate) fn load_flows(db: &rusqlite::Connection) -> Result<Vec<Flow>, ApiErro
 }
 
 /// Loads one flow by identifier.
-pub(crate) fn load_flow(db: &rusqlite::Connection, id: &str) -> Result<Option<Flow>, ApiError> {
+pub(crate) fn load_flow(db: &mut postgres::Client, id: &str) -> Result<Option<Flow>, ApiError> {
     load_optional_json(
         db,
         Query::select()
@@ -31,7 +31,7 @@ pub(crate) fn load_flow(db: &rusqlite::Connection, id: &str) -> Result<Option<Fl
 }
 
 /// Saves one flow with an upsert.
-pub(crate) fn save_flow(db: &rusqlite::Connection, flow: &Flow) -> Result<(), ApiError> {
+pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), ApiError> {
     json_insert(
         db,
         Query::insert()
@@ -57,7 +57,7 @@ pub(crate) fn save_flow(db: &rusqlite::Connection, flow: &Flow) -> Result<(), Ap
 
 /// Loads shared environment settings.
 pub(crate) fn load_environment_settings(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     load_optional_json(
         db,
@@ -72,7 +72,7 @@ pub(crate) fn load_environment_settings(
 
 /// Saves shared environment settings with an upsert.
 pub(crate) fn save_environment_settings(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
     json_insert(
@@ -94,7 +94,7 @@ pub(crate) fn save_environment_settings(
 }
 
 /// Loads all stored runs ordered by creation time.
-pub(crate) fn load_runs(db: &rusqlite::Connection) -> Result<Vec<StoredRun>, ApiError> {
+pub(crate) fn load_runs(db: &mut postgres::Client) -> Result<Vec<StoredRun>, ApiError> {
     load_json(
         db,
         Query::select()
@@ -106,7 +106,7 @@ pub(crate) fn load_runs(db: &rusqlite::Connection) -> Result<Vec<StoredRun>, Api
 }
 
 /// Loads one stored run by identifier.
-pub(crate) fn load_run(db: &rusqlite::Connection, id: &str) -> Result<Option<StoredRun>, ApiError> {
+pub(crate) fn load_run(db: &mut postgres::Client, id: &str) -> Result<Option<StoredRun>, ApiError> {
     load_optional_json(
         db,
         Query::select()
@@ -118,7 +118,7 @@ pub(crate) fn load_run(db: &rusqlite::Connection, id: &str) -> Result<Option<Sto
 }
 
 /// Saves one stored run with an upsert.
-pub(crate) fn save_run(db: &rusqlite::Connection, run: &StoredRun) -> Result<(), ApiError> {
+pub(crate) fn save_run(db: &mut postgres::Client, run: &StoredRun) -> Result<(), ApiError> {
     json_insert(
         db,
         Query::insert()

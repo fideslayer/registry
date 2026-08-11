@@ -29,22 +29,24 @@ pub(crate) async fn list_systems(
     headers: HeaderMap,
 ) -> Result<Json<Vec<System>>, ApiError> {
     let systems = {
-        let db = state.lock_db()?;
-        let mut statement = db.prepare(
-            "SELECT id, name, workspace_id FROM systems ORDER BY name COLLATE NOCASE, id",
-        )?;
-        let rows = statement
-            .query_map([], |row| {
-                Ok(System {
-                    id: row.get(0)?,
-                    name: row.get(1)?,
-                    workspace_id: row.get(2)?,
-                })
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
-        drop(statement);
-        drop(db);
-        rows
+        let mut db = state.lock_db()?;
+        tokio::task::block_in_place(|| {
+            db.query(
+                "SELECT id, name, workspace_id FROM systems ORDER BY lower(name), id",
+                &[],
+            )
+            .map(|rows| {
+                rows.iter()
+                    .map(|row| {
+                        Ok(System {
+                            id: row.try_get(0)?,
+                            name: row.try_get(1)?,
+                            workspace_id: row.try_get(2)?,
+                        })
+                    })
+                    .collect::<Result<Vec<_>, postgres::Error>>()
+            })
+        })??
     };
     let mut visible = Vec::new();
     for system in systems {
@@ -69,21 +71,24 @@ pub(crate) async fn create_system(
         workspace_id,
     };
     {
-        let db = state.lock_db()?;
-        db.execute(
-            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (?1, ?2, ?3, ?4)",
-            rusqlite::params![
-                system.id,
-                system.name,
-                system.workspace_id,
-                Utc::now().to_rfc3339()
-            ],
-        )?;
+        let mut db = state.lock_db()?;
+        tokio::task::block_in_place(|| {
+            db.execute(
+                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+                &[
+                    &system.id,
+                    &system.name,
+                    &system.workspace_id,
+                    &Utc::now().to_rfc3339(),
+                ],
+            )
+        })?;
     }
     if let Err(error) = grant_creator_owner(&state, &headers, &system).await {
-        state
-            .lock_db()?
-            .execute("DELETE FROM systems WHERE id = ?1", [&system.id])?;
+        let mut db = state.lock_db()?;
+        tokio::task::block_in_place(|| {
+            db.execute("DELETE FROM systems WHERE id = $1", &[&system.id])
+        })?;
         return Err(error);
     }
     Ok(Json(system))

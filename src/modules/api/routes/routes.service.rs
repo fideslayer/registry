@@ -7,8 +7,9 @@ use super::ApiError;
 pub struct Settings {
     /// Bind addr value for this API data type.
     pub bind_addr: String,
-    /// Database path value for this API data type.
-    pub database_path: PathBuf,
+    /// `PostgreSQL` connection URL for Registry state.
+    pub database_url: String,
+
     /// Artifacts dir value for this API data type.
     pub artifacts_dir: PathBuf,
     /// Manager base url value for this API data type.
@@ -44,7 +45,8 @@ impl Settings {
     pub fn from_env() -> Result<Self, ApiError> {
         let settings = Self {
             bind_addr: env_or("API_BIND_ADDR", "127.0.0.1:8787"),
-            database_path: PathBuf::from(env_or("API_DATABASE_PATH", "data/api.sqlite3")),
+            database_url: database_url(env_first(&["API_DATABASE_URL"]).as_deref()),
+
             artifacts_dir: PathBuf::from(env_or("API_ARTIFACTS_DIR", "data/artifacts")),
             manager_base_url: env_or("API_MANAGER_BASE_URL", "http://127.0.0.1:5790")
                 .trim_end_matches('/')
@@ -102,6 +104,16 @@ pub(crate) fn parse_cors_allowed_origins(value: Option<&str>) -> Result<Vec<Stri
         origins.push(origin.trim_end_matches('/').to_string());
     }
     Ok(origins)
+}
+
+/// `PostgreSQL` connection URL for the Registry's durable state.
+pub(crate) fn database_url(value: Option<&str>) -> String {
+    value
+        .filter(|url| !url.trim().is_empty())
+        .unwrap_or(
+            "postgresql://fideslayer_api:fideslayer_api@api-postgres:5432/fideslayer_registry",
+        )
+        .to_string()
 }
 
 /// Env or operation for the product API server.

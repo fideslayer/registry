@@ -20,9 +20,9 @@ pub(crate) async fn get_evidence(
         eprintln!("failed to refresh running run: {err}");
     }
     let (stored, all_runs) = {
-        let db = state.lock_db()?;
-        let stored = load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?;
-        let all_runs = load_runs(&db)?;
+        let mut db = state.lock_db()?;
+        let stored = load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?;
+        let all_runs = load_runs(&mut db)?;
         drop(db);
         (stored, all_runs)
     };
@@ -57,8 +57,8 @@ pub(crate) async fn get_evidence(
     let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
     let comparison = run_comparison(&stored, &all_runs);
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
     };
     require_system_action(
         &state,

@@ -28,10 +28,10 @@ fn list_flows_tool(
     state: &AppState,
     principal: Option<&GatewayPrincipal>,
 ) -> Result<Value, McpError> {
-    let db = state.lock_db().map_err(|error| api_error(&error))?;
-    let flows = load_flows(&db).map_err(|error| api_error(&error))?;
+    let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+    let flows = load_flows(&mut db).map_err(|error| api_error(&error))?;
     let flows = match principal {
-        Some(principal) => visible_flows(&db, flows, principal),
+        Some(principal) => visible_flows(&mut db, flows, principal),
         None => flows,
     };
     drop(db);
@@ -45,11 +45,11 @@ fn get_flow_tool(
     principal: Option<&GatewayPrincipal>,
 ) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
-    let db = state.lock_db().map_err(|error| api_error(&error))?;
-    let flow = load_flow(&db, flow_id)
+    let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+    let flow = load_flow(&mut db, flow_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "flow not found"))?;
-    require_access(&db, &flow, principal, SystemAction::ViewSystem)?;
+    require_access(&mut db, &flow, principal, SystemAction::ViewSystem)?;
     drop(db);
     Ok(serde_json::json!({ "flow": flow }))
 }
@@ -62,12 +62,12 @@ fn get_run_tool(
     action: SystemAction,
 ) -> Result<Value, McpError> {
     let run_id = arg_str(args, "run_id")?;
-    let db = state.lock_db().map_err(|error| api_error(&error))?;
-    let stored = load_run(&db, run_id)
+    let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+    let stored = load_run(&mut db, run_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "run not found"))?;
-    let flow = flow_for_run(&db, &stored.run.flow_id)?;
-    require_access(&db, &flow, principal, action)?;
+    let flow = flow_for_run(&mut db, &stored.run.flow_id)?;
+    require_access(&mut db, &flow, principal, action)?;
     drop(db);
     if action == SystemAction::ViewReport {
         return Ok(serde_json::json!({
@@ -95,12 +95,12 @@ fn list_run_evidence_tool(
     principal: Option<&GatewayPrincipal>,
 ) -> Result<Value, McpError> {
     let run_id = arg_str(args, "run_id")?;
-    let db = state.lock_db().map_err(|error| api_error(&error))?;
-    let stored = load_run(&db, run_id)
+    let mut db = state.lock_db().map_err(|error| api_error(&error))?;
+    let stored = load_run(&mut db, run_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "run not found"))?;
-    let flow = flow_for_run(&db, &stored.run.flow_id)?;
-    require_access(&db, &flow, principal, SystemAction::ViewSystem)?;
+    let flow = flow_for_run(&mut db, &stored.run.flow_id)?;
+    require_access(&mut db, &flow, principal, SystemAction::ViewSystem)?;
     drop(db);
     Ok(serde_json::json!({
         "run_id": run_id,
@@ -109,7 +109,7 @@ fn list_run_evidence_tool(
 }
 
 /// Resolves a run's owning flow without revealing a broken mapping.
-fn flow_for_run(db: &rusqlite::Connection, flow_id: &str) -> Result<Flow, McpError> {
+fn flow_for_run(db: &mut postgres::Client, flow_id: &str) -> Result<Flow, McpError> {
     load_flow(db, flow_id)
         .map_err(|error| api_error(&error))?
         .ok_or_else(forbidden)
@@ -117,7 +117,7 @@ fn flow_for_run(db: &rusqlite::Connection, flow_id: &str) -> Result<Flow, McpErr
 
 /// Enforces a verified gateway principal only when MCP auth is enabled.
 fn require_access(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
     flow: &Flow,
     principal: Option<&GatewayPrincipal>,
     action: SystemAction,

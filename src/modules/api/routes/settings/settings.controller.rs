@@ -13,8 +13,8 @@ pub(crate) async fn get_environment_settings(
     headers: HeaderMap,
 ) -> Result<Json<EnvironmentSettings>, ApiError> {
     let settings = {
-        let db = state.lock_db()?;
-        load_environment_settings(&db)?
+        let mut db = state.lock_db()?;
+        load_environment_settings(&mut db)?
     };
     let mut environments = std::collections::BTreeMap::new();
     for (key, environment) in settings.environments {
@@ -43,8 +43,8 @@ pub(crate) async fn update_environment_settings(
         )
         .await?;
     }
-    let db = state.lock_db()?;
-    save_environment_settings(&db, &normalized)?;
+    let mut db = state.lock_db()?;
+    save_environment_settings(&mut db, &normalized)?;
     Ok(Json(normalized))
 }
 

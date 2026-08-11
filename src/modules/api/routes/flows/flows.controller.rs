@@ -13,8 +13,8 @@ pub(crate) async fn list_flows(
     headers: HeaderMap,
 ) -> Result<Json<Vec<Flow>>, ApiError> {
     let flows = {
-        let db = state.lock_db()?;
-        load_flows(&db)?
+        let mut db = state.lock_db()?;
+        load_flows(&mut db)?
     };
     let mut visible = Vec::new();
     for flow in flows {
@@ -68,7 +68,7 @@ pub(crate) async fn create_flow(
         created_at: now_iso(),
     };
 
-    let db = state.lock_db()?;
-    save_flow(&db, &flow)?;
+    let mut db = state.lock_db()?;
+    save_flow(&mut db, &flow)?;
     Ok(Json(flow))
 }
