@@ -4,9 +4,7 @@ use super::RestOperation;
 #[must_use]
 pub fn documented_rest_operations() -> Vec<RestOperation> {
     let mut operations = root_rest_operations();
-    for prefix in super::super::router::api_version_prefixes() {
-        operations.extend(product_rest_operations(prefix));
-    }
+    operations.extend(product_rest_operations("/api/v1"));
     operations
 }
 
@@ -34,7 +32,7 @@ fn root_rest_operations() -> Vec<RestOperation> {
     ]
 }
 
-/// Builds product REST operations under one API version prefix.
+/// Builds canonical versioned product REST operations.
 fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
     product_operation_templates()
         .into_iter()

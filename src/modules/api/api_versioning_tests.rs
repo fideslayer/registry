@@ -1,34 +1,29 @@
 use crate::modules::api::{
-    routes::{
-        openapi::{documented_rest_operations, openapi_document},
-        router::api_version_prefixes,
-    },
+    routes::openapi::{documented_rest_operations, openapi_document},
     service::parse_cors_allowed_origins_for_test,
 };
 
 #[test]
-fn api_exposes_legacy_and_v1_prefixes() {
-    assert_eq!(api_version_prefixes(), ["/api", "/api/v1"]);
+fn api_exposes_only_v1_product_routes() {
+    let paths = documented_rest_operations()
+        .into_iter()
+        .map(|operation| operation.path)
+        .filter(|path| path.starts_with("/api"))
+        .collect::<Vec<_>>();
+
+    assert!(!paths.is_empty());
+    assert!(paths.iter().all(|path| path.starts_with("/api/v1/")));
 }
 
 #[test]
-fn api_exposes_canonical_validation_routes_with_validation_aliases() {
-    let routes = api_version_prefixes().map(|prefix| format!("{prefix}/validations"));
-    assert_eq!(routes, ["/api/validations", "/api/v1/validations"]);
-
-    let aliases = api_version_prefixes().map(|prefix| format!("{prefix}/validations"));
-    assert_eq!(aliases, ["/api/validations", "/api/v1/validations"]);
-}
-
-#[test]
-fn api_exposes_workspace_listing_under_each_supported_prefix() {
+fn api_exposes_workspace_listing_under_the_v1_prefix() {
     let paths = documented_rest_operations()
         .into_iter()
         .filter(|operation| operation.method == "get" && operation.path.ends_with("/workspaces"))
         .map(|operation| operation.path)
         .collect::<Vec<_>>();
 
-    assert_eq!(paths, ["/api/workspaces", "/api/v1/workspaces"]);
+    assert_eq!(paths, ["/api/v1/workspaces"]);
 }
 
 #[test]
