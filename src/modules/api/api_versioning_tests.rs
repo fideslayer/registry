@@ -21,6 +21,17 @@ fn api_exposes_canonical_validation_routes_with_validation_aliases() {
 }
 
 #[test]
+fn api_exposes_workspace_listing_under_each_supported_prefix() {
+    let paths = documented_rest_operations()
+        .into_iter()
+        .filter(|operation| operation.method == "get" && operation.path.ends_with("/workspaces"))
+        .map(|operation| operation.path)
+        .collect::<Vec<_>>();
+
+    assert_eq!(paths, ["/api/workspaces", "/api/v1/workspaces"]);
+}
+
+#[test]
 fn checked_in_openapi_artifact_matches_the_generated_contract() {
     let artifact = std::fs::read_to_string("openapi.json")
         .expect("openapi.json should be generated and checked in");

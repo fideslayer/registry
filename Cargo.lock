@@ -1322,6 +1322,7 @@ dependencies = [
  "opentelemetry-http",
  "opentelemetry-otlp",
  "opentelemetry_sdk",
+ "percent-encoding",
  "postgres",
  "refinery",
  "reqwest 0.12.28",

@@ -27,6 +27,8 @@ mod runs_tests;
 mod settings_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
+#[path = "api_systems_service_tests.rs"]
+mod systems_service_tests;
 #[path = "api_systems_tests.rs"]
 mod systems_tests;
 #[path = "api_user_management_tests.rs"]
@@ -37,6 +39,8 @@ mod validations_domain_tests;
 mod validations_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
+#[path = "api_workspaces_tests.rs"]
+mod workspaces_tests;
 
 static TEST_DATABASE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 

@@ -113,6 +113,8 @@ mod system_access;
 mod system_members;
 #[path = "routes/systems/systems.controller.rs"]
 mod systems_route;
+#[path = "routes/systems/systems.service.rs"]
+pub(crate) mod systems_service;
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
 #[path = "user_management.rs"]
@@ -129,5 +131,7 @@ mod validations_start;
 mod validations_synthesis;
 #[path = "routes/validations/validations.types.rs"]
 mod validations_types;
+#[path = "routes/workspaces/workspaces.controller.rs"]
+mod workspaces_route;
 
 include!("api.exports.rs");

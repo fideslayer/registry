@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     http::{header, HeaderValue, Method},
-    routing::{get, post, put},
+    routing::{get, patch, post, put},
     Router,
 };
 use tower_http::{
@@ -12,11 +12,13 @@ use tower_http::{
 
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, create_system, create_system_schedule,
-    create_validation, delete_system, get_environment_settings, get_evidence, get_system, health,
-    list_flows, list_runs, list_schedules, list_system_members, list_system_schedules,
-    list_systems, list_validations, mcp, pause_schedule, remove_system_member, resume_schedule,
-    review_run, start_run, start_validation_runs, stop_run, unarchive_run,
-    update_environment_settings, update_system, upsert_system_member, AppState,
+    create_validation, create_workspace_membership, delete_system, delete_workspace_membership,
+    get_environment_settings, get_evidence, get_system, health, list_flows, list_runs,
+    list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
+    list_workspace_memberships, list_workspaces, mcp, pause_schedule, remove_system_member,
+    resume_schedule, review_run, start_run, start_validation_runs, stop_run, unarchive_run,
+    update_environment_settings, update_system, update_workspace_membership, upsert_system_member,
+    AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -57,6 +59,15 @@ fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
 /// Builds reusable product API routes before mounting each supported prefix.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
+        .route("/workspaces", get(list_workspaces))
+        .route(
+            "/workspaces/{workspace_id}/memberships",
+            get(list_workspace_memberships).post(create_workspace_membership),
+        )
+        .route(
+            "/workspaces/{workspace_id}/memberships/{user_id}",
+            patch(update_workspace_membership).delete(delete_workspace_membership),
+        )
         .route("/systems", get(list_systems).post(create_system))
         .route(
             "/systems/{system_id}",

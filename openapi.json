@@ -1587,6 +1587,23 @@
         ]
       }
     },
+    "/api/v1/workspaces": {
+      "get": {
+        "operationId": "get_api_v1_workspaces",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "List authorized Workspaces",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
     "/api/validations": {
       "get": {
         "operationId": "get_api_validations",
@@ -1653,6 +1670,23 @@
         "summary": "Start a grouped validation",
         "tags": [
           "validations"
+        ]
+      }
+    },
+    "/api/workspaces": {
+      "get": {
+        "operationId": "get_api_workspaces",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "List authorized Workspaces",
+        "tags": [
+          "workspaces"
         ]
       }
     },
