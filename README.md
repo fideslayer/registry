@@ -13,12 +13,21 @@ The runtime execution boundary stays in the [runtime-manager repository](https:/
 
 ## Run locally
 
+Registry requires PostgreSQL for durable product state. Copy [`.env.example`](./.env.example)
+to `.env`, replace the PostgreSQL placeholder credentials, and load it into the
+shell before starting the API:
+
 ```sh
+set -a
+source .env
+set +a
 cargo run
 ```
 
-Local configuration is documented in [`.env.example`](./.env.example).
-Copy it to `.env` and load it in the shell before starting the API.
+For the full local product stack, use the `api-postgres` service in the
+[infrastructure Compose configuration](https://github.com/fideslayer/infrastructure/blob/main/deploy/compose/compose.yaml).
+Compose provides Registry the internal `API_DATABASE_URL`; host-run Registry
+uses the local PostgreSQL URL in `.env`.
 
 ## Observability
 
@@ -35,22 +44,30 @@ tracing does not change the product's persisted run `traceparent` metadata.
 
 ## Database migrations
 
-The API uses SQLite locally and applies all schema changes through Refinery.
-Checked-in migrations live in [`migrations/`](./migrations/). Do not edit
-production schemas manually or add boot-time `CREATE TABLE IF NOT EXISTS` logic.
-Application CRUD uses SeaQuery through the shared `rusqlite` adapter; new direct
-SQL should not be added to storage code. Existing `rusqlite` queries are
-transitional and are migrated incrementally when their storage module is
-touched. Refinery migration files are the explicit SQL exception.
-The application runs the migration manager before serving requests. Verify
-migration behavior with the test suite:
+Registry uses PostgreSQL in every environment and applies all schema changes
+through Refinery. Checked-in migrations live in [`migrations/`](./migrations/).
+Do not edit deployed schemas manually or add boot-time `CREATE TABLE IF NOT
+EXISTS` logic.
+
+Application CRUD uses SeaQuery with the PostgreSQL binder. New storage queries
+must use the shared query-builder helpers rather than handwritten SQL strings.
+Existing direct SQL is transitional and is migrated incrementally when the
+storage module is touched. Versioned Refinery migration files are the explicit
+SQL exception.
+
+Registry runs migrations before serving requests. The test suite requires
+`TEST_DATABASE_URL` to name a PostgreSQL database on a server where its role can
+create isolated test databases:
 
 ```sh
+set -a
+source .env
+set +a
 cargo test
 ```
 
-Schema changes must include a new versioned migration and be verified against a
-clean database and a database containing existing data.
+Every schema change must add a versioned migration and be verified against both
+a clean database and a database containing existing data.
 
 Required Auth Service production configuration:
 
