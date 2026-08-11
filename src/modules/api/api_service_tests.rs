@@ -11,7 +11,7 @@ use super::service::*;
 
 #[path = "api_artifacts_tests.rs"]
 mod artifacts_tests;
-#[path = "api_auth_test_support.rs"]
+#[path = "api_auth_test_support_tests.rs"]
 mod auth_test_support;
 #[path = "api_environment_tests.rs"]
 mod environment_tests;
