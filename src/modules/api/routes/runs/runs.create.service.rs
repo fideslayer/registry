@@ -1,3 +1,4 @@
+use axum::http::HeaderMap;
 use serde_json::Value;
 
 use super::{
@@ -91,9 +92,12 @@ async fn start_manager_run(
         &environment_settings,
         &state.settings.api_base_url,
     )?;
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     match state
         .client
         .post(format!("{}/start", state.settings.manager_base_url))
+        .headers(trace_headers)
         .json(&manager_start)
         .send()
         .await
