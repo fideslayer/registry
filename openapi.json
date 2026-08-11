@@ -512,6 +512,93 @@
         ]
       }
     },
+    "/api/systems/{system_id}": {
+      "delete": {
+        "operationId": "delete_api_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Delete an authorized System",
+        "tags": [
+          "systems"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized System",
+        "tags": [
+          "systems"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update an authorized System",
+        "tags": [
+          "systems"
+        ]
+      }
+    },
     "/api/systems/{system_id}/members": {
       "get": {
         "operationId": "get_api_systems_system_id_members",
@@ -1172,6 +1259,93 @@
           }
         },
         "summary": "Create a System",
+        "tags": [
+          "systems"
+        ]
+      }
+    },
+    "/api/v1/systems/{system_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Delete an authorized System",
+        "tags": [
+          "systems"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized System",
+        "tags": [
+          "systems"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_systems_system_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "system_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update an authorized System",
         "tags": [
           "systems"
         ]
