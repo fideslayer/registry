@@ -37,6 +37,8 @@ mod validations_domain_tests;
 mod validations_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
+#[path = "api_workspaces_tests.rs"]
+mod workspaces_tests;
 
 static TEST_DATABASE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 

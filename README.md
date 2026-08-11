@@ -63,6 +63,7 @@ Registry delegates bearer-token validation to `POST ${AUTH_SERVICE_URL}/v1/verif
 
 Auth Service owns canonical persisted Workspace metadata and resolves Workspace membership through OpenFGA. Registry stores the opaque `workspace_id` alongside every System but never treats an Auth0 workspace claim, browser state, or that stored ID alone as authorization.
 
+- `GET /api/v1/workspaces` proxies `GET ${AUTH_SERVICE_URL}/v1/workspaces`, forwarding the caller bearer token and Registry's server-only `X-Auth-Service-Key`. It returns Auth Service's Workspace array without exposing that service key to the browser.
 - `POST /api/v1/systems` first calls `GET ${AUTH_SERVICE_URL}/v1/workspaces/{workspace_id}` with the bearer token and service key. Auth Service must authorize the caller for that persisted, active Workspace before Registry writes anything.
 - Registry then asks `POST ${AUTH_SERVICE_URL}/v1/resources/owner` to grant the creator's System-owner relationship before inserting the System. A failed owner grant therefore cannot leave a persisted System that lacks an owner.
 - `GET`, `PUT`, and `DELETE /api/v1/systems/{system_id}`, and each candidate in `GET /api/v1/systems`, call `POST ${AUTH_SERVICE_URL}/v1/authorize` using the System's persisted `workspace_id`. Auth Service denials are enforced as Registry denials; workspace IDs received from the browser are never used for existing Systems.

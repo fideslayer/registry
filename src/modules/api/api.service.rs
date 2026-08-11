@@ -129,5 +129,7 @@ mod validations_start;
 mod validations_synthesis;
 #[path = "routes/validations/validations.types.rs"]
 mod validations_types;
+#[path = "routes/workspaces/workspaces.controller.rs"]
+mod workspaces_route;
 
 include!("api.exports.rs");
