@@ -13,8 +13,8 @@ use tower_http::{
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, create_system, create_system_schedule,
     create_validation, get_environment_settings, get_evidence, health, list_flows, list_runs,
-    list_schedules, list_system_members, list_system_schedules, list_validations, mcp,
-    pause_schedule, remove_system_member, resume_schedule, review_run, start_run,
+    list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
+    mcp, pause_schedule, remove_system_member, resume_schedule, review_run, start_run,
     start_validation_runs, stop_run, unarchive_run, update_environment_settings,
     upsert_system_member, AppState,
 };
@@ -57,7 +57,7 @@ fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
 /// Builds reusable product API routes before mounting each supported prefix.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/systems", post(create_system))
+        .route("/systems", get(list_systems).post(create_system))
         .route("/flows", get(list_flows).post(create_flow))
         .route(
             "/release-checks",

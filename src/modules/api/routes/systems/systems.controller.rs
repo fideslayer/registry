@@ -8,7 +8,7 @@ use axum::{
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
-use crate::modules::api::service::{bearer_token, ApiError, AppState};
+use crate::modules::api::service::{bearer_token, can_view_system, ApiError, AppState};
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreateSystemRequest {
@@ -21,6 +21,38 @@ pub(crate) struct System {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) workspace_id: String,
+}
+
+/// Lists only persisted Systems that the authenticated principal may view.
+pub(crate) async fn list_systems(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<System>>, ApiError> {
+    let systems = {
+        let db = state.lock_db()?;
+        let mut statement = db.prepare(
+            "SELECT id, name, workspace_id FROM systems ORDER BY name COLLATE NOCASE, id",
+        )?;
+        let rows = statement
+            .query_map([], |row| {
+                Ok(System {
+                    id: row.get(0)?,
+                    name: row.get(1)?,
+                    workspace_id: row.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        drop(statement);
+        drop(db);
+        rows
+    };
+    let mut visible = Vec::new();
+    for system in systems {
+        if can_view_system(&state, &headers, &system.id).await? {
+            visible.push(system);
+        }
+    }
+    Ok(Json(visible))
 }
 
 /// Persists Registry-owned System data and delegates creator ownership to Auth Service.
