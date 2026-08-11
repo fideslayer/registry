@@ -9,8 +9,8 @@ use super::{
 /// Process due schedules using the existing flow run path.
 pub(crate) async fn process_due_schedules(state: &AppState) -> Result<(), ApiError> {
     let schedules = {
-        let db = state.lock_db()?;
-        load_schedules(&db)?
+        let mut db = state.lock_db()?;
+        load_schedules(&mut db)?
     };
     for schedule in schedules {
         if schedule.enabled && is_due(&schedule.next_run_at, Utc::now())? {
@@ -36,8 +36,8 @@ async fn process_due_schedule(state: &AppState, mut schedule: Schedule) -> Resul
         enqueue_scheduled_run(state, &mut schedule, scheduled_for).await?;
     }
     schedule.updated_at = now_iso();
-    let db = state.lock_db()?;
-    save_schedule(&db, &schedule)
+    let mut db = state.lock_db()?;
+    save_schedule(&mut db, &schedule)
 }
 
 async fn enqueue_scheduled_run(
@@ -46,8 +46,8 @@ async fn enqueue_scheduled_run(
     scheduled_for: String,
 ) -> Result<(), ApiError> {
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, &schedule.flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, &schedule.flow_id)?.ok_or(ApiError::NotFound)?
     };
     let stored = create_run_for_flow(
         state,
@@ -73,8 +73,8 @@ async fn enqueue_scheduled_run(
 }
 
 fn active_scheduled_run(state: &AppState, schedule: &Schedule) -> Result<Option<String>, ApiError> {
-    let db = state.lock_db()?;
-    Ok(load_runs(&db)?.into_iter().find_map(|stored| {
+    let mut db = state.lock_db()?;
+    Ok(load_runs(&mut db)?.into_iter().find_map(|stored| {
         let active = matches!(
             stored.run.status,
             RunStatus::Initializing | RunStatus::Running

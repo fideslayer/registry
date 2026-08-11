@@ -16,8 +16,8 @@ pub(crate) async fn start_run(
     body: Bytes,
 ) -> Result<Json<Run>, ApiError> {
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, &flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, &flow_id)?.ok_or(ApiError::NotFound)?
     };
     let request = if body.is_empty() {
         None
@@ -53,8 +53,8 @@ pub(crate) async fn stop_run(
     Json(_request): Json<StopRequest>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.lock_db()?;
-        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     require_run_action(
         &state,
@@ -91,8 +91,8 @@ pub(crate) async fn stop_run(
         }
     }
 
-    let db = state.lock_db()?;
-    save_run(&db, &stored)?;
+    let mut db = state.lock_db()?;
+    save_run(&mut db, &stored)?;
     Ok(Json(stored.run))
 }
 
@@ -103,8 +103,8 @@ async fn require_run_action(
     action: SystemAction,
 ) -> Result<(), ApiError> {
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, flow_id)?.ok_or(ApiError::NotFound)?
     };
     require_system_action(state, headers, required_flow_system_id(&flow)?, action).await
 }
@@ -117,8 +117,8 @@ pub(crate) async fn review_run(
     Json(request): Json<ReviewRequest>,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.lock_db()?;
-        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     require_run_action(
         &state,
@@ -131,8 +131,8 @@ pub(crate) async fn review_run(
     stored.run.review_note = empty_to_none(request.note);
     stored.run.reviewed_at = Some(now_iso());
 
-    let db = state.lock_db()?;
-    save_run(&db, &stored)?;
+    let mut db = state.lock_db()?;
+    save_run(&mut db, &stored)?;
     Ok(Json(stored.run))
 }
 
@@ -143,8 +143,8 @@ pub(crate) async fn archive_run(
     headers: HeaderMap,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.lock_db()?;
-        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     require_run_action(
         &state,
@@ -155,8 +155,8 @@ pub(crate) async fn archive_run(
     .await?;
     stored.run.archived_at.get_or_insert_with(now_iso);
 
-    let db = state.lock_db()?;
-    save_run(&db, &stored)?;
+    let mut db = state.lock_db()?;
+    save_run(&mut db, &stored)?;
     Ok(Json(stored.run))
 }
 
@@ -167,8 +167,8 @@ pub(crate) async fn unarchive_run(
     headers: HeaderMap,
 ) -> Result<Json<Run>, ApiError> {
     let mut stored = {
-        let db = state.lock_db()?;
-        load_run(&db, &run_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?
     };
     require_run_action(
         &state,
@@ -179,7 +179,7 @@ pub(crate) async fn unarchive_run(
     .await?;
     stored.run.archived_at = None;
 
-    let db = state.lock_db()?;
-    save_run(&db, &stored)?;
+    let mut db = state.lock_db()?;
+    save_run(&mut db, &stored)?;
     Ok(Json(stored.run))
 }

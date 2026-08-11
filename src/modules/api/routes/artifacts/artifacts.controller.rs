@@ -17,8 +17,8 @@ pub(crate) async fn artifact(
     let full_path = if configured_path.is_file() {
         configured_path
     } else {
-        let db = state.lock_db()?;
-        let runs = load_runs(&db)?;
+        let mut db = state.lock_db()?;
+        let runs = load_runs(&mut db)?;
         drop(db);
         recorded_artifact_file(&runs, &path).ok_or(ApiError::NotFound)?
     };

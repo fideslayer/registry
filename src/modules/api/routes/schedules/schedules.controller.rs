@@ -14,8 +14,8 @@ pub(crate) async fn list_schedules(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Vec<Schedule>>, ApiError> {
     process_due_schedules(&state).await?;
-    let db = state.lock_db()?;
-    Ok(Json(load_schedules(&db)?))
+    let mut db = state.lock_db()?;
+    Ok(Json(load_schedules(&mut db)?))
 }
 
 /// List schedules scoped to one System page.
@@ -27,9 +27,9 @@ pub(crate) async fn list_system_schedules(
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(&state, &headers, &system_id, SystemAction::ViewSystem).await?;
     process_due_schedules(&state).await?;
-    let db = state.lock_db()?;
+    let mut db = state.lock_db()?;
     Ok(Json(
-        load_schedules(&db)?
+        load_schedules(&mut db)?
             .into_iter()
             .filter(|schedule| schedule.system_id == system_id)
             .collect(),
@@ -42,8 +42,8 @@ pub(crate) async fn create_schedule(
     Json(request): Json<CreateScheduleRequest>,
 ) -> Result<Json<Schedule>, ApiError> {
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, &request.flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, &request.flow_id)?.ok_or(ApiError::NotFound)?
     };
     let system_id = required_flow_system_id(&flow)?.to_string();
     create_schedule_for_system(&state, system_id, request, flow)
@@ -59,8 +59,8 @@ pub(crate) async fn create_system_schedule(
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
     let flow = {
-        let db = state.lock_db()?;
-        load_flow(&db, &request.flow_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_flow(&mut db, &request.flow_id)?.ok_or(ApiError::NotFound)?
     };
     let flow_system_id = required_flow_system_id(&flow)?;
     if flow_system_id != system_id {
@@ -103,8 +103,8 @@ fn create_schedule_for_system(
         created_at: now.clone(),
         updated_at: now,
     };
-    let db = state.lock_db()?;
-    save_schedule(&db, &schedule)?;
+    let mut db = state.lock_db()?;
+    save_schedule(&mut db, &schedule)?;
     Ok(Json(schedule))
 }
 
@@ -133,13 +133,13 @@ fn update_enabled(
     reason: Option<String>,
 ) -> Result<Json<Schedule>, ApiError> {
     let mut schedule = {
-        let db = state.lock_db()?;
-        load_schedule(&db, schedule_id)?.ok_or(ApiError::NotFound)?
+        let mut db = state.lock_db()?;
+        load_schedule(&mut db, schedule_id)?.ok_or(ApiError::NotFound)?
     };
     schedule.enabled = enabled;
     schedule.paused_reason = if enabled { None } else { reason };
     schedule.updated_at = now_iso();
-    let db = state.lock_db()?;
-    save_schedule(&db, &schedule)?;
+    let mut db = state.lock_db()?;
+    save_schedule(&mut db, &schedule)?;
     Ok(Json(schedule))
 }

@@ -43,7 +43,7 @@ fn verified_gateway_context_builds_a_principal() {
 fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: "data/test.sqlite3".into(),
+        database_url: test_database_url(),
         artifacts_dir: "data/artifacts".into(),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -77,7 +77,7 @@ fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
 fn mcp_mutating_tools_fail_fast_without_auth_configuration() {
     let mut settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path: "data/test.sqlite3".into(),
+        database_url: test_database_url(),
         artifacts_dir: "data/artifacts".into(),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
@@ -104,11 +104,8 @@ fn mcp_mutating_tools_fail_fast_without_auth_configuration() {
 #[test]
 fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_tools() {
     let root = std::env::temp_dir().join(format!("fideslayer-mcp-auth-{}", std::process::id()));
-    let state = AppState::new(mcp_test_settings(
-        root.join("api.sqlite3"),
-        root.join("artifacts"),
-    ))
-    .expect("app state created");
+    let state =
+        AppState::new(mcp_test_settings(root.join("artifacts"))).expect("app state created");
     let mut flow = flow_for_test();
     flow.environments.insert(
         "preview".to_string(),
@@ -121,11 +118,11 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
         },
     );
     {
-        let db = state.lock_db().expect("db lock");
-        save_flow_for_test(&db, &flow).expect("flow saved");
-        save_run_for_test(&db, &stored_run_for_test()).expect("run saved");
+        let mut db = state.lock_db().expect("db lock");
+        save_flow_for_test(&mut db, &flow).expect("flow saved");
+        save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
         save_system_member_for_test(
-            &db,
+            &mut db,
             &SystemMember {
                 system_id: "marketing".to_string(),
                 user_id: "viewer".to_string(),
@@ -170,13 +167,10 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     std::fs::remove_dir_all(root).expect("test root removed");
 }
 
-fn mcp_test_settings(
-    database_path: std::path::PathBuf,
-    artifacts_dir: std::path::PathBuf,
-) -> Settings {
+fn mcp_test_settings(artifacts_dir: std::path::PathBuf) -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
-        database_path,
+        database_url: test_database_url(),
         artifacts_dir,
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),

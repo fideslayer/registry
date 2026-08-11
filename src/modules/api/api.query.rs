@@ -1,53 +1,61 @@
 #![allow(
     clippy::needless_pass_by_value,
-    reason = "query-builder statements are owned until they are bound to SQLite"
+    reason = "query-builder statements are owned until they are bound to PostgreSQL"
 )]
 
-use rusqlite::{Connection, OptionalExtension, Row};
-use sea_query::backend::SqliteQueryBuilder;
-use sea_query_rusqlite::RusqliteBinder;
+use postgres::{Client as Connection, Row};
+use sea_query::backend::PostgresQueryBuilder;
+use sea_query_postgres::PostgresBinder;
 
 use crate::modules::api::service::ApiError;
 
 /// Executes a query-builder statement and maps every returned row.
-pub(crate) fn query_map<T, Q, F>(db: &Connection, statement: Q, map: F) -> Result<Vec<T>, ApiError>
+pub(crate) fn query_map<T, Q, F>(
+    db: &mut Connection,
+    statement: Q,
+    map: F,
+) -> Result<Vec<T>, ApiError>
 where
-    Q: RusqliteBinder,
-    F: FnMut(&Row<'_>) -> rusqlite::Result<T>,
+    Q: PostgresBinder,
+    F: FnMut(&Row) -> Result<T, postgres::Error>,
 {
-    let (sql, values) = statement.build_rusqlite(SqliteQueryBuilder);
-    let params = values.as_params();
-    let mut prepared = db.prepare(&sql)?;
-    let rows = prepared.query_map(params.as_slice(), map)?;
-    rows.collect::<rusqlite::Result<Vec<_>>>()
-        .map_err(ApiError::from)
+    let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
+    tokio::task::block_in_place(|| {
+        db.query(&sql, &values.as_params())?
+            .iter()
+            .map(map)
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(ApiError::from)
+    })
 }
 
 /// Executes a query-builder statement and returns its first row, if present.
 pub(crate) fn query_optional<T, Q, F>(
-    db: &Connection,
+    db: &mut Connection,
     statement: Q,
     map: F,
 ) -> Result<Option<T>, ApiError>
 where
-    Q: RusqliteBinder,
-    F: FnOnce(&Row<'_>) -> rusqlite::Result<T>,
+    Q: PostgresBinder,
+    F: FnOnce(&Row) -> Result<T, postgres::Error>,
 {
-    let (sql, values) = statement.build_rusqlite(SqliteQueryBuilder);
-    let params = values.as_params();
-    let mut prepared = db.prepare(&sql)?;
-    prepared
-        .query_row(params.as_slice(), map)
-        .optional()
-        .map_err(ApiError::from)
+    let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
+    tokio::task::block_in_place(|| {
+        db.query_opt(&sql, &values.as_params())?
+            .map(|row| map(&row))
+            .transpose()
+            .map_err(ApiError::from)
+    })
 }
 
 /// Executes a query-builder mutation statement.
-pub(crate) fn execute<Q>(db: &Connection, statement: Q) -> Result<usize, ApiError>
+pub(crate) fn execute<Q>(db: &mut Connection, statement: Q) -> Result<u64, ApiError>
 where
-    Q: RusqliteBinder,
+    Q: PostgresBinder,
 {
-    let (sql, values) = statement.build_rusqlite(SqliteQueryBuilder);
-    let params = values.as_params();
-    db.execute(&sql, params.as_slice()).map_err(ApiError::from)
+    let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
+    tokio::task::block_in_place(|| {
+        db.execute(&sql, &values.as_params())
+            .map_err(ApiError::from)
+    })
 }

@@ -32,7 +32,7 @@ pub enum ApiError {
     Io(#[from] std::io::Error),
     #[error(transparent)]
     /// Db state for this API enum.
-    Db(#[from] rusqlite::Error),
+    Db(#[from] postgres::Error),
     #[error("database migration failed: {0}")]
     /// Migration state for this API enum.
     Migration(String),

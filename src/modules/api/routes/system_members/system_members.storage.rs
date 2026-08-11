@@ -1,5 +1,6 @@
 use chrono::Utc;
-use sea_query::{Alias, Expr, OnConflict, Order, Query};
+use postgres::Client;
+use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::{
     query::{execute, query_map, query_optional},
@@ -11,10 +12,7 @@ use super::SystemMember;
 const SYSTEM_MEMBERS: &str = "system_members";
 
 /// Saves or replaces one System membership row.
-pub(crate) fn save_system_member(
-    db: &rusqlite::Connection,
-    member: &SystemMember,
-) -> Result<(), ApiError> {
+pub(crate) fn save_system_member(db: &mut Client, member: &SystemMember) -> Result<(), ApiError> {
     let existing_created_at = query_optional(
         db,
         Query::select()
@@ -26,7 +24,7 @@ pub(crate) fn save_system_member(
                     .and(Expr::col(Alias::new("user_id")).eq(member.user_id.as_str())),
             )
             .to_owned(),
-        |row| row.get::<_, String>(0),
+        |row| row.try_get::<_, String>(0),
     )?;
     let created_at = existing_created_at.unwrap_or_else(|| {
         Utc::now()
@@ -62,7 +60,7 @@ pub(crate) fn save_system_member(
 
 /// Loads all members for one System, ordered for deterministic API output.
 pub(crate) fn load_system_members(
-    db: &rusqlite::Connection,
+    db: &mut Client,
     system_id: &str,
 ) -> Result<Vec<SystemMember>, ApiError> {
     query_map(
@@ -79,25 +77,27 @@ pub(crate) fn load_system_members(
             .order_by(Alias::new("user_id"), Order::Asc)
             .to_owned(),
         |row| {
-            let role_json: String = row.get(2)?;
-            Ok(SystemMember {
-                system_id: row.get(0)?,
-                user_id: row.get(1)?,
-                role: serde_json::from_str(&role_json).map_err(|error| {
-                    rusqlite::Error::FromSqlConversionFailure(
-                        2,
-                        rusqlite::types::Type::Text,
-                        Box::new(error),
-                    )
-                })?,
-            })
+            Ok((
+                row.try_get(0)?,
+                row.try_get(1)?,
+                row.try_get::<_, String>(2)?,
+            ))
         },
-    )
+    )?
+    .into_iter()
+    .map(|(system_id, user_id, role)| {
+        Ok(SystemMember {
+            system_id,
+            user_id,
+            role: serde_json::from_str(&role)?,
+        })
+    })
+    .collect()
 }
 
 /// Deletes one System membership row.
 pub(crate) fn delete_system_member(
-    db: &rusqlite::Connection,
+    db: &mut Client,
     system_id: &str,
     user_id: &str,
 ) -> Result<(), ApiError> {
@@ -116,10 +116,7 @@ pub(crate) fn delete_system_member(
 }
 
 /// Counts members for a System.
-pub(crate) fn count_system_members(
-    db: &rusqlite::Connection,
-    system_id: &str,
-) -> Result<u64, ApiError> {
+pub(crate) fn count_system_members(db: &mut Client, system_id: &str) -> Result<u64, ApiError> {
     query_optional(
         db,
         Query::select()
@@ -127,14 +124,17 @@ pub(crate) fn count_system_members(
             .from(Alias::new(SYSTEM_MEMBERS))
             .and_where(Expr::col(Alias::new("system_id")).eq(system_id))
             .to_owned(),
-        |row| row.get::<_, u64>(0),
+        |row| row.try_get::<_, i64>(0),
     )?
+    .map(u64::try_from)
+    .transpose()
+    .map_err(|_error| ApiError::Configuration("member count was negative".to_string()))?
     .ok_or_else(|| ApiError::Configuration("member count query returned no row".to_string()))
 }
 
 /// Authorizes one user for a System action from persisted membership state.
 pub(crate) fn authorize_system_member(
-    db: &rusqlite::Connection,
+    db: &mut Client,
     system_id: &str,
     user_id: &str,
     action: SystemAction,
@@ -150,7 +150,7 @@ pub(crate) fn authorize_system_member(
                     .and(Expr::col(Alias::new("user_id")).eq(user_id)),
             )
             .to_owned(),
-        |row| row.get::<_, String>(0),
+        |row| row.try_get::<_, String>(0),
     )?;
     let Some(role_json) = role_json else {
         return Ok(false);

@@ -34,8 +34,8 @@ pub(crate) async fn start_validation_runs(
         validation_for_request(request.change_context, environment_key, &flows, &runs);
     validation.status = validation_status(&validation, &stored_runs_from_runs(&runs));
     {
-        let db = state.lock_db()?;
-        save_validation(&db, &validation)?;
+        let mut db = state.lock_db()?;
+        save_validation(&mut db, &validation)?;
     }
     Ok(Json(StartValidationRunsResponse {
         validation: validation.clone(),
@@ -79,8 +79,8 @@ fn validate_environment_key(state: &super::AppState, key: &str) -> Result<String
         ));
     }
     let settings = {
-        let db = state.lock_db()?;
-        load_environment_settings(&db)?
+        let mut db = state.lock_db()?;
+        load_environment_settings(&mut db)?
     };
     validate_selected_environment(&settings, &environment_key)?;
     Ok(environment_key)
@@ -91,8 +91,8 @@ fn environment_system_id(
     environment_key: &str,
 ) -> Result<String, super::ApiError> {
     let settings = {
-        let db = state.lock_db()?;
-        load_environment_settings(&db)?
+        let mut db = state.lock_db()?;
+        load_environment_settings(&mut db)?
     };
     let environment = settings
         .environments
@@ -110,10 +110,10 @@ fn load_requested_flows(
     state: &super::AppState,
     flow_ids: &[String],
 ) -> Result<Vec<Flow>, super::ApiError> {
-    let db = state.lock_db()?;
+    let mut db = state.lock_db()?;
     let mut flows = Vec::new();
     for flow_id in flow_ids {
-        let flow = load_flow(&db, flow_id)?.ok_or_else(|| {
+        let flow = load_flow(&mut db, flow_id)?.ok_or_else(|| {
             super::ApiError::BadRequest(format!("flow '{flow_id}' is not configured"))
         })?;
         flows.push(flow);

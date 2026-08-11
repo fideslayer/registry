@@ -5,11 +5,19 @@ use crate::modules::api::service::flows_route_service::access_policy::{
 use std::collections::BTreeMap;
 
 #[test]
+fn database_url_defaults_to_the_registry_postgres_service() {
+    assert_eq!(
+        database_url(None),
+        "postgresql://fideslayer_api:fideslayer_api@api-postgres:5432/fideslayer_registry"
+    );
+}
+
+#[test]
 fn environment_settings_round_trip_through_server_storage() {
-    let mut db = rusqlite::Connection::open_in_memory().expect("in-memory db");
+    let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
 
-    let defaults = load_environment_settings_for_test(&db).expect("default settings");
+    let defaults = load_environment_settings_for_test(&mut db).expect("default settings");
     assert!(defaults.environments.contains_key("staging"));
     assert!(defaults.environments.contains_key("prod"));
 
@@ -26,8 +34,8 @@ fn environment_settings_round_trip_through_server_storage() {
     );
     let settings = EnvironmentSettings { environments };
 
-    save_environment_settings_for_test(&db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&db).expect("load settings");
+    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
+    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
 
     assert_eq!(loaded, settings);
     assert_eq!(

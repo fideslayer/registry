@@ -1,3 +1,5 @@
+use postgres::Client;
+use sea_query_postgres::PostgresBinder;
 use serde::de::DeserializeOwned;
 
 use crate::modules::api::{
@@ -13,33 +15,30 @@ pub(super) const VALIDATIONS: &str = "validations";
 pub(super) const RELEASE_CHECKS: &str = "release_checks";
 pub(super) const SETTINGS: &str = "settings";
 
-pub(super) fn load_json<T, Q>(db: &rusqlite::Connection, statement: Q) -> Result<Vec<T>, ApiError>
+pub(super) fn load_json<T, Q>(db: &mut Client, statement: Q) -> Result<Vec<T>, ApiError>
 where
     T: DeserializeOwned,
-    Q: sea_query_rusqlite::RusqliteBinder,
+    Q: PostgresBinder,
 {
-    query_map(db, statement, |row| row.get::<_, String>(0))?
+    query_map(db, statement, |row| row.try_get::<_, String>(0))?
         .into_iter()
         .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
         .collect()
 }
 
-pub(super) fn load_optional_json<T, Q>(
-    db: &rusqlite::Connection,
-    statement: Q,
-) -> Result<Option<T>, ApiError>
+pub(super) fn load_optional_json<T, Q>(db: &mut Client, statement: Q) -> Result<Option<T>, ApiError>
 where
     T: DeserializeOwned,
-    Q: sea_query_rusqlite::RusqliteBinder,
+    Q: PostgresBinder,
 {
-    query_optional(db, statement, |row| row.get::<_, String>(0))?
+    query_optional(db, statement, |row| row.try_get::<_, String>(0))?
         .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
         .transpose()
 }
 
-pub(super) fn json_insert<Q>(db: &rusqlite::Connection, statement: Q) -> Result<(), ApiError>
+pub(super) fn json_insert<Q>(db: &mut Client, statement: Q) -> Result<(), ApiError>
 where
-    Q: sea_query_rusqlite::RusqliteBinder,
+    Q: PostgresBinder,
 {
     execute(db, statement)?;
     Ok(())

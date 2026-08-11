@@ -5,6 +5,7 @@ use axum::{
     http::HeaderMap,
     Json,
 };
+use postgres::Client;
 use serde::Deserialize;
 
 use super::{
@@ -31,14 +32,14 @@ pub(crate) async fn list_system_members(
 ) -> Result<Json<Vec<SystemMember>>, ApiError> {
     let principal =
         authenticated_principal(&headers, &state.client, &state.settings.user_management).await?;
-    let db = state.lock_db()?;
+    let mut db = state.lock_db()?;
     require_member_action(
-        &db,
+        &mut db,
         &system_id,
         &principal.user_id,
         SystemAction::ManageAccess,
     )?;
-    Ok(Json(load_system_members(&db, &system_id)?))
+    Ok(Json(load_system_members(&mut db, &system_id)?))
 }
 
 /// Creates or updates one member for one shared System.
@@ -50,14 +51,14 @@ pub(crate) async fn upsert_system_member(
 ) -> Result<Json<SystemMember>, ApiError> {
     let principal =
         authenticated_principal(&headers, &state.client, &state.settings.user_management).await?;
-    let db = state.lock_db()?;
-    if count_system_members(&db, &system_id)? == 0 {
+    let mut db = state.lock_db()?;
+    if count_system_members(&mut db, &system_id)? == 0 {
         if principal.user_id != user_id || request.role != SystemMemberRole::Owner {
             return Err(ApiError::Forbidden);
         }
     } else {
         require_member_action(
-            &db,
+            &mut db,
             &system_id,
             &principal.user_id,
             SystemAction::ManageAccess,
@@ -68,7 +69,7 @@ pub(crate) async fn upsert_system_member(
         user_id,
         role: request.role,
     };
-    save_system_member(&db, &member)?;
+    save_system_member(&mut db, &member)?;
     Ok(Json(member))
 }
 
@@ -80,24 +81,24 @@ pub(crate) async fn remove_system_member(
 ) -> Result<Json<Vec<SystemMember>>, ApiError> {
     let principal =
         authenticated_principal(&headers, &state.client, &state.settings.user_management).await?;
-    let db = state.lock_db()?;
+    let mut db = state.lock_db()?;
     require_member_action(
-        &db,
+        &mut db,
         &system_id,
         &principal.user_id,
         SystemAction::ManageAccess,
     )?;
-    if principal.user_id == user_id && count_system_members(&db, &system_id)? == 1 {
+    if principal.user_id == user_id && count_system_members(&mut db, &system_id)? == 1 {
         return Err(ApiError::BadRequest(
             "cannot remove the final owner from a System".to_string(),
         ));
     }
-    delete_system_member(&db, &system_id, &user_id)?;
-    Ok(Json(load_system_members(&db, &system_id)?))
+    delete_system_member(&mut db, &system_id, &user_id)?;
+    Ok(Json(load_system_members(&mut db, &system_id)?))
 }
 
 fn require_member_action(
-    db: &rusqlite::Connection,
+    db: &mut Client,
     system_id: &str,
     user_id: &str,
     action: SystemAction,

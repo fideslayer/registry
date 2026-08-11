@@ -4,10 +4,10 @@ use super::{Json, RunStatus, StoredRun, Validation, ValidationStatus};
 pub(crate) async fn list_validations(
     super::State(state): super::State<super::Arc<super::AppState>>,
 ) -> Result<Json<Vec<Validation>>, super::ApiError> {
-    let db = state.lock_db()?;
-    let runs = super::load_runs(&db)?;
-    let flows = super::load_flows(&db)?;
-    let checks = super::load_validations(&db)?
+    let mut db = state.lock_db()?;
+    let runs = super::load_runs(&mut db)?;
+    let flows = super::load_flows(&mut db)?;
+    let checks = super::load_validations(&mut db)?
         .into_iter()
         .map(|mut check| {
             check.status = validation_status(&check, &runs);
@@ -44,8 +44,8 @@ pub(crate) async fn create_validation(
         created_at: now.clone(),
         updated_at: now,
     };
-    let db = state.lock_db()?;
-    super::save_validation(&db, &check)?;
+    let mut db = state.lock_db()?;
+    super::save_validation(&mut db, &check)?;
     Ok(Json(check))
 }
 

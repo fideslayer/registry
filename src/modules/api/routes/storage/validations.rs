@@ -14,7 +14,7 @@ struct ValidationRow {
 }
 
 /// Loads validations and legacy release checks in one deterministic result.
-pub(crate) fn load_validations(db: &rusqlite::Connection) -> Result<Vec<Validation>, ApiError> {
+pub(crate) fn load_validations(db: &mut postgres::Client) -> Result<Vec<Validation>, ApiError> {
     let mut rows = query_map(
         db,
         Query::select()
@@ -27,9 +27,9 @@ pub(crate) fn load_validations(db: &rusqlite::Connection) -> Result<Vec<Validati
             .to_owned(),
         |row| {
             Ok(ValidationRow {
-                id: row.get(0)?,
-                data: row.get(1)?,
-                created_at: row.get(2)?,
+                id: row.try_get(0)?,
+                data: row.try_get(1)?,
+                created_at: row.try_get(2)?,
             })
         },
     )?;
@@ -45,9 +45,9 @@ pub(crate) fn load_validations(db: &rusqlite::Connection) -> Result<Vec<Validati
             .to_owned(),
         |row| {
             Ok(ValidationRow {
-                id: row.get(0)?,
-                data: row.get(1)?,
-                created_at: row.get(2)?,
+                id: row.try_get(0)?,
+                data: row.try_get(1)?,
+                created_at: row.try_get(2)?,
             })
         },
     )?;
@@ -68,7 +68,7 @@ pub(crate) fn load_validations(db: &rusqlite::Connection) -> Result<Vec<Validati
 
 /// Saves a validation in both current and legacy storage tables.
 pub(crate) fn save_validation(
-    db: &rusqlite::Connection,
+    db: &mut postgres::Client,
     validation: &Validation,
 ) -> Result<(), ApiError> {
     let data = serde_json::to_string(validation)?;

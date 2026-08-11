@@ -1,5 +1,5 @@
 use axum::http::{header, HeaderMap, StatusCode};
-use rusqlite::OptionalExtension;
+
 use serde::Deserialize;
 
 use super::{bearer_token, load_runs, ApiError, AppState, Flow, Run, StoredRun};
@@ -33,13 +33,15 @@ async fn authorize_system_action(
     action: SystemAction,
 ) -> Result<bool, ApiError> {
     let workspace_id = {
-        let db = state.lock_db()?;
-        db.query_row(
-            "SELECT workspace_id FROM systems WHERE id = ?1",
-            [system_id],
-            |row| row.get::<_, String>(0),
-        )
-        .optional()?
+        let mut db = state.lock_db()?;
+        tokio::task::block_in_place(|| {
+            db.query_opt(
+                "SELECT workspace_id FROM systems WHERE id = $1",
+                &[&system_id],
+            )
+        })?
+        .map(|row| row.try_get::<_, String>(0))
+        .transpose()?
     };
     let Some(workspace_id) = workspace_id else {
         return Ok(false);
@@ -123,6 +125,6 @@ pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Optio
 pub(crate) fn load_runs_with_flows(
     state: &AppState,
 ) -> Result<(Vec<StoredRun>, Vec<Flow>), ApiError> {
-    let db = state.lock_db()?;
-    Ok((load_runs(&db)?, super::load_flows(&db)?))
+    let mut db = state.lock_db()?;
+    Ok((load_runs(&mut db)?, super::load_flows(&mut db)?))
 }
