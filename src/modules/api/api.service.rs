@@ -113,6 +113,8 @@ mod system_access;
 mod system_members;
 #[path = "routes/systems/systems.controller.rs"]
 mod systems_route;
+#[path = "routes/systems/systems.service.rs"]
+pub(crate) mod systems_service;
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
 #[path = "user_management.rs"]

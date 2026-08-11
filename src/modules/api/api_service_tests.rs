@@ -27,6 +27,8 @@ mod runs_tests;
 mod settings_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
+#[path = "api_systems_service_tests.rs"]
+mod systems_service_tests;
 #[path = "api_systems_tests.rs"]
 mod systems_tests;
 #[path = "api_user_management_tests.rs"]

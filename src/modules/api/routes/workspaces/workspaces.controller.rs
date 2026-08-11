@@ -93,13 +93,15 @@ pub(crate) async fn delete_workspace_membership(
 
 fn membership_path(workspace_id: &str, user_id: Option<&str>) -> String {
     let workspace_id = utf8_percent_encode(workspace_id, NON_ALPHANUMERIC);
-    match user_id {
-        Some(user_id) => format!(
-            "/v1/workspaces/{workspace_id}/memberships/{}",
-            utf8_percent_encode(user_id, NON_ALPHANUMERIC),
-        ),
-        None => format!("/v1/workspaces/{workspace_id}/memberships"),
-    }
+    user_id.map_or_else(
+        || format!("/v1/workspaces/{workspace_id}/memberships"),
+        |user_id| {
+            format!(
+                "/v1/workspaces/{workspace_id}/memberships/{}",
+                utf8_percent_encode(user_id, NON_ALPHANUMERIC),
+            )
+        },
+    )
 }
 
 async fn proxy_workspace_request(

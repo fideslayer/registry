@@ -375,6 +375,7 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
 
     let systems = list_systems(
         axum::extract::State(state),
+        axum::extract::Query(ListSystemsQuery { workspace_id: None }),
         auth_test_support::auth_headers("viewer-token"),
     )
     .await

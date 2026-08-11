@@ -114,7 +114,7 @@ pub(crate) use system_members::{
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
 pub(crate) use systems_route::{create_system, delete_system, get_system, list_systems, update_system};
 #[cfg(test)]
-pub(crate) use systems_route::CreateSystemRequest;
+pub(crate) use systems_route::{CreateSystemRequest, ListSystemsQuery};
 pub(crate) use trace_types::{
     RemoteTraceExportStatus, RunProgressItem, RunProgressPhase, RunProgressState, RunTimelineEvent,
     TraceCorrelationStatus, TraceReviewStatus, TraceStatus,
