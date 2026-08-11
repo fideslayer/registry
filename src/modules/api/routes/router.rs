@@ -25,11 +25,7 @@ use super::openapi::{openapi_json, swagger_ui};
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    let product_router = api_version_prefixes()
-        .into_iter()
-        .fold(Router::new(), |router: Router<Arc<AppState>>, prefix| {
-            router.nest(prefix, product_api_routes())
-        });
+    let product_router = Router::new().nest("/api/v1", product_api_routes());
 
     let cors = cors_layer(&state.settings.cors_allowed_origins);
     product_router
@@ -56,7 +52,7 @@ fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
         .allow_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
 }
 
-/// Builds reusable product API routes before mounting each supported prefix.
+/// Builds the canonical versioned product API routes.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/workspaces", get(list_workspaces))
@@ -107,9 +103,4 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route("/runs/{run_id}/review", post(review_run))
         .route("/runs/{run_id}/archive", post(archive_run))
         .route("/runs/{run_id}/unarchive", post(unarchive_run))
-}
-
-/// Returns supported product API mount prefixes, oldest to newest.
-pub(crate) const fn api_version_prefixes() -> [&'static str; 2] {
-    ["/api", "/api/v1"]
 }
