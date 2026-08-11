@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{header, HeaderMap, StatusCode},
     Json,
 };
@@ -31,14 +31,27 @@ pub(crate) struct System {
     pub(crate) workspace_id: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub(crate) struct ListSystemsQuery {
+    pub(crate) workspace_id: Option<String>,
+}
+
 /// Lists only persisted Systems that the authenticated principal may view.
 pub(crate) async fn list_systems(
     State(state): State<Arc<AppState>>,
+    Query(query): Query<ListSystemsQuery>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<System>>, ApiError> {
     let systems = load_systems(&state)?;
     let mut visible = Vec::new();
     for system in systems {
+        if query
+            .workspace_id
+            .as_deref()
+            .is_some_and(|workspace_id| workspace_id != system.workspace_id)
+        {
+            continue;
+        }
         if can_view_system(&state, &headers, &system.id).await? {
             visible.push(system);
         }
