@@ -3,7 +3,11 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg(test)]
+#[path = "flows.shared_tests.rs"]
+mod tests;
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Flow data used by the product API server.
 pub struct Flow {
     /// Id value for this API data type.
@@ -18,6 +22,7 @@ pub struct Flow {
     #[serde(default)]
     pub(crate) site_url: String,
     #[serde(default)]
+    #[schema(value_type = Object)]
     /// Legacy flow-owned environment prompts retained for backward compatibility.
     pub(crate) environments: BTreeMap<String, FlowEnvironment>,
     /// Goal value for this API data type.
@@ -27,6 +32,7 @@ pub struct Flow {
     /// Success hint value for this API data type.
     pub(crate) success_hint: Option<String>,
     #[serde(default)]
+    #[schema(value_type = Object)]
     /// Report template JSON that tells the agent which answers to return.
     pub(crate) report_template: Option<Value>,
     #[serde(default)]
@@ -75,6 +81,17 @@ pub enum EnvironmentRuntime {
     Ecs,
 }
 
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+/// Update flow request data used by the product API server.
+pub struct UpdateFlowRequest {
+    /// Human-readable Flow name.
+    #[schema(min_length = 1)]
+    pub(crate) name: String,
+    /// Goal the Flow validates.
+    #[schema(min_length = 1)]
+    pub(crate) goal: String,
+}
+
 #[derive(Debug, Deserialize)]
 /// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
@@ -101,7 +118,3 @@ pub struct CreateFlowRequest {
     /// Optional advanced child-agent roles.
     pub(crate) agent_roles: Option<Vec<String>>,
 }
-
-#[cfg(test)]
-#[path = "flows.shared_tests.rs"]
-mod tests;

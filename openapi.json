@@ -1,8 +1,108 @@
 {
   "components": {
     "schemas": {
+      "Flow": {
+        "description": "Flow data used by the product API server.",
+        "properties": {
+          "agent_count": {
+            "description": "Requested number of child agents for the flow.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "agent_roles": {
+            "description": "Optional advanced child-agent roles.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "auth_hint": {
+            "description": "Auth hint value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Created at value for this API data type.",
+            "type": "string"
+          },
+          "environments": {
+            "description": "Legacy flow-owned environment prompts retained for backward compatibility.",
+            "type": "object"
+          },
+          "goal": {
+            "description": "Goal value for this API data type.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Id value for this API data type.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name value for this API data type.",
+            "type": "string"
+          },
+          "report_template": {
+            "description": "Report template JSON that tells the agent which answers to return.",
+            "type": "object"
+          },
+          "site_url": {
+            "description": "Legacy fallback site URL for clients that have not moved to workspace environments.",
+            "type": "string"
+          },
+          "success_hint": {
+            "description": "Success hint value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "system_id": {
+            "description": "Owning System id. Product authorization is scoped to this shared System resource.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "goal",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "JsonObject": {
         "additionalProperties": true,
+        "type": "object"
+      },
+      "UpdateFlowRequest": {
+        "description": "Update flow request data used by the product API server.",
+        "properties": {
+          "goal": {
+            "description": "Goal the Flow validates.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Human-readable Flow name.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "goal"
+        ],
         "type": "object"
       }
     }
@@ -54,6 +154,49 @@
         "tags": [
           "flows"
         ]
+      }
+    },
+    "/api/v1/flows/{flow_id}": {
+      "put": {
+        "operationId": "update_flow",
+        "parameters": [
+          {
+            "description": "Persisted Flow identifier",
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            },
+            "description": "Updated Flow"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        },
+        "summary": "Updates one persisted Flow after authorization for its owning System.",
+        "tags": []
       }
     },
     "/api/v1/runs": {

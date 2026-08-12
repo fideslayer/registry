@@ -27,8 +27,9 @@ pub(crate) use evidence_types::{
 };
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
+pub(crate) use flows_update_controller::{get_flow, update_flow, FlowUpdateOpenApi};
 pub(crate) use flows_route_service::{
-    CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment,
+    CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment, UpdateFlowRequest,
 };
 pub(crate) use health_route::health;
 pub(crate) use mcp_authorization::{require_flow_access, visible_flows};

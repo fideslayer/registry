@@ -1,5 +1,8 @@
 use axum::{response::Html, Json};
 use serde_json::{json, Map, Value};
+use utoipa::OpenApi;
+
+use crate::modules::api::service::FlowUpdateOpenApi;
 
 /// Route inventory used to build the product API `OpenAPI` document.
 #[path = "openapi.operations.rs"]
@@ -21,7 +24,7 @@ pub struct RestOperation {
 /// Returns the `OpenAPI` document for the product API server.
 #[must_use]
 pub fn openapi_document() -> Value {
-    json!({
+    let mut document = json!({
         "openapi": "3.1.0",
         "info": {
             "title": "FidesLayer Product API",
@@ -37,7 +40,9 @@ pub fn openapi_document() -> Value {
                 }
             }
         }
-    })
+    });
+    merge_flow_update_openapi(&mut document);
+    document
 }
 
 /// Returns all mounted REST operations that must appear in `OpenAPI`.
@@ -78,12 +83,8 @@ fn operation_document(operation: &RestOperation) -> Value {
         "summary": operation.summary,
         "operationId": operation_id(operation.method, &operation.path),
         "responses": {
-            "200": {
-                "description": "Successful response"
-            },
-            "default": {
-                "description": "Error response"
-            }
+            "200": { "description": "Successful response" },
+            "default": { "description": "Error response" }
         }
     });
 
@@ -101,6 +102,21 @@ fn operation_document(operation: &RestOperation) -> Value {
         });
     }
     document
+}
+
+/// Replaces the hand-written Flow update entry with Utoipa's generated contract.
+fn merge_flow_update_openapi(document: &mut Value) {
+    let flow_update = serde_json::to_value(FlowUpdateOpenApi::openapi())
+        .expect("Utoipa Flow update OpenAPI document should serialize");
+    document["paths"]["/api/v1/flows/{flow_id}"] =
+        flow_update["paths"]["/api/v1/flows/{flow_id}"].clone();
+    let schemas = flow_update["components"]["schemas"]
+        .as_object()
+        .expect("Utoipa Flow update schemas should be an object");
+    let target = document["components"]["schemas"]
+        .as_object_mut()
+        .expect("OpenAPI schemas should be an object");
+    target.extend(schemas.clone());
 }
 
 /// Extracts Swagger path parameters from an absolute route path.

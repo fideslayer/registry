@@ -56,6 +56,10 @@ mod flows_list_controller;
 mod flows_list_service;
 #[path = "routes/flows/flows.shared.rs"]
 pub(crate) mod flows_route_service;
+#[path = "routes/flows/update.controller.rs"]
+mod flows_update_controller;
+#[path = "routes/flows/update.service.rs"]
+mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
 #[path = "routes/mcp/mcp.authorization.rs"]

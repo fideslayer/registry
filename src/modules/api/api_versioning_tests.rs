@@ -27,6 +27,31 @@ fn api_exposes_workspace_listing_under_the_v1_prefix() {
 }
 
 #[test]
+fn flow_update_openapi_contract_has_specific_request_and_response_schemas() {
+    let document = openapi_document();
+    let update = &document["paths"]["/api/v1/flows/{flow_id}"]["put"];
+
+    assert_eq!(
+        update["requestBody"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/UpdateFlowRequest"
+    );
+    assert_eq!(
+        update["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/Flow"
+    );
+    let request_schema = &document["components"]["schemas"]["UpdateFlowRequest"];
+    assert_eq!(request_schema["type"], "object");
+    assert_eq!(
+        request_schema["required"],
+        serde_json::json!(["name", "goal"])
+    );
+    assert_eq!(request_schema["properties"]["name"]["type"], "string");
+    assert_eq!(request_schema["properties"]["name"]["minLength"], 1);
+    assert_eq!(request_schema["properties"]["goal"]["type"], "string");
+    assert_eq!(request_schema["properties"]["goal"]["minLength"], 1);
+}
+
+#[test]
 fn checked_in_openapi_artifact_matches_the_generated_contract() {
     let artifact = std::fs::read_to_string("openapi.json")
         .expect("openapi.json should be generated and checked in");
