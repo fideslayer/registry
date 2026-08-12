@@ -103,3 +103,7 @@ fn string_array(value: &Value) -> Vec<String> {
         .map(ToString::to_string)
         .collect()
 }
+
+#[cfg(test)]
+#[path = "validations.requirements_tests.rs"]
+mod tests;

@@ -124,3 +124,7 @@ fn role_grants<const N: usize>(roles: [&str; N]) -> Vec<SystemAccessGrant> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "flows.access_tests.rs"]
+mod tests;

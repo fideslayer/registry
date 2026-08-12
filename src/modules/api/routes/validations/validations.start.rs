@@ -191,3 +191,7 @@ fn stored_runs_from_runs(runs: &[Run]) -> Vec<StoredRun> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "validations.start_tests.rs"]
+mod tests;
