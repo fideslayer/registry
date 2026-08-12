@@ -59,7 +59,7 @@ async fn proxy_token_profile(
         StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
         StatusCode::FORBIDDEN => Err(ApiError::Forbidden),
         StatusCode::NOT_FOUND => Err(ApiError::NotFound),
-        StatusCode::CONFLICT | StatusCode::BAD_REQUEST => {
+        StatusCode::CONFLICT | StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => {
             Err(ApiError::BadRequest(response.text().await?))
         }
         _ => Ok(Json(response.error_for_status()?.json().await?)),
