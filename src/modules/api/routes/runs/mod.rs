@@ -6,6 +6,10 @@ pub mod controller;
 /// Module containing run lifecycle controller behavior for the product API server.
 pub mod lifecycle_controller;
 
+#[path = "runs.lifecycle.service.rs"]
+/// Module containing run lifecycle application orchestration for the product API server.
+pub mod lifecycle_service;
+
 #[path = "runs.service.rs"]
 /// Module containing run request DTOs for the product API server.
 pub mod service;

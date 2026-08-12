@@ -87,6 +87,8 @@ mod run_state_service;
 mod run_types;
 #[path = "routes/runs/runs.lifecycle.controller.rs"]
 mod runs_lifecycle;
+#[path = "routes/runs/runs.lifecycle.service.rs"]
+mod runs_lifecycle_service;
 #[path = "routes/runs/runs.list.service.rs"]
 pub(crate) mod runs_list_service;
 #[path = "routes/runs/runs.controller.rs"]
