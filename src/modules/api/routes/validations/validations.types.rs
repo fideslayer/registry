@@ -106,6 +106,17 @@ pub(crate) struct CreateValidationRequest {
     pub(crate) run_ids: Vec<String>,
 }
 
+/// Request body for replacing editable validation configuration.
+#[derive(Debug, Deserialize)]
+pub(crate) struct UpdateValidationRequest {
+    /// Product change context under review.
+    pub(crate) change_context: Value,
+    /// Selected system environment key.
+    pub(crate) environment_key: String,
+    /// Flow ids to keep attached to this validation.
+    pub(crate) flow_ids: Vec<String>,
+}
+
 /// Request body for the unified manual run trigger endpoint.
 #[derive(Debug, Deserialize)]
 pub(crate) struct StartValidationRunsRequest {

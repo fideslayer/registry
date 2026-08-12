@@ -8,8 +8,10 @@ use common::{
     RUNS, SCHEDULES, SETTINGS, VALIDATIONS,
 };
 pub(crate) use flows_runs::{
-    load_environment_settings, load_flow, load_flows, load_run, load_runs,
+    delete_flow, load_environment_settings, load_flow, load_flows, load_run, load_runs,
     save_environment_settings, save_flow, save_run,
 };
-pub(crate) use schedules::{load_schedule, load_schedules, save_schedule};
-pub(crate) use validations::{load_validations, save_validation};
+pub(crate) use schedules::{delete_schedule, load_schedule, load_schedules, save_schedule};
+pub(crate) use validations::{
+    delete_validation, load_validation, load_validations, save_validation,
+};

@@ -12,13 +12,14 @@ use tower_http::{
 
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, create_system, create_system_schedule,
-    create_validation, create_workspace_membership, delete_system, delete_workspace_membership,
-    get_environment_settings, get_evidence, get_flow, get_system, health, list_flows, list_runs,
+    create_validation, create_workspace_membership, delete_flow, delete_schedule, delete_system,
+    delete_validation, delete_workspace_membership, get_environment_settings, get_evidence,
+    get_flow, get_schedule, get_system, get_validation, health, list_flows, list_runs,
     list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
     list_workspace_memberships, list_workspaces, mcp, pause_schedule, remove_system_member,
     resume_schedule, review_run, start_run, start_validation_runs, stop_run, unarchive_run,
-    update_environment_settings, update_flow, update_system, update_workspace_membership,
-    upsert_system_member, AppState,
+    update_environment_settings, update_flow, update_schedule, update_system, update_validation,
+    update_workspace_membership, upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -79,7 +80,10 @@ fn product_api_routes() -> Router<Arc<AppState>> {
             get(get_system).put(update_system).delete(delete_system),
         )
         .route("/flows", get(list_flows).post(create_flow))
-        .route("/flows/{flow_id}", get(get_flow).put(update_flow))
+        .route(
+            "/flows/{flow_id}",
+            get(get_flow).put(update_flow).delete(delete_flow),
+        )
         .route(
             "/release-checks",
             get(list_validations).post(create_validation),
@@ -87,6 +91,12 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route(
             "/validations",
             get(list_validations).post(create_validation),
+        )
+        .route(
+            "/validations/{validation_id}",
+            get(get_validation)
+                .put(update_validation)
+                .delete(delete_validation),
         )
         .route("/validations/start", post(start_validation_runs))
         .route(
@@ -103,6 +113,12 @@ fn product_api_routes() -> Router<Arc<AppState>> {
             put(upsert_system_member).delete(remove_system_member),
         )
         .route("/schedules", get(list_schedules).post(create_schedule))
+        .route(
+            "/schedules/{schedule_id}",
+            get(get_schedule)
+                .put(update_schedule)
+                .delete(delete_schedule),
+        )
         .route("/schedules/{schedule_id}/pause", post(pause_schedule))
         .route("/schedules/{schedule_id}/resume", post(resume_schedule))
         .route("/runs", get(list_runs))

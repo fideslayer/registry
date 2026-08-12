@@ -157,6 +157,64 @@
       }
     },
     "/api/v1/flows/{flow_id}": {
+      "delete": {
+        "operationId": "delete_flow",
+        "parameters": [
+          {
+            "description": "Persisted Flow identifier",
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted Flow"
+          },
+          "400": {
+            "description": "Flow is still referenced"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        },
+        "summary": "Deletes one persisted Flow after authorization for its owning System.",
+        "tags": []
+      },
+      "get": {
+        "operationId": "get_flow",
+        "parameters": [
+          {
+            "description": "Persisted Flow identifier",
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            },
+            "description": "Persisted Flow"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        },
+        "summary": "Reads one persisted Flow after authorization for its owning System.",
+        "tags": []
+      },
       "put": {
         "operationId": "update_flow",
         "parameters": [
@@ -492,6 +550,93 @@
           }
         },
         "summary": "Create a schedule",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/api/v1/schedules/{schedule_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_schedules_schedule_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Delete a schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_schedules_schedule_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized schedule",
+        "tags": [
+          "schedules"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_schedules_schedule_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "schedule_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Replace a schedule configuration",
         "tags": [
           "schedules"
         ]
@@ -973,6 +1118,93 @@
           }
         },
         "summary": "Start a grouped validation",
+        "tags": [
+          "validations"
+        ]
+      }
+    },
+    "/api/v1/validations/{validation_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_validations_validation_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "validation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Delete an authorized validation",
+        "tags": [
+          "validations"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_validations_validation_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "validation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized validation",
+        "tags": [
+          "validations"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_validations_validation_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "validation_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update an authorized validation",
         "tags": [
           "validations"
         ]

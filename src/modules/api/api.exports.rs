@@ -27,7 +27,7 @@ pub(crate) use evidence_types::{
 };
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
-pub(crate) use flows_update_controller::{get_flow, update_flow, FlowUpdateOpenApi};
+pub(crate) use flows_update_controller::{delete_flow, get_flow, update_flow, FlowUpdateOpenApi};
 pub(crate) use flows_route_service::{
     CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment, UpdateFlowRequest,
 };
@@ -74,13 +74,13 @@ pub(crate) use runs_startup::{
 pub(crate) use runs_status::{agent_report_score, infer_run_status, merge_from_manager};
 pub(crate) use schedules_process::process_due_schedules;
 pub(crate) use schedules_route::{
-    create_schedule, create_system_schedule, list_schedules, list_system_schedules, pause_schedule,
-    resume_schedule,
+    create_schedule, create_system_schedule, delete_schedule, get_schedule, list_schedules,
+    list_system_schedules, pause_schedule, resume_schedule, update_schedule,
 };
 pub(crate) use schedules_time::{following_weekday_run, is_due, next_weekday_run};
 pub(crate) use schedules_types::{
     CreateScheduleRequest, PauseScheduleRequest, Schedule, ScheduleCadence, ScheduleRunStatus,
-    ScheduledOccurrence,
+    ScheduledOccurrence, UpdateScheduleRequest,
 };
 #[cfg(test)]
 pub(crate) use settings_service::validate_environment_settings as validate_environment_settings_for_test;
@@ -101,7 +101,9 @@ pub(crate) use storage_service::{
 pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;
 
 pub(crate) use storage_service::{
-    load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
+    delete_flow as delete_persisted_flow, delete_schedule as delete_persisted_schedule,
+    delete_validation as delete_persisted_validation, load_schedule, load_schedules,
+    load_validation, save_environment_settings, save_flow, save_run, save_schedule,
     save_validation,
 };
 
@@ -133,14 +135,16 @@ pub(crate) use validations_create_controller::create_validation;
 pub(crate) use validations_list_controller::list_validations;
 pub(crate) use validations_shared::validation_status;
 pub(crate) use validations_start::start_validation_runs;
+pub(crate) use validations_update_controller::{delete_validation, get_validation, update_validation};
 #[cfg(test)]
 pub(crate) use validations_start::validate_selected_environment as validate_selected_environment_for_test;
 pub(crate) use validations_synthesis::validation_synthesis;
 pub(crate) use validations_types::{
     CreateValidationRequest, EvidenceRequirementRow, EvidenceRequirementStatus,
-    StartValidationRunsRequest, StartValidationRunsResponse, Validation, ValidationStatus,
-    ValidationSynthesis,
+    StartValidationRunsRequest, StartValidationRunsResponse, UpdateValidationRequest, Validation,
+    ValidationStatus, ValidationSynthesis,
 };
+
 pub(crate) use workspaces_route::{
     create_workspace_membership, delete_workspace_membership, list_workspace_memberships,
     list_workspaces, update_workspace_membership,

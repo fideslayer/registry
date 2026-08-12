@@ -51,7 +51,7 @@ fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
     reason = "complete REST route inventory is easier to audit as one table"
 )]
 const fn product_operation_templates(
-) -> [(&'static str, &'static str, &'static str, &'static str); 34] {
+) -> [(&'static str, &'static str, &'static str, &'static str); 41] {
     [
         (
             "get",
@@ -94,6 +94,12 @@ const fn product_operation_templates(
             "flows",
         ),
         (
+            "delete",
+            "/flows/{flow_id}",
+            "Delete an authorized Flow",
+            "flows",
+        ),
+        (
             "get",
             "/validations",
             "List legacy Release Check aliases",
@@ -107,6 +113,24 @@ const fn product_operation_templates(
         ),
         ("get", "/validations", "List validations", "validations"),
         ("post", "/validations", "Create a validation", "validations"),
+        (
+            "get",
+            "/validations/{validation_id}",
+            "Read an authorized validation",
+            "validations",
+        ),
+        (
+            "put",
+            "/validations/{validation_id}",
+            "Update an authorized validation",
+            "validations",
+        ),
+        (
+            "delete",
+            "/validations/{validation_id}",
+            "Delete an authorized validation",
+            "validations",
+        ),
         (
             "post",
             "/validations/start",
@@ -157,6 +181,24 @@ const fn product_operation_templates(
         ),
         ("get", "/schedules", "List schedules", "schedules"),
         ("post", "/schedules", "Create a schedule", "schedules"),
+        (
+            "get",
+            "/schedules/{schedule_id}",
+            "Read an authorized schedule",
+            "schedules",
+        ),
+        (
+            "put",
+            "/schedules/{schedule_id}",
+            "Replace a schedule configuration",
+            "schedules",
+        ),
+        (
+            "delete",
+            "/schedules/{schedule_id}",
+            "Delete a schedule",
+            "schedules",
+        ),
         (
             "post",
             "/schedules/{schedule_id}/pause",

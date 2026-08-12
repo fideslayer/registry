@@ -67,3 +67,14 @@ pub(crate) fn save_schedule(
             .to_owned(),
     )
 }
+
+/// Removes one schedule by identifier.
+pub(crate) fn delete_schedule(db: &mut postgres::Client, id: &str) -> Result<bool, ApiError> {
+    Ok(crate::modules::api::query::execute(
+        db,
+        Query::delete()
+            .from_table(Alias::new(SCHEDULES))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )? > 0)
+}

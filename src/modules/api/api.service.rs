@@ -165,6 +165,10 @@ mod validations_start;
 mod validations_synthesis;
 #[path = "routes/validations/validations.types.rs"]
 mod validations_types;
+#[path = "routes/validations/update.controller.rs"]
+mod validations_update_controller;
+#[path = "routes/validations/update.service.rs"]
+mod validations_update_service;
 #[path = "routes/workspaces/workspaces.controller.rs"]
 mod workspaces_route;
 

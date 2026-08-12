@@ -62,6 +62,19 @@ pub struct CreateScheduleRequest {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+/// Replace schedule request payload.
+pub struct UpdateScheduleRequest {
+    /// Flow id targeted by this schedule.
+    pub(crate) flow_id: String,
+    /// Environment identity targeted by this schedule.
+    pub(crate) environment_key: String,
+    /// Local HH:MM time for the weekday trigger.
+    pub(crate) local_time: String,
+    /// IANA timezone name supplied by the user or browser.
+    pub(crate) timezone: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 /// Pause schedule request payload.
 pub struct PauseScheduleRequest {
     /// Pause reason for the schedule.

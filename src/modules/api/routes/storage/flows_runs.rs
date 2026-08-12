@@ -30,6 +30,17 @@ pub(crate) fn load_flow(db: &mut postgres::Client, id: &str) -> Result<Option<Fl
     )
 }
 
+/// Removes one flow by identifier.
+pub(crate) fn delete_flow(db: &mut postgres::Client, id: &str) -> Result<bool, ApiError> {
+    Ok(crate::modules::api::query::execute(
+        db,
+        Query::delete()
+            .from_table(Alias::new(FLOWS))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )? > 0)
+}
+
 /// Saves one flow with an upsert.
 pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), ApiError> {
     json_insert(

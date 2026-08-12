@@ -1,4 +1,4 @@
-use sea_query::{Alias, OnConflict, Query};
+use sea_query::{Alias, Expr, ExprTrait, OnConflict, Query};
 
 use crate::modules::api::{
     query::query_map,
@@ -66,6 +66,26 @@ pub(crate) fn load_validations(db: &mut postgres::Client) -> Result<Vec<Validati
         .collect()
 }
 
+/// Loads one validation from current or legacy storage.
+pub(crate) fn load_validation(
+    db: &mut postgres::Client,
+    id: &str,
+) -> Result<Option<Validation>, ApiError> {
+    for table in [VALIDATIONS, RELEASE_CHECKS] {
+        if let Some(validation) = super::load_optional_json(
+            db,
+            Query::select()
+                .column(Alias::new("data"))
+                .from(Alias::new(table))
+                .and_where(Expr::col(Alias::new("id")).eq(id))
+                .to_owned(),
+        )? {
+            return Ok(Some(validation));
+        }
+    }
+    Ok(None)
+}
+
 /// Saves a validation in both current and legacy storage tables.
 pub(crate) fn save_validation(
     db: &mut postgres::Client,
@@ -96,4 +116,19 @@ pub(crate) fn save_validation(
         )?;
     }
     Ok(())
+}
+
+/// Removes one validation from both current and legacy storage tables.
+pub(crate) fn delete_validation(db: &mut postgres::Client, id: &str) -> Result<bool, ApiError> {
+    let mut deleted = false;
+    for table in [VALIDATIONS, RELEASE_CHECKS] {
+        deleted |= crate::modules::api::query::execute(
+            db,
+            Query::delete()
+                .from_table(Alias::new(table))
+                .and_where(Expr::col(Alias::new("id")).eq(id))
+                .to_owned(),
+        )? > 0;
+    }
+    Ok(deleted)
 }
