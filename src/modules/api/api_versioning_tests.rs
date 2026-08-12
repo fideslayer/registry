@@ -1,5 +1,8 @@
 use crate::modules::api::{
-    routes::openapi::{documented_rest_operations, openapi_document},
+    routes::{
+        openapi::{documented_rest_operations, openapi_document},
+        router::allowed_request_headers,
+    },
     service::parse_cors_allowed_origins_for_test,
 };
 
@@ -58,6 +61,13 @@ fn swagger_openapi_covers_every_mounted_rest_operation() {
             operation.path
         );
     }
+}
+
+#[test]
+fn cors_allows_w3c_trace_context_from_browser_requests() {
+    let headers = allowed_request_headers();
+
+    assert!(headers.contains(&axum::http::HeaderName::from_static("traceparent")));
 }
 
 #[test]
