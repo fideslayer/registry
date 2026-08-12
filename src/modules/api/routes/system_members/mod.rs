@@ -1,5 +1,7 @@
 #[path = "system_members.controller.rs"]
 mod controller;
+#[path = "system_members.service.rs"]
+mod service;
 #[path = "system_members.storage.rs"]
 mod storage;
 #[path = "system_members.types.rs"]
@@ -8,6 +10,8 @@ mod types;
 #[cfg(test)]
 pub(crate) use controller::UpsertSystemMemberRequest;
 pub(crate) use controller::{list_system_members, remove_system_member, upsert_system_member};
+#[cfg(test)]
+pub(crate) use service::{is_final_owner_removal, validate_initial_owner};
 pub(crate) use storage::{
     authorize_system_member, count_system_members, delete_system_member, load_system_members,
     save_system_member,

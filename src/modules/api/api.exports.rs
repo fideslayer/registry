@@ -110,8 +110,9 @@ pub(crate) use system_access::{
 pub(crate) use system_members::authorize_system_member;
 #[cfg(test)]
 pub(crate) use system_members::{
-    authorize_system_member_for_test, load_system_members_for_test, save_system_member_for_test,
-    SystemMember, SystemMemberRole, UpsertSystemMemberRequest,
+    authorize_system_member_for_test, is_final_owner_removal, load_system_members_for_test,
+    save_system_member_for_test, validate_initial_owner, SystemMember, SystemMemberRole,
+    UpsertSystemMemberRequest,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
 pub(crate) use systems_route::{create_system, delete_system, get_system, list_systems, update_system};
