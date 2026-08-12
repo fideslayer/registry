@@ -46,9 +46,15 @@ mod evidence_service;
 mod evidence_trace;
 #[path = "routes/evidence/evidence.types.rs"]
 mod evidence_types;
-#[path = "routes/flows/flows.controller.rs"]
-mod flows_route;
-#[path = "routes/flows/flows.service.rs"]
+#[path = "routes/flows/create/controller.rs"]
+mod flows_create_controller;
+#[path = "routes/flows/create/service.rs"]
+mod flows_create_service;
+#[path = "routes/flows/list/controller.rs"]
+mod flows_list_controller;
+#[path = "routes/flows/list/service.rs"]
+mod flows_list_service;
+#[path = "routes/flows/flows.shared.rs"]
 pub(crate) mod flows_route_service;
 #[path = "routes/health/health.controller.rs"]
 mod health_route;
@@ -137,12 +143,18 @@ mod trace_types;
 mod user_management;
 #[path = "user_management.settings.rs"]
 mod user_management_settings;
+#[path = "routes/validations/create/controller.rs"]
+mod validations_create_controller;
+#[path = "routes/validations/create/service.rs"]
+mod validations_create_service;
+#[path = "routes/validations/list/controller.rs"]
+mod validations_list_controller;
+#[path = "routes/validations/list/service.rs"]
+mod validations_list_service;
 #[path = "routes/validations/validations.requirements.rs"]
 mod validations_requirements;
-#[path = "routes/validations/validations.controller.rs"]
-mod validations_route;
-#[path = "routes/validations/validations.service.rs"]
-pub(crate) mod validations_service;
+#[path = "routes/validations/validations.shared.rs"]
+pub(crate) mod validations_shared;
 #[path = "routes/validations/validations.start.rs"]
 mod validations_start;
 #[path = "routes/validations/validations.synthesis.rs"]

@@ -161,3 +161,7 @@ pub(crate) struct StartValidationRunsResponse {
     /// Flow definitions selected for this grouped run.
     pub(crate) flows: Vec<super::Flow>,
 }
+
+#[cfg(test)]
+#[path = "validations.types_tests.rs"]
+mod tests;

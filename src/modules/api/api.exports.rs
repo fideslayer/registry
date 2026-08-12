@@ -25,7 +25,8 @@ pub(crate) use evidence_types::{
     ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
     Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
 };
-pub(crate) use flows_route::{create_flow, list_flows};
+pub(crate) use flows_create_controller::create_flow;
+pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_route_service::{
     CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment,
 };
@@ -127,8 +128,9 @@ pub(crate) use user_management::bearer_token;
 pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
 pub(crate) use user_management_settings::UserManagementSettings;
 pub(crate) use validations_requirements::evidence_matrix;
-pub(crate) use validations_route::{create_validation, list_validations};
-pub(crate) use validations_service::validation_status;
+pub(crate) use validations_create_controller::create_validation;
+pub(crate) use validations_list_controller::list_validations;
+pub(crate) use validations_shared::validation_status;
 pub(crate) use validations_start::start_validation_runs;
 #[cfg(test)]
 pub(crate) use validations_start::validate_selected_environment as validate_selected_environment_for_test;
