@@ -21,6 +21,8 @@ mod evidence_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
+#[path = "api_runs_list_service_tests.rs"]
+mod runs_list_service_tests;
 #[path = "api_runs_tests.rs"]
 mod runs_tests;
 #[path = "api_settings_tests.rs"]
