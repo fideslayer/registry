@@ -13,12 +13,12 @@ use tower_http::{
 use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, create_system, create_system_schedule,
     create_validation, create_workspace_membership, delete_system, delete_workspace_membership,
-    get_environment_settings, get_evidence, get_flow, get_system, health, list_flows, list_runs,
-    list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
-    list_workspace_memberships, list_workspaces, mcp, pause_schedule, remove_system_member,
-    resume_schedule, review_run, start_run, start_validation_runs, stop_run, unarchive_run,
-    update_environment_settings, update_flow, update_system, update_workspace_membership,
-    upsert_system_member, AppState,
+    get_environment_settings, get_evidence, get_flow, get_system, get_token_attribute_profile,
+    health, list_flows, list_runs, list_schedules, list_system_members, list_system_schedules,
+    list_systems, list_validations, list_workspace_memberships, list_workspaces, mcp,
+    pause_schedule, put_token_attribute_profile, remove_system_member, resume_schedule, review_run,
+    start_run, start_validation_runs, stop_run, unarchive_run, update_environment_settings,
+    update_flow, update_system, update_workspace_membership, upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -83,6 +83,10 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route(
             "/settings/environments",
             get(get_environment_settings).put(update_environment_settings),
+        )
+        .route(
+            "/token-attribute-profile",
+            get(get_token_attribute_profile).put(put_token_attribute_profile),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
         .route(

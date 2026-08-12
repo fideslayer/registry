@@ -141,6 +141,8 @@ pub(crate) mod systems_repository;
 mod systems_route;
 #[path = "routes/systems/systems.service.rs"]
 pub(crate) mod systems_service;
+#[path = "routes/token_attribute_profile.rs"]
+mod token_attribute_profile;
 #[path = "routes/evidence/trace.types.rs"]
 mod trace_types;
 #[path = "user_management.rs"]

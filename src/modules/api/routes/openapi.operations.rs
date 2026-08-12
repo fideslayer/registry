@@ -51,7 +51,7 @@ fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
     reason = "complete REST route inventory is easier to audit as one table"
 )]
 const fn product_operation_templates(
-) -> [(&'static str, &'static str, &'static str, &'static str); 34] {
+) -> [(&'static str, &'static str, &'static str, &'static str); 36] {
     [
         (
             "get",
@@ -124,6 +124,18 @@ const fn product_operation_templates(
             "/settings/environments",
             "Update environment settings",
             "settings",
+        ),
+        (
+            "get",
+            "/token-attribute-profile",
+            "Get the signed-in user's User Custom Agent capability profile",
+            "token-access",
+        ),
+        (
+            "put",
+            "/token-attribute-profile",
+            "Update the signed-in user's User Custom Agent capability profile",
+            "token-access",
         ),
         (
             "get",
