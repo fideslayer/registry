@@ -97,12 +97,16 @@ mod runs_status;
 mod schedules_process;
 #[path = "routes/schedules/schedules.controller.rs"]
 mod schedules_route;
+#[path = "routes/schedules/schedules.service.rs"]
+mod schedules_service;
 #[path = "routes/schedules/schedules.time.rs"]
 mod schedules_time;
 #[path = "routes/schedules/schedules.types.rs"]
 mod schedules_types;
 #[path = "routes/settings/settings.controller.rs"]
 mod settings_route;
+#[path = "routes/settings/settings.service.rs"]
+mod settings_service;
 #[path = "routes/settings/settings.types.rs"]
 mod settings_types;
 #[path = "routes/storage/mod.rs"]

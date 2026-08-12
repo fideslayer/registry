@@ -79,7 +79,7 @@ pub(crate) use schedules_types::{
     ScheduledOccurrence,
 };
 #[cfg(test)]
-pub(crate) use settings_route::validate_environment_settings as validate_environment_settings_for_test;
+pub(crate) use settings_service::validate_environment_settings as validate_environment_settings_for_test;
 pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
 pub(crate) use settings_types::EnvironmentSettings;
 use storage_service::{
