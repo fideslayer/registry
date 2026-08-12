@@ -1,6 +1,22 @@
-use super::super::service::systems_service::{
-    required_system_name, required_workspace_id, system_id,
+use super::super::{
+    service::systems_service::{
+        required_system_name, required_workspace_id, system_for_create_request, system_id,
+    },
+    service_tests::CreateSystemRequest,
 };
+
+#[test]
+fn systems_service_constructs_a_normalized_system_from_create_request() {
+    let system = system_for_create_request(&CreateSystemRequest {
+        name: " Release Gate ".to_string(),
+        workspace_id: " workspace-private ".to_string(),
+    })
+    .expect("system construction");
+
+    assert_eq!(system.id, "release-gate");
+    assert_eq!(system.name, "Release Gate");
+    assert_eq!(system.workspace_id, "workspace-private");
+}
 
 #[test]
 fn systems_service_normalizes_persisted_system_inputs() {

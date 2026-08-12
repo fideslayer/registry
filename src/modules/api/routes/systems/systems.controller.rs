@@ -8,13 +8,10 @@ use axum::{
 use serde::{Deserialize, Serialize};
 
 use super::systems_service::{
-    delete_system_by_id, grant_creator_owner, load_system, load_systems, required_system_name,
-    required_workspace_id, save_system, system_id, update_system_name,
+    create_system as create_system_service, delete_system as delete_system_service,
+    get_system as get_system_service, list_visible_systems, update_system as update_system_service,
 };
-use crate::modules::api::service::{
-    can_view_system, flows_route_service::access_policy::SystemAction, require_system_action,
-    require_workspace_membership, ApiError, AppState,
-};
+use crate::modules::api::service::{ApiError, AppState};
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct CreateSystemRequest {
@@ -45,21 +42,9 @@ pub(crate) async fn list_systems(
     Query(query): Query<ListSystemsQuery>,
     headers: HeaderMap,
 ) -> Result<Json<Vec<System>>, ApiError> {
-    let systems = load_systems(&state)?;
-    let mut visible = Vec::new();
-    for system in systems {
-        if query
-            .workspace_id
-            .as_deref()
-            .is_some_and(|workspace_id| workspace_id != system.workspace_id)
-        {
-            continue;
-        }
-        if can_view_system(&state, &headers, &system.id).await? {
-            visible.push(system);
-        }
-    }
-    Ok(Json(visible))
+    Ok(Json(
+        list_visible_systems(&state, &headers, query.workspace_id.as_deref()).await?,
+    ))
 }
 
 /// Reads one persisted System only after Auth Service authorizes its workspace.
@@ -68,10 +53,9 @@ pub(crate) async fn get_system(
     Path(system_id): Path<String>,
     headers: HeaderMap,
 ) -> Result<Json<System>, ApiError> {
-    require_system_action(&state, &headers, &system_id, SystemAction::ViewSystem).await?;
-    load_system(&state, &system_id)?
-        .map(Json)
-        .ok_or(ApiError::NotFound)
+    Ok(Json(
+        get_system_service(&state, &headers, &system_id).await?,
+    ))
 }
 
 /// Persists Registry-owned System data after Auth Service authorizes its workspace.
@@ -80,18 +64,9 @@ pub(crate) async fn create_system(
     headers: HeaderMap,
     Json(request): Json<CreateSystemRequest>,
 ) -> Result<Json<System>, ApiError> {
-    let name = request.name.trim();
-    let workspace_id = required_workspace_id(&request.workspace_id)?;
-    let system = System {
-        id: system_id(name)?,
-        name: name.to_string(),
-        workspace_id,
-    };
-
-    require_workspace_membership(&state, &headers, &system.workspace_id).await?;
-    grant_creator_owner(&state, &headers, &system).await?;
-    save_system(&state, &system)?;
-    Ok(Json(system))
+    Ok(Json(
+        create_system_service(&state, &headers, request).await?,
+    ))
 }
 
 /// Updates one Registry-owned System after Auth Service authorizes its persisted workspace.
@@ -101,11 +76,9 @@ pub(crate) async fn update_system(
     headers: HeaderMap,
     Json(request): Json<UpdateSystemRequest>,
 ) -> Result<Json<System>, ApiError> {
-    require_system_action(&state, &headers, &system_id, SystemAction::EditSystem).await?;
-    let name = required_system_name(&request.name)?;
-    update_system_name(&state, &system_id, &name)?
-        .map(Json)
-        .ok_or(ApiError::NotFound)
+    Ok(Json(
+        update_system_service(&state, &headers, &system_id, request).await?,
+    ))
 }
 
 /// Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.
@@ -114,8 +87,7 @@ pub(crate) async fn delete_system(
     Path(system_id): Path<String>,
     headers: HeaderMap,
 ) -> Result<StatusCode, ApiError> {
-    require_system_action(&state, &headers, &system_id, SystemAction::DeleteSystem).await?;
-    if !delete_system_by_id(&state, &system_id)? {
+    if !delete_system_service(&state, &headers, &system_id).await? {
         return Err(ApiError::NotFound);
     }
     Ok(StatusCode::NO_CONTENT)
