@@ -7,4 +7,5 @@ rules:
 
 exclude:
   - "Cargo.lock"
+  - "openapi.json"
   - "target/**"
