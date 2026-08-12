@@ -11,6 +11,22 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fideslayer_api
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: fideslayer_registry
+        options: >-
+          --health-cmd "pg_isready -U fideslayer_api -d fideslayer_registry"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    env:
+      TEST_DATABASE_URL: postgresql://fideslayer_api:test-password@127.0.0.1:5432/fideslayer_registry?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -24,6 +40,6 @@ jobs:
       - name: Documentation
         run: RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --document-private-items
       - name: Tests
-        run: cargo nextest run
+        run: cargo nextest run --locked
       - name: Build image
         run: docker build --tag fideslayer-registry:ci .
