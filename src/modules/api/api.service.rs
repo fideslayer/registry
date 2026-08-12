@@ -129,6 +129,8 @@ mod user_management_settings;
 mod validations_requirements;
 #[path = "routes/validations/validations.controller.rs"]
 mod validations_route;
+#[path = "routes/validations/validations.service.rs"]
+pub(crate) mod validations_service;
 #[path = "routes/validations/validations.start.rs"]
 mod validations_start;
 #[path = "routes/validations/validations.synthesis.rs"]

@@ -127,8 +127,8 @@ pub(crate) use user_management::bearer_token;
 pub(crate) use user_management::{authenticated_principal_for_test, bearer_token_for_test};
 pub(crate) use user_management_settings::UserManagementSettings;
 pub(crate) use validations_requirements::evidence_matrix;
-pub(crate) use validations_route::validation_status;
 pub(crate) use validations_route::{create_validation, list_validations};
+pub(crate) use validations_service::validation_status;
 pub(crate) use validations_start::start_validation_runs;
 #[cfg(test)]
 pub(crate) use validations_start::validate_selected_environment as validate_selected_environment_for_test;
