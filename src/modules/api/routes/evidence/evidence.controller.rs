@@ -1,14 +1,6 @@
-use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
-use crate::modules::api::service::runs_status::refresh_running_run;
 use axum::http::HeaderMap;
 
-use super::{
-    adapter_status_snapshot, artifact_manifest, artifact_status, artifact_summary,
-    enrich_langsmith_trace_url, extract_artifacts, extract_logs, load_flow, load_run, load_runs,
-    parallelism_review, parent_review_result, require_system_action, required_flow_system_id,
-    run_comparison, run_progress, run_timeline, runtime_failure, trace_review_status, ApiError,
-    AppState, Arc, AxumPath, Evidence, EvidenceManager, Json, State,
-};
+use super::{evidence_bundle, ApiError, AppState, Arc, AxumPath, Evidence, Json, State};
 
 /// Get evidence operation for the product API server.
 pub(crate) async fn get_evidence(
@@ -16,80 +8,5 @@ pub(crate) async fn get_evidence(
     AxumPath(run_id): AxumPath<String>,
     headers: HeaderMap,
 ) -> Result<Json<Evidence>, ApiError> {
-    if let Err(err) = refresh_running_run(&state).await {
-        eprintln!("failed to refresh running run: {err}");
-    }
-    let (stored, all_runs) = {
-        let mut db = state.lock_db()?;
-        let stored = load_run(&mut db, &run_id)?.ok_or(ApiError::NotFound)?;
-        let all_runs = load_runs(&mut db)?;
-        drop(db);
-        (stored, all_runs)
-    };
-
-    let logs = stored
-        .manager_current
-        .as_ref()
-        .and_then(extract_logs)
-        .or_else(|| {
-            stored
-                .manager_last_result
-                .as_ref()
-                .and_then(|value| extract_logs(value.get("container")?))
-        })
-        .unwrap_or_default();
-    let artifacts = extract_artifacts(
-        stored.manager_current.as_ref(),
-        stored.manager_last_result.as_ref(),
-    );
-    let failure = stored
-        .manager_last_result
-        .as_ref()
-        .and_then(runtime_failure);
-    let artifact_summary = artifact_summary(&artifacts, failure);
-    let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
-    let artifact_status = artifact_status(&artifact_manifest, &artifact_summary);
-
-    let langsmith =
-        enrich_langsmith_trace_url(&state, stored.manager_langsmith.clone(), &stored.run.id).await;
-    let trace = trace_review_status(&stored, &artifacts, langsmith.as_ref());
-    let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
-    let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
-    let comparison = run_comparison(&stored, &all_runs);
-    let flow = {
-        let mut db = state.lock_db()?;
-        load_flow(&mut db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
-    };
-    require_system_action(
-        &state,
-        &headers,
-        required_flow_system_id(&flow)?,
-        SystemAction::ViewReport,
-    )
-    .await?;
-    let parallelism = parallelism_review(&flow, &stored);
-    let parent_review = parent_review_result(&stored, &comparison, &parallelism);
-    let adapter_status = adapter_status_snapshot(&stored);
-    let run = stored.run;
-
-    Ok(Json(Evidence {
-        run,
-        logs,
-        artifacts,
-        artifact_summary,
-        artifact_manifest,
-        artifact_status,
-        run_timeline,
-        run_progress,
-        trace,
-        comparison,
-        parallelism,
-        parent_review,
-        adapter_status,
-        langsmith,
-        manager: EvidenceManager {
-            current: stored.manager_current,
-            last_result: stored.manager_last_result,
-        },
-    }))
+    Ok(Json(evidence_bundle(&state, &headers, &run_id).await?))
 }

@@ -17,6 +17,8 @@ pub(crate) use evidence_progress::run_progress;
 pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
+pub(crate) use evidence_service::evidence_bundle;
+#[cfg(test)]
 pub(crate) use evidence_service::adapter_status_snapshot;
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
 pub(crate) use evidence_types::{
