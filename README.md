@@ -63,7 +63,7 @@ create isolated test databases:
 set -a
 source .env
 set +a
-cargo test
+cargo nextest run --locked
 ```
 
 Every schema change must add a versioned migration and be verified against both

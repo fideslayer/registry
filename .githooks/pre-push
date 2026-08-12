@@ -3,7 +3,6 @@ set -euo pipefail
 
 repo_root="$(git rev-parse --show-toplevel)"
 linecheck_bin="${CARGO_HOME:-$HOME/.cargo}/bin/linecheck"
-nextest_bin="${CARGO_HOME:-$HOME/.cargo}/bin/cargo-nextest"
 
 cd "$repo_root"
 
@@ -17,11 +16,7 @@ echo "== cargo doc =="
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
 echo "== cargo nextest =="
-if [[ -x "$nextest_bin" ]]; then
-  cargo nextest run
-else
-  cargo test
-fi
+cargo nextest run --locked
 
 echo "== linecheck =="
 if [[ -x "$linecheck_bin" ]]; then
