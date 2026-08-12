@@ -46,6 +46,11 @@ pub(crate) async fn create_system(
 ) -> Result<System, ApiError> {
     let system = system_for_create_request(&request)?;
     require_workspace_membership(state, headers, &system.workspace_id).await?;
+    if let Some(existing) = load_system(state, &system.id)? {
+        if existing.workspace_id == system.workspace_id {
+            return Ok(existing);
+        }
+    }
     grant_creator_owner(state, headers, &system).await?;
     save_system(state, &system)?;
     Ok(system)
