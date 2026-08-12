@@ -1,3 +1,5 @@
+use super::*;
+
 #[tokio::test(flavor = "multi_thread")]
 #[expect(
     clippy::items_after_statements,

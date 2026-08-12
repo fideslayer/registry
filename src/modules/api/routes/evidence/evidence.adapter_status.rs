@@ -1,4 +1,8 @@
-/// Adapter status snapshot operation for the product API server.
+use crate::modules::api::service::{
+    AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot, StoredRun,
+};
+use serde_json::Value;
+
 pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapshot {
     if is_legacy_container_snapshot(stored) {
         return AdapterStatusSnapshot {

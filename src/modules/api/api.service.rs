@@ -26,6 +26,8 @@ mod comparison;
 mod comparison_helpers;
 #[path = "routes/evidence/comparison.types.rs"]
 mod comparison_types;
+#[path = "routes/evidence/evidence.adapter_status.rs"]
+mod evidence_adapter_status;
 #[path = "routes/evidence/evidence.artifacts.rs"]
 mod evidence_artifacts;
 #[path = "routes/evidence/evidence.langsmith.rs"]
@@ -119,6 +121,12 @@ mod storage_service;
 mod system_access;
 #[path = "routes/system_members/mod.rs"]
 mod system_members;
+#[path = "routes/systems/systems.authorization.rs"]
+pub(crate) mod systems_authorization;
+#[path = "routes/systems/systems.create.rs"]
+pub(crate) mod systems_create;
+#[path = "routes/systems/systems.repository.rs"]
+pub(crate) mod systems_repository;
 #[path = "routes/systems/systems.controller.rs"]
 mod systems_route;
 #[path = "routes/systems/systems.service.rs"]

@@ -1,5 +1,8 @@
 use super::*;
 
-include!("api_systems_create_tests.rs");
-include!("api_systems_workspace_tests.rs");
-include!("api_systems_visibility_tests.rs");
+#[path = "api_systems_create_tests.rs"]
+mod create_tests;
+#[path = "api_systems_visibility_tests.rs"]
+mod visibility_tests;
+#[path = "api_systems_workspace_tests.rs"]
+mod workspace_tests;

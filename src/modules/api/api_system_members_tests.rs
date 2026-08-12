@@ -143,4 +143,5 @@ fn member_test_settings(artifacts_dir: PathBuf, auth_service_url: String) -> Set
     }
 }
 
-include!("api_system_members_endpoint_tests.rs");
+#[path = "api_system_members_endpoint_tests.rs"]
+mod endpoint_tests;

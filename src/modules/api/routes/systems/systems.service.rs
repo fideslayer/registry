@@ -1,9 +1,12 @@
-use axum::http::{header, HeaderMap};
+use axum::http::HeaderMap;
 
 use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
-    bearer_token, can_view_system, flows_route_service::access_policy::SystemAction,
-    require_system_action, require_workspace_membership, ApiError, AppState,
+    can_view_system, flows_route_service::access_policy::SystemAction, require_system_action,
+    require_workspace_membership, ApiError, AppState,
+};
+pub(crate) use crate::modules::api::service::{
+    systems_authorization::*, systems_create::*, systems_repository::*,
 };
 
 /// Lists persisted Systems visible to the authenticated principal, optionally scoped to a workspace.
@@ -69,16 +72,3 @@ pub(crate) async fn delete_system(
     require_system_action(state, headers, system_id, SystemAction::DeleteSystem).await?;
     delete_system_by_id(state, system_id)
 }
-
-/// Constructs a normalized System from a create request before authorization and persistence.
-pub(crate) fn system_for_create_request(request: &CreateSystemRequest) -> Result<System, ApiError> {
-    let name = request.name.trim();
-    let workspace_id = required_workspace_id(&request.workspace_id)?;
-    Ok(System {
-        id: system_id(name)?,
-        name: name.to_string(),
-        workspace_id,
-    })
-}
-
-include!("systems.storage.rs");

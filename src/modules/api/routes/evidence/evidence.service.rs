@@ -4,11 +4,11 @@ use super::{
     artifact_manifest, artifact_status, artifact_summary, enrich_langsmith_trace_url,
     extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
     parent_review_result, require_system_action, required_flow_system_id, run_comparison,
-    run_progress, run_timeline, runtime_failure, trace_review_status, AdapterArtifactStatus,
-    AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot, ApiError, AppState, Arc, Evidence,
-    EvidenceManager, StoredRun, Value,
+    run_progress, run_timeline, runtime_failure, trace_review_status, ApiError, AppState, Arc,
+    Evidence, EvidenceManager,
 };
 use crate::modules::api::service::{
+    evidence_adapter_status::adapter_status_snapshot,
     flows_route_service::access_policy::SystemAction, runs_status::refresh_running_run,
 };
 
@@ -95,5 +95,3 @@ pub(crate) async fn evidence_bundle(
         },
     })
 }
-
-include!("evidence.adapter_status.rs");
