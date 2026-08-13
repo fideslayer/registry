@@ -110,6 +110,7 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     flow.environments.insert(
         "preview".to_string(),
         FlowEnvironment {
+            system_id: Some("marketing".to_string()),
             system_name: Some("marketing".to_string()),
             site_url: Some("https://preview.example".to_string()),
             initial_prompt: "test".to_string(),

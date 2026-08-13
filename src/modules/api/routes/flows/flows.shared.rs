@@ -48,7 +48,12 @@ pub struct Flow {
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 /// Named environment startup instruction for a flow.
 pub struct FlowEnvironment {
+    /// Stable persisted System identifier used for authorization and relations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) system_id: Option<String>,
     /// Product system this environment belongs to, for example a managed website.
+    ///
+    /// This is a backward-compatible display projection, not an authorization key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) system_name: Option<String>,
     /// First-class target URL for this System Environment.

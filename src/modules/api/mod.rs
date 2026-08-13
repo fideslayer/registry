@@ -20,3 +20,7 @@ mod migrations_tests;
 #[cfg(test)]
 #[path = "api_service_tests.rs"]
 mod service_tests;
+
+#[cfg(test)]
+#[path = "api_system_relations_tests.rs"]
+mod system_relations_tests;

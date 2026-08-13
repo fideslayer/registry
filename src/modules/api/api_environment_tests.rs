@@ -7,6 +7,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("Checkout website".to_string()),
             site_url: Some("https://app.x.com".to_string()),
             runtime: EnvironmentRuntime::default(),
@@ -18,6 +19,7 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("Checkout website".to_string()),
             site_url: Some("https://stg.x.com".to_string()),
             runtime: EnvironmentRuntime::default(),
@@ -54,6 +56,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("Marketing website".to_string()),
             site_url: Some("https://qa.example.com".to_string()),
             runtime: EnvironmentRuntime::default(),
@@ -90,6 +93,7 @@ fn workspace_environment_site_url_is_first_class_target_context() {
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("Marketing website".to_string()),
             site_url: Some("https://qa.example.com/signup".to_string()),
             runtime: EnvironmentRuntime::default(),
@@ -122,6 +126,7 @@ fn manager_start_payload_uses_selected_runtime_and_canonical_ecs_env() {
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("Checkout website".to_string()),
             site_url: Some("https://app.x.com".to_string()),
             initial_prompt: "Run against https://app.x.com using production release-owner data."

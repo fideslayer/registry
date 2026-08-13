@@ -13,6 +13,19 @@ fn database_url_defaults_to_the_registry_postgres_service() {
 }
 
 #[test]
+fn environment_contract_uses_stable_system_id_separate_from_display_name() {
+    let environment: FlowEnvironment = serde_json::from_value(serde_json::json!({
+        "system_id": "checkout",
+        "system_name": "Checkout website",
+        "initial_prompt": "Run checkout staging."
+    }))
+    .expect("environment contract");
+
+    assert_eq!(environment.system_id.as_deref(), Some("checkout"));
+    assert_eq!(environment.system_name.as_deref(), Some("Checkout website"));
+}
+
+#[test]
 fn environment_settings_round_trip_through_server_storage() {
     let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
@@ -22,9 +35,20 @@ fn environment_settings_round_trip_through_server_storage() {
     assert!(defaults.environments.contains_key("prod"));
 
     let mut environments = std::collections::BTreeMap::new();
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &"marketing",
+            &"Marketing website",
+            &"default",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("seed system");
     environments.insert(
         "qa".to_string(),
         FlowEnvironment {
+            system_id: Some("marketing".to_string()),
             system_name: Some("Marketing website".to_string()),
             site_url: None,
             runtime: EnvironmentRuntime::default(),
@@ -50,6 +74,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         " ".to_string(),
         FlowEnvironment {
+            system_id: Some("marketing".to_string()),
             system_name: None,
             site_url: None,
             runtime: EnvironmentRuntime::default(),
@@ -60,6 +85,7 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            system_id: Some("marketing".to_string()),
             system_name: None,
             site_url: None,
             runtime: EnvironmentRuntime::default(),
@@ -81,6 +107,7 @@ fn environment_settings_preserve_internal_runtime_selection() {
     environments.insert(
         "prod".to_string(),
         FlowEnvironment {
+            system_id: Some("marketing".to_string()),
             system_name: Some("Checkout website".to_string()),
             site_url: Some("https://app.example.com".to_string()),
             runtime: EnvironmentRuntime::Ecs,
@@ -101,6 +128,7 @@ fn environment_settings_preserve_internal_runtime_selection() {
 #[test]
 fn system_access_policy_allows_actions_from_matching_attributes() {
     let environment = FlowEnvironment {
+        system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
         site_url: None,
         runtime: EnvironmentRuntime::default(),
@@ -148,6 +176,7 @@ fn system_access_policy_allows_actions_from_matching_attributes() {
 #[test]
 fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
     let environment_without_policy = FlowEnvironment {
+        system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
         site_url: None,
         runtime: EnvironmentRuntime::default(),
@@ -169,6 +198,7 @@ fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
         vec![SystemAccessGrant { required }],
     );
     let environment = FlowEnvironment {
+        system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
         site_url: None,
         runtime: EnvironmentRuntime::default(),

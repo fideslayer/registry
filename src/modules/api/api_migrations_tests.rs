@@ -18,7 +18,7 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        3
+        4
     );
 }
 
@@ -38,7 +38,7 @@ fn migrations_adopt_existing_initial_postgres_schema() {
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        3
+        4
     );
 }
 

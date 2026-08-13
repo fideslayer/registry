@@ -1,6 +1,8 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
-use crate::modules::api::service::{ApiError, EnvironmentSettings, Flow, StoredRun};
+use crate::modules::api::service::{
+    ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, FlowEnvironment, StoredRun,
+};
 
 use super::{
     json_insert, load_json, load_optional_json, ENVIRONMENT_SETTINGS_KEY, FLOWS, RUNS, SETTINGS,
@@ -55,10 +57,41 @@ pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), Ap
     )
 }
 
-/// Loads shared environment settings.
+/// Loads relational environments, preserving the legacy JSON only before V4 data exists.
 pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
+    let rows = db.query(
+        "SELECT e.id, e.system_id, s.name, e.initial_prompt, e.site_url, e.runtime, e.access_policy
+         FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
+        &[],
+    )?;
+    if !rows.is_empty() {
+        let environments = rows
+            .iter()
+            .map(|row| {
+                let runtime = serde_json::from_value::<EnvironmentRuntime>(
+                    serde_json::Value::String(row.try_get(5)?),
+                )?;
+                let access_policy = row
+                    .try_get::<_, Option<String>>(6)?
+                    .map(|value| serde_json::from_str(&value))
+                    .transpose()?;
+                Ok((
+                    row.try_get(0)?,
+                    FlowEnvironment {
+                        system_id: Some(row.try_get(1)?),
+                        system_name: Some(row.try_get(2)?),
+                        initial_prompt: row.try_get(3)?,
+                        site_url: row.try_get(4)?,
+                        runtime,
+                        access_policy,
+                    },
+                ))
+            })
+            .collect::<Result<_, ApiError>>()?;
+        return Ok(EnvironmentSettings { environments });
+    }
     load_optional_json(
         db,
         Query::select()
@@ -70,11 +103,28 @@ pub(crate) fn load_environment_settings(
     .map(Option::unwrap_or_default)
 }
 
-/// Saves shared environment settings with an upsert.
+/// Replaces relational environment rows and retains a compatibility JSON projection.
 pub(crate) fn save_environment_settings(
     db: &mut postgres::Client,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
+    db.execute("DELETE FROM environments", &[])?;
+    for (id, environment) in &settings.environments {
+        let system_id = environment.system_id.as_deref().ok_or_else(|| {
+            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
+        })?;
+        let access_policy = environment
+            .access_policy
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()?;
+        db.execute(
+            "INSERT INTO environments (id, system_id, name, initial_prompt, site_url, runtime, access_policy, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+            &[id, &system_id, id, &environment.initial_prompt, &environment.site_url,
+              &serde_json::to_string(&environment.runtime)?, &access_policy, &"1970-01-01T00:00:00Z"],
+        )?;
+    }
     json_insert(
         db,
         Query::insert()
