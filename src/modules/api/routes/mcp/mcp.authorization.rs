@@ -42,19 +42,21 @@ fn can_access_flow(
     let Some(system_id) = flow.system_id.as_deref() else {
         return Ok(false);
     };
-    if flow_workspace_id(flow, system_id) != Some(principal.workspace_id.as_str()) {
+    if system_workspace_id(db, system_id)?.as_deref() != Some(principal.workspace_id.as_str()) {
         return Ok(false);
     }
     authorize_system_member(db, system_id, &principal.user_id, action).map_err(api_error)
 }
 
-/// Finds the workspace mapped to a flow's persisted System environment.
-fn flow_workspace_id<'flow>(flow: &'flow Flow, system_id: &str) -> Option<&'flow str> {
-    flow.environments
-        .values()
-        .find(|environment| environment.system_name.as_deref() == Some(system_id))
-        .and_then(|environment| environment.access_policy.as_ref())
-        .map(|policy| policy.workspace_id.as_str())
+/// Finds the workspace for the stable persisted System identity.
+fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String>, McpError> {
+    db.query_opt(
+        "SELECT workspace_id FROM systems WHERE id = $1",
+        &[&system_id],
+    )
+    .map_err(|_| forbidden())?
+    .map(|row| row.try_get(0).map_err(|_| forbidden()))
+    .transpose()
 }
 
 /// Converts storage failures into a generic MCP authorization error.

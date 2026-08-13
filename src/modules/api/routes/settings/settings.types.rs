@@ -19,6 +19,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "prod".to_string(),
             FlowEnvironment {
+                system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
                 site_url: Some("https://app.x.com".to_string()),
@@ -29,6 +30,7 @@ impl Default for EnvironmentSettings {
         environments.insert(
             "staging".to_string(),
             FlowEnvironment {
+                system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
                 site_url: Some("https://stg.x.com".to_string()),

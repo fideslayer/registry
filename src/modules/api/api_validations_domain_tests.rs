@@ -82,6 +82,7 @@ fn unified_run_trigger_requires_environment_url_and_prompt() {
     settings.environments.insert(
         "staging".to_string(),
         FlowEnvironment {
+            system_id: None,
             system_name: Some("marketing".to_string()),
             site_url: Some("https://preview.example.com".to_string()),
             initial_prompt: "Run against staging.".to_string(),

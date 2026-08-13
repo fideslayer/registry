@@ -21,7 +21,7 @@ pub(crate) async fn visible_environment_settings(
     };
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
-        let system_id = environment_system_id(&key, environment.system_name.as_deref())?;
+        let system_id = environment_system_id(&key, environment.system_id.as_deref())?;
         if can_view_system(state, headers, &system_id).await? {
             environments.insert(key, environment);
         }
@@ -37,7 +37,7 @@ pub(crate) async fn replace_environment_settings(
 ) -> Result<EnvironmentSettings, ApiError> {
     let normalized = validate_environment_settings(settings)?;
     for (key, environment) in &normalized.environments {
-        let system_id = environment_system_id(key, environment.system_name.as_deref())?;
+        let system_id = environment_system_id(key, environment.system_id.as_deref())?;
         require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
     }
     let mut db = state.lock_db()?;
@@ -45,8 +45,8 @@ pub(crate) async fn replace_environment_settings(
     Ok(normalized)
 }
 
-fn environment_system_id(key: &str, system_name: Option<&str>) -> Result<String, ApiError> {
-    normalized_system_id(system_name.unwrap_or(key))
+fn environment_system_id(key: &str, system_id: Option<&str>) -> Result<String, ApiError> {
+    normalized_system_id(system_id.unwrap_or(key))
 }
 
 /// Validates and normalizes environment settings before persistence.
@@ -57,6 +57,13 @@ pub(crate) fn validate_environment_settings(
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
         let key = key.trim().to_string();
+        let system_id = environment
+            .system_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(normalized_system_id)
+            .transpose()?;
         let system_name = environment
             .system_name
             .as_deref()
@@ -73,6 +80,9 @@ pub(crate) fn validate_environment_settings(
         if key.is_empty() {
             errors.push("environment key is required".to_string());
         }
+        if system_id.is_none() {
+            errors.push(format!("environment '{key}' requires system_id"));
+        }
         if initial_prompt.is_empty() {
             errors.push("initial_prompt is required".to_string());
         }
@@ -80,6 +90,7 @@ pub(crate) fn validate_environment_settings(
             continue;
         }
         let environment = FlowEnvironment {
+            system_id,
             system_name,
             site_url,
             initial_prompt,

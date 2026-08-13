@@ -98,12 +98,7 @@ fn environment_system_id(
         .environments
         .get(environment_key)
         .ok_or_else(|| super::ApiError::BadRequest("system environment not found".to_string()))?;
-    normalized_system_id(
-        environment
-            .system_name
-            .as_deref()
-            .unwrap_or(environment_key),
-    )
+    normalized_system_id(environment.system_id.as_deref().unwrap_or(environment_key))
 }
 
 fn load_requested_flows(
