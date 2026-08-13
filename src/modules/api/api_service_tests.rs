@@ -33,6 +33,8 @@ mod system_members_tests;
 mod systems_service_tests;
 #[path = "api_systems_tests.rs"]
 mod systems_tests;
+#[path = "api_token_attribute_profile_tests.rs"]
+mod token_attribute_profile_tests;
 #[path = "api_user_management_tests.rs"]
 mod user_management_tests;
 #[path = "api_validations_domain_tests.rs"]

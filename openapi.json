@@ -909,6 +909,48 @@
         ]
       }
     },
+    "/api/v1/token-attribute-profile": {
+      "get": {
+        "operationId": "get_api_v1_token_attribute_profile",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Get the signed-in user's User Custom Agent capability profile",
+        "tags": [
+          "token-access"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_token_attribute_profile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update the signed-in user's User Custom Agent capability profile",
+        "tags": [
+          "token-access"
+        ]
+      }
+    },
     "/api/v1/validations": {
       "get": {
         "operationId": "get_api_v1_validations",

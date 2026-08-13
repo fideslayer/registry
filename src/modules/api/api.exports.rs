@@ -32,6 +32,7 @@ pub(crate) use flows_route_service::{
     CreateFlowRequest, EnvironmentRuntime, Flow, FlowEnvironment, UpdateFlowRequest,
 };
 pub(crate) use health_route::health;
+pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};
 pub(crate) use mcp_authorization::{require_flow_access, visible_flows};
 pub(crate) use mcp_context::GatewayPrincipal;
 pub(crate) use mcp_route::mcp;
