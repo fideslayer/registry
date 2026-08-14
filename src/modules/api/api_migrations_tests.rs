@@ -18,7 +18,7 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        4
+        5
     );
 }
 
@@ -38,8 +38,52 @@ fn migrations_adopt_existing_initial_postgres_schema() {
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        4
+        5
     );
+}
+
+#[test]
+fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
+    let mut db = test_database();
+    migrations::run(&mut db).expect("schema migration");
+
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &"workspace-one--checkout",
+            &"Checkout",
+            &"workspace-one",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("first workspace system");
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &"workspace-one--billing",
+            &"Billing",
+            &"workspace-one",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("second system in first workspace");
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &"workspace-two--checkout",
+            &"Checkout",
+            &"workspace-two",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("matching name in a different workspace");
+
+    assert!(db
+        .execute(
+            "UPDATE systems SET name = $1 WHERE id = $2",
+            &[&"Checkout", &"workspace-one--billing"],
+        )
+        .is_err());
 }
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {

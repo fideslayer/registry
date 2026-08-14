@@ -71,7 +71,7 @@ async fn create_system_checks_the_supplied_workspace_with_auth_service_before_pe
     assert!(workspace_checked.load(Ordering::SeqCst));
     let mut db = state.lock_db().expect("db");
     assert!(tokio::task::block_in_place(|| {
-        db.query_opt("SELECT id FROM systems WHERE id = 'google'", &[])
+        db.query_opt("SELECT id FROM systems WHERE name = 'Google'", &[])
     })
     .expect("systems query")
     .is_none());
