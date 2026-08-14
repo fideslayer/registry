@@ -11,7 +11,8 @@ pub(crate) async fn require_system_action(
     system_id: &str,
     action: SystemAction,
 ) -> Result<(), ApiError> {
-    if authorize_system_action(state, headers, system_id, action).await? {
+    let system_id = normalized_system_id(system_id)?;
+    if authorize_system_action(state, headers, &system_id, action).await? {
         Ok(())
     } else {
         Err(ApiError::Forbidden)
@@ -23,7 +24,8 @@ pub(crate) async fn can_view_system(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Result<bool, ApiError> {
-    authorize_system_action(state, headers, system_id, SystemAction::ViewSystem).await
+    let system_id = normalized_system_id(system_id)?;
+    authorize_system_action(state, headers, &system_id, SystemAction::ViewSystem).await
 }
 
 /// Requires an Auth Service workspace-membership decision for a supplied workspace.
@@ -76,7 +78,7 @@ async fn authorize_system_action(
         let mut db = state.lock_db()?;
         tokio::task::block_in_place(|| {
             db.query_opt(
-                "SELECT workspace_id FROM systems WHERE id = $1",
+                "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
                 &[&system_id],
             )
         })?
@@ -153,7 +155,9 @@ pub(crate) fn normalized_system_id(value: &str) -> Result<String, ApiError> {
     if trimmed.is_empty() {
         return Err(ApiError::BadRequest("system_id is required".to_string()));
     }
-    Ok(trimmed.to_string())
+    uuid::Uuid::parse_str(trimmed)
+        .map(|system_id| system_id.to_string())
+        .map_err(|_| ApiError::BadRequest("system_id must be a UUID".to_string()))
 }
 
 pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Option<String> {

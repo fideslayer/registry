@@ -2,8 +2,8 @@ use axum::http::HeaderMap;
 
 use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
-    can_view_system, flows_route_service::access_policy::SystemAction, require_system_action,
-    require_workspace_membership, ApiError, AppState,
+    can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
+    require_system_action, require_workspace_membership, ApiError, AppState,
 };
 pub(crate) use crate::modules::api::service::{
     systems_authorization::*, systems_create::*, systems_repository::*,
@@ -34,8 +34,9 @@ pub(crate) async fn get_system(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Result<System, ApiError> {
-    require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
-    load_system(state, system_id)?.ok_or(ApiError::NotFound)
+    let system_id = normalized_system_id(system_id)?;
+    require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
+    load_system(state, &system_id)?.ok_or(ApiError::NotFound)
 }
 
 /// Validates, authorizes, and persists a newly created System.
@@ -63,9 +64,10 @@ pub(crate) async fn update_system(
     system_id: &str,
     request: UpdateSystemRequest,
 ) -> Result<System, ApiError> {
-    require_system_action(state, headers, system_id, SystemAction::EditSystem).await?;
+    let system_id = normalized_system_id(system_id)?;
+    require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
-    update_system_name(state, system_id, &name)?.ok_or(ApiError::NotFound)
+    update_system_name(state, &system_id, &name)?.ok_or(ApiError::NotFound)
 }
 
 /// Authorizes and removes one persisted System, returning whether it existed.
@@ -74,6 +76,7 @@ pub(crate) async fn delete_system(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Result<bool, ApiError> {
-    require_system_action(state, headers, system_id, SystemAction::DeleteSystem).await?;
-    delete_system_by_id(state, system_id)
+    let system_id = normalized_system_id(system_id)?;
+    require_system_action(state, headers, &system_id, SystemAction::DeleteSystem).await?;
+    delete_system_by_id(state, &system_id)
 }
