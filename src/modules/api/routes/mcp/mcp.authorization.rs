@@ -51,7 +51,7 @@ fn can_access_flow(
 /// Finds the workspace for the stable persisted System identity.
 fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String>, McpError> {
     db.query_opt(
-        "SELECT workspace_id FROM systems WHERE id = $1",
+        "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
         &[&system_id],
     )
     .map_err(|_| forbidden())?

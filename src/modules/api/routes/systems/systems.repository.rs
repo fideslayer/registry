@@ -9,7 +9,7 @@ pub(crate) fn load_systems(state: &AppState) -> Result<Vec<System>, ApiError> {
     let mut db = state.lock_db()?;
     Ok(tokio::task::block_in_place(|| {
         db.query(
-            "SELECT id, name, workspace_id FROM systems ORDER BY lower(name), id",
+            "SELECT id::text, name, workspace_id FROM systems ORDER BY lower(name), id",
             &[],
         )
         .map(|rows| {
@@ -25,7 +25,7 @@ pub(crate) fn load_system(state: &AppState, system_id: &str) -> Result<Option<Sy
     let mut db = state.lock_db()?;
     Ok(tokio::task::block_in_place(|| {
         db.query_opt(
-            "SELECT id, name, workspace_id FROM systems WHERE id = $1",
+            "SELECT id::text, name, workspace_id FROM systems WHERE id = ($1::text)::uuid",
             &[&system_id],
         )
         .map(|row| row.map(|row| system_from_row(&row)).transpose())
@@ -53,7 +53,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
     let mut db = state.lock_db()?;
     tokio::task::block_in_place(|| {
         db.execute(
-            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (($1::text)::uuid, $2, $3, $4)",
             &[
                 &system.id,
                 &system.name,
@@ -74,7 +74,7 @@ pub(crate) fn update_system_name(
     let mut db = state.lock_db()?;
     Ok(tokio::task::block_in_place(|| {
         db.query_opt(
-            "UPDATE systems SET name = $2 WHERE id = $1 RETURNING id, name, workspace_id",
+            "UPDATE systems SET name = $2 WHERE id = ($1::text)::uuid RETURNING id::text, name, workspace_id",
             &[&system_id, &name],
         )
         .map(|row| row.map(|row| system_from_row(&row)).transpose())
@@ -85,7 +85,10 @@ pub(crate) fn update_system_name(
 pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     let mut db = state.lock_db()?;
     Ok(tokio::task::block_in_place(|| {
-        db.execute("DELETE FROM systems WHERE id = $1", &[&system_id])
+        db.execute(
+            "DELETE FROM systems WHERE id = ($1::text)::uuid",
+            &[&system_id],
+        )
     })? > 0)
 }
 

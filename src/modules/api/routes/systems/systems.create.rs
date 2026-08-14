@@ -21,7 +21,7 @@ pub(crate) fn required_system_name(value: &str) -> Result<String, ApiError> {
 /// are intentionally excluded so a rename can never change identity or collide
 /// with a later system that reuses an earlier name.
 pub(crate) fn system_id() -> String {
-    format!("sys_{}", uuid::Uuid::new_v4().simple())
+    uuid::Uuid::new_v4().to_string()
 }
 
 fn normalized_system_component(value: &str) -> Result<String, ApiError> {

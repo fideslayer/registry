@@ -62,7 +62,7 @@ pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     let rows = db.query(
-        "SELECT e.id, e.system_id, s.name, e.initial_prompt, e.site_url, e.runtime, e.access_policy
+        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt, e.site_url, e.runtime, e.access_policy
          FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
         &[],
     )?;
@@ -120,7 +120,7 @@ pub(crate) fn save_environment_settings(
             .transpose()?;
         db.execute(
             "INSERT INTO environments (id, system_id, name, initial_prompt, site_url, runtime, access_policy, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+             VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6, $7, $8)",
             &[id, &system_id, id, &environment.initial_prompt, &environment.site_url,
               &serde_json::to_string(&environment.runtime)?, &access_policy, &"1970-01-01T00:00:00Z"],
         )?;
