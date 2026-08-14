@@ -32,6 +32,22 @@ pub(crate) fn load_system(state: &AppState, system_id: &str) -> Result<Option<Sy
     })??)
 }
 
+/// Loads a persisted Registry System by the display name unique within its workspace.
+pub(crate) fn load_system_by_workspace_and_name(
+    state: &AppState,
+    workspace_id: &str,
+    name: &str,
+) -> Result<Option<System>, ApiError> {
+    let mut db = state.lock_db()?;
+    Ok(tokio::task::block_in_place(|| {
+        db.query_opt(
+            "SELECT id, name, workspace_id FROM systems WHERE workspace_id = $1 AND name = $2",
+            &[&workspace_id, &name],
+        )
+        .map(|row| row.map(|row| system_from_row(&row)).transpose())
+    })??)
+}
+
 /// Persists a new Registry System after its Auth Service relationship exists.
 pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiError> {
     let mut db = state.lock_db()?;

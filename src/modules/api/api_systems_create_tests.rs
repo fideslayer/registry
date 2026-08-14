@@ -39,6 +39,10 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
                     get(|| async { Json(serde_json::json!({"id":"workspace-main"})) }),
                 )
                 .route(
+                    "/v1/workspaces/workspace-secondary",
+                    get(|| async { Json(serde_json::json!({"id":"workspace-secondary"})) }),
+                )
+                .route(
                     "/v1/resources/owner",
                     post(
                         move |headers: HeaderMap, Json(body): Json<serde_json::Value>| {
@@ -93,28 +97,31 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
     .expect("system created")
     .0;
 
-    assert_eq!(system.id, "google");
+    assert!(system.id.starts_with("sys_"));
     assert_eq!(system.name, "Google");
     assert_eq!(
         *owner_grant.lock().expect("grant lock"),
         Some(serde_json::json!({
-            "resource_type":"system", "resource_id":"google", "workspace_id":"workspace-main"
+            "resource_type":"system", "resource_id":system.id, "workspace_id":"workspace-main"
         }))
     );
     let mut db = state.lock_db().expect("db");
     assert_eq!(
-        tokio::task::block_in_place(
-            || db.query_one("SELECT workspace_id FROM systems WHERE id = 'google'", &[])
-        )
+        tokio::task::block_in_place(|| {
+            db.query_one(
+                "SELECT workspace_id FROM systems WHERE id = $1",
+                &[&system.id],
+            )
+        })
         .expect("stored system workspace")
         .try_get::<_, String>(0)
         .expect("stored workspace id"),
         "workspace-main"
     );
     assert_eq!(
-        tokio::task::block_in_place(
-            || db.query_one("SELECT name FROM systems WHERE id = 'google'", &[])
-        )
+        tokio::task::block_in_place(|| {
+            db.query_one("SELECT name FROM systems WHERE id = $1", &[&system.id])
+        })
         .expect("stored system")
         .try_get::<_, String>(0)
         .expect("stored system name"),
@@ -160,6 +167,10 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
                 .route(
                     "/v1/workspaces/workspace-main",
                     get(|| async { Json(serde_json::json!({"id":"workspace-main"})) }),
+                )
+                .route(
+                    "/v1/workspaces/workspace-secondary",
+                    get(|| async { Json(serde_json::json!({"id":"workspace-secondary"})) }),
                 )
                 .route(
                     "/v1/resources/owner",
@@ -221,8 +232,22 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
     .expect("existing system response")
     .0;
 
-    assert_eq!(existing.id, "google");
-    assert_eq!(*owner_grant_calls.lock().expect("grant calls lock"), 1);
+    let other_workspace = create_system(
+        axum::extract::State(Arc::clone(&state)),
+        auth_test_support::auth_headers("creator-token"),
+        axum::Json(CreateSystemRequest {
+            name: "Google".to_string(),
+            workspace_id: "workspace-secondary".to_string(),
+        }),
+    )
+    .await
+    .expect("same display name in another workspace")
+    .0;
+
+    assert!(existing.id.starts_with("sys_"));
+    assert!(other_workspace.id.starts_with("sys_"));
+    assert_ne!(existing.id, other_workspace.id);
+    assert_eq!(*owner_grant_calls.lock().expect("grant calls lock"), 2);
     server.abort();
     std::thread::spawn(move || drop(state))
         .join()
