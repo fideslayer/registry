@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::FlowEnvironment;
+use super::SystemEnvironment;
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 /// Attribute-based allow policy for one System resource.
@@ -90,7 +90,7 @@ impl SystemPrincipal {
 }
 
 pub(crate) fn can_access_system(
-    environment: &FlowEnvironment,
+    environment: &SystemEnvironment,
     action: SystemAction,
     principal: &SystemPrincipal,
 ) -> bool {

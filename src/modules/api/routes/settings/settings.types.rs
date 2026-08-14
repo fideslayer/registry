@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{EnvironmentRuntime, FlowEnvironment};
+use super::{EnvironmentRuntime, SystemEnvironment};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
 /// Shared environment prompt settings for product runs.
@@ -10,7 +10,7 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemAcce
 pub(crate) struct EnvironmentSettings {
     /// Predefined environment prompts keyed by stable environment name.
     #[serde(default)]
-    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
+    pub(crate) environments: BTreeMap<String, SystemEnvironment>,
 }
 
 impl Default for EnvironmentSettings {
@@ -18,7 +18,7 @@ impl Default for EnvironmentSettings {
         let mut environments = BTreeMap::new();
         environments.insert(
             "prod".to_string(),
-            FlowEnvironment {
+            SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),
@@ -29,7 +29,7 @@ impl Default for EnvironmentSettings {
         );
         environments.insert(
             "staging".to_string(),
-            FlowEnvironment {
+            SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
                 runtime: EnvironmentRuntime::default(),

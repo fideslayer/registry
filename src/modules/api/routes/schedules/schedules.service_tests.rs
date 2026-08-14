@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use chrono::{TimeZone, Utc};
 
 use super::{schedule_for_create_request, ApiError, CreateScheduleRequest, Flow, ScheduleCadence};
@@ -9,14 +7,7 @@ fn flow() -> Flow {
         id: "flow-1".to_string(),
         system_id: Some("system-1".to_string()),
         name: "Checkout verification".to_string(),
-        site_url: "https://example.test".to_string(),
-        environments: BTreeMap::default(),
-        goal: "Verify checkout".to_string(),
-        auth_hint: None,
-        success_hint: None,
-        report_template: None,
-        agent_count: None,
-        agent_roles: None,
+        skill: "Verify checkout".to_string(),
         created_at: "2026-08-12T00:00:00Z".to_string(),
     }
 }

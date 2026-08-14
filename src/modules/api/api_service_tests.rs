@@ -120,14 +120,7 @@ fn flow_for_test() -> Flow {
         system_id: Some("marketing".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        site_url: "https://preview.example".to_string(),
-        environments: std::collections::BTreeMap::new(),
-        goal: "Verify checkout".to_string(),
-        auth_hint: None,
-        success_hint: None,
-        report_template: None,
-        agent_count: None,
-        agent_roles: None,
+        skill: "Verify checkout".to_string(),
         created_at: now_iso(),
     }
 }

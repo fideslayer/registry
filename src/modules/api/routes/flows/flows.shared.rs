@@ -1,7 +1,4 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 #[cfg(test)]
 #[path = "flows.shared_tests.rs"]
@@ -17,37 +14,15 @@ pub struct Flow {
     pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: String,
-    /// Legacy fallback site URL for clients that have not moved to workspace environments.
-    #[serde(alias = "target_url")]
-    #[serde(default)]
-    pub(crate) site_url: String,
-    #[serde(default)]
-    #[schema(value_type = Object)]
-    /// Legacy flow-owned environment prompts retained for backward compatibility.
-    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
-    /// Goal value for this API data type.
-    pub(crate) goal: String,
-    /// Auth hint value for this API data type.
-    pub(crate) auth_hint: Option<String>,
-    /// Success hint value for this API data type.
-    pub(crate) success_hint: Option<String>,
-    #[serde(default)]
-    #[schema(value_type = Object)]
-    /// Report template JSON that tells the agent which answers to return.
-    pub(crate) report_template: Option<Value>,
-    #[serde(default)]
-    /// Requested number of child agents for the flow.
-    pub(crate) agent_count: Option<u8>,
-    #[serde(default)]
-    /// Optional advanced child-agent roles.
-    pub(crate) agent_roles: Option<Vec<String>>,
+    /// Reusable instruction that defines the user journey to validate.
+    pub(crate) skill: String,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
-/// Named environment startup instruction for a flow.
-pub struct FlowEnvironment {
+/// Named System environment startup instruction.
+pub struct SystemEnvironment {
     /// Stable persisted System identifier used for authorization and relations.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) system_id: Option<String>,
@@ -92,9 +67,9 @@ pub struct UpdateFlowRequest {
     /// Human-readable Flow name.
     #[schema(min_length = 1)]
     pub(crate) name: String,
-    /// Goal the Flow validates.
+    /// Reusable instruction the Flow validates.
     #[schema(min_length = 1)]
-    pub(crate) goal: String,
+    pub(crate) skill: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -104,22 +79,6 @@ pub struct CreateFlowRequest {
     pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: Option<String>,
-    /// Legacy fallback site URL for clients that have not moved to workspace environments.
-    #[serde(default)]
-    pub(crate) site_url: String,
-    #[serde(default)]
-    /// Legacy flow-owned environment prompts retained for backward compatibility.
-    pub(crate) environments: BTreeMap<String, FlowEnvironment>,
-    /// Goal value for this API data type.
-    pub(crate) goal: String,
-    /// Auth hint value for this API data type.
-    pub(crate) auth_hint: Option<String>,
-    /// Success hint value for this API data type.
-    pub(crate) success_hint: Option<String>,
-    /// Report template JSON that tells the agent which answers to return.
-    pub(crate) report_template: Option<Value>,
-    /// Requested number of child agents for the flow.
-    pub(crate) agent_count: Option<u8>,
-    /// Optional advanced child-agent roles.
-    pub(crate) agent_roles: Option<Vec<String>>,
+    /// Reusable instruction that defines the user journey to validate.
+    pub(crate) skill: String,
 }

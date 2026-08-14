@@ -53,12 +53,12 @@ pub(crate) fn flow_for_update_request(
     mut flow: Flow,
     request: &UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
-    if request.name.trim().is_empty() || request.goal.trim().is_empty() {
+    if request.name.trim().is_empty() || request.skill.trim().is_empty() {
         return Err(ApiError::BadRequest(
-            "name and goal are required".to_string(),
+            "name and skill are required".to_string(),
         ));
     }
     flow.name = request.name.trim().to_string();
-    flow.goal = request.goal.trim().to_string();
+    flow.skill = request.skill.trim().to_string();
     Ok(flow)
 }

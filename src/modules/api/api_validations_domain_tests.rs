@@ -81,10 +81,10 @@ fn unified_run_trigger_requires_environment_url_and_prompt() {
     let mut settings = EnvironmentSettings::default();
     settings.environments.insert(
         "staging".to_string(),
-        FlowEnvironment {
+        SystemEnvironment {
+            site_url: None,
             system_id: None,
             system_name: Some("marketing".to_string()),
-            site_url: Some("https://preview.example.com".to_string()),
             initial_prompt: "Run against staging.".to_string(),
             runtime: EnvironmentRuntime::Kubernetes,
             access_policy: None,
@@ -153,16 +153,7 @@ fn validation_synthesis_projects_evidence_requirements_matrix() {
         system_id: Some("marketing".to_string()),
         id: "flow-checkout".to_string(),
         name: "Checkout smoke".to_string(),
-        site_url: "https://preview.example.com".to_string(),
-        environments: std::collections::BTreeMap::default(),
-        goal: "Complete checkout".to_string(),
-        auth_hint: None,
-        success_hint: None,
-        report_template: Some(serde_json::json!({
-            "evidence_requirements": ["receipt screenshot", "payment trace"]
-        })),
-        agent_count: None,
-        agent_roles: None,
+        skill: "Complete checkout".to_string(),
         created_at: now_iso(),
     };
     let mut run = stored_run_for_test();
