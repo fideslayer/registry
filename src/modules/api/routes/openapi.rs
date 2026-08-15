@@ -91,7 +91,7 @@ fn operation_document(operation: &RestOperation) -> Value {
     if let Some(parameters) = path_parameters(&operation.path) {
         document["parameters"] = parameters;
     }
-    if matches!(operation.method, "post" | "put") {
+    if matches!(operation.method, "post" | "put" | "patch") {
         document["requestBody"] = json!({
             "required": false,
             "content": {

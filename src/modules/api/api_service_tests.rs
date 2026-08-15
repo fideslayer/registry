@@ -45,6 +45,10 @@ mod validations_tests;
 mod versioning_tests;
 #[path = "api_workspace_detail_tests.rs"]
 mod workspace_detail_tests;
+#[path = "api_workspace_proxy_test_support.rs"]
+mod workspace_proxy_test_support;
+#[path = "api_workspace_writes_tests.rs"]
+mod workspace_writes_tests;
 #[path = "api_workspaces_tests.rs"]
 mod workspaces_tests;
 

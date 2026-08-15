@@ -24,6 +24,9 @@ pub enum ApiError {
     #[error("not found")]
     /// Not found state for this API enum.
     NotFound,
+    #[error("conflict: {0}")]
+    /// Conflict state for this API enum.
+    Conflict(String),
     #[error("application state lock is poisoned")]
     /// State poisoned state for this API enum.
     StatePoisoned,
@@ -58,6 +61,7 @@ impl IntoResponse for ApiError {
             ApiError::Unauthorized => StatusCode::UNAUTHORIZED,
             ApiError::Forbidden => StatusCode::FORBIDDEN,
             ApiError::NotFound => StatusCode::NOT_FOUND,
+            ApiError::Conflict(_) => StatusCode::CONFLICT,
             ApiError::Configuration(_)
             | ApiError::StatePoisoned
             | ApiError::Io(_)

@@ -169,7 +169,11 @@ mod validations_start;
 mod validations_synthesis;
 #[path = "routes/validations/validations.types.rs"]
 mod validations_types;
+#[path = "routes/workspaces/workspaces.proxy.rs"]
+pub(crate) mod workspaces_proxy;
 #[path = "routes/workspaces/workspaces.controller.rs"]
 mod workspaces_route;
+#[path = "routes/workspaces/workspaces.writes.rs"]
+mod workspaces_writes;
 
 include!("api.exports.rs");
