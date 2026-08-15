@@ -5,6 +5,7 @@ pub(crate) use artifacts_route::recorded_artifact_file;
 #[cfg(test)]
 pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
+pub(crate) use database_thread::run_db;
 #[cfg(test)]
 pub(crate) use comparison_helpers::comparison_key;
 pub(crate) use comparison_types::{

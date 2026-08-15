@@ -18,10 +18,7 @@ pub(crate) async fn start_run(
     flow_id: String,
     request: Option<StartRunRequest>,
 ) -> Result<Run, ApiError> {
-    let flow = {
-        let mut db = state.lock_db()?;
-        load_flow(&mut db, &flow_id)?.ok_or(ApiError::NotFound)?
-    };
+    let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
     let environment_key = request.and_then(|request| empty_to_none(request.environment_key));
     let system_id = required_flow_system_id(&flow)?;
     require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
@@ -125,19 +122,12 @@ async fn load_authorized_run(
     run_id: &str,
     action: SystemAction,
 ) -> Result<StoredRun, ApiError> {
-    let stored = {
-        let mut db = state.lock_db()?;
-        load_run(&mut db, run_id)?.ok_or(ApiError::NotFound)?
-    };
-    let flow = {
-        let mut db = state.lock_db()?;
-        load_flow(&mut db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
-    };
+    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
     require_system_action(state, headers, required_flow_system_id(&flow)?, action).await?;
     Ok(stored)
 }
 
 fn save_stored_run(state: &AppState, stored: &StoredRun) -> Result<(), ApiError> {
-    let mut db = state.lock_db()?;
-    save_run(&mut db, stored)
+    state.with_db(|db| save_run(db, stored))
 }

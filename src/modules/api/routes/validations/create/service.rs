@@ -7,8 +7,7 @@ pub(crate) fn create_validation(
     request: CreateValidationRequest,
 ) -> Result<Validation, ApiError> {
     let check = validation_for_create_request(request)?;
-    let mut db = state.lock_db()?;
-    super::save_validation(&mut db, &check)?;
+    state.with_db(|db| super::save_validation(db, &check))?;
     Ok(check)
 }
 

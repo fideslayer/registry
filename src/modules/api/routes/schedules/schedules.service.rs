@@ -15,8 +15,7 @@ mod schedules_service_tests;
 /// Processes due schedules and lists every persisted schedule.
 pub(crate) async fn list_schedules(state: &AppState) -> Result<Vec<Schedule>, ApiError> {
     process_due_schedules(state).await?;
-    let mut db = state.lock_db()?;
-    load_schedules(&mut db)
+    state.with_db(load_schedules)
 }
 
 /// Authorizes, processes, and lists schedules owned by one System.
@@ -28,11 +27,12 @@ pub(crate) async fn list_system_schedules(
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
     process_due_schedules(state).await?;
-    let mut db = state.lock_db()?;
-    Ok(load_schedules(&mut db)?
-        .into_iter()
-        .filter(|schedule| schedule.system_id == system_id)
-        .collect())
+    state.with_db(|db| {
+        Ok(load_schedules(db)?
+            .into_iter()
+            .filter(|schedule| schedule.system_id == system_id)
+            .collect())
+    })
 }
 
 /// Creates a schedule in the System that owns its target Flow.
@@ -79,8 +79,7 @@ pub(crate) fn resume_schedule(state: &AppState, schedule_id: &str) -> Result<Sch
 }
 
 fn load_requested_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
-    let mut db = state.lock_db()?;
-    load_flow(&mut db, flow_id)?.ok_or(ApiError::NotFound)
+    state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
 }
 
 /// Persists a weekday-daily schedule inside one System boundary.
@@ -99,8 +98,7 @@ fn create_schedule_for_system(
         now,
         Utc::now(),
     )?;
-    let mut db = state.lock_db()?;
-    save_schedule(&mut db, &schedule)?;
+    state.with_db(|db| save_schedule(db, &schedule))?;
     Ok(schedule)
 }
 
@@ -146,14 +144,11 @@ fn update_enabled(
     enabled: bool,
     reason: Option<String>,
 ) -> Result<Schedule, ApiError> {
-    let mut schedule = {
-        let mut db = state.lock_db()?;
-        load_schedule(&mut db, schedule_id)?.ok_or(ApiError::NotFound)?
-    };
+    let mut schedule =
+        state.with_db(|db| load_schedule(db, schedule_id)?.ok_or(ApiError::NotFound))?;
     schedule.enabled = enabled;
     schedule.paused_reason = if enabled { None } else { reason };
     schedule.updated_at = now_iso();
-    let mut db = state.lock_db()?;
-    save_schedule(&mut db, &schedule)?;
+    state.with_db(|db| save_schedule(db, &schedule))?;
     Ok(schedule)
 }

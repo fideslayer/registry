@@ -31,14 +31,12 @@ pub(crate) async fn update_flow(
 ) -> Result<Flow, ApiError> {
     let flow = flow_for_update_request(load_persisted_flow(state, flow_id)?, &request)?;
     require_flow_action(state, headers, &flow, access_policy::SystemAction::EditFlow).await?;
-    let mut db = state.lock_db()?;
-    save_flow(&mut db, &flow)?;
+    state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
 }
 
 fn load_persisted_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
-    let mut db = state.lock_db()?;
-    load_flow(&mut db, flow_id)?.ok_or(ApiError::NotFound)
+    state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
 }
 
 async fn require_flow_action(

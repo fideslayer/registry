@@ -32,13 +32,9 @@ pub(crate) async fn create_run_for_flow(
     let mut stored = stored_run(flow, options);
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
-    {
-        let mut db = state.lock_db()?;
-        save_run(&mut db, &stored)?;
-    }
+    state.with_db(|db| save_run(db, &stored))?;
     start_manager_run(state, flow, &mut stored).await?;
-    let mut db = state.lock_db()?;
-    save_run(&mut db, &stored)?;
+    state.with_db(|db| save_run(db, &stored))?;
     Ok(stored)
 }
 
@@ -82,10 +78,7 @@ async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let environment_settings = {
-        let mut db = state.lock_db()?;
-        load_environment_settings(&mut db)?
-    };
+    let environment_settings = state.with_db(load_environment_settings)?;
     let manager_start = manager_start_payload(
         flow,
         &stored.run,

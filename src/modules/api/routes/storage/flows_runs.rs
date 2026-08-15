@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, FlowEnvironment, StoredRun,
+    run_db, ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, FlowEnvironment, StoredRun,
 };
 
 use super::{
@@ -61,6 +61,12 @@ pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), Ap
 pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
+    run_db(|| load_environment_settings_in_worker(db))
+}
+
+fn load_environment_settings_in_worker(
+    db: &mut postgres::Client,
+) -> Result<EnvironmentSettings, ApiError> {
     let rows = db.query(
         "SELECT e.id, e.system_id::text, s.name, e.initial_prompt, e.site_url, e.runtime, e.access_policy
          FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
@@ -105,6 +111,13 @@ pub(crate) fn load_environment_settings(
 
 /// Replaces relational environment rows and retains a compatibility JSON projection.
 pub(crate) fn save_environment_settings(
+    db: &mut postgres::Client,
+    settings: &EnvironmentSettings,
+) -> Result<(), ApiError> {
+    run_db(|| save_environment_settings_in_worker(db, settings))
+}
+
+fn save_environment_settings_in_worker(
     db: &mut postgres::Client,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {

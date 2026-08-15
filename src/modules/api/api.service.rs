@@ -26,6 +26,8 @@ mod comparison;
 mod comparison_helpers;
 #[path = "routes/evidence/comparison.types.rs"]
 mod comparison_types;
+#[path = "api.database_thread.rs"]
+mod database_thread;
 #[path = "routes/evidence/evidence.adapter_status.rs"]
 mod evidence_adapter_status;
 #[path = "routes/evidence/evidence.artifacts.rs"]

@@ -74,17 +74,15 @@ async fn authorize_system_action(
     system_id: &str,
     action: SystemAction,
 ) -> Result<bool, ApiError> {
-    let workspace_id = {
-        let mut db = state.lock_db()?;
-        tokio::task::block_in_place(|| {
-            db.query_opt(
-                "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-                &[&system_id],
-            )
-        })?
-        .map(|row| row.try_get::<_, String>(0))
-        .transpose()?
-    };
+    let workspace_id = state.with_db(|db| {
+        let row = db.query_opt(
+            "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
+            &[&system_id],
+        )?;
+        row.map(|row| row.try_get::<_, String>(0))
+            .transpose()
+            .map_err(ApiError::from)
+    })?;
     let Some(workspace_id) = workspace_id else {
         return Ok(false);
     };
@@ -170,6 +168,5 @@ pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Optio
 pub(crate) fn load_runs_with_flows(
     state: &AppState,
 ) -> Result<(Vec<StoredRun>, Vec<Flow>), ApiError> {
-    let mut db = state.lock_db()?;
-    Ok((load_runs(&mut db)?, super::load_flows(&mut db)?))
+    state.with_db(|db| Ok((load_runs(db)?, super::load_flows(db)?)))
 }

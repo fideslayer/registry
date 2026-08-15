@@ -64,21 +64,21 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
     {
         let mut db = state.lock_db().expect("db");
         tokio::task::block_in_place(|| db.execute(
-            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ('google', 'Google', 'workspace-main', '2026-08-09T00:00:00Z')", &[]
+            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ('00000000-0000-0000-0000-000000000001', 'Google', 'workspace-main', '2026-08-09T00:00:00Z')", &[]
         )).expect("system");
     }
 
     assert!(can_view_system(
         &state,
         &auth_test_support::auth_headers("viewer-token"),
-        "google"
+        "00000000-0000-0000-0000-000000000001"
     )
     .await
     .expect("auth decision"));
     assert_eq!(
         *authorization_request.lock().expect("request lock"),
         Some(serde_json::json!({
-            "action":"view", "resource":{"resource_type":"system","resource_id":"google","workspace_id":"workspace-main"}, "context":{"mfa_required":false}
+            "action":"view","resource":{"resource_type":"system","resource_id":"00000000-0000-0000-0000-000000000001","workspace_id":"workspace-main"}, "context":{"mfa_required":false}
         }))
     );
     server.abort();
@@ -103,7 +103,7 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
                 "/v1/authorize",
                 post(|Json(body): Json<serde_json::Value>| async move {
                     let resource_id = body["resource"]["resource_id"].as_str();
-                    Json(serde_json::json!({"allow": resource_id == Some("allowed")}))
+                    Json(serde_json::json!({"allow": resource_id == Some("00000000-0000-0000-0000-000000000002")}))
                 }),
             ),
         )
@@ -136,13 +136,13 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
         tokio::task::block_in_place(|| {
             db.execute(
                 "INSERT INTO systems (id, name, workspace_id, created_at) VALUES
-                 ($1, $2, $3, $4), ($5, $6, $7, $8)",
+                 (($1::text)::uuid, $2, $3, $4), (($5::text)::uuid, $6, $7, $8)",
                 &[
-                    &"allowed",
+                    &"00000000-0000-0000-0000-000000000002",
                     &"Allowed",
                     &"workspace-main",
                     &"2026-08-10T00:00:00Z",
-                    &"denied",
+                    &"00000000-0000-0000-0000-000000000003",
                     &"Denied",
                     &"workspace-main",
                     &"2026-08-10T00:00:00Z",
@@ -162,7 +162,7 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
     .0;
 
     assert_eq!(systems.len(), 1);
-    assert_eq!(systems[0].id, "allowed");
+    assert_eq!(systems[0].id, "00000000-0000-0000-0000-000000000002");
     assert_eq!(systems[0].name, "Allowed");
     server.abort();
 }
