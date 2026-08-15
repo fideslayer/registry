@@ -147,3 +147,4 @@ pub(crate) use workspaces_route::{
     create_workspace_membership, delete_workspace_membership, get_workspace,
     list_workspace_memberships, list_workspaces, update_workspace_membership,
 };
+pub(crate) use workspaces_writes::{archive_workspace, create_workspace, update_workspace};
