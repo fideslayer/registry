@@ -17,14 +17,15 @@ pub(crate) async fn list_system_members(
 ) -> Result<Vec<SystemMember>, ApiError> {
     let principal =
         authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
-    let mut db = state.lock_db()?;
-    require_member_action(
-        &mut db,
-        system_id,
-        &principal.user_id,
-        SystemAction::ManageAccess,
-    )?;
-    load_system_members(&mut db, system_id)
+    state.with_db(|db| {
+        require_member_action(
+            db,
+            system_id,
+            &principal.user_id,
+            SystemAction::ManageAccess,
+        )?;
+        load_system_members(db, system_id)
+    })
 }
 
 /// Creates or updates one member for one shared System.
@@ -37,24 +38,25 @@ pub(crate) async fn upsert_system_member(
 ) -> Result<SystemMember, ApiError> {
     let principal =
         authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
-    let mut db = state.lock_db()?;
-    if count_system_members(&mut db, &system_id)? == 0 {
-        validate_initial_owner(&principal.user_id, &user_id, &role)?;
-    } else {
-        require_member_action(
-            &mut db,
-            &system_id,
-            &principal.user_id,
-            SystemAction::ManageAccess,
-        )?;
-    }
     let member = SystemMember {
         system_id,
         user_id,
         role,
     };
-    save_system_member(&mut db, &member)?;
-    Ok(member)
+    state.with_db(|db| {
+        if count_system_members(db, &member.system_id)? == 0 {
+            validate_initial_owner(&principal.user_id, &member.user_id, &member.role)?;
+        } else {
+            require_member_action(
+                db,
+                &member.system_id,
+                &principal.user_id,
+                SystemAction::ManageAccess,
+            )?;
+        }
+        save_system_member(db, &member)?;
+        Ok(member)
+    })
 }
 
 /// Deletes one member from one shared System and returns the remaining members.
@@ -66,24 +68,25 @@ pub(crate) async fn remove_system_member(
 ) -> Result<Vec<SystemMember>, ApiError> {
     let principal =
         authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
-    let mut db = state.lock_db()?;
-    require_member_action(
-        &mut db,
-        system_id,
-        &principal.user_id,
-        SystemAction::ManageAccess,
-    )?;
-    if is_final_owner_removal(
-        &principal.user_id,
-        user_id,
-        count_system_members(&mut db, system_id)?,
-    ) {
-        return Err(ApiError::BadRequest(
-            "cannot remove the final owner from a System".to_string(),
-        ));
-    }
-    delete_system_member(&mut db, system_id, user_id)?;
-    load_system_members(&mut db, system_id)
+    state.with_db(|db| {
+        require_member_action(
+            db,
+            system_id,
+            &principal.user_id,
+            SystemAction::ManageAccess,
+        )?;
+        if is_final_owner_removal(
+            &principal.user_id,
+            user_id,
+            count_system_members(db, system_id)?,
+        ) {
+            return Err(ApiError::BadRequest(
+                "cannot remove the final owner from a System".to_string(),
+            ));
+        }
+        delete_system_member(db, system_id, user_id)?;
+        load_system_members(db, system_id)
+    })
 }
 
 /// Validates that an empty System membership set starts with the acting owner.

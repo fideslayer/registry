@@ -5,15 +5,14 @@ use super::{
 
 /// Refresh running run operation for the product API server.
 pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
-    let running = {
-        let mut db = state.lock_db()?;
-        load_runs(&mut db)?.into_iter().find(|item| {
+    let running = state.with_db(|db| {
+        Ok(load_runs(db)?.into_iter().find(|item| {
             matches!(
                 item.run.status,
                 RunStatus::Running | RunStatus::Initializing
             )
-        })
-    };
+        }))
+    })?;
     let Some(mut stored) = running else {
         return Ok(());
     };
@@ -29,8 +28,7 @@ pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), Api
     let status: Value = response.json().await?;
     merge_from_manager(&mut stored, &status);
 
-    let mut db = state.lock_db()?;
-    save_run(&mut db, &stored)?;
+    state.with_db(|db| save_run(db, &stored))?;
     Ok(())
 }
 

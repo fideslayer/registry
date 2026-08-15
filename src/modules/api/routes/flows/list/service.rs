@@ -7,10 +7,7 @@ pub(crate) async fn list_visible_flows(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<Vec<Flow>, ApiError> {
-    let flows = {
-        let mut db = state.lock_db()?;
-        load_flows(&mut db)?
-    };
+    let flows = state.with_db(load_flows)?;
     let mut visible = Vec::new();
     for flow in flows {
         let Some(system_id) = flow.system_id.as_deref() else {

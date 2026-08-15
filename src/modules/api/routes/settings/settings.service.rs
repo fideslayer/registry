@@ -15,10 +15,7 @@ pub(crate) async fn visible_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let settings = {
-        let mut db = state.lock_db()?;
-        load_environment_settings(&mut db)?
-    };
+    let settings = state.with_db(load_environment_settings)?;
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
         let system_id = environment_system_id(&key, environment.system_id.as_deref())?;
@@ -40,8 +37,7 @@ pub(crate) async fn replace_environment_settings(
         let system_id = environment_system_id(key, environment.system_id.as_deref())?;
         require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
     }
-    let mut db = state.lock_db()?;
-    save_environment_settings(&mut db, &normalized)?;
+    state.with_db(|db| save_environment_settings(db, &normalized))?;
     Ok(normalized)
 }
 

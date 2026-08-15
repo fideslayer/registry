@@ -22,8 +22,7 @@ pub(crate) async fn create_flow(
     .await?;
     let flow = flow_for_create_request(request, system_id, Uuid::new_v4().to_string(), now_iso())?;
 
-    let mut db = state.lock_db()?;
-    save_flow(&mut db, &flow)?;
+    state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
 }
 

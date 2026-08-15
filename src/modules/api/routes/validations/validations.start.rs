@@ -33,10 +33,7 @@ pub(crate) async fn start_validation_runs(
     let mut validation =
         validation_for_request(request.change_context, environment_key, &flows, &runs);
     validation.status = validation_status(&validation, &stored_runs_from_runs(&runs));
-    {
-        let mut db = state.lock_db()?;
-        save_validation(&mut db, &validation)?;
-    }
+    state.with_db(|db| save_validation(db, &validation))?;
     Ok(Json(StartValidationRunsResponse {
         validation: validation.clone(),
         release_check: validation,
@@ -78,10 +75,7 @@ fn validate_environment_key(state: &super::AppState, key: &str) -> Result<String
             "run trigger requires a system environment".to_string(),
         ));
     }
-    let settings = {
-        let mut db = state.lock_db()?;
-        load_environment_settings(&mut db)?
-    };
+    let settings = state.with_db(load_environment_settings)?;
     validate_selected_environment(&settings, &environment_key)?;
     Ok(environment_key)
 }
@@ -90,10 +84,7 @@ fn environment_system_id(
     state: &super::AppState,
     environment_key: &str,
 ) -> Result<String, super::ApiError> {
-    let settings = {
-        let mut db = state.lock_db()?;
-        load_environment_settings(&mut db)?
-    };
+    let settings = state.with_db(load_environment_settings)?;
     let environment = settings
         .environments
         .get(environment_key)
@@ -105,16 +96,16 @@ fn load_requested_flows(
     state: &super::AppState,
     flow_ids: &[String],
 ) -> Result<Vec<Flow>, super::ApiError> {
-    let mut db = state.lock_db()?;
-    let mut flows = Vec::new();
-    for flow_id in flow_ids {
-        let flow = load_flow(&mut db, flow_id)?.ok_or_else(|| {
-            super::ApiError::BadRequest(format!("flow '{flow_id}' is not configured"))
-        })?;
-        flows.push(flow);
-    }
-    drop(db);
-    Ok(flows)
+    state.with_db(|db| {
+        let mut flows = Vec::new();
+        for flow_id in flow_ids {
+            let flow = load_flow(db, flow_id)?.ok_or_else(|| {
+                super::ApiError::BadRequest(format!("flow '{flow_id}' is not configured"))
+            })?;
+            flows.push(flow);
+        }
+        Ok(flows)
+    })
 }
 
 async fn start_runs(

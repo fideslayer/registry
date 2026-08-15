@@ -2,13 +2,17 @@ use chrono::Utc;
 use postgres::Client;
 
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction, normalized_system_id, ApiError,
+    flows_route_service::access_policy::SystemAction, normalized_system_id, run_db, ApiError,
 };
 
 use super::SystemMember;
 
 /// Saves or replaces one System membership row.
 pub(crate) fn save_system_member(db: &mut Client, member: &SystemMember) -> Result<(), ApiError> {
+    run_db(|| save_system_member_in_worker(db, member))
+}
+
+fn save_system_member_in_worker(db: &mut Client, member: &SystemMember) -> Result<(), ApiError> {
     let system_id = normalized_system_id(&member.system_id)?;
     let existing_created_at = db
         .query_opt(
@@ -42,6 +46,13 @@ pub(crate) fn load_system_members(
     db: &mut Client,
     system_id: &str,
 ) -> Result<Vec<SystemMember>, ApiError> {
+    run_db(|| load_system_members_in_worker(db, system_id))
+}
+
+fn load_system_members_in_worker(
+    db: &mut Client,
+    system_id: &str,
+) -> Result<Vec<SystemMember>, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     db.query(
         "SELECT system_id::text, user_id, role FROM system_members
@@ -65,6 +76,14 @@ pub(crate) fn delete_system_member(
     system_id: &str,
     user_id: &str,
 ) -> Result<(), ApiError> {
+    run_db(|| delete_system_member_in_worker(db, system_id, user_id))
+}
+
+fn delete_system_member_in_worker(
+    db: &mut Client,
+    system_id: &str,
+    user_id: &str,
+) -> Result<(), ApiError> {
     let system_id = normalized_system_id(system_id)?;
     db.execute(
         "DELETE FROM system_members WHERE system_id = ($1::text)::uuid AND user_id = $2",
@@ -75,6 +94,10 @@ pub(crate) fn delete_system_member(
 
 /// Counts members for a System.
 pub(crate) fn count_system_members(db: &mut Client, system_id: &str) -> Result<u64, ApiError> {
+    run_db(|| count_system_members_in_worker(db, system_id))
+}
+
+fn count_system_members_in_worker(db: &mut Client, system_id: &str) -> Result<u64, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let count: i64 = db
         .query_one(
@@ -88,6 +111,15 @@ pub(crate) fn count_system_members(db: &mut Client, system_id: &str) -> Result<u
 
 /// Authorizes one user for a System action from persisted membership state.
 pub(crate) fn authorize_system_member(
+    db: &mut Client,
+    system_id: &str,
+    user_id: &str,
+    action: SystemAction,
+) -> Result<bool, ApiError> {
+    run_db(|| authorize_system_member_in_worker(db, system_id, user_id, action))
+}
+
+fn authorize_system_member_in_worker(
     db: &mut Client,
     system_id: &str,
     user_id: &str,

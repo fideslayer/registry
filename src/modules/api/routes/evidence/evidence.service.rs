@@ -21,13 +21,11 @@ pub(crate) async fn evidence_bundle(
     if let Err(err) = refresh_running_run(state).await {
         eprintln!("failed to refresh running run: {err}");
     }
-    let (stored, all_runs) = {
-        let mut db = state.lock_db()?;
-        let stored = load_run(&mut db, run_id)?.ok_or(ApiError::NotFound)?;
-        let all_runs = load_runs(&mut db)?;
-        drop(db);
-        (stored, all_runs)
-    };
+    let (stored, all_runs) = state.with_db(|db| {
+        let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+        let all_runs = load_runs(db)?;
+        Ok((stored, all_runs))
+    })?;
 
     let logs = stored
         .manager_current
@@ -58,10 +56,7 @@ pub(crate) async fn evidence_bundle(
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
     let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
     let comparison = run_comparison(&stored, &all_runs);
-    let flow = {
-        let mut db = state.lock_db()?;
-        load_flow(&mut db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?
-    };
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
     require_system_action(
         state,
         headers,

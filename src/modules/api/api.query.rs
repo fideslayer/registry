@@ -20,13 +20,11 @@ where
     F: FnMut(&Row) -> Result<T, postgres::Error>,
 {
     let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
-    tokio::task::block_in_place(|| {
-        db.query(&sql, &values.as_params())?
-            .iter()
-            .map(map)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ApiError::from)
-    })
+    db.query(&sql, &values.as_params())?
+        .iter()
+        .map(map)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(ApiError::from)
 }
 
 /// Executes a query-builder statement and returns its first row, if present.
@@ -40,12 +38,10 @@ where
     F: FnOnce(&Row) -> Result<T, postgres::Error>,
 {
     let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
-    tokio::task::block_in_place(|| {
-        db.query_opt(&sql, &values.as_params())?
-            .map(|row| map(&row))
-            .transpose()
-            .map_err(ApiError::from)
-    })
+    db.query_opt(&sql, &values.as_params())?
+        .map(|row| map(&row))
+        .transpose()
+        .map_err(ApiError::from)
 }
 
 /// Executes a query-builder mutation statement.
@@ -54,8 +50,6 @@ where
     Q: PostgresBinder,
 {
     let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
-    tokio::task::block_in_place(|| {
-        db.execute(&sql, &values.as_params())
-            .map_err(ApiError::from)
-    })
+    db.execute(&sql, &values.as_params())
+        .map_err(ApiError::from)
 }
