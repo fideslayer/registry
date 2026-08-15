@@ -1037,6 +1037,33 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}": {
+      "get": {
+        "operationId": "get_api_v1_workspaces_workspace_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized Workspace",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
     "/artifacts/{path}": {
       "get": {
         "operationId": "get_artifacts_path",

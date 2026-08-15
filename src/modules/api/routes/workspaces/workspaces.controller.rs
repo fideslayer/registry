@@ -25,6 +25,22 @@ pub(crate) async fn list_workspaces(
     .await
 }
 
+/// Reads a single Workspace the authenticated caller may access through Auth Service.
+pub(crate) async fn get_workspace(
+    State(state): State<Arc<AppState>>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    proxy_workspace_request(
+        &state,
+        &headers,
+        reqwest::Method::GET,
+        &workspace_path(&workspace_id),
+        None,
+    )
+    .await
+}
+
 /// Lists persisted memberships for a Workspace after Auth Service confirms owner access.
 pub(crate) async fn list_workspace_memberships(
     State(state): State<Arc<AppState>>,
@@ -89,6 +105,13 @@ pub(crate) async fn delete_workspace_membership(
         None,
     )
     .await
+}
+
+fn workspace_path(workspace_id: &str) -> String {
+    format!(
+        "/v1/workspaces/{}",
+        utf8_percent_encode(workspace_id, NON_ALPHANUMERIC),
+    )
 }
 
 fn membership_path(workspace_id: &str, user_id: Option<&str>) -> String {

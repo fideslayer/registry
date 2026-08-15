@@ -14,11 +14,12 @@ use crate::modules::api::service::{
     archive_run, artifact, create_flow, create_schedule, create_system, create_system_schedule,
     create_validation, create_workspace_membership, delete_system, delete_workspace_membership,
     get_environment_settings, get_evidence, get_flow, get_system, get_token_attribute_profile,
-    health, list_flows, list_runs, list_schedules, list_system_members, list_system_schedules,
-    list_systems, list_validations, list_workspace_memberships, list_workspaces, mcp,
-    pause_schedule, put_token_attribute_profile, remove_system_member, resume_schedule, review_run,
-    start_run, start_validation_runs, stop_run, unarchive_run, update_environment_settings,
-    update_flow, update_system, update_workspace_membership, upsert_system_member, AppState,
+    get_workspace, health, list_flows, list_runs, list_schedules, list_system_members,
+    list_system_schedules, list_systems, list_validations, list_workspace_memberships,
+    list_workspaces, mcp, pause_schedule, put_token_attribute_profile, remove_system_member,
+    resume_schedule, review_run, start_run, start_validation_runs, stop_run, unarchive_run,
+    update_environment_settings, update_flow, update_system, update_workspace_membership,
+    upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -65,6 +66,7 @@ pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
         .route("/workspaces", get(list_workspaces))
+        .route("/workspaces/{workspace_id}", get(get_workspace))
         .route(
             "/workspaces/{workspace_id}/memberships",
             get(list_workspace_memberships).post(create_workspace_membership),

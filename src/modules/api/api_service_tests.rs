@@ -43,6 +43,8 @@ mod validations_domain_tests;
 mod validations_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
+#[path = "api_workspace_detail_tests.rs"]
+mod workspace_detail_tests;
 #[path = "api_workspaces_tests.rs"]
 mod workspaces_tests;
 
