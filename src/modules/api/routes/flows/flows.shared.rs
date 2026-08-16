@@ -32,14 +32,9 @@ pub struct SystemEnvironment {
     /// This is a backward-compatible display projection, not an authorization key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) system_name: Option<String>,
-    /// First-class target URL for this System Environment.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) site_url: Option<String>,
-    /// Initial prompt prepended when running this environment.
-    pub(crate) initial_prompt: String,
-    /// Runtime field accepted for internal adapter selection; not exposed as a user choice.
-    #[serde(default)]
-    pub(crate) runtime: EnvironmentRuntime,
+    /// Reusable instruction that tells the agent which target and conditions to test.
+    #[serde(alias = "initial_prompt")]
+    pub(crate) prompt: String,
     /// Attribute-based access policy for this System boundary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) access_policy: Option<SystemAccessPolicy>,
@@ -48,19 +43,6 @@ pub struct SystemEnvironment {
 #[path = "flows.access.rs"]
 pub(crate) mod access_policy;
 pub(crate) use access_policy::SystemAccessPolicy;
-
-#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-/// Runtime target enum retained for manager compatibility.
-pub enum EnvironmentRuntime {
-    #[default]
-    /// Run as a Kubernetes Job/Pod through the runtime manager adapter.
-    Kubernetes,
-    /// Legacy local Docker-backed runtime manager path, not selectable by users.
-    Docker,
-    /// ECS/Fargate-backed production runtime manager path.
-    Ecs,
-}
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Update flow request data used by the product API server.

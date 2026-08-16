@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
+    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
 };
 
 use super::{
@@ -68,7 +68,7 @@ fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     let rows = db.query(
-        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt, e.site_url, e.runtime, e.access_policy
+        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt, e.access_policy
          FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
         &[],
     )?;
@@ -76,13 +76,8 @@ fn load_environment_settings_in_worker(
         let environments = rows
             .iter()
             .map(|row| {
-                let stored_runtime: String = row.try_get(5)?;
-                let runtime = serde_json::from_value::<EnvironmentRuntime>(
-                    serde_json::Value::String(stored_runtime.clone()),
-                )
-                .or_else(|_| serde_json::from_str(&stored_runtime))?;
                 let access_policy = row
-                    .try_get::<_, Option<String>>(6)?
+                    .try_get::<_, Option<String>>(4)?
                     .map(|value| serde_json::from_str(&value))
                     .transpose()?;
                 Ok((
@@ -90,9 +85,7 @@ fn load_environment_settings_in_worker(
                     SystemEnvironment {
                         system_id: Some(row.try_get(1)?),
                         system_name: Some(row.try_get(2)?),
-                        initial_prompt: row.try_get(3)?,
-                        site_url: row.try_get(4)?,
-                        runtime,
+                        prompt: row.try_get(3)?,
                         access_policy,
                     },
                 ))
@@ -109,14 +102,6 @@ fn load_environment_settings_in_worker(
             .to_owned(),
     )
     .map(Option::unwrap_or_default)
-}
-
-fn runtime_storage_value(runtime: EnvironmentRuntime) -> &'static str {
-    match runtime {
-        EnvironmentRuntime::Kubernetes => "kubernetes",
-        EnvironmentRuntime::Docker => "docker",
-        EnvironmentRuntime::Ecs => "ecs",
-    }
 }
 
 /// Replaces relational environment rows and retains a compatibility JSON projection.
@@ -142,10 +127,9 @@ fn save_environment_settings_in_worker(
             .map(serde_json::to_string)
             .transpose()?;
         db.execute(
-            "INSERT INTO environments (id, system_id, name, initial_prompt, site_url, runtime, access_policy, created_at)
-             VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6, $7, $8)",
-            &[id, &system_id, id, &environment.initial_prompt, &environment.site_url,
-              &runtime_storage_value(environment.runtime), &access_policy, &"1970-01-01T00:00:00Z"],
+            "INSERT INTO environments (id, system_id, name, initial_prompt, access_policy, created_at)
+             VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6)",
+            &[id, &system_id, id, &environment.prompt, &access_policy, &"1970-01-01T00:00:00Z"],
         )?;
     }
     json_insert(

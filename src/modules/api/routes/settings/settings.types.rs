@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::{EnvironmentRuntime, SystemEnvironment};
+use super::SystemEnvironment;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
 /// Shared environment prompt settings for product runs.
@@ -21,10 +21,8 @@ impl Default for EnvironmentSettings {
             SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
-                runtime: EnvironmentRuntime::default(),
-                site_url: Some("https://app.x.com".to_string()),
+                prompt: "Use the production release-owner target at https://app.x.com.".to_string(),
                 access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-                initial_prompt: "Use production release-owner data.".to_string(),
             },
         );
         environments.insert(
@@ -32,10 +30,8 @@ impl Default for EnvironmentSettings {
             SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
-                runtime: EnvironmentRuntime::default(),
-                site_url: Some("https://stg.x.com".to_string()),
+                prompt: "Use the staging target at https://stg.x.com with seeded data.".to_string(),
                 access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-                initial_prompt: "Use staging seeded data.".to_string(),
             },
         );
         Self { environments }

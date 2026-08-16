@@ -50,19 +50,9 @@ pub(crate) fn validate_selected_environment(
     let environment = settings.environments.get(key).ok_or_else(|| {
         super::ApiError::BadRequest(format!("system environment '{key}' is not configured"))
     })?;
-    if environment.initial_prompt.trim().is_empty() {
+    if environment.prompt.trim().is_empty() {
         return Err(super::ApiError::BadRequest(format!(
-            "system environment '{key}' is missing initial_prompt"
-        )));
-    }
-    if environment
-        .site_url
-        .as_deref()
-        .map(str::trim)
-        .is_none_or(str::is_empty)
-    {
-        return Err(super::ApiError::BadRequest(format!(
-            "system environment '{key}' is missing site_url"
+            "system environment '{key}' is missing prompt"
         )));
     }
     Ok(())

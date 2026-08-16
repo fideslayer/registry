@@ -66,31 +66,23 @@ pub(crate) fn validate_environment_settings(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(ToString::to_string);
-        let initial_prompt = environment.initial_prompt.trim().to_string();
-        let site_url = environment
-            .site_url
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(ToString::to_string);
+        let prompt = environment.prompt.trim().to_string();
         if key.is_empty() {
             errors.push("environment key is required".to_string());
         }
         if system_id.is_none() {
             errors.push(format!("environment '{key}' requires system_id"));
         }
-        if initial_prompt.is_empty() {
-            errors.push("initial_prompt is required".to_string());
+        if prompt.is_empty() {
+            errors.push("prompt is required".to_string());
         }
-        if key.is_empty() || initial_prompt.is_empty() {
+        if key.is_empty() || prompt.is_empty() {
             continue;
         }
         let environment = SystemEnvironment {
             system_id,
             system_name,
-            site_url,
-            initial_prompt,
-            runtime: environment.runtime,
+            prompt,
             access_policy: environment
                 .access_policy
                 .or_else(|| Some(SystemAccessPolicy::default_for_workspace("default"))),
