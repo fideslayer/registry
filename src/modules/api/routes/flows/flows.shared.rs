@@ -15,6 +15,7 @@ pub struct Flow {
     /// Name value for this API data type.
     pub(crate) name: String,
     /// Reusable instruction that defines the user journey to validate.
+    #[serde(default, alias = "goal")]
     pub(crate) skill: String,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
