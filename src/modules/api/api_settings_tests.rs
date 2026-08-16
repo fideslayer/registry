@@ -1,9 +1,9 @@
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::modules::api::service::flows_route_service::access_policy::{
     can_access_system, SystemAccessGrant, SystemAccessPolicy, SystemAction, SystemPrincipal,
 };
-use std::collections::BTreeMap;
-
 #[test]
 fn database_url_defaults_to_the_registry_postgres_service() {
     assert_eq!(
@@ -14,7 +14,7 @@ fn database_url_defaults_to_the_registry_postgres_service() {
 
 #[test]
 fn environment_contract_uses_stable_system_id_separate_from_display_name() {
-    let environment: FlowEnvironment = serde_json::from_value(serde_json::json!({
+    let environment: SystemEnvironment = serde_json::from_value(serde_json::json!({
         "system_id": "checkout",
         "system_name": "Checkout website",
         "initial_prompt": "Run checkout staging."
@@ -47,10 +47,10 @@ fn environment_settings_round_trip_through_server_storage() {
     .expect("seed system");
     environments.insert(
         "qa".to_string(),
-        FlowEnvironment {
+        SystemEnvironment {
+            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: Some("Marketing website".to_string()),
-            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
@@ -73,10 +73,10 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         " ".to_string(),
-        FlowEnvironment {
+        SystemEnvironment {
+            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: None,
-            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against staging.".to_string(),
@@ -84,10 +84,10 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     );
     environments.insert(
         "staging".to_string(),
-        FlowEnvironment {
+        SystemEnvironment {
+            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: None,
-            site_url: None,
             runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: " ".to_string(),
@@ -106,10 +106,10 @@ fn environment_settings_preserve_internal_runtime_selection() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
-        FlowEnvironment {
+        SystemEnvironment {
+            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: Some("Checkout website".to_string()),
-            site_url: Some("https://app.example.com".to_string()),
             runtime: EnvironmentRuntime::Ecs,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against production checkout.".to_string(),
@@ -127,10 +127,10 @@ fn environment_settings_preserve_internal_runtime_selection() {
 
 #[test]
 fn system_access_policy_allows_actions_from_matching_attributes() {
-    let environment = FlowEnvironment {
+    let environment = SystemEnvironment {
+        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-1")),
@@ -175,10 +175,10 @@ fn system_access_policy_allows_actions_from_matching_attributes() {
 
 #[test]
 fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
-    let environment_without_policy = FlowEnvironment {
+    let environment_without_policy = SystemEnvironment {
+        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: None,
@@ -197,10 +197,10 @@ fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
         SystemAction::ViewSystem,
         vec![SystemAccessGrant { required }],
     );
-    let environment = FlowEnvironment {
+    let environment = SystemEnvironment {
+        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        site_url: None,
         runtime: EnvironmentRuntime::default(),
         initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy {

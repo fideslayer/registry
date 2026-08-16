@@ -116,18 +116,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         system_id: Some("marketing".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        site_url: "https://preview.example".to_string(),
-        environments: std::collections::BTreeMap::new(),
-        goal: "Verify checkout".to_string(),
-        auth_hint: None,
-        success_hint: None,
-        report_template: Some(serde_json::json!({
-            "questions": [
-                { "id": "reaches_payment", "question": "Can the user reach payment?", "answer_type": "boolean" }
-            ]
-        })),
-        agent_count: None,
-        agent_roles: None,
+        skill: "Verify checkout".to_string(),
         created_at: now_iso(),
     };
     let run = Run {
@@ -155,19 +144,21 @@ fn startup_task_includes_report_template_for_agent_answers() {
     let settings = EnvironmentSettings::default();
     let task = startup_task(&flow, &run, &settings);
 
-    assert_eq!(task["report_template"], flow.report_template.unwrap());
+    assert!(task.get("report_template").is_none());
 }
 
 #[test]
-fn startup_task_uses_flow_site_url_as_legacy_fallback_without_target_url_contract() {
+fn startup_task_never_uses_a_flow_owned_target_url() {
     let flow = flow_for_test();
     let run = run_for_test();
-    let settings = EnvironmentSettings::default();
+    let settings = EnvironmentSettings {
+        environments: std::collections::BTreeMap::new(),
+    };
 
     let task = startup_task(&flow, &run, &settings);
 
-    assert_eq!(task["site_url"], flow.site_url);
-    assert_eq!(task["prompt"], flow.goal);
+    assert_eq!(task["site_url"], serde_json::Value::Null);
+    assert_eq!(task["prompt"], flow.skill);
     assert!(task.get("target_url").is_none());
 }
 

@@ -46,12 +46,12 @@ fn flow_update_openapi_contract_has_specific_request_and_response_schemas() {
     assert_eq!(request_schema["type"], "object");
     assert_eq!(
         request_schema["required"],
-        serde_json::json!(["name", "goal"])
+        serde_json::json!(["name", "skill"])
     );
     assert_eq!(request_schema["properties"]["name"]["type"], "string");
     assert_eq!(request_schema["properties"]["name"]["minLength"], 1);
-    assert_eq!(request_schema["properties"]["goal"]["type"], "string");
-    assert_eq!(request_schema["properties"]["goal"]["minLength"], 1);
+    assert_eq!(request_schema["properties"]["skill"]["type"], "string");
+    assert_eq!(request_schema["properties"]["skill"]["minLength"], 1);
 }
 
 #[test]

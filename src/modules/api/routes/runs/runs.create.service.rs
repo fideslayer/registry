@@ -9,7 +9,7 @@ use super::{
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
 use crate::modules::api::service::ApiError;
 
-use super::{EnvironmentSettings, FlowEnvironment};
+use super::{EnvironmentSettings, SystemEnvironment};
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
@@ -115,7 +115,7 @@ pub(crate) fn manager_start_payload(
     api_base_url: &str,
 ) -> Result<Value, ApiError> {
     let run_prefix = run.id.chars().take(8).collect::<String>();
-    let environment = selected_environment(settings, flow, run);
+    let environment = selected_environment(settings, run);
     let environment_key = run
         .environment_key
         .as_deref()
@@ -126,7 +126,7 @@ pub(crate) fn manager_start_payload(
     });
     let target_base_url = environment
         .and_then(|(_, item)| item.site_url.as_deref())
-        .unwrap_or(flow.site_url.as_str());
+        .unwrap_or_default();
     let artifacts_s3_prefix = format!("runs/{}", run.id);
     let langsmith_metadata = serde_json::json!({
         "fideslayer_run_id": run.id,
@@ -166,21 +166,12 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
 }
 
 /// Select the concrete environment for this run, falling back to the first configured one.
-fn selected_environment<'flow>(
-    settings: &'flow EnvironmentSettings,
-    flow: &'flow Flow,
+fn selected_environment<'settings>(
+    settings: &'settings EnvironmentSettings,
     run: &Run,
-) -> Option<(&'flow String, &'flow FlowEnvironment)> {
-    let selected = run
-        .environment_key
+) -> Option<(&'settings String, &'settings SystemEnvironment)> {
+    run.environment_key
         .as_deref()
         .and_then(|key| settings.environments.get_key_value(key))
-        .or_else(|| {
-            run.environment_key
-                .as_deref()
-                .and_then(|key| flow.environments.get_key_value(key))
-        });
-    selected
         .or_else(|| settings.environments.iter().next())
-        .or_else(|| flow.environments.iter().next())
 }

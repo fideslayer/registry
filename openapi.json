@@ -4,42 +4,8 @@
       "Flow": {
         "description": "Flow data used by the product API server.",
         "properties": {
-          "agent_count": {
-            "description": "Requested number of child agents for the flow.",
-            "format": "int32",
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "agent_roles": {
-            "description": "Optional advanced child-agent roles.",
-            "items": {
-              "type": "string"
-            },
-            "type": [
-              "array",
-              "null"
-            ]
-          },
-          "auth_hint": {
-            "description": "Auth hint value for this API data type.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "created_at": {
             "description": "Created at value for this API data type.",
-            "type": "string"
-          },
-          "environments": {
-            "description": "Legacy flow-owned environment prompts retained for backward compatibility.",
-            "type": "object"
-          },
-          "goal": {
-            "description": "Goal value for this API data type.",
             "type": "string"
           },
           "id": {
@@ -50,20 +16,9 @@
             "description": "Name value for this API data type.",
             "type": "string"
           },
-          "report_template": {
-            "description": "Report template JSON that tells the agent which answers to return.",
-            "type": "object"
-          },
-          "site_url": {
-            "description": "Legacy fallback site URL for clients that have not moved to workspace environments.",
+          "skill": {
+            "description": "Reusable instruction that defines the user journey to validate.",
             "type": "string"
-          },
-          "success_hint": {
-            "description": "Success hint value for this API data type.",
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "system_id": {
             "description": "Owning System id. Product authorization is scoped to this shared System resource.",
@@ -76,7 +31,7 @@
         "required": [
           "id",
           "name",
-          "goal",
+          "skill",
           "created_at"
         ],
         "type": "object"
@@ -88,20 +43,20 @@
       "UpdateFlowRequest": {
         "description": "Update flow request data used by the product API server.",
         "properties": {
-          "goal": {
-            "description": "Goal the Flow validates.",
+          "name": {
+            "description": "Human-readable Flow name.",
             "minLength": 1,
             "type": "string"
           },
-          "name": {
-            "description": "Human-readable Flow name.",
+          "skill": {
+            "description": "Reusable instruction the Flow validates.",
             "minLength": 1,
             "type": "string"
           }
         },
         "required": [
           "name",
-          "goal"
+          "skill"
         ],
         "type": "object"
       }

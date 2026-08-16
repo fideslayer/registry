@@ -23,21 +23,15 @@ fn startup_task_defaults_to_two_bounded_role_distinct_agents() {
 }
 
 #[test]
-fn agent_policy_clamps_advanced_agent_count_to_three() {
-    let flow = Flow {
-        agent_count: Some(7),
-        ..flow_for_test()
-    };
+fn agent_policy_is_run_owned_and_uses_the_bounded_default() {
+    let flow = Flow { ..flow_for_test() };
 
     let policy = agent_policy(&flow, &run_for_test());
 
-    assert_eq!(policy.requested_agent_count, 7);
-    assert_eq!(policy.effective_agent_count, 3);
-    assert_eq!(policy.parallelism_status, ParallelismStatus::Degraded);
-    assert_eq!(
-        policy.degraded_reason.as_deref(),
-        Some("agent_count_capped_at_three")
-    );
+    assert_eq!(policy.requested_agent_count, 2);
+    assert_eq!(policy.effective_agent_count, 2);
+    assert_eq!(policy.parallelism_status, ParallelismStatus::Complete);
+    assert!(policy.degraded_reason.is_none());
 }
 
 #[test]

@@ -1,4 +1,3 @@
-use super::flows_route_service::SystemAccessPolicy;
 use super::*;
 use axum::http::HeaderMap;
 
@@ -106,18 +105,7 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     let root = std::env::temp_dir().join(format!("fideslayer-mcp-auth-{}", std::process::id()));
     let state =
         AppState::new(mcp_test_settings(root.join("artifacts"))).expect("app state created");
-    let mut flow = flow_for_test();
-    flow.environments.insert(
-        "preview".to_string(),
-        FlowEnvironment {
-            system_id: Some("marketing".to_string()),
-            system_name: Some("marketing".to_string()),
-            site_url: Some("https://preview.example".to_string()),
-            initial_prompt: "test".to_string(),
-            runtime: EnvironmentRuntime::Kubernetes,
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-main")),
-        },
-    );
+    let flow = flow_for_test();
     {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow).expect("flow saved");

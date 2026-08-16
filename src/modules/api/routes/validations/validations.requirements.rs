@@ -48,21 +48,8 @@ fn row(flow_id: &str, requirement: &str, attached: &[&StoredRun]) -> EvidenceReq
     }
 }
 
-fn evidence_requirements(flow: &Flow) -> Vec<String> {
-    flow.report_template
-        .as_ref()
-        .and_then(|template| template.get("evidence_requirements"))
-        .and_then(Value::as_array)
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::trim)
-                .filter(|text| !text.is_empty())
-                .map(ToString::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
+fn evidence_requirements(_flow: &Flow) -> Vec<String> {
+    Vec::new()
 }
 
 fn evidence_refs_for_requirement(value: &Value, requirement: &str) -> Vec<String> {

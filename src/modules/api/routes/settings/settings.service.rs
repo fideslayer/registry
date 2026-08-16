@@ -4,7 +4,7 @@ use axum::http::HeaderMap;
 
 use super::{
     can_view_system, load_environment_settings, normalized_system_id, require_system_action,
-    save_environment_settings, ApiError, AppState, EnvironmentSettings, FlowEnvironment,
+    save_environment_settings, ApiError, AppState, EnvironmentSettings, SystemEnvironment,
 };
 use crate::modules::api::service::flows_route_service::access_policy::{
     can_access_system, SystemAccessPolicy, SystemAction, SystemPrincipal,
@@ -85,7 +85,7 @@ pub(crate) fn validate_environment_settings(
         if key.is_empty() || initial_prompt.is_empty() {
             continue;
         }
-        let environment = FlowEnvironment {
+        let environment = SystemEnvironment {
             system_id,
             system_name,
             site_url,

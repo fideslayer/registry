@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, FlowEnvironment, StoredRun,
+    run_db, ApiError, EnvironmentRuntime, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
 };
 
 use super::{
@@ -85,7 +85,7 @@ fn load_environment_settings_in_worker(
                     .transpose()?;
                 Ok((
                     row.try_get(0)?,
-                    FlowEnvironment {
+                    SystemEnvironment {
                         system_id: Some(row.try_get(1)?),
                         system_name: Some(row.try_get(2)?),
                         initial_prompt: row.try_get(3)?,
