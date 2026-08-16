@@ -121,12 +121,6 @@ pub(crate) fn manager_start_payload(
         .as_deref()
         .or_else(|| environment.map(|(key, _)| key.as_str()));
     let system_name = environment.and_then(|(_, item)| item.system_name.as_deref());
-    let runtime = environment.map_or(super::EnvironmentRuntime::Kubernetes, |(_, item)| {
-        item.runtime
-    });
-    let target_base_url = environment
-        .and_then(|(_, item)| item.site_url.as_deref())
-        .unwrap_or_default();
     let artifacts_s3_prefix = format!("runs/{}", run.id);
     let langsmith_metadata = serde_json::json!({
         "fideslayer_run_id": run.id,
@@ -140,14 +134,12 @@ pub(crate) fn manager_start_payload(
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({
         "name": format!("fideslayer-run-{run_prefix}"),
-        "runtime": runtime,
         "env": {
             "BRIDGE_FIDESLAYER_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
             "FIDESLAYER_RUN_ID": run.id,
             "FIDESLAYER_FLOW_ID": flow.id,
             "FIDESLAYER_SYSTEM_NAME": system_name,
             "FIDESLAYER_ENVIRONMENT_KEY": environment_key,
-            "FIDESLAYER_TARGET_BASE_URL": target_base_url,
             "FIDESLAYER_API_BASE_URL": api_base_url.trim_end_matches('/'),
             "FIDESLAYER_ARTIFACTS_S3_PREFIX": artifacts_s3_prefix,
             "BRIDGE_TRACE_CONTEXT_JSON": trace_context.to_string(),

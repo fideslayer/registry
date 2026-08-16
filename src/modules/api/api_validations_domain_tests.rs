@@ -77,26 +77,29 @@ fn start_validation_runs_request_carries_unified_trigger_intent() {
 }
 
 #[test]
-fn unified_run_trigger_requires_environment_url_and_prompt() {
+fn unified_run_trigger_requires_environment_prompt() {
     let mut settings = EnvironmentSettings::default();
     settings.environments.insert(
         "staging".to_string(),
         SystemEnvironment {
-            site_url: Some("https://staging.example.test".to_string()),
             system_id: None,
             system_name: Some("marketing".to_string()),
-            initial_prompt: "Run against staging.".to_string(),
-            runtime: EnvironmentRuntime::Kubernetes,
+            prompt: "Run against staging.".to_string(),
             access_policy: None,
         },
     );
 
     validate_selected_environment_for_test(&settings, "staging").unwrap();
-    settings.environments.get_mut("staging").unwrap().site_url = None;
+    settings
+        .environments
+        .get_mut("staging")
+        .unwrap()
+        .prompt
+        .clear();
 
     let err = validate_selected_environment_for_test(&settings, "staging").unwrap_err();
 
-    assert!(err.to_string().contains("missing site_url"));
+    assert!(err.to_string().contains("missing prompt"));
 }
 #[test]
 fn validation_synthesis_prepares_suite_report_from_run_reports() {

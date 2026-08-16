@@ -2,29 +2,25 @@ use super::*;
 use crate::modules::api::service::flows_route_service::SystemAccessPolicy;
 
 #[test]
-fn startup_task_uses_selected_workspace_environment_initial_prompt() {
+fn startup_task_uses_selected_workspace_environment_prompt() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         SystemEnvironment {
-            site_url: Some("https://app.x.com".to_string()),
             system_id: None,
             system_name: Some("Checkout website".to_string()),
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against https://app.x.com using production release-owner data."
+            prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
         },
     );
     environments.insert(
         "staging".to_string(),
         SystemEnvironment {
-            site_url: Some("https://stg.x.com".to_string()),
             system_id: None,
             system_name: Some("Checkout website".to_string()),
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
+            prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -42,8 +38,8 @@ fn startup_task_uses_selected_workspace_environment_initial_prompt() {
         task["environment_prompt"],
         "Run against https://stg.x.com using staging seeded data."
     );
-    assert_eq!(task["site_url"], "https://stg.x.com");
-    assert_eq!(task["environment_runtime"], "kubernetes");
+    assert!(task.get("site_url").is_none());
+    assert!(task.get("environment_runtime").is_none());
     assert_eq!(
         task["prompt"],
         "Run against https://stg.x.com using staging seeded data.\n\nVerify checkout"
@@ -56,13 +52,10 @@ fn startup_task_does_not_need_flow_owned_environments() {
     environments.insert(
         "qa".to_string(),
         SystemEnvironment {
-            site_url: Some("https://qa.example.com".to_string()),
             system_id: None,
             system_name: Some("Marketing website".to_string()),
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against https://qa.example.com as a workspace-managed target."
-                .to_string(),
+            prompt: "Run against https://qa.example.com as a workspace-managed target.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -80,21 +73,18 @@ fn startup_task_does_not_need_flow_owned_environments() {
         task["prompt"],
         "Run against https://qa.example.com as a workspace-managed target.\n\nVerify checkout"
     );
-    assert_eq!(task["site_url"], "https://qa.example.com");
 }
 
 #[test]
-fn workspace_environment_site_url_is_first_class_target_context() {
+fn workspace_environment_prompt_is_first_class_target_context() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "qa".to_string(),
         SystemEnvironment {
-            site_url: Some("https://qa.example.com/signup".to_string()),
             system_id: None,
             system_name: Some("Marketing website".to_string()),
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Use seeded QA data for signup coverage.".to_string(),
+            prompt: "Use seeded QA data for signup coverage.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -106,7 +96,6 @@ fn workspace_environment_site_url_is_first_class_target_context() {
 
     let task = startup_task(&flow, &run, &settings);
 
-    assert_eq!(task["site_url"], "https://qa.example.com/signup");
     assert_eq!(
         task["prompt"],
         "Use seeded QA data for signup coverage.\n\nVerify checkout"
@@ -114,17 +103,15 @@ fn workspace_environment_site_url_is_first_class_target_context() {
 }
 
 #[test]
-fn manager_start_payload_uses_selected_runtime_and_canonical_ecs_env() {
+fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         SystemEnvironment {
-            site_url: Some("https://app.x.com".to_string()),
             system_id: None,
             system_name: Some("Checkout website".to_string()),
-            initial_prompt: "Run against https://app.x.com using production release-owner data."
+            prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
-            runtime: EnvironmentRuntime::Ecs,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
         },
     );
@@ -138,13 +125,9 @@ fn manager_start_payload_uses_selected_runtime_and_canonical_ecs_env() {
     let payload = manager_start_payload(&flow, &run, &settings, "https://api.fideslayer.local/")
         .expect("manager payload");
 
-    assert_eq!(payload["runtime"], "ecs");
+    assert!(payload.get("runtime").is_none());
     assert_eq!(payload["env"]["FIDESLAYER_SYSTEM_NAME"], "Checkout website");
     assert_eq!(payload["env"]["FIDESLAYER_ENVIRONMENT_KEY"], "prod");
-    assert_eq!(
-        payload["env"]["FIDESLAYER_TARGET_BASE_URL"],
-        "https://app.x.com"
-    );
     assert_eq!(
         payload["env"]["FIDESLAYER_API_BASE_URL"],
         "https://api.fideslayer.local"

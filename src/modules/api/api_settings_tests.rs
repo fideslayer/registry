@@ -8,7 +8,7 @@ use crate::modules::api::service::flows_route_service::access_policy::{
 fn database_url_defaults_to_the_registry_postgres_service() {
     assert_eq!(
         database_url(None),
-        "postgresql://fideslayer_api:fideslayer_api@api-postgres:5432/fideslayer_registry"
+        "postgresql://fideslayer_api:***@api-postgres:5432/fideslayer_registry"
     );
 }
 
@@ -48,12 +48,10 @@ fn environment_settings_round_trip_through_server_storage() {
     environments.insert(
         "qa".to_string(),
         SystemEnvironment {
-            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: Some("Marketing website".to_string()),
-            runtime: EnvironmentRuntime::Docker,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
+            prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -74,23 +72,19 @@ fn environment_settings_reject_blank_keys_and_prompts() {
     environments.insert(
         " ".to_string(),
         SystemEnvironment {
-            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: None,
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against staging.".to_string(),
+            prompt: "Run against staging.".to_string(),
         },
     );
     environments.insert(
         "staging".to_string(),
         SystemEnvironment {
-            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: None,
-            runtime: EnvironmentRuntime::default(),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: " ".to_string(),
+            prompt: " ".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -102,17 +96,15 @@ fn environment_settings_reject_blank_keys_and_prompts() {
 }
 
 #[test]
-fn environment_settings_preserve_internal_runtime_selection() {
+fn environment_settings_normalize_prompt_target() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
         "prod".to_string(),
         SystemEnvironment {
-            site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: Some("Checkout website".to_string()),
-            runtime: EnvironmentRuntime::Ecs,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            initial_prompt: "Run against production checkout.".to_string(),
+            prompt: "Run against production checkout.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -120,19 +112,17 @@ fn environment_settings_preserve_internal_runtime_selection() {
     let normalized = validate_environment_settings_for_test(settings).expect("valid settings");
 
     assert_eq!(
-        normalized.environments["prod"].runtime,
-        EnvironmentRuntime::Ecs
+        normalized.environments["prod"].prompt,
+        "Run against production checkout."
     );
 }
 
 #[test]
 fn system_access_policy_allows_actions_from_matching_attributes() {
     let environment = SystemEnvironment {
-        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        runtime: EnvironmentRuntime::default(),
-        initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
+        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-1")),
     };
     let admin = SystemPrincipal::new("ofek", "workspace-1", [("system_role", "admin")]);
@@ -176,11 +166,9 @@ fn system_access_policy_allows_actions_from_matching_attributes() {
 #[test]
 fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
     let environment_without_policy = SystemEnvironment {
-        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        runtime: EnvironmentRuntime::default(),
-        initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
+        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: None,
     };
     let release_admin = SystemPrincipal::new("ofek", "workspace-1", [("system_role", "admin")]);
@@ -198,11 +186,9 @@ fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
         vec![SystemAccessGrant { required }],
     );
     let environment = SystemEnvironment {
-        site_url: None,
         system_id: Some("marketing".to_string()),
         system_name: Some("Marketing website".to_string()),
-        runtime: EnvironmentRuntime::default(),
-        initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
+        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy {
             workspace_id: "workspace-1".to_string(),
             grants,

@@ -6,18 +6,13 @@ use super::{agent_policy, EnvironmentSettings, Flow, Run};
 /// Startup task operation for the product API server.
 pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
     let environment = selected_environment(settings, run);
-    let environment_prompt = environment.map(|item| item.initial_prompt.as_str());
-    let environment_site_url = environment.and_then(|item| item.site_url.as_deref());
+    let environment_prompt = environment.map(|item| item.prompt.as_str());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
-    let environment_runtime =
-        environment.map_or(super::EnvironmentRuntime::Kubernetes, |item| item.runtime);
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.skill),
-        "site_url": environment_site_url,
         "environment_key": run.environment_key,
         "system_name": system_name,
         "environment_prompt": environment_prompt,
-        "environment_runtime": environment_runtime,
         "agent_policy": agent_policy(flow, run),
 
         "flow_id": flow.id,
