@@ -82,7 +82,7 @@ fn unified_run_trigger_requires_environment_url_and_prompt() {
     settings.environments.insert(
         "staging".to_string(),
         SystemEnvironment {
-            site_url: None,
+            site_url: Some("https://staging.example.test".to_string()),
             system_id: None,
             system_name: Some("marketing".to_string()),
             initial_prompt: "Run against staging.".to_string(),
