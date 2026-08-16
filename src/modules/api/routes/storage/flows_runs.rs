@@ -76,9 +76,11 @@ fn load_environment_settings_in_worker(
         let environments = rows
             .iter()
             .map(|row| {
+                let stored_runtime: String = row.try_get(5)?;
                 let runtime = serde_json::from_value::<EnvironmentRuntime>(
-                    serde_json::Value::String(row.try_get(5)?),
-                )?;
+                    serde_json::Value::String(stored_runtime.clone()),
+                )
+                .or_else(|_| serde_json::from_str(&stored_runtime))?;
                 let access_policy = row
                     .try_get::<_, Option<String>>(6)?
                     .map(|value| serde_json::from_str(&value))
@@ -109,6 +111,14 @@ fn load_environment_settings_in_worker(
     .map(Option::unwrap_or_default)
 }
 
+fn runtime_storage_value(runtime: EnvironmentRuntime) -> &'static str {
+    match runtime {
+        EnvironmentRuntime::Kubernetes => "kubernetes",
+        EnvironmentRuntime::Docker => "docker",
+        EnvironmentRuntime::Ecs => "ecs",
+    }
+}
+
 /// Replaces relational environment rows and retains a compatibility JSON projection.
 pub(crate) fn save_environment_settings(
     db: &mut postgres::Client,
@@ -135,7 +145,7 @@ fn save_environment_settings_in_worker(
             "INSERT INTO environments (id, system_id, name, initial_prompt, site_url, runtime, access_policy, created_at)
              VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6, $7, $8)",
             &[id, &system_id, id, &environment.initial_prompt, &environment.site_url,
-              &serde_json::to_string(&environment.runtime)?, &access_policy, &"1970-01-01T00:00:00Z"],
+              &runtime_storage_value(environment.runtime), &access_policy, &"1970-01-01T00:00:00Z"],
         )?;
     }
     json_insert(
