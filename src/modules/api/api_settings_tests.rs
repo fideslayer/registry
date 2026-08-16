@@ -51,7 +51,7 @@ fn environment_settings_round_trip_through_server_storage() {
             site_url: None,
             system_id: Some("marketing".to_string()),
             system_name: Some("Marketing website".to_string()),
-            runtime: EnvironmentRuntime::default(),
+            runtime: EnvironmentRuntime::Docker,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             initial_prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         },
