@@ -1,32 +1,44 @@
 use chrono::Utc;
+use sea_query::{Alias, Expr, ExprTrait, Func, Order, Query};
 
 use super::systems_route::System;
-use crate::modules::api::service::{ApiError, AppState};
+use crate::modules::api::{
+    query::{execute, query_map, query_optional},
+    service::{ApiError, AppState},
+};
+
+const SYSTEMS: &str = "systems";
 
 /// Loads all persisted Registry Systems in stable display order.
 pub(crate) fn load_systems(state: &AppState) -> Result<Vec<System>, ApiError> {
     state.with_db(|db| {
-        let rows = db.query(
-            "SELECT id::text, name, workspace_id FROM systems ORDER BY lower(name), id",
-            &[],
-        )?;
-        rows.iter()
-            .map(system_from_row)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ApiError::from)
+        query_map(
+            db,
+            Query::select()
+                .expr(system_id_as_text())
+                .columns([Alias::new("name"), Alias::new("workspace_id")])
+                .from(Alias::new(SYSTEMS))
+                .order_by_expr(
+                    Expr::FunctionCall(Func::lower(Expr::col(Alias::new("name")))),
+                    Order::Asc,
+                )
+                .order_by(Alias::new("id"), Order::Asc)
+                .to_owned(),
+            system_from_row,
+        )
     })
 }
 
 /// Loads a persisted Registry System by its opaque identifier.
 pub(crate) fn load_system(state: &AppState, system_id: &str) -> Result<Option<System>, ApiError> {
     state.with_db(|db| {
-        let row = db.query_opt(
-            "SELECT id::text, name, workspace_id FROM systems WHERE id = ($1::text)::uuid",
-            &[&system_id],
-        )?;
-        row.map(|row| system_from_row(&row))
-            .transpose()
-            .map_err(ApiError::from)
+        query_optional(
+            db,
+            system_select()
+                .and_where(Expr::col(Alias::new("id")).eq(system_id))
+                .to_owned(),
+            system_from_row,
+        )
     })
 }
 
@@ -37,60 +49,89 @@ pub(crate) fn load_system_by_workspace_and_name(
     name: &str,
 ) -> Result<Option<System>, ApiError> {
     state.with_db(|db| {
-        let row = db.query_opt(
-            "SELECT id, name, workspace_id FROM systems WHERE workspace_id = $1 AND name = $2",
-            &[&workspace_id, &name],
-        )?;
-        row.map(|row| system_from_row(&row))
-            .transpose()
-            .map_err(ApiError::from)
+        query_optional(
+            db,
+            system_select()
+                .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id))
+                .and_where(Expr::col(Alias::new("name")).eq(name))
+                .to_owned(),
+            system_from_row,
+        )
     })
 }
 
 /// Persists a new Registry System after its Auth Service relationship exists.
 pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiError> {
     state.with_db(|db| {
-        db.execute(
-            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (($1::text)::uuid, $2, $3, $4)",
-            &[
-                &system.id,
-                &system.name,
-                &system.workspace_id,
-                &Utc::now().to_rfc3339(),
-            ],
-        )
-        .map(|_| ())
-        .map_err(ApiError::from)
+        execute(
+            db,
+            Query::insert()
+                .into_table(Alias::new(SYSTEMS))
+                .columns([
+                    Alias::new("id"),
+                    Alias::new("name"),
+                    Alias::new("workspace_id"),
+                    Alias::new("created_at"),
+                ])
+                .values_panic([
+                    system.id.clone().into(),
+                    system.name.clone().into(),
+                    system.workspace_id.clone().into(),
+                    Utc::now().to_rfc3339().into(),
+                ])
+                .to_owned(),
+        )?;
+        Ok(())
     })
 }
 
-/// Updates a persisted Registry System's display name.
+/// Updates a persisted System's display name.
 pub(crate) fn update_system_name(
     state: &AppState,
     system_id: &str,
     name: &str,
 ) -> Result<Option<System>, ApiError> {
     state.with_db(|db| {
-        let row = db.query_opt(
-            "UPDATE systems SET name = $2 WHERE id = ($1::text)::uuid RETURNING id::text, name, workspace_id",
-            &[&system_id, &name],
-        )?;
-        row.map(|row| system_from_row(&row))
-            .transpose()
-            .map_err(ApiError::from)
+        query_optional(
+            db,
+            Query::update()
+                .table(Alias::new(SYSTEMS))
+                .value(Alias::new("name"), name)
+                .and_where(Expr::col(Alias::new("id")).eq(system_id))
+                .returning(Query::returning().exprs([
+                    system_id_as_text(),
+                    Expr::col(Alias::new("name")),
+                    Expr::col(Alias::new("workspace_id")),
+                ]))
+                .to_owned(),
+            system_from_row,
+        )
     })
 }
 
-/// Removes one persisted Registry System.
+/// Removes one persisted System.
 pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     state.with_db(|db| {
-        db.execute(
-            "DELETE FROM systems WHERE id = ($1::text)::uuid",
-            &[&system_id],
-        )
-        .map(|rows| rows > 0)
-        .map_err(ApiError::from)
+        Ok(execute(
+            db,
+            Query::delete()
+                .from_table(Alias::new(SYSTEMS))
+                .and_where(Expr::col(Alias::new("id")).eq(system_id))
+                .to_owned(),
+        )? > 0)
     })
+}
+
+fn system_select() -> sea_query::SelectStatement {
+    Query::select()
+        .expr(system_id_as_text())
+        .columns([Alias::new("name"), Alias::new("workspace_id")])
+        .from(Alias::new(SYSTEMS))
+        .to_owned()
+}
+
+fn system_id_as_text() -> sea_query::SimpleExpr {
+    Expr::col(Alias::new("id")).cast_as(Alias::new("text"))
 }
 
 fn system_from_row(row: &postgres::Row) -> Result<System, postgres::Error> {
