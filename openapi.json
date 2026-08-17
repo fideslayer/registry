@@ -4103,6 +4103,33 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/export": {
+      "get": {
+        "operationId": "get_api_v1_workspaces_workspace_id_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Export Registry data for an authorized Workspace",
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
     "/artifacts/{path}": {
       "get": {
         "operationId": "artifact",

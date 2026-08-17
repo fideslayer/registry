@@ -246,7 +246,9 @@ mod workspaces_writes;
     workspaces_route::list_workspace_memberships,
     workspaces_route::create_workspace_membership,
     workspaces_route::update_workspace_membership,
-    workspaces_route::delete_workspace_membership
+    workspaces_route::delete_workspace_membership,
+    workspaces_route::export_workspace,
+    workspaces_route::import_workspace
 ))]
 pub(crate) struct TypedEndpointsOpenApi;
 

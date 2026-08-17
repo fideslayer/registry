@@ -1,0 +1,95 @@
+use std::{collections::BTreeMap, sync::Arc};
+
+use axum::{
+    extract::{Path, State},
+    http::HeaderMap,
+    Json,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::modules::api::service::systems_route::System;
+use crate::modules::api::service::{
+    load_environment_settings, load_flows, require_workspace_membership,
+    systems_repository::load_systems_for_workspace, ApiError, AppState, Flow, SystemEnvironment,
+};
+
+/// Portable Registry-owned data exported from a Workspace.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceExport {
+    version: u8,
+    workspace_id: String,
+    systems: Vec<WorkspaceExportSystem>,
+}
+
+/// One System and its Registry-owned children in a workspace transfer document.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceExportSystem {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) flows: Vec<Flow>,
+    pub(crate) environments: BTreeMap<String, SystemEnvironment>,
+}
+
+/// Typed request body accepted by the Registry-owned workspace import endpoint.
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceImport {
+    pub(crate) version: u8,
+    pub(crate) workspace_id: String,
+    pub(crate) systems: Vec<WorkspaceExportSystem>,
+}
+
+/// Server-owned resources created or reused by a workspace import.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceImportResult {
+    pub(crate) workspace_id: String,
+    pub(crate) systems: Vec<System>,
+}
+
+/// Exports Registry-owned data for one Workspace after Auth Service authorizes access.
+#[utoipa::path(
+    get,
+    path = "/api/v1/workspaces/{workspace_id}/export",
+    params(("workspace_id" = String, Path, description = "Workspace identifier")),
+    responses((status = 200, description = "Registry-owned workspace data", body = WorkspaceExport))
+)]
+pub(crate) async fn export_workspace(
+    State(state): State<Arc<AppState>>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<WorkspaceExport>, ApiError> {
+    require_workspace_membership(&state, &headers, &workspace_id).await?;
+    let systems = load_systems_for_workspace(&state, &workspace_id)?;
+    let (flows, environments) =
+        state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
+
+    Ok(Json(WorkspaceExport {
+        version: 2,
+        workspace_id,
+        systems: systems
+            .into_iter()
+            .map(|system| export_system(system, &flows, &environments))
+            .collect(),
+    }))
+}
+
+fn export_system(
+    system: System,
+    flows: &[Flow],
+    environments: &BTreeMap<String, SystemEnvironment>,
+) -> WorkspaceExportSystem {
+    let id = system.id;
+    WorkspaceExportSystem {
+        name: system.name,
+        flows: flows
+            .iter()
+            .filter(|flow| flow.system_id.as_deref() == Some(id.as_str()))
+            .cloned()
+            .collect(),
+        environments: environments
+            .iter()
+            .filter(|(_, environment)| environment.system_id.as_deref() == Some(id.as_str()))
+            .map(|(key, environment)| (key.clone(), environment.clone()))
+            .collect(),
+        id,
+    }
+}
