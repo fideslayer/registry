@@ -54,8 +54,8 @@ fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String
         "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
         &[&system_id],
     )
-    .map_err(|_| forbidden())?
-    .map(|row| row.try_get(0).map_err(|_| forbidden()))
+    .map_err(|_error| forbidden())?
+    .map(|row| row.try_get(0).map_err(|_error| forbidden()))
     .transpose()
 }
 

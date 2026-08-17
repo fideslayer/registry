@@ -59,7 +59,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
         },
     );
     let settings = EnvironmentSettings { environments };
-    let flow = Flow { ..flow_for_test() };
+    let flow = flow_for_test();
     let run = Run {
         environment_key: Some("qa".to_string()),
         ..run_for_test()
@@ -88,7 +88,7 @@ fn workspace_environment_prompt_is_first_class_target_context() {
         },
     );
     let settings = EnvironmentSettings { environments };
-    let flow = Flow { ..flow_for_test() };
+    let flow = flow_for_test();
     let run = Run {
         environment_key: Some("qa".to_string()),
         ..run_for_test()

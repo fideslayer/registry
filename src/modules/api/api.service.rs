@@ -85,6 +85,10 @@ mod parallel;
 mod parallel_policy;
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
+#[path = "routes/reports/reports.controller.rs"]
+mod reports_route;
+#[path = "routes/reports/reports.service.rs"]
+mod reports_service;
 #[path = "routes/routes.service.rs"]
 mod routes_service;
 #[path = "routes/routes.state.rs"]
@@ -179,5 +183,17 @@ pub(crate) mod workspaces_proxy;
 mod workspaces_route;
 #[path = "routes/workspaces/workspaces.writes.rs"]
 mod workspaces_writes;
+
+/// Aggregate Utoipa document for every typed product endpoint.
+#[derive(utoipa::OpenApi)]
+#[openapi(paths(
+    flows_update_controller::update_flow,
+    reports_route::list_reports,
+    reports_route::create_report,
+    reports_route::get_report,
+    reports_route::update_report,
+    reports_route::delete_report
+))]
+pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

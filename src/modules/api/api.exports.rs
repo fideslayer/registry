@@ -28,7 +28,7 @@ pub(crate) use evidence_types::{
 };
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
-pub(crate) use flows_update_controller::{get_flow, update_flow, FlowUpdateOpenApi};
+pub(crate) use flows_update_controller::{get_flow, update_flow};
 pub(crate) use flows_route_service::{
     CreateFlowRequest, Flow, SystemEnvironment, UpdateFlowRequest,
 };
@@ -51,6 +51,8 @@ pub(crate) use parallel_types::{
     AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
     ParentReviewResult, ParentVerdict,
 };
+pub(crate) use reports_route::{create_report, delete_report, get_report, list_reports, update_report};
+pub(crate) use reports_service::{CreateReportRequest, Report, UpdateReportRequest};
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{
@@ -97,7 +99,8 @@ pub(crate) use settings_service::validate_environment_settings as validate_envir
 pub(crate) use settings_route::{get_environment_settings, update_environment_settings};
 pub(crate) use settings_types::EnvironmentSettings;
 use storage_service::{
-    load_environment_settings, load_flow, load_flows, load_run, load_runs, load_validations,
+    load_environment_settings, load_flow, load_flows, load_report, load_reports, load_run, load_runs,
+    load_validations,
 };
 #[cfg(test)]
 pub(crate) use storage_service::{
@@ -111,8 +114,8 @@ pub(crate) use storage_service::{
 pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;
 
 pub(crate) use storage_service::{
-    load_schedule, load_schedules, save_environment_settings, save_flow, save_run, save_schedule,
-    save_validation,
+    load_schedule, load_schedules, save_environment_settings, save_flow, save_report, save_run,
+    save_schedule, save_validation,
 };
 
 pub(crate) use system_access::{

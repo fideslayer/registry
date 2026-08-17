@@ -2,7 +2,7 @@ use axum::{response::Html, Json};
 use serde_json::{json, Map, Value};
 use utoipa::OpenApi;
 
-use crate::modules::api::service::FlowUpdateOpenApi;
+use crate::modules::api::service::TypedEndpointsOpenApi;
 
 /// Route inventory used to build the product API `OpenAPI` document.
 #[path = "openapi.operations.rs"]
@@ -41,7 +41,7 @@ pub fn openapi_document() -> Value {
             }
         }
     });
-    merge_flow_update_openapi(&mut document);
+    merge_typed_endpoint_openapi(&mut document);
     document
 }
 
@@ -104,19 +104,24 @@ fn operation_document(operation: &RestOperation) -> Value {
     document
 }
 
-/// Replaces the hand-written Flow update entry with Utoipa's generated contract.
-fn merge_flow_update_openapi(document: &mut Value) {
-    let flow_update = serde_json::to_value(FlowUpdateOpenApi::openapi())
-        .expect("Utoipa Flow update OpenAPI document should serialize");
-    document["paths"]["/api/v1/flows/{flow_id}"] =
-        flow_update["paths"]["/api/v1/flows/{flow_id}"].clone();
-    let schemas = flow_update["components"]["schemas"]
+/// Merges every endpoint registered in the typed Utoipa aggregate.
+fn merge_typed_endpoint_openapi(document: &mut Value) {
+    let typed = serde_json::to_value(TypedEndpointsOpenApi::openapi())
+        .expect("Utoipa typed endpoint document should serialize");
+    let paths = typed["paths"]
         .as_object()
-        .expect("Utoipa Flow update schemas should be an object");
-    let target = document["components"]["schemas"]
+        .expect("Utoipa typed endpoint paths should be an object");
+    let target_paths = document["paths"]
+        .as_object_mut()
+        .expect("OpenAPI paths should be an object");
+    target_paths.extend(paths.clone());
+    let schemas = typed["components"]["schemas"]
+        .as_object()
+        .expect("Utoipa typed endpoint schemas should be an object");
+    let target_schemas = document["components"]["schemas"]
         .as_object_mut()
         .expect("OpenAPI schemas should be an object");
-    target.extend(schemas.clone());
+    target_schemas.extend(schemas.clone());
 }
 
 /// Extracts Swagger path parameters from an absolute route path.

@@ -119,7 +119,7 @@ fn stored_run_for_test() -> StoredRun {
 
 fn flow_for_test() -> Flow {
     Flow {
-        system_id: Some("marketing".to_string()),
+        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         skill: "Verify checkout".to_string(),

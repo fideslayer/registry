@@ -48,7 +48,7 @@ fn row(flow_id: &str, requirement: &str, attached: &[&StoredRun]) -> EvidenceReq
     }
 }
 
-fn evidence_requirements(_flow: &Flow) -> Vec<String> {
+const fn evidence_requirements(_flow: &Flow) -> Vec<String> {
     Vec::new()
 }
 

@@ -1,6 +1,35 @@
 {
   "components": {
     "schemas": {
+      "CreateReportRequest": {
+        "description": "Request for creating a System-owned report template.",
+        "properties": {
+          "description": {
+            "description": "Optional description of the validation objective.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Report name.",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "Owning System identifier.",
+            "type": "string"
+          },
+          "template": {
+            "description": "Structured template used by agents during validation."
+          }
+        },
+        "required": [
+          "system_id",
+          "name",
+          "template"
+        ],
+        "type": "object"
+      },
       "Flow": {
         "description": "Flow data used by the product API server.",
         "properties": {
@@ -39,6 +68,57 @@
         "additionalProperties": true,
         "type": "object"
       },
+      "Report": {
+        "description": "Reusable agent-validation template owned by one System.",
+        "properties": {
+          "created_at": {
+            "description": "Creation timestamp.",
+            "type": "string"
+          },
+          "deleted_at": {
+            "description": "Soft-deletion timestamp, retained for auditability.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "Optional explanation of the validation focus.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Stable report identifier.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Human-readable report name.",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "System that owns this standalone report template.",
+            "type": "string"
+          },
+          "template": {
+            "description": "Structured agent-validation questions and evidence requirements."
+          },
+          "updated_at": {
+            "description": "Last update timestamp.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "system_id",
+          "name",
+          "template",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
       "UpdateFlowRequest": {
         "description": "Update flow request data used by the product API server.",
         "properties": {
@@ -56,6 +136,30 @@
         "required": [
           "name",
           "skill"
+        ],
+        "type": "object"
+      },
+      "UpdateReportRequest": {
+        "description": "Request for replacing the editable contents of a report template.",
+        "properties": {
+          "description": {
+            "description": "Optional description of the validation objective.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Report name.",
+            "type": "string"
+          },
+          "template": {
+            "description": "Structured template used by agents during validation."
+          }
+        },
+        "required": [
+          "name",
+          "template"
         ],
         "type": "object"
       }
@@ -150,7 +254,173 @@
           }
         },
         "summary": "Updates one persisted Flow after authorization for its owning System.",
-        "tags": []
+        "tags": [
+          "flows_update_controller"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "operationId": "list_reports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Report"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Visible report templates"
+          }
+        },
+        "summary": "Lists report templates visible through their owning Systems.",
+        "tags": [
+          "reports_route"
+        ]
+      },
+      "post": {
+        "operationId": "create_report",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Created report template"
+          }
+        },
+        "summary": "Creates a standalone System-owned report template.",
+        "tags": [
+          "reports_route"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}": {
+      "delete": {
+        "operationId": "delete_report",
+        "parameters": [
+          {
+            "description": "Persisted Report identifier",
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Soft-deleted report template"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        },
+        "summary": "Soft-deletes a report template while retaining its audit record.",
+        "tags": [
+          "reports_route"
+        ]
+      },
+      "get": {
+        "operationId": "get_report",
+        "parameters": [
+          {
+            "description": "Persisted Report identifier",
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Report template"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        },
+        "summary": "Reads one active report template.",
+        "tags": [
+          "reports_route"
+        ]
+      },
+      "put": {
+        "operationId": "update_report",
+        "parameters": [
+          {
+            "description": "Persisted Report identifier",
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Updated report template"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        },
+        "summary": "Replaces the editable content of a report template.",
+        "tags": [
+          "reports_route"
+        ]
       }
     },
     "/api/v1/runs": {

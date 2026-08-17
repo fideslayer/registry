@@ -16,9 +16,10 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
     migrations::run(&mut db).expect("repeat migration");
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
+    assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        6
+        9
     );
 }
 
@@ -36,9 +37,10 @@ fn migrations_adopt_existing_initial_postgres_schema() {
     migrations::run(&mut db).expect("adopt existing initial schema");
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
+    assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        6
+        9
     );
 }
 
@@ -48,9 +50,9 @@ fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
     migrations::run(&mut db).expect("schema migration");
 
     db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (($1::text)::uuid, $2, $3, $4)",
         &[
-            &"workspace-one--checkout",
+            &"00000000-0000-0000-0000-000000000011",
             &"Checkout",
             &"workspace-one",
             &"2026-01-01T00:00:00Z",
@@ -58,9 +60,9 @@ fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
     )
     .expect("first workspace system");
     db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (($1::text)::uuid, $2, $3, $4)",
         &[
-            &"workspace-one--billing",
+            &"00000000-0000-0000-0000-000000000012",
             &"Billing",
             &"workspace-one",
             &"2026-01-01T00:00:00Z",
@@ -68,9 +70,9 @@ fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
     )
     .expect("second system in first workspace");
     db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (($1::text)::uuid, $2, $3, $4)",
         &[
-            &"workspace-two--checkout",
+            &"00000000-0000-0000-0000-000000000013",
             &"Checkout",
             &"workspace-two",
             &"2026-01-01T00:00:00Z",
@@ -81,12 +83,16 @@ fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
     assert!(db
         .execute(
             "UPDATE systems SET name = $1 WHERE id = $2",
-            &[&"Checkout", &"workspace-one--billing"],
+            &[&"Checkout", &"00000000-0000-0000-0000-000000000012"],
         )
         .is_err());
 }
 
 #[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "legacy schema conversion is intentionally verified as one ordered scenario"
+)]
 fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projections() {
     let mut db = test_database();
     for migration in [

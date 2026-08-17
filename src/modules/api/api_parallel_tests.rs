@@ -24,7 +24,7 @@ fn startup_task_defaults_to_two_bounded_role_distinct_agents() {
 
 #[test]
 fn agent_policy_is_run_owned_and_uses_the_bounded_default() {
-    let flow = Flow { ..flow_for_test() };
+    let flow = flow_for_test();
 
     let policy = agent_policy(&flow, &run_for_test());
 
