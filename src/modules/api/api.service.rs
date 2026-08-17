@@ -187,6 +187,7 @@ mod workspaces_writes;
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
+    flows_update_controller::get_flow,
     flows_update_controller::update_flow,
     reports_route::list_reports,
     reports_route::create_report,
