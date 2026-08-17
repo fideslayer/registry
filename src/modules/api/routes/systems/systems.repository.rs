@@ -31,6 +31,7 @@ pub(crate) fn load_systems(state: &AppState) -> Result<Vec<System>, ApiError> {
 
 /// Loads a persisted Registry System by its opaque identifier.
 pub(crate) fn load_system(state: &AppState, system_id: &str) -> Result<Option<System>, ApiError> {
+    let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         query_optional(
             db,
@@ -94,6 +95,7 @@ pub(crate) fn update_system_name(
     system_id: &str,
     name: &str,
 ) -> Result<Option<System>, ApiError> {
+    let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         query_optional(
             db,
@@ -114,6 +116,7 @@ pub(crate) fn update_system_name(
 
 /// Removes one persisted System.
 pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
+    let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         Ok(execute(
             db,
@@ -135,6 +138,11 @@ fn system_select() -> sea_query::SelectStatement {
 
 fn system_id_as_text() -> sea_query::SimpleExpr {
     Expr::col(Alias::new("id")).cast_as(Alias::new("text"))
+}
+
+fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
+    uuid::Uuid::parse_str(value)
+        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
 }
 
 fn system_from_row(row: &postgres::Row) -> Result<System, postgres::Error> {
