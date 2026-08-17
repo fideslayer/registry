@@ -1,5 +1,3 @@
-use std::borrow::Borrow;
-
 use serde::{Deserialize, Serialize};
 
 #[cfg(test)]
@@ -21,51 +19,6 @@ pub struct Flow {
     pub(crate) skill: String,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
-}
-
-#[derive(Debug, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, utoipa::ToSchema)]
-#[serde(transparent)]
-/// Canonical Registry-owned deployment environment identifier.
-///
-/// The key identifies the application deployment under test (for example,
-/// `dev1`, `staging`, or `prod`), never an agent execution layer.
-pub struct EnvironmentKey(String);
-
-impl EnvironmentKey {
-    /// Parses a non-blank deployment environment identifier.
-    pub(crate) fn parse(value: impl Into<String>) -> Result<Self, String> {
-        let value = value.into().trim().to_string();
-        if value.is_empty() {
-            return Err("environment_key is required".to_string());
-        }
-        Ok(Self(value))
-    }
-
-    /// Returns the stable string value used in persisted compatibility fields.
-    pub(crate) fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl<'de> Deserialize<'de> for EnvironmentKey {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        Self::parse(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
-    }
-}
-
-impl Borrow<str> for EnvironmentKey {
-    fn borrow(&self) -> &str {
-        self.as_str()
-    }
-}
-
-impl std::fmt::Display for EnvironmentKey {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(self.as_str())
-    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
