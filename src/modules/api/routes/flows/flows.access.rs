@@ -28,6 +28,10 @@ impl SystemAccessPolicy {
         grants.insert(SystemAction::CreateFlow, role_grants(["admin", "editor"]));
         grants.insert(SystemAction::EditFlow, role_grants(["admin", "editor"]));
         grants.insert(
+            SystemAction::ManageReports,
+            role_grants(["admin", "editor"]),
+        );
+        grants.insert(
             SystemAction::TriggerRun,
             role_grants(["admin", "editor", "runner"]),
         );
@@ -52,6 +56,7 @@ pub enum SystemAction {
     ManageEnvironments,
     CreateFlow,
     EditFlow,
+    ManageReports,
     TriggerRun,
     ViewReport,
     ManageAccess,

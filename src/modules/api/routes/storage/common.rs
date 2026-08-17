@@ -13,6 +13,7 @@ pub(super) const RUNS: &str = "runs";
 pub(super) const SCHEDULES: &str = "schedules";
 pub(super) const VALIDATIONS: &str = "validations";
 pub(super) const RELEASE_CHECKS: &str = "release_checks";
+pub(super) const REPORTS: &str = "reports";
 pub(super) const SETTINGS: &str = "settings";
 
 pub(super) fn load_json<T, Q>(db: &mut Client, statement: Q) -> Result<Vec<T>, ApiError>

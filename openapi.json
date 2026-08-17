@@ -153,6 +153,135 @@
         "tags": []
       }
     },
+    "/api/v1/reports": {
+      "get": {
+        "operationId": "get_api_v1_reports",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "List System-owned report templates",
+        "tags": [
+          "reports"
+        ]
+      },
+      "post": {
+        "operationId": "post_api_v1_reports",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Create a System-owned report template",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/{report_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_reports_report_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Soft-delete an authorized report template",
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_reports_report_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read an authorized report template",
+        "tags": [
+          "reports"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_reports_report_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update an authorized report template",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/runs": {
       "get": {
         "operationId": "get_api_v1_runs",

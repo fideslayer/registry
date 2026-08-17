@@ -134,6 +134,7 @@ const fn action_name(action: SystemAction) -> &'static str {
         | SystemAction::ManageEnvironments
         | SystemAction::CreateFlow
         | SystemAction::EditFlow
+        | SystemAction::ManageReports
         | SystemAction::TriggerRun => "edit",
         SystemAction::ManageAccess => "manage_access",
         SystemAction::DeleteSystem => "delete",
@@ -155,7 +156,7 @@ pub(crate) fn normalized_system_id(value: &str) -> Result<String, ApiError> {
     }
     uuid::Uuid::parse_str(trimmed)
         .map(|system_id| system_id.to_string())
-        .map_err(|_| ApiError::BadRequest("system_id must be a UUID".to_string()))
+        .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
 }
 
 pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Option<String> {

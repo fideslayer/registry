@@ -85,6 +85,10 @@ mod parallel;
 mod parallel_policy;
 #[path = "routes/parallel/parallel.types.rs"]
 mod parallel_types;
+#[path = "routes/reports/reports.controller.rs"]
+mod reports_route;
+#[path = "routes/reports/reports.service.rs"]
+mod reports_service;
 #[path = "routes/routes.service.rs"]
 mod routes_service;
 #[path = "routes/routes.state.rs"]

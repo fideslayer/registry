@@ -86,7 +86,7 @@ impl AppState {
         })
     }
 
-    /// Runs one synchronous PostgreSQL operation away from Tokio runtime threads.
+    /// Runs one synchronous `PostgreSQL` operation away from Tokio runtime threads.
     ///
     /// The `postgres` crate owns an internal Tokio runtime and calls `block_on` for every
     /// query. Calling it from an Axum handler therefore panics with a nested-runtime error.
@@ -111,7 +111,7 @@ impl AppState {
                     operation(&mut db)
                 })
                 .join()
-                .map_err(|_| {
+                .map_err(|_panic| {
                     ApiError::Configuration("database operation worker panicked".to_string())
                 })?
         })
@@ -134,7 +134,7 @@ impl AppState {
                     operation(&mut db)
                 })
                 .join()
-                .map_err(|_| {
+                .map_err(|_panic| {
                     map_lock_error(ApiError::Configuration(
                         "database operation worker panicked".to_string(),
                     ))
@@ -144,7 +144,7 @@ impl AppState {
 
     /// Locks the database connection for synchronous setup and test code.
     ///
-    /// Production request code must use [`Self::with_db`] so PostgreSQL never executes on a
+    /// Production request code must use [`Self::with_db`] so `PostgreSQL` never executes on a
     /// Tokio runtime thread.
     pub(crate) fn lock_db(&self) -> Result<MutexGuard<'_, DatabaseConnection>, ApiError> {
         self.db.lock().map_err(|poisoned| {

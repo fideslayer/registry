@@ -106,7 +106,7 @@ fn count_system_members_in_worker(db: &mut Client, system_id: &str) -> Result<u6
         )?
         .try_get(0)?;
     u64::try_from(count)
-        .map_err(|_| ApiError::Configuration("member count was negative".to_string()))
+        .map_err(|_error| ApiError::Configuration("member count was negative".to_string()))
 }
 
 /// Authorizes one user for a System action from persisted membership state.

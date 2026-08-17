@@ -137,6 +137,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
 #[tokio::test(flavor = "multi_thread")]
 #[expect(
     clippy::items_after_statements,
+    clippy::too_many_lines,
     reason = "test-local mock handler keeps its request-capture state in the enclosing test"
 )]
 async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
@@ -147,7 +148,7 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
     };
     use std::sync::{Arc, Mutex};
 
-    let owner_grant_calls = Arc::new(Mutex::new(0_u8));
+    let owner_grant_calls = Arc::new(Mutex::<u8>::new(0));
     let recorded_owner_grant_calls = Arc::clone(&owner_grant_calls);
     async fn verify(_: HeaderMap) -> Json<serde_json::Value> {
         Json(serde_json::json!({
@@ -213,7 +214,7 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
         workspace_id: "workspace-main".to_string(),
     };
 
-    let _ = create_system(
+    let _created = create_system(
         axum::extract::State(Arc::clone(&state)),
         auth_test_support::auth_headers("creator-token"),
         axum::Json(request),

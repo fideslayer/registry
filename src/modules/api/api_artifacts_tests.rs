@@ -32,9 +32,12 @@ async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
         runtime_artifact.to_string_lossy().as_ref(),
     ));
     {
-        let mut db = state.lock_db().expect("db lock");
-        save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
-        save_run_for_test(&mut db, &stored).expect("run saved");
+        state
+            .with_db(|db| {
+                save_flow_for_test(db, &flow_for_test())?;
+                save_run_for_test(db, &stored)
+            })
+            .expect("run saved");
     }
 
     let state = std::sync::Arc::new(state);

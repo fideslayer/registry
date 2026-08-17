@@ -113,7 +113,7 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
         save_system_member_for_test(
             &mut db,
             &SystemMember {
-                system_id: "marketing".to_string(),
+                system_id: "00000000-0000-0000-0000-000000000001".to_string(),
                 user_id: "viewer".to_string(),
                 role: SystemMemberRole::Viewer,
             },
