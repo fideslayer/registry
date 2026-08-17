@@ -32,17 +32,13 @@ pub struct SystemEnvironment {
     /// This is a backward-compatible display projection, not an authorization key.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) system_name: Option<String>,
-    /// Reusable instruction that tells the agent which target and conditions to test.
+    /// Reusable instruction that tells the agent how to access the target.
     #[serde(alias = "initial_prompt")]
     pub(crate) prompt: String,
-    /// Attribute-based access policy for this System boundary.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) access_policy: Option<SystemAccessPolicy>,
 }
 
 #[path = "flows.access.rs"]
 pub(crate) mod access_policy;
-pub(crate) use access_policy::SystemAccessPolicy;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Update flow request data used by the product API server.

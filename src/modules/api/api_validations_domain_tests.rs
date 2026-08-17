@@ -85,7 +85,6 @@ fn unified_run_trigger_requires_environment_prompt() {
             system_id: None,
             system_name: Some("marketing".to_string()),
             prompt: "Run against staging.".to_string(),
-            access_policy: None,
         },
     );
 
