@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run timeline event data exposed to QA leads.
 pub struct RunTimelineEvent {
     /// Event type value for this API data type.
@@ -17,7 +17,7 @@ pub struct RunTimelineEvent {
     pub(crate) detail: Option<String>,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Goal-language run progress phases used by the product API server.
 pub enum RunProgressPhase {
@@ -33,7 +33,7 @@ pub enum RunProgressPhase {
     ReportReady,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Goal-language run progress state.
 pub enum RunProgressState {
@@ -47,7 +47,7 @@ pub enum RunProgressState {
     Blocked,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Goal-language progress phase with proof for the Run detail UI.
 pub struct RunProgressItem {
     /// Stable phase key.
@@ -62,7 +62,7 @@ pub struct RunProgressItem {
     pub(crate) proof: Option<String>,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Local trace capture status states used by the product API server.
 pub enum TraceStatus {
@@ -74,7 +74,7 @@ pub enum TraceStatus {
     Unavailable,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Remote trace export status states used by the product API server.
 pub enum RemoteTraceExportStatus {
@@ -84,7 +84,7 @@ pub enum RemoteTraceExportStatus {
     Unavailable,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Trace correlation status states used by the product API server.
 pub enum TraceCorrelationStatus {
@@ -94,7 +94,7 @@ pub enum TraceCorrelationStatus {
     Degraded,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Trace review status shown alongside the Evidence Bundle.
 pub struct TraceReviewStatus {
     /// Local trace capture status value for this API data type.

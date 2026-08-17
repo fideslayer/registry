@@ -10,7 +10,11 @@ use serde_json::Value;
 use crate::modules::api::service::{bearer_token, ApiError, AppState};
 
 /// Reads the signed-in user's User Custom Agent capability profile.
-#[utoipa::path(get, path = "/api/v1/token-attribute-profile")]
+#[utoipa::path(
+    get,
+    path = "/api/v1/token-attribute-profile",
+    responses((status = 200, description = "Token attribute profile", body = Object))
+)]
 pub(crate) async fn get_token_attribute_profile(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -19,7 +23,12 @@ pub(crate) async fn get_token_attribute_profile(
 }
 
 /// Replaces the signed-in user's bounded User Custom Agent capability profile.
-#[utoipa::path(put, path = "/api/v1/token-attribute-profile")]
+#[utoipa::path(
+    put,
+    path = "/api/v1/token-attribute-profile",
+    request_body = Object,
+    responses((status = 200, description = "Updated token attribute profile", body = Object))
+)]
 pub(crate) async fn put_token_attribute_profile(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

@@ -3,13 +3,18 @@ use axum::http::HeaderMap;
 use super::{
     create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
-    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsResponse, StoredRun,
-    Validation, ValidationStatus,
+    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsRequest,
+    StartValidationRunsResponse, StoredRun, Validation, ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// Starts a grouped manual run through the unified trigger endpoint.
-#[utoipa::path(post, path = "/api/v1/validations/start")]
+#[utoipa::path(
+    post,
+    path = "/api/v1/validations/start",
+    request_body = StartValidationRunsRequest,
+    responses((status = 200, description = "Started validation runs", body = StartValidationRunsResponse))
+)]
 pub(crate) async fn start_validation_runs(
     super::State(state): super::State<super::Arc<super::AppState>>,
     headers: HeaderMap,
@@ -172,3 +177,16 @@ fn stored_runs_from_runs(runs: &[Run]) -> Vec<StoredRun> {
 #[cfg(test)]
 #[path = "validations.start_tests.rs"]
 mod tests;
+
+/// Starts grouped manual runs through the legacy run alias.
+#[expect(
+    dead_code,
+    reason = "legacy alias is documented for OpenAPI generation, not invoked directly"
+)]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/start",
+    request_body = StartValidationRunsRequest,
+    responses((status = 200, description = "Started grouped runs", body = StartValidationRunsResponse))
+)]
+pub(crate) async fn start_runs_alias() {}

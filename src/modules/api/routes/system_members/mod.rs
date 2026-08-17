@@ -1,5 +1,5 @@
 #[path = "system_members.controller.rs"]
-mod controller;
+pub(crate) mod controller;
 #[path = "system_members.service.rs"]
 mod service;
 #[path = "system_members.storage.rs"]

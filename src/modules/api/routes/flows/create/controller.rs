@@ -8,7 +8,7 @@ use crate::modules::api::service::flows_create_service::create_flow as create_fl
     post,
     path = "/api/v1/flows",
     request_body = CreateFlowRequest,
-    responses((status = 200, body = Flow))
+    responses((status = 200, description = "Created flow", body = Flow))
 )]
 pub(crate) async fn create_flow(
     State(state): State<Arc<AppState>>,

@@ -13,31 +13,37 @@ use super::systems_service::{
 };
 use crate::modules::api::service::{ApiError, AppState};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct CreateSystemRequest {
     pub(crate) name: String,
     pub(crate) workspace_id: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct UpdateSystemRequest {
     pub(crate) name: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct System {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) workspace_id: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
 pub(crate) struct ListSystemsQuery {
     pub(crate) workspace_id: Option<String>,
 }
 
 /// Lists only persisted Systems that the authenticated principal may view.
-#[utoipa::path(get, path = "/api/v1/systems")]
+#[utoipa::path(
+    get,
+    path = "/api/v1/systems",
+    params(ListSystemsQuery),
+    responses((status = 200, description = "Visible systems", body = [System]))
+)]
 pub(crate) async fn list_systems(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ListSystemsQuery>,
@@ -49,7 +55,15 @@ pub(crate) async fn list_systems(
 }
 
 /// Reads one persisted System only after Auth Service authorizes its workspace.
-#[utoipa::path(get, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
+#[utoipa::path(
+    get,
+    path = "/api/v1/systems/{system_id}",
+    params(("system_id" = String, Path, description = "Persisted System identifier")),
+    responses(
+        (status = 200, description = "System", body = System),
+        (status = 404, description = "System not found")
+    )
+)]
 pub(crate) async fn get_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -61,7 +75,12 @@ pub(crate) async fn get_system(
 }
 
 /// Persists Registry-owned System data after Auth Service authorizes its workspace.
-#[utoipa::path(post, path = "/api/v1/systems")]
+#[utoipa::path(
+    post,
+    path = "/api/v1/systems",
+    request_body = CreateSystemRequest,
+    responses((status = 200, description = "Created system", body = System))
+)]
 pub(crate) async fn create_system(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -73,7 +92,16 @@ pub(crate) async fn create_system(
 }
 
 /// Updates one Registry-owned System after Auth Service authorizes its persisted workspace.
-#[utoipa::path(put, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
+#[utoipa::path(
+    put,
+    path = "/api/v1/systems/{system_id}",
+    params(("system_id" = String, Path, description = "Persisted System identifier")),
+    request_body = UpdateSystemRequest,
+    responses(
+        (status = 200, description = "Updated system", body = System),
+        (status = 404, description = "System not found")
+    )
+)]
 pub(crate) async fn update_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -86,7 +114,15 @@ pub(crate) async fn update_system(
 }
 
 /// Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.
-#[utoipa::path(delete, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
+#[utoipa::path(
+    delete,
+    path = "/api/v1/systems/{system_id}",
+    params(("system_id" = String, Path, description = "Persisted System identifier")),
+    responses(
+        (status = 204, description = "System deleted"),
+        (status = 404, description = "System not found")
+    )
+)]
 pub(crate) async fn delete_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,

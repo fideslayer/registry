@@ -6,7 +6,7 @@ use super::{
     RunProgressItem, RunTimelineEvent, TraceReviewStatus,
 };
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 /// Evidence data used by the product API server.
 pub struct Evidence {
     /// Run value for this API data type.
@@ -14,6 +14,7 @@ pub struct Evidence {
     /// Logs value for this API data type.
     pub(crate) logs: Vec<String>,
     /// Artifacts value for this API data type.
+    #[schema(value_type = Vec<Object>)]
     pub(crate) artifacts: Vec<Value>,
     /// Artifact summary value for this API data type.
     pub(crate) artifact_summary: Vec<EvidenceArtifactSummary>,
@@ -36,12 +37,13 @@ pub struct Evidence {
     /// Product-normalized adapter/runtime status snapshot.
     pub(crate) adapter_status: AdapterStatusSnapshot,
     /// Langsmith value for this API data type.
+    #[schema(value_type = Object)]
     pub(crate) langsmith: Option<Value>,
     /// Manager value for this API data type.
     pub(crate) manager: EvidenceManager,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Evidence artifact status data used by the product API server.
 pub enum EvidenceArtifactStatus {
@@ -55,7 +57,7 @@ pub enum EvidenceArtifactStatus {
     Missing,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Requirement level for a durable artifact reference.
 pub enum ArtifactRequirementLevel {
@@ -67,7 +69,7 @@ pub enum ArtifactRequirementLevel {
     Optional,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Product purpose for a durable artifact reference.
 pub enum ArtifactPurpose {
@@ -77,7 +79,7 @@ pub enum ArtifactPurpose {
     Debug,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Retention state for artifact bytes.
 pub enum ArtifactRetentionStatus {
@@ -89,7 +91,7 @@ pub enum ArtifactRetentionStatus {
     Missing,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Durable artifact metadata exposed in Evidence.
 pub struct ArtifactReference {
     /// Product artifact identifier.
@@ -118,7 +120,7 @@ pub struct ArtifactReference {
     pub(crate) cited_by: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Evidence artifact summary data used by the product API server.
 pub struct EvidenceArtifactSummary {
     /// Kind value for this API data type.
@@ -135,11 +137,13 @@ pub struct EvidenceArtifactSummary {
     pub(crate) reason: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 /// Evidence manager data used by the product API server.
 pub struct EvidenceManager {
     /// Current value for this API data type.
+    #[schema(value_type = Object)]
     pub(crate) current: Option<Value>,
     /// Last result value for this API data type.
+    #[schema(value_type = Object)]
     pub(crate) last_result: Option<Value>,
 }

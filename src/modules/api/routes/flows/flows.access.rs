@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::SystemEnvironment;
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 /// Attribute-based allow policy for one System resource.
 pub struct SystemAccessPolicy {
     /// Workspace boundary the System belongs to.
@@ -47,7 +47,9 @@ impl SystemAccessPolicy {
     }
 }
 
-#[derive(Debug, Clone, Copy, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "snake_case")]
 /// Protected action that must be allowed for a System-scoped resource.
 pub enum SystemAction {
@@ -63,7 +65,7 @@ pub enum SystemAction {
     DeleteSystem,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 /// One attribute-based access grant. All required attributes must match the principal.
 pub struct SystemAccessGrant {
     pub(crate) required: BTreeMap<String, String>,

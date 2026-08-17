@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::RunStatus;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Canonical comparison result for a current run and selected baseline.
 pub struct RunComparison {
     /// Comparison verdict for release review.
@@ -31,7 +31,7 @@ pub struct RunComparison {
     pub(crate) reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Comparison verdict states used by the product API server.
 pub enum ComparisonVerdict {
@@ -45,7 +45,7 @@ pub enum ComparisonVerdict {
     Inconclusive,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Comparison completeness states used by the product API server.
 pub enum ComparisonStatus {
@@ -59,7 +59,7 @@ pub enum ComparisonStatus {
     Inconclusive,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Reviewer action recommended by the canonical comparison.
 pub enum RecommendedAction {
@@ -75,7 +75,7 @@ pub enum RecommendedAction {
     ManualReview,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Stable identity fields used to select compatible baselines.
 pub struct ComparisonKey {
     /// Flow id value for this API data type.
@@ -86,7 +86,7 @@ pub struct ComparisonKey {
     pub(crate) environment_key: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Baseline selection metadata used by comparison surfaces.
 pub struct BaselineSelection {
     /// Selection strategy value for this API data type.
@@ -97,7 +97,7 @@ pub struct BaselineSelection {
     pub(crate) reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Compact run summary used by comparison surfaces.
 pub struct ComparisonRunSummary {
     /// Run id value for this API data type.
@@ -112,7 +112,7 @@ pub struct ComparisonRunSummary {
     pub(crate) completed_at: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Meaningful comparison change used by release review.
 pub struct MeaningfulChange {
     /// Change type value for this API data type.
@@ -125,7 +125,7 @@ pub struct MeaningfulChange {
     pub(crate) current: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Evidence link used by the comparison panel.
 pub struct ComparisonEvidenceLink {
     /// Link label value for this API data type.

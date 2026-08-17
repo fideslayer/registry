@@ -6,7 +6,11 @@ use crate::modules::api::service::settings_service::{
 };
 
 /// Loads predefined system environment settings.
-#[utoipa::path(get, path = "/api/v1/settings/environments")]
+#[utoipa::path(
+    get,
+    path = "/api/v1/settings/environments",
+    responses((status = 200, description = "Environment settings", body = EnvironmentSettings))
+)]
 pub(crate) async fn get_environment_settings(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -15,7 +19,12 @@ pub(crate) async fn get_environment_settings(
 }
 
 /// Replaces predefined system environment settings.
-#[utoipa::path(put, path = "/api/v1/settings/environments")]
+#[utoipa::path(
+    put,
+    path = "/api/v1/settings/environments",
+    request_body = EnvironmentSettings,
+    responses((status = 200, description = "Updated environment settings", body = EnvironmentSettings))
+)]
 pub(crate) async fn update_environment_settings(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

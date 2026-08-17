@@ -1,6 +1,496 @@
 {
   "components": {
     "schemas": {
+      "AdapterArtifactStatus": {
+        "description": "Artifact upload health values.",
+        "enum": [
+          "available",
+          "degraded",
+          "missing",
+          "not_applicable"
+        ],
+        "type": "string"
+      },
+      "AdapterHealth": {
+        "description": "Product-level adapter health values.",
+        "enum": [
+          "available",
+          "degraded",
+          "unavailable",
+          "not_applicable"
+        ],
+        "type": "string"
+      },
+      "AdapterJobStatus": {
+        "description": "Normalized runtime Job status values.",
+        "enum": [
+          "pending",
+          "running",
+          "complete",
+          "failed",
+          "timed_out",
+          "unknown",
+          "not_applicable"
+        ],
+        "type": "string"
+      },
+      "AdapterStatusSnapshot": {
+        "description": "Product-normalized adapter/runtime status snapshot.",
+        "properties": {
+          "adapter_status": {
+            "$ref": "#/components/schemas/AdapterHealth",
+            "description": "Product-level adapter health."
+          },
+          "artifact_status": {
+            "$ref": "#/components/schemas/AdapterArtifactStatus",
+            "description": "Run artifact upload status."
+          },
+          "diagnostic_refs": {
+            "description": "Diagnostic log/event artifact references.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "job_name": {
+            "description": "Kubernetes Job name for debug/correlation only.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "job_status": {
+            "$ref": "#/components/schemas/AdapterJobStatus",
+            "description": "Normalized Job lifecycle status."
+          },
+          "last_transition_at": {
+            "description": "Last adapter status transition time.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "message": {
+            "description": "Status message.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "namespace": {
+            "description": "Environment namespace, when available.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pod_status_summary": {
+            "description": "Compact pod/container status summary.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Status reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "adapter_status",
+          "job_status",
+          "artifact_status",
+          "diagnostic_refs"
+        ],
+        "type": "object"
+      },
+      "AgentOutcome": {
+        "description": "One child-agent outcome included in the merged parent result.",
+        "properties": {
+          "agent_run_id": {
+            "description": "Child-agent run identifier.",
+            "type": "string"
+          },
+          "degraded_reason": {
+            "description": "Reason this child outcome is degraded, timed out, or missing.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence_refs": {
+            "description": "Evidence references produced by this child agent.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "role": {
+            "description": "Child-agent role.",
+            "type": "string"
+          },
+          "status": {
+            "description": "Child-agent execution status.",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Child-agent summary, when reported.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verdict": {
+            "description": "Child-agent product verdict, when reported.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "agent_run_id",
+          "role",
+          "status",
+          "evidence_refs"
+        ],
+        "type": "object"
+      },
+      "AgentPolicy": {
+        "description": "Bounded parallel child-agent policy for a flow run.",
+        "properties": {
+          "degraded_reason": {
+            "description": "Degradation reason when requested parallelism is constrained.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effective_agent_count": {
+            "description": "Effective child-agent count after product bounds are applied.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "parallelism_status": {
+            "$ref": "#/components/schemas/ParallelismStatus",
+            "description": "Parallelism status for this run."
+          },
+          "requested_agent_count": {
+            "description": "User-requested child-agent count before clamping.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "roles": {
+            "description": "Child-agent roles sent to the runtime.",
+            "items": {
+              "$ref": "#/components/schemas/AgentRoleAssignment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "requested_agent_count",
+          "effective_agent_count",
+          "roles",
+          "parallelism_status"
+        ],
+        "type": "object"
+      },
+      "AgentRoleAssignment": {
+        "description": "Role assignment for one child agent under a parent run.",
+        "properties": {
+          "agent_run_id": {
+            "description": "Stable child-agent run identifier.",
+            "type": "string"
+          },
+          "mission": {
+            "description": "Natural-language mission for this child agent.",
+            "type": "string"
+          },
+          "role": {
+            "description": "Role name for this child agent.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_run_id",
+          "role",
+          "mission"
+        ],
+        "type": "object"
+      },
+      "ArtifactPurpose": {
+        "description": "Product purpose for a durable artifact reference.",
+        "enum": [
+          "review",
+          "debug"
+        ],
+        "type": "string"
+      },
+      "ArtifactReference": {
+        "description": "Durable artifact metadata exposed in Evidence.",
+        "properties": {
+          "artifact_id": {
+            "description": "Product artifact identifier.",
+            "type": "string"
+          },
+          "cited_by": {
+            "description": "Report fields or findings that cite this artifact.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "content_type": {
+            "description": "Content type, when known.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "description": "Artifact kind.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Human-readable artifact label.",
+            "type": "string"
+          },
+          "object_key": {
+            "description": "Stable object key, when bytes exist in durable storage.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/ArtifactPurpose",
+            "description": "Product purpose."
+          },
+          "reason": {
+            "description": "Missing or removed reason.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirement": {
+            "$ref": "#/components/schemas/ArtifactRequirementLevel",
+            "description": "Requirement level for reviewability."
+          },
+          "retention_status": {
+            "$ref": "#/components/schemas/ArtifactRetentionStatus",
+            "description": "Retention state."
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceArtifactStatus",
+            "description": "Upload/access status."
+          },
+          "url": {
+            "description": "Product-owned artifact URL.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "artifact_id",
+          "kind",
+          "label",
+          "requirement",
+          "purpose",
+          "status",
+          "retention_status",
+          "cited_by"
+        ],
+        "type": "object"
+      },
+      "ArtifactRequirementLevel": {
+        "description": "Requirement level for a durable artifact reference.",
+        "enum": [
+          "required",
+          "conditional",
+          "optional"
+        ],
+        "type": "string"
+      },
+      "ArtifactRetentionStatus": {
+        "description": "Retention state for artifact bytes.",
+        "enum": [
+          "retained",
+          "manually_removed",
+          "missing"
+        ],
+        "type": "string"
+      },
+      "BaselineSelection": {
+        "description": "Baseline selection metadata used by comparison surfaces.",
+        "properties": {
+          "reason": {
+            "description": "Reason value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "selected_completed_at": {
+            "description": "Selected completed timestamp, when a baseline exists.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "strategy": {
+            "description": "Selection strategy value for this API data type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy"
+        ],
+        "type": "object"
+      },
+      "ComparisonEvidenceLink": {
+        "description": "Evidence link used by the comparison panel.",
+        "properties": {
+          "baseline_url": {
+            "description": "Baseline run evidence URL.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current_url": {
+            "description": "Current run evidence URL.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "description": "Link label value for this API data type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "type": "object"
+      },
+      "ComparisonKey": {
+        "description": "Stable identity fields used to select compatible baselines.",
+        "properties": {
+          "environment_key": {
+            "description": "Environment key value for this API data type.",
+            "type": "string"
+          },
+          "flow_id": {
+            "description": "Flow id value for this API data type.",
+            "type": "string"
+          },
+          "flow_version": {
+            "description": "Flow version value for this API data type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow_id",
+          "flow_version",
+          "environment_key"
+        ],
+        "type": "object"
+      },
+      "ComparisonRunSummary": {
+        "description": "Compact run summary used by comparison surfaces.",
+        "properties": {
+          "agent_result": {
+            "description": "Verdict score value for this API data type.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "completed_at": {
+            "description": "Completed at value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment_key": {
+            "description": "Target or environment label for this run.",
+            "type": "string"
+          },
+          "run_id": {
+            "description": "Run id value for this API data type.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus",
+            "description": "Status value for this API data type."
+          }
+        },
+        "required": [
+          "run_id",
+          "status",
+          "environment_key"
+        ],
+        "type": "object"
+      },
+      "ComparisonStatus": {
+        "description": "Comparison completeness states used by the product API server.",
+        "enum": [
+          "complete",
+          "partial",
+          "degraded",
+          "inconclusive"
+        ],
+        "type": "string"
+      },
+      "ComparisonVerdict": {
+        "description": "Comparison verdict states used by the product API server.",
+        "enum": [
+          "improved",
+          "regressed",
+          "unchanged",
+          "inconclusive"
+        ],
+        "type": "string"
+      },
+      "CreateFlowRequest": {
+        "description": "Create flow request data used by the product API server.",
+        "properties": {
+          "name": {
+            "description": "Name value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "skill": {
+            "description": "Reusable instruction that defines the user journey to validate.",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "Owning System id for this Flow.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "skill"
+        ],
+        "type": "object"
+      },
       "CreateReportRequest": {
         "description": "Request for creating a System-owned report template.",
         "properties": {
@@ -27,6 +517,348 @@
           "system_id",
           "name",
           "template"
+        ],
+        "type": "object"
+      },
+      "CreateRunRequest": {
+        "description": "Request to create a Run for a persisted Flow.",
+        "properties": {
+          "environment_key": {
+            "description": "Optional deployment environment identity (for example, development,\nstaging, or production) for the application under test. It is distinct\nfrom the agent execution layer selected when this Ready Run is executed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flow_id": {
+            "description": "Flow identifier that owns the new Run.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow_id"
+        ],
+        "type": "object"
+      },
+      "CreateScheduleRequest": {
+        "description": "Create schedule request payload.",
+        "properties": {
+          "environment_key": {
+            "description": "Environment identity targeted by this schedule.",
+            "type": "string"
+          },
+          "flow_id": {
+            "description": "Flow id targeted by this schedule.",
+            "type": "string"
+          },
+          "local_time": {
+            "description": "Local HH:MM time for the weekday trigger.",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA timezone name supplied by the user or browser.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow_id",
+          "environment_key",
+          "local_time",
+          "timezone"
+        ],
+        "type": "object"
+      },
+      "CreateSystemRequest": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "workspace_id"
+        ],
+        "type": "object"
+      },
+      "CreateValidationRequest": {
+        "description": "Request body for creating a validation/run set.",
+        "properties": {
+          "change_context": {
+            "description": "Product change context under review.",
+            "type": "object"
+          },
+          "environment_key": {
+            "description": "Selected system environment key.",
+            "type": "string"
+          },
+          "flow_ids": {
+            "description": "Flow ids to run/review as one validation.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "run_ids": {
+            "description": "Optional run ids already started for this validation.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "change_context",
+          "environment_key",
+          "flow_ids"
+        ],
+        "type": "object"
+      },
+      "EnvironmentSettings": {
+        "description": "Shared environment prompt settings for product runs.",
+        "properties": {
+          "environments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SystemEnvironment"
+            },
+            "description": "Predefined environment prompts keyed by stable environment name.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "Evidence": {
+        "description": "Evidence data used by the product API server.",
+        "properties": {
+          "adapter_status": {
+            "$ref": "#/components/schemas/AdapterStatusSnapshot",
+            "description": "Product-normalized adapter/runtime status snapshot."
+          },
+          "artifact_manifest": {
+            "description": "Durable artifact manifest with object-store references.",
+            "items": {
+              "$ref": "#/components/schemas/ArtifactReference"
+            },
+            "type": "array"
+          },
+          "artifact_status": {
+            "$ref": "#/components/schemas/EvidenceArtifactStatus",
+            "description": "Overall artifact persistence status for reviewability."
+          },
+          "artifact_summary": {
+            "description": "Artifact summary value for this API data type.",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceArtifactSummary"
+            },
+            "type": "array"
+          },
+          "artifacts": {
+            "description": "Artifacts value for this API data type.",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/RunComparison",
+            "description": "Canonical current-vs-baseline comparison for this run."
+          },
+          "langsmith": {
+            "description": "Langsmith value for this API data type.",
+            "type": "object"
+          },
+          "logs": {
+            "description": "Logs value for this API data type.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "manager": {
+            "$ref": "#/components/schemas/EvidenceManager",
+            "description": "Manager value for this API data type."
+          },
+          "parallelism": {
+            "$ref": "#/components/schemas/ParallelismReview",
+            "description": "Parallel child-agent merge status for the parent run."
+          },
+          "parent_review": {
+            "$ref": "#/components/schemas/ParentReviewResult",
+            "description": "Compact parent review result merged from comparison and child agents."
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run",
+            "description": "Run value for this API data type."
+          },
+          "run_progress": {
+            "description": "Goal-language progress phases for live Run review.",
+            "items": {
+              "$ref": "#/components/schemas/RunProgressItem"
+            },
+            "type": "array"
+          },
+          "run_timeline": {
+            "description": "Review-oriented timeline derived from useful trace and fallback events.",
+            "items": {
+              "$ref": "#/components/schemas/RunTimelineEvent"
+            },
+            "type": "array"
+          },
+          "trace": {
+            "$ref": "#/components/schemas/TraceReviewStatus",
+            "description": "Trace availability and correlation status for this run."
+          }
+        },
+        "required": [
+          "run",
+          "logs",
+          "artifacts",
+          "artifact_summary",
+          "artifact_manifest",
+          "artifact_status",
+          "run_timeline",
+          "run_progress",
+          "trace",
+          "comparison",
+          "parallelism",
+          "parent_review",
+          "adapter_status",
+          "langsmith",
+          "manager"
+        ],
+        "type": "object"
+      },
+      "EvidenceArtifactStatus": {
+        "description": "Evidence artifact status data used by the product API server.",
+        "enum": [
+          "ready",
+          "warning",
+          "blocked",
+          "missing"
+        ],
+        "type": "string"
+      },
+      "EvidenceArtifactSummary": {
+        "description": "Evidence artifact summary data used by the product API server.",
+        "properties": {
+          "kind": {
+            "description": "Kind value for this API data type.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Label value for this API data type.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Reason value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requirement": {
+            "$ref": "#/components/schemas/ArtifactRequirementLevel",
+            "description": "Requirement level for reviewability."
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceArtifactStatus",
+            "description": "Status value for this API data type."
+          },
+          "url": {
+            "description": "Url value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "status",
+          "requirement"
+        ],
+        "type": "object"
+      },
+      "EvidenceManager": {
+        "description": "Evidence manager data used by the product API server.",
+        "properties": {
+          "current": {
+            "description": "Current value for this API data type.",
+            "type": "object"
+          },
+          "last_result": {
+            "description": "Last result value for this API data type.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "current",
+          "last_result"
+        ],
+        "type": "object"
+      },
+      "EvidenceRequirementRow": {
+        "description": "One Flow-owned evidence requirement projected into the suite report.",
+        "properties": {
+          "evidence_refs": {
+            "description": "Evidence refs found in the Run report answers.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "flow_id": {
+            "description": "Flow that owns this required evidence.",
+            "type": "string"
+          },
+          "requirement": {
+            "description": "Required evidence text from the Flow report template.",
+            "type": "string"
+          },
+          "run_id": {
+            "description": "Run report that was checked for this evidence, when a run exists.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/EvidenceRequirementStatus",
+            "description": "Whether the attached Run report cites evidence for this requirement."
+          }
+        },
+        "required": [
+          "flow_id",
+          "requirement",
+          "status",
+          "evidence_refs"
+        ],
+        "type": "object"
+      },
+      "EvidenceRequirementStatus": {
+        "description": "Requirement coverage status in the release report evidence matrix.",
+        "enum": [
+          "satisfied",
+          "missing"
+        ],
+        "type": "string"
+      },
+      "ExecuteRunRequest": {
+        "description": "Explicit request to execute a previously created Run.",
+        "properties": {
+          "execution_target": {
+            "$ref": "#/components/schemas/RunExecutionTarget",
+            "description": "Agent execution layer selected after the deployment environment and\nRun have already been chosen."
+          }
+        },
+        "required": [
+          "execution_target"
         ],
         "type": "object"
       },
@@ -86,6 +918,162 @@
         "additionalProperties": true,
         "type": "object"
       },
+      "MeaningfulChange": {
+        "description": "Meaningful comparison change used by release review.",
+        "properties": {
+          "baseline": {
+            "description": "Baseline value summary.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_type": {
+            "description": "Change type value for this API data type.",
+            "type": "string"
+          },
+          "current": {
+            "description": "Current value summary.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "description": "Human-readable label for this change.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "change_type",
+          "label"
+        ],
+        "type": "object"
+      },
+      "ParallelismReview": {
+        "description": "Review status for child agents under one parent run.",
+        "properties": {
+          "agent_outcomes": {
+            "description": "Observed child-agent outcomes from runtime output.",
+            "items": {
+              "$ref": "#/components/schemas/AgentOutcome"
+            },
+            "type": "array"
+          },
+          "agent_policy": {
+            "$ref": "#/components/schemas/AgentPolicy",
+            "description": "Child-agent policy used for this run."
+          },
+          "merge_notes": {
+            "description": "Merge notes that explain degraded or contradictory child evidence.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "parallelism_status": {
+            "$ref": "#/components/schemas/ParallelismStatus",
+            "description": "Overall parallel evidence status for the parent run."
+          }
+        },
+        "required": [
+          "agent_policy",
+          "agent_outcomes",
+          "merge_notes",
+          "parallelism_status"
+        ],
+        "type": "object"
+      },
+      "ParallelismStatus": {
+        "description": "Parallel child-agent completeness states.",
+        "enum": [
+          "complete",
+          "degraded",
+          "single_agent"
+        ],
+        "type": "string"
+      },
+      "ParentReviewResult": {
+        "description": "Compact review result synthesized for the parent run.",
+        "properties": {
+          "agent_outcomes": {
+            "description": "Child-agent outcome summaries included in the merge.",
+            "items": {
+              "$ref": "#/components/schemas/AgentOutcome"
+            },
+            "type": "array"
+          },
+          "merge_notes": {
+            "description": "Merge notes and uncertainty/degradation explanations.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "recommended_action": {
+            "$ref": "#/components/schemas/RecommendedAction",
+            "description": "Recommended reviewer action."
+          },
+          "summary": {
+            "description": "One-sentence merged review summary.",
+            "type": "string"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ParentVerdict",
+            "description": "Parent-level verdict after union-plus-severity merge."
+          }
+        },
+        "required": [
+          "verdict",
+          "recommended_action",
+          "summary",
+          "agent_outcomes",
+          "merge_notes"
+        ],
+        "type": "object"
+      },
+      "ParentVerdict": {
+        "description": "Parent review verdict after merging child-agent evidence.",
+        "enum": [
+          "pass",
+          "blocked",
+          "degraded",
+          "needs_human_review"
+        ],
+        "type": "string"
+      },
+      "PauseScheduleRequest": {
+        "description": "Pause schedule request payload.",
+        "properties": {
+          "reason": {
+            "description": "Pause reason for the schedule.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "RecommendedAction": {
+        "description": "Reviewer action recommended by the canonical comparison.",
+        "enum": [
+          "no_action",
+          "investigate",
+          "rerun",
+          "block_release",
+          "manual_review"
+        ],
+        "type": "string"
+      },
+      "RemoteTraceExportStatus": {
+        "description": "Remote trace export status states used by the product API server.",
+        "enum": [
+          "available",
+          "unavailable"
+        ],
+        "type": "string"
+      },
       "Report": {
         "description": "Reusable agent-validation template owned by one System.",
         "properties": {
@@ -137,6 +1125,902 @@
         ],
         "type": "object"
       },
+      "ReviewDecision": {
+        "description": "Review decision states used by the product API server.",
+        "enum": [
+          "pass",
+          "block",
+          "exception"
+        ],
+        "type": "string"
+      },
+      "ReviewRequest": {
+        "description": "Review request data used by the product API server.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision",
+            "description": "Decision value for this API data type."
+          },
+          "note": {
+            "description": "Note value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "Run": {
+        "description": "Run data used by the product API server.",
+        "properties": {
+          "agent_result": {
+            "description": "Agent result score from 0.0 to 1.0.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "agent_summary": {
+            "description": "Agent summary value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "archived_at": {
+            "description": "Archived at value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "blocked_bucket": {
+            "description": "Blocked bucket value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "description": "Confidence value for this API data type.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "created_at": {
+            "description": "Created at value for this API data type.",
+            "type": "string"
+          },
+          "deleted_at": {
+            "description": "Soft-deletion timestamp; deleted Runs are not returned by product APIs.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment_key": {
+            "description": "Deployment environment selected for the application under test (for\nexample, development, staging, or production), not an execution layer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "execution_target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunExecutionTarget",
+                "description": "Explicit agent execution layer selected when a Ready Run is executed."
+              }
+            ]
+          },
+          "finished_at": {
+            "description": "Finished at value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "flow_id": {
+            "description": "Flow id value for this API data type.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Id value for this API data type.",
+            "type": "string"
+          },
+          "report": {
+            "description": "Report value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report_answers": {
+            "description": "Structured report answers returned by the runtime agent.",
+            "type": "object"
+          },
+          "review_decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewDecision",
+                "description": "Review decision value for this API data type."
+              }
+            ]
+          },
+          "review_note": {
+            "description": "Review note value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reviewed_at": {
+            "description": "Reviewed at value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schedule_id": {
+            "description": "Owning schedule id when this was a scheduled run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "scheduled_for": {
+            "description": "Scheduled occurrence timestamp when this was a scheduled run.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus",
+            "description": "Status value for this API data type."
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RunTrigger",
+            "description": "Source that created the run."
+          }
+        },
+        "required": [
+          "id",
+          "flow_id",
+          "status",
+          "created_at"
+        ],
+        "type": "object"
+      },
+      "RunComparison": {
+        "description": "Canonical comparison result for a current run and selected baseline.",
+        "properties": {
+          "baseline_run": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComparisonRunSummary",
+                "description": "Baseline run summary, when available."
+              }
+            ]
+          },
+          "baseline_run_id": {
+            "description": "Selected baseline run id, when available.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseline_selection": {
+            "$ref": "#/components/schemas/BaselineSelection",
+            "description": "Baseline selection metadata."
+          },
+          "comparison_key": {
+            "$ref": "#/components/schemas/ComparisonKey",
+            "description": "Comparison key used for baseline selection."
+          },
+          "comparison_status": {
+            "$ref": "#/components/schemas/ComparisonStatus",
+            "description": "Completeness status for this comparison."
+          },
+          "current_run": {
+            "$ref": "#/components/schemas/ComparisonRunSummary",
+            "description": "Current run summary."
+          },
+          "current_run_id": {
+            "description": "Current run id value for this API data type.",
+            "type": "string"
+          },
+          "evidence_links": {
+            "description": "Evidence links for current and baseline run outputs.",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonEvidenceLink"
+            },
+            "type": "array"
+          },
+          "meaningful_changes": {
+            "description": "Meaningful changes that may affect release confidence.",
+            "items": {
+              "$ref": "#/components/schemas/MeaningfulChange"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "description": "Reason for partial, degraded, or inconclusive status.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recommended_action": {
+            "$ref": "#/components/schemas/RecommendedAction",
+            "description": "Recommended reviewer action."
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/ComparisonVerdict",
+            "description": "Comparison verdict for release review."
+          }
+        },
+        "required": [
+          "verdict",
+          "current_run_id",
+          "comparison_key",
+          "baseline_selection",
+          "current_run",
+          "meaningful_changes",
+          "evidence_links",
+          "recommended_action",
+          "comparison_status"
+        ],
+        "type": "object"
+      },
+      "RunExecutionTarget": {
+        "description": "Agent execution layers for a Run. These are independent of the deployment\nenvironment that identifies the application target under test.",
+        "enum": [
+          "local_agent",
+          "remote"
+        ],
+        "type": "string"
+      },
+      "RunProgressItem": {
+        "description": "Goal-language progress phase with proof for the Run detail UI.",
+        "properties": {
+          "detail": {
+            "description": "Human-readable detail.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Human-readable label.",
+            "type": "string"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/RunProgressPhase",
+            "description": "Stable phase key."
+          },
+          "proof": {
+            "description": "Optional evidence/proof string.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunProgressState",
+            "description": "Current phase state."
+          }
+        },
+        "required": [
+          "phase",
+          "label",
+          "detail",
+          "state"
+        ],
+        "type": "object"
+      },
+      "RunProgressPhase": {
+        "description": "Goal-language run progress phases used by the product API server.",
+        "enum": [
+          "queued",
+          "starting_agent",
+          "running_checks",
+          "collecting_evidence",
+          "report_ready"
+        ],
+        "type": "string"
+      },
+      "RunProgressState": {
+        "description": "Goal-language run progress state.",
+        "enum": [
+          "complete",
+          "active",
+          "pending",
+          "blocked"
+        ],
+        "type": "string"
+      },
+      "RunStatus": {
+        "description": "Run status states used by the product API server.",
+        "enum": [
+          "ready",
+          "initializing",
+          "running",
+          "done",
+          "blocked",
+          "stopped",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "RunTimelineEvent": {
+        "description": "Run timeline event data exposed to QA leads.",
+        "properties": {
+          "artifact_url": {
+            "description": "Artifact url value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {
+            "description": "Detail value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "event_type": {
+            "description": "Event type value for this API data type.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Label value for this API data type.",
+            "type": "string"
+          },
+          "occurred_at": {
+            "description": "Occurred at value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "description": "Source value for this API data type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_type",
+          "label",
+          "source"
+        ],
+        "type": "object"
+      },
+      "RunTrigger": {
+        "description": "Run trigger sources used by the product API server.",
+        "enum": [
+          "manual",
+          "scheduled"
+        ],
+        "type": "string"
+      },
+      "Schedule": {
+        "description": "Weekday-daily schedule definition for one flow and environment.",
+        "properties": {
+          "cadence": {
+            "$ref": "#/components/schemas/ScheduleCadence",
+            "description": "Cadence name. v0.1.3 only supports `weekday_daily`."
+          },
+          "created_at": {
+            "description": "Created at value for this schedule.",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Whether the schedule is enabled.",
+            "type": "boolean"
+          },
+          "environment_key": {
+            "description": "Environment identity targeted by this schedule.",
+            "type": "string"
+          },
+          "flow_id": {
+            "description": "Flow id targeted by this schedule.",
+            "type": "string"
+          },
+          "flow_version": {
+            "description": "Flow version snapshot to use for comparison identity.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Id value for this schedule.",
+            "type": "string"
+          },
+          "last_occurrence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduledOccurrence",
+                "description": "Last occurrence status shown in the client."
+              }
+            ]
+          },
+          "last_scheduled_run_id": {
+            "description": "Last scheduled run id, when a run was enqueued.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_scheduled_run_status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ScheduleRunStatus",
+                "description": "Last scheduled run status or skipped state."
+              }
+            ]
+          },
+          "local_time": {
+            "description": "Local HH:MM time for the weekday trigger.",
+            "type": "string"
+          },
+          "next_run_at": {
+            "description": "Next scheduled occurrence in UTC.",
+            "type": "string"
+          },
+          "paused_reason": {
+            "description": "Pause reason, when disabled intentionally.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "system_id": {
+            "description": "Owning System id. Scheduling is configured at the System boundary.",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA timezone name supplied by the user or browser.",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "Updated at value for this schedule.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "flow_id",
+          "environment_key",
+          "enabled",
+          "cadence",
+          "local_time",
+          "timezone",
+          "next_run_at",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ScheduleCadence": {
+        "description": "Supported schedule cadences.",
+        "enum": [
+          "weekday_daily"
+        ],
+        "type": "string"
+      },
+      "ScheduleRunStatus": {
+        "description": "Status shown for a scheduled occurrence.",
+        "oneOf": [
+          {
+            "description": "Run was enqueued.",
+            "enum": [
+              "enqueued"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Run was skipped because another scheduled run was active.",
+            "enum": [
+              "skipped_overlap"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Scheduler/runtime failed before a trustworthy result existed.",
+            "enum": [
+              "failed_transient"
+            ],
+            "type": "string"
+          },
+          {
+            "description": "Current status of the associated run.",
+            "properties": {
+              "run": {
+                "$ref": "#/components/schemas/RunStatus",
+                "description": "Current status of the associated run."
+              }
+            },
+            "required": [
+              "run"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "ScheduledOccurrence": {
+        "description": "Last due scheduled occurrence.",
+        "properties": {
+          "active_run_id": {
+            "description": "Active run id when skipped for overlap.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attempt_count": {
+            "description": "Attempt count used by the scheduler.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "next_run_at": {
+            "description": "Next run at after processing this occurrence.",
+            "type": "string"
+          },
+          "processed_at": {
+            "description": "Processed at value.",
+            "type": "string"
+          },
+          "schedule_id": {
+            "description": "Schedule id for this occurrence.",
+            "type": "string"
+          },
+          "scheduled_for": {
+            "description": "Scheduled timestamp.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScheduleRunStatus",
+            "description": "Status of the occurrence."
+          }
+        },
+        "required": [
+          "schedule_id",
+          "scheduled_for",
+          "status",
+          "attempt_count",
+          "next_run_at",
+          "processed_at"
+        ],
+        "type": "object"
+      },
+      "StartRunRequest": {
+        "description": "Start run request data used by the product API server.",
+        "properties": {
+          "environment_key": {
+            "description": "Optional deployment environment selected for this run (for example,\ndevelopment, staging, or production). This chooses the application\ntarget under test; it does not select the agent execution layer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "StartValidationRunsRequest": {
+        "description": "Request body for the unified manual run trigger endpoint.",
+        "properties": {
+          "change_context": {
+            "description": "Product change context under review.",
+            "type": "object"
+          },
+          "environment_key": {
+            "description": "Selected system environment key shared by every Flow Run.",
+            "type": "string"
+          },
+          "flow_ids": {
+            "description": "Flow ids to trigger as one validation/run set.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "environment_key",
+          "flow_ids"
+        ],
+        "type": "object"
+      },
+      "StartValidationRunsResponse": {
+        "description": "Response body returned after triggering a grouped manual run.",
+        "properties": {
+          "flows": {
+            "description": "Flow definitions selected for this grouped run.",
+            "items": {
+              "$ref": "#/components/schemas/Flow"
+            },
+            "type": "array"
+          },
+          "release_check": {
+            "$ref": "#/components/schemas/Validation",
+            "description": "Transitional compatibility alias for older Release Check clients."
+          },
+          "runs": {
+            "description": "Flow Run records created by this trigger.",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            },
+            "type": "array"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/Validation",
+            "description": "Canonical parent Validation record."
+          }
+        },
+        "required": [
+          "validation",
+          "release_check",
+          "runs",
+          "flows"
+        ],
+        "type": "object"
+      },
+      "StopRequest": {
+        "description": "Stop request data used by the product API server.",
+        "type": "object"
+      },
+      "System": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "workspace_id"
+        ],
+        "type": "object"
+      },
+      "SystemAccessGrant": {
+        "description": "One attribute-based access grant. All required attributes must match the principal.",
+        "properties": {
+          "required": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "required"
+        ],
+        "type": "object"
+      },
+      "SystemAccessPolicy": {
+        "description": "Attribute-based allow policy for one System resource.",
+        "properties": {
+          "grants": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/SystemAccessGrant"
+              },
+              "type": "array"
+            },
+            "description": "Positive allow grants keyed by protected action.",
+            "propertyNames": {
+              "description": "Protected action that must be allowed for a System-scoped resource.",
+              "enum": [
+                "view_system",
+                "edit_system",
+                "manage_environments",
+                "create_flow",
+                "edit_flow",
+                "manage_reports",
+                "trigger_run",
+                "view_report",
+                "manage_access",
+                "delete_system"
+              ],
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "workspace_id": {
+            "description": "Workspace boundary the System belongs to.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "grants"
+        ],
+        "type": "object"
+      },
+      "SystemEnvironment": {
+        "description": "Named System environment startup instruction.",
+        "properties": {
+          "access_policy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SystemAccessPolicy",
+                "description": "Attribute-based access policy for this System boundary."
+              }
+            ]
+          },
+          "prompt": {
+            "description": "Reusable instruction that tells the agent which target and conditions to test.",
+            "type": "string"
+          },
+          "system_id": {
+            "description": "Stable persisted System identifier used for authorization and relations.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "system_name": {
+            "description": "Product system this environment belongs to, for example a managed website.\n\nThis is a backward-compatible display projection, not an authorization key.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "SystemMember": {
+        "description": "Persistent membership row connecting a user to a shared System.",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SystemMemberRole",
+            "description": "System-scoped role for this user."
+          },
+          "system_id": {
+            "description": "Stable System identifier.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Stable user/principal identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id",
+          "user_id",
+          "role"
+        ],
+        "type": "object"
+      },
+      "SystemMemberRole": {
+        "description": "Role assigned to one user on one System.",
+        "enum": [
+          "owner",
+          "manager",
+          "viewer"
+        ],
+        "type": "string"
+      },
+      "TraceCorrelationStatus": {
+        "description": "Trace correlation status states used by the product API server.",
+        "enum": [
+          "available",
+          "degraded"
+        ],
+        "type": "string"
+      },
+      "TraceReviewStatus": {
+        "description": "Trace review status shown alongside the Evidence Bundle.",
+        "properties": {
+          "harness_job_id": {
+            "description": "Harness job id value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "remote_trace_export_status": {
+            "$ref": "#/components/schemas/RemoteTraceExportStatus",
+            "description": "Remote trace export status value for this API data type."
+          },
+          "remote_trace_export_status_reason": {
+            "description": "Remote trace export reason value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trace_correlation_status": {
+            "$ref": "#/components/schemas/TraceCorrelationStatus",
+            "description": "Trace correlation status value for this API data type."
+          },
+          "trace_correlation_status_reason": {
+            "description": "Trace correlation reason value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trace_id": {
+            "description": "Trace id value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trace_status": {
+            "$ref": "#/components/schemas/TraceStatus",
+            "description": "Local trace capture status value for this API data type."
+          },
+          "trace_status_reason": {
+            "description": "Local trace capture reason value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "traceparent": {
+            "description": "Traceparent value for this API data type.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "trace_status",
+          "remote_trace_export_status",
+          "trace_correlation_status"
+        ],
+        "type": "object"
+      },
+      "TraceStatus": {
+        "description": "Local trace capture status states used by the product API server.",
+        "enum": [
+          "available",
+          "partial",
+          "unavailable"
+        ],
+        "type": "string"
+      },
       "UpdateFlowRequest": {
         "description": "Update flow request data used by the product API server.",
         "properties": {
@@ -180,6 +2064,194 @@
           "template"
         ],
         "type": "object"
+      },
+      "UpdateRunRequest": {
+        "description": "Editable human-review fields for a persisted Run.",
+        "properties": {
+          "review_decision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewDecision",
+                "description": "Optional review decision to record."
+              }
+            ]
+          },
+          "review_note": {
+            "description": "Optional human-review note to record or clear.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateSystemRequest": {
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "UpsertSystemMemberRequest": {
+        "description": "Request body for changing one System member role.",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/SystemMemberRole",
+            "description": "Role to assign to the user for this System."
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "type": "object"
+      },
+      "Validation": {
+        "description": "Validation / run set record for one human release report.",
+        "properties": {
+          "change_context": {
+            "description": "Product change context under review: PR, branch, release candidate, or manual note.",
+            "type": "object"
+          },
+          "created_at": {
+            "description": "Creation timestamp.",
+            "type": "string"
+          },
+          "environment_key": {
+            "description": "Selected system environment shared by every run in the set.",
+            "type": "string"
+          },
+          "flow_ids": {
+            "description": "Flow ids selected for this validation.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "Stable validation identifier.",
+            "type": "string"
+          },
+          "run_ids": {
+            "description": "Run ids created or attached to this validation.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ValidationStatus",
+            "description": "Current roll-up status for the check."
+          },
+          "synthesis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidationSynthesis",
+                "description": "Suite-level report synthesis prepared from each Flow Run report."
+              }
+            ]
+          },
+          "updated_at": {
+            "description": "Last update timestamp.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "change_context",
+          "environment_key",
+          "flow_ids",
+          "run_ids",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "ValidationStatus": {
+        "description": "Validation roll-up state used by the human review surface.",
+        "enum": [
+          "pending",
+          "running",
+          "blocked",
+          "failed",
+          "ready"
+        ],
+        "type": "string"
+      },
+      "ValidationSynthesis": {
+        "description": "Agent-prepared full report synthesis over all Flow Run reports in the suite.",
+        "properties": {
+          "blockers": {
+            "description": "Blocking findings that need product/engineering ownership.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "conclusions": {
+            "description": "Conclusions extracted across the individual Flow Run reports.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "evidence_matrix": {
+            "description": "Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them.",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRequirementRow"
+            },
+            "type": "array"
+          },
+          "flow_count": {
+            "description": "Number of selected flows expected in the run set.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "gaps": {
+            "description": "Missing evidence or gaps across the suite.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "open_questions": {
+            "description": "Questions left for the human reviewer.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "run_report_count": {
+            "description": "Number of Flow Run reports included in the synthesis.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "summary": {
+            "description": "Human-readable summary for the full release report.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "run_report_count",
+          "flow_count",
+          "conclusions",
+          "blockers",
+          "gaps",
+          "open_questions"
+        ],
+        "type": "object"
       }
     }
   },
@@ -192,43 +2264,54 @@
   "paths": {
     "/api/v1/flows": {
       "get": {
-        "operationId": "get_api_v1_flows",
+        "operationId": "list_flows",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Flow"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Visible flows"
           }
         },
-        "summary": "List flows",
+        "summary": "Lists flows visible to the request principal.",
         "tags": [
-          "flows"
+          "flows_list_controller"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_flows",
+        "operationId": "create_flow",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/CreateFlowRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            },
+            "description": "Created flow"
           }
         },
-        "summary": "Create a flow",
+        "summary": "Creates a flow for an authorized System editor.",
         "tags": [
-          "flows"
+          "flows_create_controller"
         ]
       }
     },
@@ -307,6 +2390,59 @@
         "summary": "Updates one persisted Flow after authorization for its owning System.",
         "tags": [
           "flows_update_controller"
+        ]
+      }
+    },
+    "/api/v1/release-checks": {
+      "get": {
+        "operationId": "list_release_checks_alias",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Validation"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Release checks"
+          }
+        },
+        "summary": "Lists validations through the legacy release-check alias.",
+        "tags": [
+          "validations_list_controller"
+        ]
+      },
+      "post": {
+        "operationId": "create_release_check_alias",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Validation"
+                }
+              }
+            },
+            "description": "Created release check"
+          }
+        },
+        "summary": "Creates a validation through the legacy release-check alias.",
+        "tags": [
+          "validations_create_controller"
         ]
       }
     },
@@ -476,78 +2612,94 @@
     },
     "/api/v1/runs": {
       "get": {
-        "operationId": "get_api_v1_runs",
+        "operationId": "list_runs",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Run"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Visible runs"
           }
         },
-        "summary": "List runs",
+        "summary": "List runs operation for the product API server.",
         "tags": [
-          "runs"
+          "runs_route"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_runs",
+        "operationId": "create_run",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/CreateRunRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Created run"
           }
         },
-        "summary": "Create a Run",
+        "summary": "Creates a Run for a persisted Flow.",
         "tags": [
-          "runs"
+          "runs_crud_controller"
         ]
       }
     },
     "/api/v1/runs/start": {
       "post": {
-        "operationId": "post_api_v1_runs_start",
+        "operationId": "start_runs_alias",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/StartValidationRunsRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartValidationRunsResponse"
+                }
+              }
+            },
+            "description": "Started grouped runs"
           }
         },
-        "summary": "Start a grouped validation through the legacy run alias",
+        "summary": "Starts grouped manual runs through the legacy run alias.",
         "tags": [
-          "runs"
+          "validations_start"
         ]
       }
     },
     "/api/v1/runs/{flow_id}/start": {
       "post": {
-        "operationId": "post_api_v1_runs_flow_id_start",
+        "operationId": "start_run",
         "parameters": [
           {
+            "description": "Persisted Flow identifier",
             "in": "path",
             "name": "flow_id",
             "required": true,
@@ -560,31 +2712,42 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StartRunRequest"
+                  }
+                ]
               }
             }
-          },
-          "required": false
+          }
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Started run"
           }
         },
-        "summary": "Start a single flow run",
+        "summary": "Starts a run after parsing the optional request body.",
         "tags": [
-          "runs"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/runs/{run_id}": {
       "delete": {
-        "operationId": "delete_api_v1_runs_run_id",
+        "operationId": "delete_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -595,21 +2758,29 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Soft-deleted run"
           },
-          "default": {
-            "description": "Error response"
+          "404": {
+            "description": "Run not found"
           }
         },
-        "summary": "Soft-delete a Run",
+        "summary": "Soft-deletes one non-deleted Run and retains its execution record.",
         "tags": [
-          "runs"
+          "runs_crud_controller"
         ]
       },
       "get": {
-        "operationId": "get_api_v1_runs_run_id",
+        "operationId": "get_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -620,21 +2791,29 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Run"
           },
-          "default": {
-            "description": "Error response"
+          "404": {
+            "description": "Run not found"
           }
         },
-        "summary": "Read a Run",
+        "summary": "Reads one non-deleted Run after authorization for its owning System.",
         "tags": [
-          "runs"
+          "runs_crud_controller"
         ]
       },
       "put": {
-        "operationId": "put_api_v1_runs_run_id",
+        "operationId": "update_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -647,31 +2826,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/UpdateRunRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Updated run"
           },
-          "default": {
-            "description": "Error response"
+          "404": {
+            "description": "Run not found"
           }
         },
-        "summary": "Update a Run's human review",
+        "summary": "Updates the editable human-review fields of one non-deleted Run.",
         "tags": [
-          "runs"
+          "runs_crud_controller"
         ]
       }
     },
     "/api/v1/runs/{run_id}/archive": {
       "post": {
-        "operationId": "post_api_v1_runs_run_id_archive",
+        "operationId": "archive_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -680,35 +2867,30 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Archived run"
           }
         },
-        "summary": "Archive a run",
+        "summary": "Archives a run.",
         "tags": [
-          "runs"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/runs/{run_id}/evidence": {
       "get": {
-        "operationId": "get_api_v1_runs_run_id_evidence",
+        "operationId": "get_evidence",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -719,23 +2901,28 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evidence"
+                }
+              }
+            },
+            "description": "Run evidence bundle"
           }
         },
-        "summary": "Get run evidence",
+        "summary": "Get evidence operation for the product API server.",
         "tags": [
-          "evidence"
+          "evidence_route"
         ]
       }
     },
     "/api/v1/runs/{run_id}/execute": {
       "post": {
-        "operationId": "post_api_v1_runs_run_id_execute",
+        "operationId": "execute_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -748,31 +2935,36 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/ExecuteRunRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Executed run"
           }
         },
-        "summary": "Execute a ready Run with an explicit local configuration",
+        "summary": "Executes an already-created Run with the user-selected configuration.",
         "tags": [
-          "runs"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/runs/{run_id}/review": {
       "post": {
-        "operationId": "post_api_v1_runs_run_id_review",
+        "operationId": "review_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -785,31 +2977,36 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/ReviewRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Reviewed run"
           }
         },
-        "summary": "Review a run",
+        "summary": "Records a review decision for a run.",
         "tags": [
-          "reviews"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/runs/{run_id}/stop": {
       "post": {
-        "operationId": "post_api_v1_runs_run_id_stop",
+        "operationId": "stop_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -822,31 +3019,36 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/StopRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Stopped run"
           }
         },
-        "summary": "Stop a run",
+        "summary": "Stops a run.",
         "tags": [
-          "runs"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/runs/{run_id}/unarchive": {
       "post": {
-        "operationId": "post_api_v1_runs_run_id_unarchive",
+        "operationId": "unarchive_run",
         "parameters": [
           {
+            "description": "Persisted Run identifier",
             "in": "path",
             "name": "run_id",
             "required": true,
@@ -855,77 +3057,83 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Unarchived run"
           }
         },
-        "summary": "Unarchive a run",
+        "summary": "Restores an archived run.",
         "tags": [
-          "runs"
+          "runs_lifecycle"
         ]
       }
     },
     "/api/v1/schedules": {
       "get": {
-        "operationId": "get_api_v1_schedules",
+        "operationId": "list_schedules",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Schedule"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Schedules"
           }
         },
-        "summary": "List schedules",
+        "summary": "List schedules after processing any due occurrences.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_schedules",
+        "operationId": "create_schedule",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/CreateScheduleRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            },
+            "description": "Created schedule"
           }
         },
-        "summary": "Create a schedule",
+        "summary": "Create or replace the one weekday-daily schedule for a flow/environment.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       }
     },
     "/api/v1/schedules/{schedule_id}/pause": {
       "post": {
-        "operationId": "post_api_v1_schedules_schedule_id_pause",
+        "operationId": "pause_schedule",
         "parameters": [
           {
+            "description": "Persisted Schedule identifier",
             "in": "path",
             "name": "schedule_id",
             "required": true,
@@ -938,31 +3146,36 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/PauseScheduleRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            },
+            "description": "Paused schedule"
           }
         },
-        "summary": "Pause a schedule",
+        "summary": "Pause a schedule without deleting it.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       }
     },
     "/api/v1/schedules/{schedule_id}/resume": {
       "post": {
-        "operationId": "post_api_v1_schedules_schedule_id_resume",
+        "operationId": "resume_schedule",
         "parameters": [
           {
+            "description": "Persisted Schedule identifier",
             "in": "path",
             "name": "schedule_id",
             "required": true,
@@ -971,76 +3184,102 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            },
+            "description": "Resumed schedule"
           }
         },
-        "summary": "Resume a schedule",
+        "summary": "Resume a paused schedule.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       }
     },
     "/api/v1/settings/environments": {
       "get": {
-        "operationId": "get_api_v1_settings_environments",
+        "operationId": "get_environment_settings",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentSettings"
+                }
+              }
+            },
+            "description": "Environment settings"
           }
         },
-        "summary": "Get environment settings",
+        "summary": "Loads predefined system environment settings.",
         "tags": [
-          "settings"
+          "settings_route"
         ]
       },
       "put": {
-        "operationId": "put_api_v1_settings_environments",
+        "operationId": "update_environment_settings",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/EnvironmentSettings"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvironmentSettings"
+                }
+              }
+            },
+            "description": "Updated environment settings"
           }
         },
-        "summary": "Update environment settings",
+        "summary": "Replaces predefined system environment settings.",
         "tags": [
-          "settings"
+          "settings_route"
         ]
       }
     },
     "/api/v1/systems": {
       "get": {
         "operationId": "list_systems",
-        "responses": {},
+        "parameters": [
+          {
+            "in": "query",
+            "name": "workspace_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/System"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Visible systems"
+          }
+        },
         "summary": "Lists only persisted Systems that the authenticated principal may view.",
         "tags": [
           "systems_route"
@@ -1048,7 +3287,28 @@
       },
       "post": {
         "operationId": "create_system",
-        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSystemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System"
+                }
+              }
+            },
+            "description": "Created system"
+          }
+        },
         "summary": "Persists Registry-owned System data after Auth Service authorizes its workspace.",
         "tags": [
           "systems_route"
@@ -1060,6 +3320,7 @@
         "operationId": "delete_system",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1068,7 +3329,14 @@
             }
           }
         ],
-        "responses": {},
+        "responses": {
+          "204": {
+            "description": "System deleted"
+          },
+          "404": {
+            "description": "System not found"
+          }
+        },
         "summary": "Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.",
         "tags": [
           "systems_route"
@@ -1078,6 +3346,7 @@
         "operationId": "get_system",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1086,7 +3355,21 @@
             }
           }
         ],
-        "responses": {},
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System"
+                }
+              }
+            },
+            "description": "System"
+          },
+          "404": {
+            "description": "System not found"
+          }
+        },
         "summary": "Reads one persisted System only after Auth Service authorizes its workspace.",
         "tags": [
           "systems_route"
@@ -1096,6 +3379,7 @@
         "operationId": "update_system",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1104,7 +3388,31 @@
             }
           }
         ],
-        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSystemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/System"
+                }
+              }
+            },
+            "description": "Updated system"
+          },
+          "404": {
+            "description": "System not found"
+          }
+        },
         "summary": "Updates one Registry-owned System after Auth Service authorizes its persisted workspace.",
         "tags": [
           "systems_route"
@@ -1113,9 +3421,10 @@
     },
     "/api/v1/systems/{system_id}/members": {
       "get": {
-        "operationId": "get_api_v1_systems_system_id_members",
+        "operationId": "list_system_members",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1126,23 +3435,31 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SystemMember"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "System members"
           }
         },
-        "summary": "List system members",
+        "summary": "Lists members for one shared System.",
         "tags": [
-          "systems"
+          "system_members::controller"
         ]
       }
     },
     "/api/v1/systems/{system_id}/members/{user_id}": {
       "delete": {
-        "operationId": "delete_api_v1_systems_system_id_members_user_id",
+        "operationId": "remove_system_member",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1151,6 +3468,7 @@
             }
           },
           {
+            "description": "Stable user identifier",
             "in": "path",
             "name": "user_id",
             "required": true,
@@ -1161,21 +3479,29 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SystemMember"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Remaining system members"
           }
         },
-        "summary": "Remove a system member",
+        "summary": "Deletes one member from one shared System.",
         "tags": [
-          "systems"
+          "system_members::controller"
         ]
       },
       "put": {
-        "operationId": "put_api_v1_systems_system_id_members_user_id",
+        "operationId": "upsert_system_member",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1184,6 +3510,7 @@
             }
           },
           {
+            "description": "Stable user identifier",
             "in": "path",
             "name": "user_id",
             "required": true,
@@ -1196,31 +3523,36 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/UpsertSystemMemberRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemMember"
+                }
+              }
+            },
+            "description": "Upserted system member"
           }
         },
-        "summary": "Upsert a system member",
+        "summary": "Creates or updates one member for one shared System.",
         "tags": [
-          "systems"
+          "system_members::controller"
         ]
       }
     },
     "/api/v1/systems/{system_id}/schedules": {
       "get": {
-        "operationId": "get_api_v1_systems_system_id_schedules",
+        "operationId": "list_system_schedules",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1231,21 +3563,29 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Schedule"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "System schedules"
           }
         },
-        "summary": "List system schedules",
+        "summary": "List schedules scoped to one System page.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_systems_system_id_schedules",
+        "operationId": "create_system_schedule",
         "parameters": [
           {
+            "description": "Persisted System identifier",
             "in": "path",
             "name": "system_id",
             "required": true,
@@ -1258,184 +3598,223 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/CreateScheduleRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Schedule"
+                }
+              }
+            },
+            "description": "Created system schedule"
           }
         },
-        "summary": "Create a system schedule",
+        "summary": "Create a schedule from the owning System page.",
         "tags": [
-          "schedules"
+          "schedules_route"
         ]
       }
     },
     "/api/v1/token-attribute-profile": {
       "get": {
-        "operationId": "get_api_v1_token_attribute_profile",
+        "operationId": "get_token_attribute_profile",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Token attribute profile"
           }
         },
-        "summary": "Get the signed-in user's User Custom Agent capability profile",
+        "summary": "Reads the signed-in user's User Custom Agent capability profile.",
         "tags": [
-          "token-access"
+          "token_attribute_profile"
         ]
       },
       "put": {
-        "operationId": "put_api_v1_token_attribute_profile",
+        "operationId": "put_token_attribute_profile",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "type": "object"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated token attribute profile"
           }
         },
-        "summary": "Update the signed-in user's User Custom Agent capability profile",
+        "summary": "Replaces the signed-in user's bounded User Custom Agent capability profile.",
         "tags": [
-          "token-access"
+          "token_attribute_profile"
         ]
       }
     },
     "/api/v1/validations": {
       "get": {
-        "operationId": "get_api_v1_validations",
+        "operationId": "list_validations",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Validation"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Validations"
           }
         },
-        "summary": "List validations",
+        "summary": "Lists validations with current run-state projections.",
         "tags": [
-          "validations"
+          "validations_list_controller"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_validations",
+        "operationId": "create_validation",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/CreateValidationRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Validation"
+                }
+              }
+            },
+            "description": "Created validation"
           }
         },
-        "summary": "Create a validation",
+        "summary": "Creates a pending validation.",
         "tags": [
-          "validations"
+          "validations_create_controller"
         ]
       }
     },
     "/api/v1/validations/start": {
       "post": {
-        "operationId": "post_api_v1_validations_start",
+        "operationId": "start_validation_runs",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "$ref": "#/components/schemas/StartValidationRunsRequest"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartValidationRunsResponse"
+                }
+              }
+            },
+            "description": "Started validation runs"
           }
         },
-        "summary": "Start a grouped validation",
+        "summary": "Starts a grouped manual run through the unified trigger endpoint.",
         "tags": [
-          "validations"
+          "validations_start"
         ]
       }
     },
     "/api/v1/workspaces": {
       "get": {
-        "operationId": "get_api_v1_workspaces",
+        "operationId": "list_workspaces",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Visible workspaces"
           }
         },
-        "summary": "List authorized Workspaces",
+        "summary": "Lists workspaces the authenticated caller may access through Auth Service.",
         "tags": [
-          "workspaces"
+          "workspaces_route"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_workspaces",
+        "operationId": "create_workspace",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "type": "object"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created workspace"
           }
         },
-        "summary": "Create a Workspace",
+        "summary": "Creates a Workspace through the Auth Service boundary.",
         "tags": [
-          "workspaces"
+          "workspaces_writes"
         ]
       }
     },
     "/api/v1/workspaces/{workspace_id}": {
       "get": {
-        "operationId": "get_api_v1_workspaces_workspace_id",
+        "operationId": "get_workspace",
         "parameters": [
           {
+            "description": "Workspace identifier",
             "in": "path",
             "name": "workspace_id",
             "required": true,
@@ -1446,21 +3825,26 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Workspace"
           }
         },
-        "summary": "Read an authorized Workspace",
+        "summary": "Reads a single Workspace the authenticated caller may access through Auth Service.",
         "tags": [
-          "workspaces"
+          "workspaces_route"
         ]
       },
       "patch": {
-        "operationId": "patch_api_v1_workspaces_workspace_id",
+        "operationId": "update_workspace",
         "parameters": [
           {
+            "description": "Workspace identifier",
             "in": "path",
             "name": "workspace_id",
             "required": true,
@@ -1473,31 +3857,105 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "type": "object"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated workspace"
           }
         },
-        "summary": "Update an authorized Workspace",
+        "summary": "Updates a Workspace after Auth Service confirms the caller may administer it.",
         "tags": [
-          "workspaces"
+          "workspaces_writes"
         ]
       }
     },
     "/api/v1/workspaces/{workspace_id}/archive": {
       "post": {
-        "operationId": "post_api_v1_workspaces_workspace_id_archive",
+        "description": "Auth Service answers `409` when archiving would leave the caller without an\nactive Workspace; that conflict is surfaced to the caller unchanged.",
+        "operationId": "archive_workspace",
         "parameters": [
           {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Archived workspace"
+          },
+          "409": {
+            "description": "Archiving would remove the caller's last active workspace"
+          }
+        },
+        "summary": "Archives a Workspace, the safe retirement path Auth Service exposes in place\nof a destructive delete.",
+        "tags": [
+          "workspaces_writes"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/memberships": {
+      "get": {
+        "operationId": "list_workspace_memberships",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Workspace memberships"
+          }
+        },
+        "summary": "Lists persisted memberships for a Workspace after Auth Service confirms owner access.",
+        "tags": [
+          "workspaces_route"
+        ]
+      },
+      "post": {
+        "operationId": "create_workspace_membership",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
             "in": "path",
             "name": "workspace_id",
             "required": true,
@@ -1510,23 +3968,117 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/JsonObject"
+                "type": "object"
               }
             }
           },
-          "required": false
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created workspace membership"
           }
         },
-        "summary": "Archive an authorized Workspace",
+        "summary": "Adds a persisted Workspace membership through the private Auth Service boundary.",
         "tags": [
-          "workspaces"
+          "workspaces_route"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/memberships/{user_id}": {
+      "delete": {
+        "operationId": "delete_workspace_membership",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Stable user identifier",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Deleted workspace membership"
+          }
+        },
+        "summary": "Removes a persisted Workspace membership through Auth Service.",
+        "tags": [
+          "workspaces_route"
+        ]
+      },
+      "patch": {
+        "operationId": "update_workspace_membership",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Stable user identifier",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Updated workspace membership"
+          }
+        },
+        "summary": "Changes a persisted Workspace membership role through Auth Service.",
+        "tags": [
+          "workspaces_route"
         ]
       }
     },
@@ -1544,7 +4096,14 @@
             }
           }
         ],
-        "responses": {},
+        "responses": {
+          "200": {
+            "description": "Artifact bytes"
+          },
+          "404": {
+            "description": "Artifact not found"
+          }
+        },
         "summary": "Artifact operation for the product API server.",
         "tags": [
           "artifacts_route"
@@ -1563,7 +4122,7 @@
                 }
               }
             },
-            "description": ""
+            "description": "Health check"
           }
         },
         "summary": "Health operation for the product API server.",
@@ -1575,7 +4134,28 @@
     "/mcp": {
       "post": {
         "operationId": "mcp",
-        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "MCP JSON-RPC response"
+          }
+        },
         "summary": "Handles JSON-RPC requests for the centralized product MCP endpoint.",
         "tags": [
           "mcp_route"

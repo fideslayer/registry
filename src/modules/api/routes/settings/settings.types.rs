@@ -6,7 +6,7 @@ use super::SystemEnvironment;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
 /// Shared environment prompt settings for product runs.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, utoipa::ToSchema)]
 pub(crate) struct EnvironmentSettings {
     /// Predefined environment prompts keyed by stable environment name.
     #[serde(default)]

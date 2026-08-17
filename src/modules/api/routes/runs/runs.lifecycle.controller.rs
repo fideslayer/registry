@@ -12,7 +12,13 @@ use crate::modules::api::service::runs_lifecycle_service::{
 };
 
 /// Starts a run after parsing the optional request body.
-#[utoipa::path(post, path = "/api/v1/runs/{flow_id}/start", params(("flow_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{flow_id}/start",
+    params(("flow_id" = String, Path, description = "Persisted Flow identifier")),
+    request_body = Option<StartRunRequest>,
+    responses((status = 200, description = "Started run", body = Run))
+)]
 pub(crate) async fn start_run(
     State(state): State<Arc<AppState>>,
     AxumPath(flow_id): AxumPath<String>,
@@ -33,7 +39,13 @@ pub(crate) async fn start_run(
 }
 
 /// Executes an already-created Run with the user-selected configuration.
-#[utoipa::path(post, path = "/api/v1/runs/{run_id}/execute", params(("run_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{run_id}/execute",
+    params(("run_id" = String, Path, description = "Persisted Run identifier")),
+    request_body = ExecuteRunRequest,
+    responses((status = 200, description = "Executed run", body = Run))
+)]
 pub(crate) async fn execute_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -46,7 +58,13 @@ pub(crate) async fn execute_run(
 }
 
 /// Stops a run.
-#[utoipa::path(post, path = "/api/v1/runs/{run_id}/stop", params(("run_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{run_id}/stop",
+    params(("run_id" = String, Path, description = "Persisted Run identifier")),
+    request_body = StopRequest,
+    responses((status = 200, description = "Stopped run", body = Run))
+)]
 pub(crate) async fn stop_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -57,7 +75,13 @@ pub(crate) async fn stop_run(
 }
 
 /// Records a review decision for a run.
-#[utoipa::path(post, path = "/api/v1/runs/{run_id}/review", params(("run_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{run_id}/review",
+    params(("run_id" = String, Path, description = "Persisted Run identifier")),
+    request_body = ReviewRequest,
+    responses((status = 200, description = "Reviewed run", body = Run))
+)]
 pub(crate) async fn review_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -70,7 +94,12 @@ pub(crate) async fn review_run(
 }
 
 /// Archives a run.
-#[utoipa::path(post, path = "/api/v1/runs/{run_id}/archive", params(("run_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{run_id}/archive",
+    params(("run_id" = String, Path, description = "Persisted Run identifier")),
+    responses((status = 200, description = "Archived run", body = Run))
+)]
 pub(crate) async fn archive_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -80,7 +109,12 @@ pub(crate) async fn archive_run(
 }
 
 /// Restores an archived run.
-#[utoipa::path(post, path = "/api/v1/runs/{run_id}/unarchive", params(("run_id" = String, Path)))]
+#[utoipa::path(
+    post,
+    path = "/api/v1/runs/{run_id}/unarchive",
+    params(("run_id" = String, Path, description = "Persisted Run identifier")),
+    responses((status = 200, description = "Unarchived run", body = Run))
+)]
 pub(crate) async fn unarchive_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
