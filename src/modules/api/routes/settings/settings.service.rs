@@ -19,7 +19,9 @@ pub(crate) async fn visible_environment_settings(
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
         let system_id = environment_system_id(key.as_str(), environment.system_id.as_deref())?;
-        if can_view_system(state, headers, &system_id).await? {
+        let reference = super::EnvironmentRef::parse(system_id.clone(), key.as_str())
+            .map_err(ApiError::BadRequest)?;
+        if can_view_system(state, headers, reference.system_id()).await? {
             environments.insert(key, environment);
         }
     }

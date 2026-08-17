@@ -50,3 +50,35 @@ impl fmt::Display for EnvironmentKey {
         formatter.write_str(self.as_str())
     }
 }
+
+/// Canonical Registry-owned reference to one System-scoped deployment environment.
+///
+/// This reference is intentionally distinct from the agent execution layer.
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct EnvironmentRef {
+    /// Stable owning System identifier.
+    system_id: String,
+    /// Canonical deployment environment identifier within the owning System.
+    key: EnvironmentKey,
+}
+
+impl EnvironmentRef {
+    /// Parses a System-scoped deployment environment reference.
+    pub(crate) fn parse(
+        system_id: impl Into<String>,
+        key: impl Into<String>,
+    ) -> Result<Self, String> {
+        let system_id = uuid::Uuid::parse_str(system_id.into().trim())
+            .map_err(|_| "system_id must be a UUID".to_string())?
+            .to_string();
+        Ok(Self {
+            system_id,
+            key: EnvironmentKey::parse(key)?,
+        })
+    }
+
+    /// Returns the stable owning System identifier.
+    pub(crate) fn system_id(&self) -> &str {
+        &self.system_id
+    }
+}
