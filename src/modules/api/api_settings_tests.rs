@@ -46,9 +46,9 @@ fn environment_settings_round_trip_through_server_storage() {
     )
     .expect("seed system");
     environments.insert(
-        "qa".to_string(),
+        EnvironmentKey::parse("qa").expect("key"),
         SystemEnvironment {
-            system_id: Some("marketing".to_string()),
+            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
             system_name: Some("Marketing website".to_string()),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
@@ -70,18 +70,9 @@ fn environment_settings_round_trip_through_server_storage() {
 fn environment_settings_reject_blank_keys_and_prompts() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        " ".to_string(),
+        EnvironmentKey::parse("staging").expect("key"),
         SystemEnvironment {
-            system_id: Some("marketing".to_string()),
-            system_name: None,
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            prompt: "Run against staging.".to_string(),
-        },
-    );
-    environments.insert(
-        "staging".to_string(),
-        SystemEnvironment {
-            system_id: Some("marketing".to_string()),
+            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
             system_name: None,
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: " ".to_string(),
@@ -91,17 +82,16 @@ fn environment_settings_reject_blank_keys_and_prompts() {
 
     let error = validate_environment_settings_for_test(settings).expect_err("invalid settings");
 
-    assert!(error.to_string().contains("environment key is required"));
-    assert!(error.to_string().contains("initial_prompt is required"));
+    assert!(error.to_string().contains("prompt is required"));
 }
 
 #[test]
 fn environment_settings_normalize_prompt_target() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        "prod".to_string(),
+        EnvironmentKey::parse("prod").expect("key"),
         SystemEnvironment {
-            system_id: Some("marketing".to_string()),
+            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
             system_name: Some("Checkout website".to_string()),
             access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Run against production checkout.".to_string(),
@@ -120,7 +110,7 @@ fn environment_settings_normalize_prompt_target() {
 #[test]
 fn system_access_policy_allows_actions_from_matching_attributes() {
     let environment = SystemEnvironment {
-        system_id: Some("marketing".to_string()),
+        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         system_name: Some("Marketing website".to_string()),
         prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-1")),
@@ -166,7 +156,7 @@ fn system_access_policy_allows_actions_from_matching_attributes() {
 #[test]
 fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
     let environment_without_policy = SystemEnvironment {
-        system_id: Some("marketing".to_string()),
+        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         system_name: Some("Marketing website".to_string()),
         prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: None,
@@ -186,7 +176,7 @@ fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
         vec![SystemAccessGrant { required }],
     );
     let environment = SystemEnvironment {
-        system_id: Some("marketing".to_string()),
+        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         system_name: Some("Marketing website".to_string()),
         prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
         access_policy: Some(SystemAccessPolicy {

@@ -5,7 +5,7 @@ use crate::modules::api::service::flows_route_service::SystemAccessPolicy;
 fn startup_task_uses_selected_workspace_environment_prompt() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        "prod".to_string(),
+        EnvironmentKey::parse("prod").expect("key"),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
@@ -15,7 +15,7 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
         },
     );
     environments.insert(
-        "staging".to_string(),
+        EnvironmentKey::parse("staging").expect("key"),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
@@ -50,7 +50,7 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
 fn startup_task_does_not_need_flow_owned_environments() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        "qa".to_string(),
+        EnvironmentKey::parse("qa").expect("key"),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
@@ -79,7 +79,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
 fn workspace_environment_prompt_is_first_class_target_context() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        "qa".to_string(),
+        EnvironmentKey::parse("qa").expect("key"),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
@@ -106,7 +106,7 @@ fn workspace_environment_prompt_is_first_class_target_context() {
 fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        "prod".to_string(),
+        EnvironmentKey::parse("prod").expect("key"),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),

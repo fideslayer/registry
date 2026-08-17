@@ -2,22 +2,23 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::SystemEnvironment;
+use super::{EnvironmentKey, SystemEnvironment};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAccessPolicy;
 
 /// Shared environment prompt settings for product runs.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, utoipa::ToSchema)]
 pub(crate) struct EnvironmentSettings {
-    /// Predefined environment prompts keyed by stable environment name.
+    /// Registry-owned deployment environments keyed by their canonical typed
+    /// identifier. The keys identify application targets, not runtimes.
     #[serde(default)]
-    pub(crate) environments: BTreeMap<String, SystemEnvironment>,
+    pub(crate) environments: BTreeMap<EnvironmentKey, SystemEnvironment>,
 }
 
 impl Default for EnvironmentSettings {
     fn default() -> Self {
         let mut environments = BTreeMap::new();
         environments.insert(
-            "prod".to_string(),
+            EnvironmentKey::parse("prod").expect("static environment key"),
             SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
@@ -26,7 +27,7 @@ impl Default for EnvironmentSettings {
             },
         );
         environments.insert(
-            "staging".to_string(),
+            EnvironmentKey::parse("staging").expect("static environment key"),
             SystemEnvironment {
                 system_id: Some("primary-website".to_string()),
                 system_name: Some("Primary website".to_string()),
