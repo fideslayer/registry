@@ -24,6 +24,7 @@ fn update_changes_only_human_review_fields() {
         schedule_id: None,
         scheduled_for: None,
         environment_key: None,
+        environment: None,
         execution_target: None,
     };
 

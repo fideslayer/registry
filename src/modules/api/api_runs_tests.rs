@@ -111,6 +111,38 @@ fn stored_run_deserializes_block_review_decision() {
 }
 
 #[test]
+fn stored_run_deserializes_a_system_scoped_environment_reference() {
+    let stored: StoredRun = serde_json::from_value(serde_json::json!({
+        "id": "run-1",
+        "flow_id": "flow-1",
+        "status": "ready",
+        "confidence": null,
+        "agent_result": null,
+        "agent_summary": null,
+        "report": null,
+        "blocked_bucket": null,
+        "review_decision": null,
+        "review_note": null,
+        "created_at": "2026-07-26T00:00:00Z",
+        "finished_at": null,
+        "reviewed_at": null,
+        "environment": {
+            "system_id": "00000000-0000-0000-0000-000000000001",
+            "key": "staging"
+        },
+        "manager_current": null,
+        "manager_last_result": null,
+        "manager_langsmith": null
+    }))
+    .expect("run with environment reference");
+
+    assert_eq!(
+        stored.run.environment.expect("environment").system_id(),
+        "00000000-0000-0000-0000-000000000001"
+    );
+}
+
+#[test]
 fn startup_task_includes_report_template_for_agent_answers() {
     let flow = Flow {
         system_id: Some("marketing".to_string()),
@@ -140,6 +172,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         schedule_id: None,
         scheduled_for: None,
         environment_key: None,
+        environment: None,
         execution_target: None,
     };
 

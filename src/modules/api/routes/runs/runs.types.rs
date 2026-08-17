@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::EnvironmentRef;
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -53,6 +55,11 @@ pub struct Run {
     /// Deployment environment selected for the application under test (for
     /// example, development, staging, or production), not an execution layer.
     pub(crate) environment_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Canonical System-scoped deployment Environment selected for this Run.
+    /// This is the authoritative typed identity; `environment_key` remains a
+    /// compatibility projection for existing clients and stored Run rows.
+    pub(crate) environment: Option<EnvironmentRef>,
     #[serde(default)]
     /// Explicit agent execution layer selected when a Ready Run is executed.
     pub(crate) execution_target: Option<RunExecutionTarget>,

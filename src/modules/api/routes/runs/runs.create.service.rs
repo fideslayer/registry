@@ -3,7 +3,8 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
+    now_iso, required_flow_system_id, save_run, startup_task, AppState, EnvironmentRef, Flow, Run,
+    RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
@@ -30,7 +31,7 @@ pub(crate) async fn create_run_for_flow(
     flow: &Flow,
     options: CreateRunOptions,
 ) -> Result<StoredRun, ApiError> {
-    let mut stored = stored_run(flow, options);
+    let mut stored = stored_run(flow, options)?;
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
     state.with_db(|db| save_run(db, &stored))?;
@@ -38,8 +39,15 @@ pub(crate) async fn create_run_for_flow(
 }
 
 /// Builds the initial stored run record before manager startup.
-fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
-    StoredRun {
+fn stored_run(flow: &Flow, options: CreateRunOptions) -> Result<StoredRun, ApiError> {
+    let environment = options
+        .environment_key
+        .as_deref()
+        .map(|key| {
+            EnvironmentRef::parse(required_flow_system_id(flow)?, key).map_err(ApiError::BadRequest)
+        })
+        .transpose()?;
+    Ok(StoredRun {
         run: Run {
             id: Uuid::new_v4().to_string(),
             flow_id: flow.id.clone(),
@@ -61,6 +69,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             schedule_id: options.schedule_id,
             scheduled_for: options.scheduled_for,
             environment_key: options.environment_key,
+            environment,
             execution_target: None,
         },
         manager_current: None,
@@ -70,7 +79,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
         traceparent: None,
         harness_job_id: None,
         child_results: None,
-    }
+    })
 }
 
 /// Calls the runtime manager start endpoint and merges its response.
