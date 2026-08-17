@@ -71,23 +71,9 @@ fn normalize_environment_key(key: &str) -> Result<String, super::ApiError> {
 fn validate_environment_for_flows(
     state: &super::AppState,
     environment_key: &str,
-    flows: &[Flow],
+    _flows: &[Flow],
 ) -> Result<(), super::ApiError> {
-    let workspace_id = state.with_db(|db| {
-        let system_id = required_flow_system_id(
-            flows
-                .first()
-                .ok_or_else(|| super::ApiError::BadRequest("no flows selected".to_string()))?,
-        )?;
-        db.query_opt(
-            "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-            &[&system_id],
-        )?
-        .map(|row| row.try_get::<_, String>(0))
-        .transpose()?
-        .ok_or_else(|| super::ApiError::BadRequest("flow system is not configured".to_string()))
-    })?;
-    let settings = state.with_db(|db| load_environment_settings(db, &workspace_id))?;
+    let settings = state.with_db(load_environment_settings)?;
     validate_selected_environment(&settings, environment_key)
 }
 

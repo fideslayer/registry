@@ -3,8 +3,7 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, required_flow_system_id, save_run, startup_task, AppState, Flow, Run, RunStatus,
-    RunTrigger, StoredRun, Uuid,
+    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
@@ -80,18 +79,7 @@ pub(crate) async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let environment_settings = state.with_db(|db| {
-        let system_id = required_flow_system_id(flow)?;
-        let workspace_id = db
-            .query_opt(
-                "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-                &[&system_id],
-            )?
-            .map(|row| row.try_get::<_, String>(0))
-            .transpose()?
-            .ok_or_else(|| ApiError::BadRequest("flow system is not configured".to_string()))?;
-        load_environment_settings(db, &workspace_id)
-    })?;
+    let environment_settings = state.with_db(load_environment_settings)?;
     let manager_start = manager_start_payload(
         flow,
         &stored.run,

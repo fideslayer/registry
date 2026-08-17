@@ -53,15 +53,14 @@ pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), Ap
     )
 }
 
-/// Loads the literal prompt map owned by one Workspace.
+/// Loads the shared testing-environment lookup.
 pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
-    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
     run_db(|| {
         let rows = db.query(
-            "SELECT environment_key, prompt FROM workspace_environment_prompts WHERE workspace_id = $1 ORDER BY environment_key",
-            &[&workspace_id],
+            "SELECT environment_key, prompt FROM workspace_environment_prompts WHERE workspace_id = 'shared' ORDER BY environment_key",
+            &[],
         )?;
         rows.into_iter()
             .map(|row| Ok((row.try_get(0)?, row.try_get(1)?)))
@@ -69,22 +68,21 @@ pub(crate) fn load_environment_settings(
     })
 }
 
-/// Replaces the literal prompt map owned by one Workspace.
+/// Replaces the shared testing-environment lookup.
 pub(crate) fn save_environment_settings(
     db: &mut postgres::Client,
-    workspace_id: &str,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
     run_db(|| {
         let mut transaction = db.transaction()?;
         transaction.execute(
-            "DELETE FROM workspace_environment_prompts WHERE workspace_id = $1",
-            &[&workspace_id],
+            "DELETE FROM workspace_environment_prompts WHERE workspace_id = 'shared'",
+            &[],
         )?;
         for (environment_key, prompt) in settings {
             transaction.execute(
-                "INSERT INTO workspace_environment_prompts (workspace_id, environment_key, prompt) VALUES ($1, $2, $3)",
-                &[&workspace_id, environment_key, prompt],
+                "INSERT INTO workspace_environment_prompts (workspace_id, environment_key, prompt) VALUES ('shared', $1, $2)",
+                &[environment_key, prompt],
             )?;
         }
         transaction.commit()?;
