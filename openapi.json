@@ -1811,80 +1811,11 @@
         ],
         "type": "object"
       },
-      "SystemAccessGrant": {
-        "description": "One attribute-based access grant. All required attributes must match the principal.",
-        "properties": {
-          "required": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "propertyNames": {
-              "type": "string"
-            },
-            "type": "object"
-          }
-        },
-        "required": [
-          "required"
-        ],
-        "type": "object"
-      },
-      "SystemAccessPolicy": {
-        "description": "Attribute-based allow policy for one System resource.",
-        "properties": {
-          "grants": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/SystemAccessGrant"
-              },
-              "type": "array"
-            },
-            "description": "Positive allow grants keyed by protected action.",
-            "propertyNames": {
-              "description": "Protected action that must be allowed for a System-scoped resource.",
-              "enum": [
-                "view_system",
-                "edit_system",
-                "manage_environments",
-                "create_flow",
-                "edit_flow",
-                "manage_reports",
-                "trigger_run",
-                "view_report",
-                "manage_access",
-                "delete_system"
-              ],
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "workspace_id": {
-            "description": "Workspace boundary the System belongs to.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "workspace_id",
-          "grants"
-        ],
-        "type": "object"
-      },
       "SystemEnvironment": {
         "description": "Named System environment startup instruction.",
         "properties": {
-          "access_policy": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SystemAccessPolicy",
-                "description": "Attribute-based access policy for this System boundary."
-              }
-            ]
-          },
           "prompt": {
-            "description": "Reusable instruction that tells the agent which target and conditions to test.",
+            "description": "Reusable instruction that tells the agent how to access the target.",
             "type": "string"
           },
           "system_id": {
@@ -2250,6 +2181,108 @@
           "blockers",
           "gaps",
           "open_questions"
+        ],
+        "type": "object"
+      },
+      "WorkspaceExport": {
+        "description": "Portable Registry-owned data exported from a Workspace.",
+        "properties": {
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceExportSystem"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "workspace_id",
+          "systems"
+        ],
+        "type": "object"
+      },
+      "WorkspaceExportSystem": {
+        "description": "One System and its Registry-owned children in a workspace transfer document.",
+        "properties": {
+          "environments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SystemEnvironment"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/Flow"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "flows",
+          "environments"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImport": {
+        "description": "Typed request body accepted by the Registry-owned workspace import endpoint.",
+        "properties": {
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceExportSystem"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "workspace_id",
+          "systems"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportResult": {
+        "description": "Server-owned resources created or reused by a workspace import.",
+        "properties": {
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/System"
+            },
+            "type": "array"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "systems"
         ],
         "type": "object"
       }
@@ -3938,6 +3971,80 @@
         ]
       }
     },
+    "/api/v1/workspaces/{workspace_id}/export": {
+      "get": {
+        "operationId": "export_workspace",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExport"
+                }
+              }
+            },
+            "description": "Registry-owned workspace data"
+          }
+        },
+        "summary": "Exports Registry-owned data for one Workspace after Auth Service authorizes access.",
+        "tags": [
+          "workspaces_route"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/import": {
+      "post": {
+        "operationId": "import_workspace",
+        "parameters": [
+          {
+            "description": "Destination workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceImportResult"
+                }
+              }
+            },
+            "description": "Imported Registry-owned workspace data"
+          }
+        },
+        "summary": "Imports Registry-owned data into one authorized Workspace using fresh server-owned identifiers.",
+        "tags": [
+          "workspaces_route"
+        ]
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/memberships": {
       "get": {
         "operationId": "list_workspace_memberships",
@@ -4100,33 +4207,6 @@
         "summary": "Changes a persisted Workspace membership role through Auth Service.",
         "tags": [
           "workspaces_route"
-        ]
-      }
-    },
-    "/api/v1/workspaces/{workspace_id}/export": {
-      "get": {
-        "operationId": "get_api_v1_workspaces_workspace_id_export",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "workspace_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Export Registry data for an authorized Workspace",
-        "tags": [
-          "workspaces"
         ]
       }
     },
