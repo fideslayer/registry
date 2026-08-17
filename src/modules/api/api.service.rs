@@ -188,6 +188,9 @@ mod workspaces_writes;
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    crate::modules::api::routes::openapi::openapi_json,
+    crate::modules::api::routes::openapi::swagger_ui,
+    crate::modules::api::routes::openapi::swagger_ui_trailing_slash_openapi,
     flows_create_controller::create_flow,
     flows_list_controller::list_flows,
     flows_update_controller::get_flow,

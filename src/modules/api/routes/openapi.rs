@@ -52,14 +52,33 @@ pub fn documented_rest_operations() -> Vec<RestOperation> {
 }
 
 /// Serves the `OpenAPI` JSON document.
+#[utoipa::path(
+    get,
+    path = "/api-docs/openapi.json",
+    responses((status = 200, description = "Generated OpenAPI document", body = Object))
+)]
 pub async fn openapi_json() -> Json<Value> {
     Json(openapi_document())
 }
 
 /// Serves a Swagger UI page backed by the generated `OpenAPI` document.
+#[utoipa::path(
+    get,
+    path = "/swagger-ui",
+    responses((status = 200, description = "Swagger UI HTML", content_type = "text/html"))
+)]
 pub async fn swagger_ui() -> Html<&'static str> {
     Html(SWAGGER_UI_HTML)
 }
+
+/// Documents the trailing-slash Swagger UI alias served by [`swagger_ui`].
+#[expect(dead_code, reason = "Utoipa discovers this documentation-only alias")]
+#[utoipa::path(
+    get,
+    path = "/swagger-ui/",
+    responses((status = 200, description = "Swagger UI HTML", content_type = "text/html"))
+)]
+pub(crate) fn swagger_ui_trailing_slash_openapi() {}
 
 /// Builds the `paths` object for every documented REST operation.
 fn openapi_paths() -> Value {
