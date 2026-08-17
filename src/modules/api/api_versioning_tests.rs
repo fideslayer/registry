@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::modules::api::{
     routes::{
         openapi::{documented_rest_operations, openapi_document},
@@ -5,6 +7,36 @@ use crate::modules::api::{
     },
     service::parse_cors_allowed_origins_for_test,
 };
+
+fn legacy_generic_json_mutations() -> BTreeSet<String> {
+    BTreeSet::from([
+        "POST /api/v1/flows".to_string(),
+        "POST /api/v1/runs".to_string(),
+        "POST /api/v1/runs/start".to_string(),
+        "POST /api/v1/runs/{flow_id}/start".to_string(),
+        "PUT /api/v1/runs/{run_id}".to_string(),
+        "POST /api/v1/runs/{run_id}/archive".to_string(),
+        "POST /api/v1/runs/{run_id}/execute".to_string(),
+        "POST /api/v1/runs/{run_id}/review".to_string(),
+        "POST /api/v1/runs/{run_id}/stop".to_string(),
+        "POST /api/v1/runs/{run_id}/unarchive".to_string(),
+        "POST /api/v1/schedules".to_string(),
+        "POST /api/v1/schedules/{schedule_id}/pause".to_string(),
+        "POST /api/v1/schedules/{schedule_id}/resume".to_string(),
+        "PUT /api/v1/settings/environments".to_string(),
+        "POST /api/v1/systems".to_string(),
+        "PUT /api/v1/systems/{system_id}".to_string(),
+        "PUT /api/v1/systems/{system_id}/members/{user_id}".to_string(),
+        "POST /api/v1/systems/{system_id}/schedules".to_string(),
+        "PUT /api/v1/token-attribute-profile".to_string(),
+        "POST /api/v1/validations".to_string(),
+        "POST /api/v1/validations/start".to_string(),
+        "POST /api/v1/workspaces".to_string(),
+        "PATCH /api/v1/workspaces/{workspace_id}".to_string(),
+        "POST /api/v1/workspaces/{workspace_id}/archive".to_string(),
+        "POST /mcp".to_string(),
+    ])
+}
 
 #[test]
 fn api_exposes_only_v1_product_routes() {
@@ -92,6 +124,27 @@ fn report_crud_openapi_contract_uses_typed_utoipa_schemas() {
         document["components"]["schemas"]["CreateReportRequest"]["required"],
         serde_json::json!(["system_id", "name", "template"])
     );
+}
+
+#[test]
+fn new_mutating_openapi_operations_must_not_use_generic_json() {
+    let document = openapi_document();
+    let generic_operations = document["paths"]
+        .as_object()
+        .expect("OpenAPI paths")
+        .iter()
+        .flat_map(|(path, item)| {
+            item.as_object().into_iter().flat_map(move |operations| {
+                operations.iter().filter_map(move |(method, operation)| {
+                    let schema = &operation["requestBody"]["content"]["application/json"]["schema"];
+                    (schema["$ref"] == "#/components/schemas/JsonObject")
+                        .then(|| format!("{} {path}", method.to_uppercase()))
+                })
+            })
+        })
+        .collect::<BTreeSet<_>>();
+
+    assert_eq!(generic_operations, legacy_generic_json_mutations());
 }
 
 #[test]
