@@ -51,7 +51,7 @@ fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
     reason = "complete REST route inventory is easier to audit as one table"
 )]
 const fn product_operation_templates(
-) -> [(&'static str, &'static str, &'static str, &'static str); 40] {
+) -> [(&'static str, &'static str, &'static str, &'static str); 45] {
     [
         (
             "get",
@@ -201,6 +201,21 @@ const fn product_operation_templates(
             "schedules",
         ),
         ("get", "/runs", "List runs", "runs"),
+        ("post", "/runs", "Create a Run", "runs"),
+        ("get", "/runs/{run_id}", "Read a Run", "runs"),
+        (
+            "put",
+            "/runs/{run_id}",
+            "Update a Run's human review",
+            "runs",
+        ),
+        ("delete", "/runs/{run_id}", "Soft-delete a Run", "runs"),
+        (
+            "post",
+            "/runs/{run_id}/execute",
+            "Execute a ready Run with an explicit local configuration",
+            "runs",
+        ),
         (
             "post",
             "/runs/start",

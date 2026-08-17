@@ -30,6 +30,18 @@ fn api_exposes_workspace_listing_under_the_v1_prefix() {
 }
 
 #[test]
+fn run_crud_operations_are_documented() {
+    let operations = documented_rest_operations();
+    let run_operations = operations
+        .into_iter()
+        .filter(|operation| operation.path == "/api/v1/runs/{run_id}")
+        .map(|operation| operation.method)
+        .collect::<Vec<_>>();
+
+    assert_eq!(run_operations, ["get", "put", "delete"]);
+}
+
+#[test]
 fn flow_update_openapi_contract_has_specific_request_and_response_schemas() {
     let document = openapi_document();
     let update = &document["paths"]["/api/v1/flows/{flow_id}"]["put"];

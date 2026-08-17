@@ -31,7 +31,6 @@
         "required": [
           "id",
           "name",
-          "skill",
           "created_at"
         ],
         "type": "object"
@@ -169,6 +168,31 @@
         "tags": [
           "runs"
         ]
+      },
+      "post": {
+        "operationId": "post_api_v1_runs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Create a Run",
+        "tags": [
+          "runs"
+        ]
       }
     },
     "/api/v1/runs/start": {
@@ -235,6 +259,93 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}": {
+      "delete": {
+        "operationId": "delete_api_v1_runs_run_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Soft-delete a Run",
+        "tags": [
+          "runs"
+        ]
+      },
+      "get": {
+        "operationId": "get_api_v1_runs_run_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Read a Run",
+        "tags": [
+          "runs"
+        ]
+      },
+      "put": {
+        "operationId": "put_api_v1_runs_run_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Update a Run's human review",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/archive": {
       "post": {
         "operationId": "post_api_v1_runs_run_id_archive",
@@ -296,6 +407,43 @@
         "summary": "Get run evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/execute": {
+      "post": {
+        "operationId": "post_api_v1_runs_run_id_execute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonObject"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          },
+          "default": {
+            "description": "Error response"
+          }
+        },
+        "summary": "Execute a ready Run with an explicit local configuration",
+        "tags": [
+          "runs"
         ]
       }
     },

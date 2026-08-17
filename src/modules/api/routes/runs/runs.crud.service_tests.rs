@@ -1,0 +1,46 @@
+use super::{apply_update, Run, RunTrigger, UpdateRunRequest};
+use crate::modules::api::service::{ReviewDecision, RunStatus};
+
+#[test]
+fn update_changes_only_human_review_fields() {
+    let mut run = Run {
+        id: "run-1".to_string(),
+        flow_id: "flow-1".to_string(),
+        status: RunStatus::Done,
+        confidence: Some(0.8),
+        agent_result: Some(0.8),
+        agent_summary: Some("completed".to_string()),
+        report: Some("report".to_string()),
+        report_answers: None,
+        blocked_bucket: None,
+        review_decision: None,
+        review_note: None,
+        created_at: "2026-08-17T00:00:00Z".to_string(),
+        finished_at: Some("2026-08-17T00:01:00Z".to_string()),
+        reviewed_at: None,
+        archived_at: None,
+        deleted_at: None,
+        trigger: RunTrigger::Manual,
+        schedule_id: None,
+        scheduled_for: None,
+        environment_key: None,
+        execution_target: None,
+    };
+
+    apply_update(
+        &mut run,
+        UpdateRunRequest {
+            review_decision: Some(ReviewDecision::Pass),
+            review_note: Some("Reviewed by release owner".to_string()),
+        },
+    );
+
+    assert_eq!(run.review_decision, Some(ReviewDecision::Pass));
+    assert_eq!(
+        run.review_note.as_deref(),
+        Some("Reviewed by release owner")
+    );
+    assert!(run.reviewed_at.is_some());
+    assert_eq!(run.status, RunStatus::Done);
+    assert_eq!(run.deleted_at, None);
+}

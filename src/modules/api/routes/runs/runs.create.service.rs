@@ -33,8 +33,6 @@ pub(crate) async fn create_run_for_flow(
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
     state.with_db(|db| save_run(db, &stored))?;
-    start_manager_run(state, flow, &mut stored).await?;
-    state.with_db(|db| save_run(db, &stored))?;
     Ok(stored)
 }
 
@@ -44,7 +42,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
         run: Run {
             id: Uuid::new_v4().to_string(),
             flow_id: flow.id.clone(),
-            status: RunStatus::Running,
+            status: RunStatus::Ready,
             confidence: None,
             agent_result: None,
             agent_summary: None,
@@ -57,10 +55,12 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             finished_at: None,
             reviewed_at: None,
             archived_at: None,
+            deleted_at: None,
             trigger: options.trigger,
             schedule_id: options.schedule_id,
             scheduled_for: options.scheduled_for,
             environment_key: options.environment_key,
+            execution_target: None,
         },
         manager_current: None,
         manager_last_result: None,
@@ -73,7 +73,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
 }
 
 /// Calls the runtime manager start endpoint and merges its response.
-async fn start_manager_run(
+pub(crate) async fn start_manager_run(
     state: &AppState,
     flow: &Flow,
     stored: &mut StoredRun,
