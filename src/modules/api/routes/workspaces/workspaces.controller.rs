@@ -14,15 +14,18 @@ use crate::modules::api::service::{
 
 #[path = "workspaces.export.rs"]
 mod export;
-pub(crate) use export::{
-    __path_export_workspace, __path_import_workspace, export_workspace, import_workspace,
-};
+#[path = "workspaces.import.rs"]
+mod import;
 #[cfg(test)]
 #[allow(
     unused_imports,
     reason = "test modules import API transfer fixtures through service"
 )]
-pub(crate) use export::{WorkspaceExportSystem, WorkspaceImport};
+pub(crate) use export::WorkspaceExportSystem;
+pub(crate) use export::{__path_export_workspace, export_workspace};
+#[cfg(test)]
+pub(crate) use import::WorkspaceImport;
+pub(crate) use import::{__path_import_workspace, import_workspace};
 
 /// Lists workspaces the authenticated caller may access through Auth Service.
 #[utoipa::path(
