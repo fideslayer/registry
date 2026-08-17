@@ -116,7 +116,10 @@ fn mutating_openapi_operations_match_request_body_requirements() {
         ("POST", "/api/v1/runs/{run_id}/stop"),
         ("POST", "/api/v1/schedules"),
         ("POST", "/api/v1/schedules/{schedule_id}/pause"),
-        ("PUT", "/api/v1/settings/environments"),
+        (
+            "PUT",
+            "/api/v1/workspaces/{workspace_id}/environment-prompts",
+        ),
         ("POST", "/api/v1/systems"),
         ("PUT", "/api/v1/systems/{system_id}"),
         ("PUT", "/api/v1/systems/{system_id}/members/{user_id}"),

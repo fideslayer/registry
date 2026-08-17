@@ -106,7 +106,7 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         )
         .route("/validations/start", post(start_validation_runs))
         .route(
-            "/settings/environments",
+            "/workspaces/{workspace_id}/environment-prompts",
             get(get_environment_settings).put(update_environment_settings),
         )
         .route(

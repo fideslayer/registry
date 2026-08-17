@@ -3,113 +3,53 @@ use std::collections::BTreeMap;
 use super::*;
 
 #[test]
-fn database_url_defaults_to_the_registry_postgres_service() {
-    assert_eq!(
-        database_url(None),
-        "postgresql://fideslayer_api:***@api-postgres:5432/fideslayer_registry"
-    );
-}
-
-#[test]
-fn environment_contract_uses_stable_system_id_separate_from_display_name() {
-    let environment: SystemEnvironment = serde_json::from_value(serde_json::json!({
-        "system_id": "checkout",
-        "system_name": "Checkout website",
-        "initial_prompt": "Run checkout staging.",
-        "access_policy": { "workspace_id": "legacy" }
-    }))
-    .expect("environment contract");
-
-    assert_eq!(environment.system_id.as_deref(), Some("checkout"));
-    assert_eq!(environment.system_name.as_deref(), Some("Checkout website"));
-    let serialized = serde_json::to_value(environment).expect("serialize environment");
-    assert!(serialized.get("access_policy").is_none());
-}
-
-#[test]
-fn environment_settings_round_trip_through_server_storage() {
+fn workspace_prompt_map_round_trips_through_storage() {
     let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
+    let settings = BTreeMap::from([
+        (
+            "qa".to_string(),
+            "Go to https://qa.example.com.".to_string(),
+        ),
+        (
+            "staging".to_string(),
+            "Go to https://staging.example.com.".to_string(),
+        ),
+    ]);
 
-    let defaults = load_environment_settings_for_test(&mut db).expect("default settings");
-    assert!(defaults.environments.contains_key("staging"));
-    assert!(defaults.environments.contains_key("prod"));
+    save_environment_settings_for_test(&mut db, "workspace-a", &settings).expect("save prompts");
 
-    let mut environments = BTreeMap::new();
-    db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-        &[
-            &"marketing",
-            &"Marketing website",
-            &"default",
-            &"2026-01-01T00:00:00Z",
-        ],
-    )
-    .expect("seed system");
-    environments.insert(
-        "qa".to_string(),
-        SystemEnvironment {
-            system_id: Some("marketing".to_string()),
-            system_name: Some("Marketing website".to_string()),
-            prompt: "Go to https://qa.x.com with shared QA data.".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-
-    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
-
-    assert_eq!(loaded, settings);
     assert_eq!(
-        loaded.environments["qa"].system_name.as_deref(),
-        Some("Marketing website")
+        load_environment_settings_for_test(&mut db, "workspace-a").expect("load prompts"),
+        settings
     );
+    assert!(load_environment_settings_for_test(&mut db, "workspace-b")
+        .expect("separate workspace")
+        .is_empty());
 }
 
 #[test]
-fn environment_settings_reject_blank_keys_and_prompts() {
-    let mut environments = BTreeMap::new();
-    environments.insert(
-        " ".to_string(),
-        SystemEnvironment {
-            system_id: Some("marketing".to_string()),
-            system_name: None,
-            prompt: "Go to staging.".to_string(),
-        },
-    );
-    environments.insert(
-        "staging".to_string(),
-        SystemEnvironment {
-            system_id: Some("marketing".to_string()),
-            system_name: None,
-            prompt: " ".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
+fn workspace_prompt_map_rejects_blank_keys_and_prompts() {
+    let settings = BTreeMap::from([
+        (" ".to_string(), "Go to staging.".to_string()),
+        ("staging".to_string(), " ".to_string()),
+    ]);
 
-    let error = validate_environment_settings_for_test(settings).expect_err("invalid settings");
+    let error = validate_environment_settings_for_test(settings).expect_err("invalid map");
 
     assert!(error.to_string().contains("environment key is required"));
-    assert!(error.to_string().contains("prompt is required"));
+    assert!(error.to_string().contains("environment prompt is required"));
 }
 
 #[test]
-fn environment_settings_normalize_run_prompt() {
-    let mut environments = BTreeMap::new();
-    environments.insert(
-        "prod".to_string(),
-        SystemEnvironment {
-            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
-            system_name: Some("Checkout website".to_string()),
-            prompt: "  Go to production checkout.  ".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-
-    let normalized = validate_environment_settings_for_test(settings).expect("valid settings");
+fn workspace_prompt_map_normalizes_literal_entries() {
+    let settings = BTreeMap::from([(
+        " prod ".to_string(),
+        "  Go to production checkout.  ".to_string(),
+    )]);
 
     assert_eq!(
-        normalized.environments["prod"].prompt,
-        "Go to production checkout."
+        validate_environment_settings_for_test(settings).expect("valid map"),
+        BTreeMap::from([("prod".to_string(), "Go to production checkout.".to_string(),)])
     );
 }

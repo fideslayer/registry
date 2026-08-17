@@ -153,9 +153,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
 fn startup_task_never_uses_a_flow_owned_target_url() {
     let flow = flow_for_test();
     let run = run_for_test();
-    let settings = EnvironmentSettings {
-        environments: std::collections::BTreeMap::new(),
-    };
+    let settings = EnvironmentSettings::new();
 
     let task = startup_task(&flow, &run, &settings);
 

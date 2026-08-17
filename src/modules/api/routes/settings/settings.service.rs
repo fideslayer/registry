@@ -3,97 +3,70 @@ use std::collections::BTreeMap;
 use axum::http::HeaderMap;
 
 use super::{
-    can_view_system, load_environment_settings, normalized_system_id, require_system_action,
-    save_environment_settings, ApiError, AppState, EnvironmentSettings, SystemEnvironment,
+    load_environment_settings, require_workspace_prompt_library_action, save_environment_settings,
+    ApiError, AppState, EnvironmentSettings,
 };
-use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
-/// Lists environment settings visible to the request principal.
+/// Loads the authenticated caller's workspace prompt library.
 pub(crate) async fn visible_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
+    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let settings = state.with_db(load_environment_settings)?;
-    let mut environments = BTreeMap::new();
-    for (key, environment) in settings.environments {
-        let system_id = environment_system_id(&key, environment.system_id.as_deref())?;
-        if can_view_system(state, headers, &system_id).await? {
-            environments.insert(key, environment);
-        }
-    }
-    Ok(EnvironmentSettings { environments })
+    let workspace_id = required_workspace_id(workspace_id)?;
+    require_workspace_prompt_library_action(state, headers, &workspace_id, "read").await?;
+    state.with_db(|db| load_environment_settings(db, &workspace_id))
 }
 
-/// Validates, authorizes, and persists replacement environment settings.
+/// Validates, authorizes, and persists a replacement workspace prompt library.
 pub(crate) async fn replace_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
+    workspace_id: &str,
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
+    let workspace_id = required_workspace_id(workspace_id)?;
+    require_workspace_prompt_library_action(state, headers, &workspace_id, "write").await?;
     let normalized = validate_environment_settings(settings)?;
-    for (key, environment) in &normalized.environments {
-        let system_id = environment_system_id(key, environment.system_id.as_deref())?;
-        require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
-    }
-    state.with_db(|db| save_environment_settings(db, &normalized))?;
+    state.with_db(|db| save_environment_settings(db, &workspace_id, &normalized))?;
     Ok(normalized)
 }
 
-fn environment_system_id(key: &str, system_id: Option<&str>) -> Result<String, ApiError> {
-    normalized_system_id(system_id.unwrap_or(key))
-}
-
-/// Validates and normalizes environment settings before persistence.
+/// Validates and normalizes a literal environment-to-prompt map before persistence.
 pub(crate) fn validate_environment_settings(
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
     let mut errors = Vec::new();
     let mut environments = BTreeMap::new();
-    for (key, environment) in settings.environments {
+    for (key, prompt) in settings {
         let key = key.trim().to_string();
-        let prompt = environment.prompt.trim().to_string();
+        let prompt = prompt.trim().to_string();
         if key.is_empty() {
             errors.push("environment key is required".to_string());
         }
         if prompt.is_empty() {
-            errors.push("prompt is required".to_string());
+            errors.push("environment prompt is required".to_string());
         }
         if key.is_empty() || prompt.is_empty() {
             continue;
         }
-        let system_id = environment
-            .system_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(normalized_system_id)
-            .transpose()?;
-        let system_name = environment
-            .system_name
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(ToString::to_string);
-        if system_id.is_none() {
-            errors.push(format!("environment '{key}' requires system_id"));
-        }
-        if system_id.is_none() {
-            continue;
-        }
-        let environment = SystemEnvironment {
-            system_id,
-            system_name,
-            prompt,
-        };
-        if environments.insert(key.clone(), environment).is_some() {
+        if environments.insert(key.clone(), prompt).is_some() {
             errors.push(format!(
                 "environment key '{key}' is duplicated after trimming"
             ));
         }
     }
     if errors.is_empty() {
-        Ok(EnvironmentSettings { environments })
+        Ok(environments)
     } else {
         Err(ApiError::BadRequest(errors.join("; ")))
     }
+}
+
+fn required_workspace_id(workspace_id: &str) -> Result<String, ApiError> {
+    let workspace_id = workspace_id.trim();
+    if workspace_id.is_empty() {
+        return Err(ApiError::BadRequest("workspace_id is required".to_string()));
+    }
+    Ok(workspace_id.to_string())
 }

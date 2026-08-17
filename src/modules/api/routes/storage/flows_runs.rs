@@ -1,12 +1,8 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
-use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
-};
+use crate::modules::api::service::{run_db, ApiError, EnvironmentSettings, Flow, StoredRun};
 
-use super::{
-    json_insert, load_json, load_optional_json, ENVIRONMENT_SETTINGS_KEY, FLOWS, RUNS, SETTINGS,
-};
+use super::{json_insert, load_json, load_optional_json, FLOWS, RUNS};
 
 /// Loads all flows ordered by creation time.
 pub(crate) fn load_flows(db: &mut postgres::Client) -> Result<Vec<Flow>, ApiError> {
@@ -57,93 +53,43 @@ pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), Ap
     )
 }
 
-/// Loads relational environments, preserving the legacy JSON only before V4 data exists.
+/// Loads the literal prompt map owned by one Workspace.
 pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
+    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
-    run_db(|| load_environment_settings_in_worker(db))
+    run_db(|| {
+        let rows = db.query(
+            "SELECT environment_key, prompt FROM workspace_environment_prompts WHERE workspace_id = $1 ORDER BY environment_key",
+            &[&workspace_id],
+        )?;
+        rows.into_iter()
+            .map(|row| Ok((row.try_get(0)?, row.try_get(1)?)))
+            .collect::<Result<EnvironmentSettings, ApiError>>()
+    })
 }
 
-fn load_environment_settings_in_worker(
-    db: &mut postgres::Client,
-) -> Result<EnvironmentSettings, ApiError> {
-    let rows = db.query(
-        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt
-         FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
-        &[],
-    )?;
-    if !rows.is_empty() {
-        let environments = rows
-            .iter()
-            .map(|row| {
-                Ok((
-                    row.try_get(0)?,
-                    SystemEnvironment {
-                        system_id: Some(row.try_get(1)?),
-                        system_name: Some(row.try_get(2)?),
-                        prompt: row.try_get(3)?,
-                    },
-                ))
-            })
-            .collect::<Result<_, ApiError>>()?;
-        return Ok(EnvironmentSettings { environments });
-    }
-    load_optional_json(
-        db,
-        Query::select()
-            .column(Alias::new("data"))
-            .from(Alias::new(SETTINGS))
-            .and_where(Expr::col(Alias::new("key")).eq(ENVIRONMENT_SETTINGS_KEY))
-            .to_owned(),
-    )
-    .map(Option::unwrap_or_default)
-}
-
-/// Replaces relational environment rows and retains a compatibility JSON projection.
+/// Replaces the literal prompt map owned by one Workspace.
 pub(crate) fn save_environment_settings(
     db: &mut postgres::Client,
+    workspace_id: &str,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
-    run_db(|| save_environment_settings_in_worker(db, settings))
-}
-
-fn save_environment_settings_in_worker(
-    db: &mut postgres::Client,
-    settings: &EnvironmentSettings,
-) -> Result<(), ApiError> {
-    db.execute("DELETE FROM environments", &[])?;
-    for (id, environment) in &settings.environments {
-        let system_id = environment.system_id.as_deref().ok_or_else(|| {
-            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
-        })?;
-        db.execute(
-            "INSERT INTO environments (id, system_id, name, initial_prompt, created_at)
-             VALUES ($1, ($2::text)::uuid, $3, $4, $5)",
-            &[
-                id,
-                &system_id,
-                id,
-                &environment.prompt,
-                &"1970-01-01T00:00:00Z",
-            ],
+    run_db(|| {
+        let mut transaction = db.transaction()?;
+        transaction.execute(
+            "DELETE FROM workspace_environment_prompts WHERE workspace_id = $1",
+            &[&workspace_id],
         )?;
-    }
-    json_insert(
-        db,
-        Query::insert()
-            .into_table(Alias::new(SETTINGS))
-            .columns([Alias::new("key"), Alias::new("data")])
-            .values_panic([
-                ENVIRONMENT_SETTINGS_KEY.into(),
-                serde_json::to_string(settings)?.into(),
-            ])
-            .on_conflict(
-                OnConflict::column(Alias::new("key"))
-                    .update_column(Alias::new("data"))
-                    .to_owned(),
-            )
-            .to_owned(),
-    )
+        for (environment_key, prompt) in settings {
+            transaction.execute(
+                "INSERT INTO workspace_environment_prompts (workspace_id, environment_key, prompt) VALUES ($1, $2, $3)",
+                &[&workspace_id, environment_key, prompt],
+            )?;
+        }
+        transaction.commit()?;
+        Ok(())
+    })
 }
 
 /// Loads all stored runs ordered by creation time.

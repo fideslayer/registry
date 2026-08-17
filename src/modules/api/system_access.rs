@@ -68,6 +68,55 @@ pub(crate) async fn require_workspace_membership(
     }
 }
 
+/// Requires an Auth Service decision for the Workspace-owned prompt library.
+///
+/// The `environment_prompt_library` resource has the same id as its Workspace.
+/// Auth Service owns the OpenFGA relation and grants; Registry stores only the
+/// literal prompt map after that decision succeeds.
+pub(crate) async fn require_workspace_prompt_library_action(
+    state: &AppState,
+    headers: &HeaderMap,
+    workspace_id: &str,
+    action: &str,
+) -> Result<(), ApiError> {
+    state.settings.user_management.validate_for_startup()?;
+    let token = bearer_token(headers)?;
+    let response = state
+        .client
+        .post(format!(
+            "{}/v1/authorize",
+            state.settings.user_management.auth_service_url
+        ))
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(
+            "X-Auth-Service-Key",
+            &state.settings.user_management.auth_service_api_key,
+        )
+        .json(&serde_json::json!({
+            "action": action,
+            "resource": {
+                "resource_type": "environment_prompt_library",
+                "resource_id": workspace_id,
+                "workspace_id": workspace_id,
+            },
+            "context": {"mfa_required": false},
+        }))
+        .send()
+        .await?;
+    if response.status() == StatusCode::UNAUTHORIZED {
+        return Err(ApiError::Unauthorized);
+    }
+    if response
+        .error_for_status()?
+        .json::<AuthorizationDecision>()
+        .await?
+        .allow
+    {
+        Ok(())
+    } else {
+        Err(ApiError::Forbidden)
+    }
+}
 async fn authorize_system_action(
     state: &AppState,
     headers: &HeaderMap,

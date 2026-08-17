@@ -78,23 +78,11 @@ fn start_validation_runs_request_carries_unified_trigger_intent() {
 
 #[test]
 fn unified_run_trigger_requires_environment_prompt() {
-    let mut settings = EnvironmentSettings::default();
-    settings.environments.insert(
-        EnvironmentKey::parse("staging").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("marketing".to_string()),
-            prompt: "Run against staging.".to_string(),
-        },
-    );
+    let mut settings = EnvironmentSettings::new();
+    settings.insert("staging".to_string(), "Run against staging.".to_string());
 
     validate_selected_environment_for_test(&settings, "staging").unwrap();
-    settings
-        .environments
-        .get_mut("staging")
-        .unwrap()
-        .prompt
-        .clear();
+    settings.get_mut("staging").unwrap().clear();
 
     let err = validate_selected_environment_for_test(&settings, "staging").unwrap_err();
 

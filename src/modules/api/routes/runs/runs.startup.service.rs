@@ -5,16 +5,12 @@ use super::{agent_policy, EnvironmentSettings, Flow, Run};
 
 /// Startup task operation for the product API server.
 pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
-    let environment = selected_environment(settings, run);
-    let environment_prompt = environment.map(|item| item.prompt.as_str());
-    let system_name = environment.and_then(|item| item.system_name.as_deref());
+    let environment_prompt = selected_environment(settings, run);
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.skill),
         "environment_key": run.environment_key,
-        "system_name": system_name,
         "environment_prompt": environment_prompt,
         "agent_policy": agent_policy(flow, run),
-
         "flow_id": flow.id,
         "flow_name": flow.name,
         "run_id": run.id,
@@ -27,11 +23,10 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSetting
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
-) -> Option<&'settings super::SystemEnvironment> {
+) -> Option<&'settings str> {
     run.environment_key
         .as_deref()
-        .and_then(|key| settings.environments.get(key))
-        .or_else(|| settings.environments.values().next())
+        .and_then(|key| settings.get(key).map(String::as_str))
 }
 
 /// Build the task prompt by prepending the selected environment instruction.

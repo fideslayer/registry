@@ -3,13 +3,14 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
+    now_iso, required_flow_system_id, save_run, startup_task, AppState, Flow, Run, RunStatus,
+    RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
 use crate::modules::api::service::ApiError;
 
-use super::{EnvironmentSettings, SystemEnvironment};
+use super::EnvironmentSettings;
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
@@ -79,7 +80,18 @@ pub(crate) async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let environment_settings = state.with_db(load_environment_settings)?;
+    let environment_settings = state.with_db(|db| {
+        let system_id = required_flow_system_id(flow)?;
+        let workspace_id = db
+            .query_opt(
+                "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
+                &[&system_id],
+            )?
+            .map(|row| row.try_get::<_, String>(0))
+            .transpose()?
+            .ok_or_else(|| ApiError::BadRequest("flow system is not configured".to_string()))?;
+        load_environment_settings(db, &workspace_id)
+    })?;
     let manager_start = manager_start_payload(
         flow,
         &stored.run,
@@ -116,17 +128,11 @@ pub(crate) fn manager_start_payload(
     api_base_url: &str,
 ) -> Result<Value, ApiError> {
     let run_prefix = run.id.chars().take(8).collect::<String>();
-    let environment = selected_environment(settings, run);
-    let environment_key = run
-        .environment_key
-        .as_deref()
-        .or_else(|| environment.map(|(key, _)| key.as_str()));
-    let system_name = environment.and_then(|(_, item)| item.system_name.as_deref());
+    let environment_key = run.environment_key.as_deref();
     let artifacts_s3_prefix = format!("runs/{}", run.id);
     let langsmith_metadata = serde_json::json!({
         "fideslayer_run_id": run.id,
         "fideslayer_flow_id": flow.id,
-        "fideslayer_system_name": system_name,
         "fideslayer_environment_key": environment_key,
         "fideslayer_trace_id": adapter_trace_id(&run.id),
         "fideslayer_trigger": run.trigger,
@@ -139,7 +145,6 @@ pub(crate) fn manager_start_payload(
             "BRIDGE_FIDESLAYER_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
             "FIDESLAYER_RUN_ID": run.id,
             "FIDESLAYER_FLOW_ID": flow.id,
-            "FIDESLAYER_SYSTEM_NAME": system_name,
             "FIDESLAYER_ENVIRONMENT_KEY": environment_key,
             "FIDESLAYER_API_BASE_URL": api_base_url.trim_end_matches('/'),
             "FIDESLAYER_ARTIFACTS_S3_PREFIX": artifacts_s3_prefix,
@@ -156,15 +161,4 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
     stored.run.status = RunStatus::Failed;
     stored.run.report = Some(format!("manager start failed: {reason}"));
     stored.run.finished_at = Some(now_iso());
-}
-
-/// Select the concrete environment for this run, falling back to the first configured one.
-fn selected_environment<'settings>(
-    settings: &'settings EnvironmentSettings,
-    run: &Run,
-) -> Option<(&'settings String, &'settings SystemEnvironment)> {
-    run.environment_key
-        .as_deref()
-        .and_then(|key| settings.environments.get_key_value(key))
-        .or_else(|| settings.environments.iter().next())
 }

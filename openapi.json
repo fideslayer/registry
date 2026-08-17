@@ -329,6 +329,15 @@
         ],
         "type": "string"
       },
+      "BTreeMap": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
       "BaselineSelection": {
         "description": "Baseline selection metadata used by comparison surfaces.",
         "properties": {
@@ -614,22 +623,6 @@
           "environment_key",
           "flow_ids"
         ],
-        "type": "object"
-      },
-      "EnvironmentSettings": {
-        "description": "Shared environment prompt settings for product runs.",
-        "properties": {
-          "environments": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/SystemEnvironment"
-            },
-            "description": "Predefined environment prompts keyed by stable environment name.",
-            "propertyNames": {
-              "type": "string"
-            },
-            "type": "object"
-          }
-        },
         "type": "object"
       },
       "Evidence": {
@@ -1808,102 +1801,6 @@
           "id",
           "name",
           "workspace_id"
-        ],
-        "type": "object"
-      },
-      "SystemAccessGrant": {
-        "description": "One attribute-based access grant. All required attributes must match the principal.",
-        "properties": {
-          "required": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "propertyNames": {
-              "type": "string"
-            },
-            "type": "object"
-          }
-        },
-        "required": [
-          "required"
-        ],
-        "type": "object"
-      },
-      "SystemAccessPolicy": {
-        "description": "Attribute-based allow policy for one System resource.",
-        "properties": {
-          "grants": {
-            "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/SystemAccessGrant"
-              },
-              "type": "array"
-            },
-            "description": "Positive allow grants keyed by protected action.",
-            "propertyNames": {
-              "description": "Protected action that must be allowed for a System-scoped resource.",
-              "enum": [
-                "view_system",
-                "edit_system",
-                "manage_environments",
-                "create_flow",
-                "edit_flow",
-                "manage_reports",
-                "trigger_run",
-                "view_report",
-                "manage_access",
-                "delete_system"
-              ],
-              "type": "string"
-            },
-            "type": "object"
-          },
-          "workspace_id": {
-            "description": "Workspace boundary the System belongs to.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "workspace_id",
-          "grants"
-        ],
-        "type": "object"
-      },
-      "SystemEnvironment": {
-        "description": "Named System environment startup instruction.",
-        "properties": {
-          "access_policy": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/SystemAccessPolicy",
-                "description": "Attribute-based access policy for this System boundary."
-              }
-            ]
-          },
-          "prompt": {
-            "description": "Reusable instruction that tells the agent which target and conditions to test.",
-            "type": "string"
-          },
-          "system_id": {
-            "description": "Stable persisted System identifier used for authorization and relations.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "system_name": {
-            "description": "Product system this environment belongs to, for example a managed website.\n\nThis is a backward-compatible display projection, not an authorization key.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "prompt"
         ],
         "type": "object"
       },
@@ -3223,56 +3120,6 @@
         ]
       }
     },
-    "/api/v1/settings/environments": {
-      "get": {
-        "operationId": "get_environment_settings",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
-                }
-              }
-            },
-            "description": "Environment settings"
-          }
-        },
-        "summary": "Loads predefined system environment settings.",
-        "tags": [
-          "settings_route"
-        ]
-      },
-      "put": {
-        "operationId": "update_environment_settings",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnvironmentSettings"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
-                }
-              }
-            },
-            "description": "Updated environment settings"
-          }
-        },
-        "summary": "Replaces predefined system environment settings.",
-        "tags": [
-          "settings_route"
-        ]
-      }
-    },
     "/api/v1/systems": {
       "get": {
         "operationId": "list_systems",
@@ -3935,6 +3782,78 @@
         "summary": "Archives a Workspace, the safe retirement path Auth Service exposes in place\nof a destructive delete.",
         "tags": [
           "workspaces_writes"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/environment-prompts": {
+      "get": {
+        "operationId": "get_environment_settings",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BTreeMap"
+                }
+              }
+            },
+            "description": "Workspace environment prompt map"
+          }
+        },
+        "summary": "Loads literal environment prompts for one authorized Workspace.",
+        "tags": [
+          "settings_route"
+        ]
+      },
+      "put": {
+        "operationId": "update_environment_settings",
+        "parameters": [
+          {
+            "description": "Workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BTreeMap"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BTreeMap"
+                }
+              }
+            },
+            "description": "Updated workspace environment prompt map"
+          }
+        },
+        "summary": "Replaces literal environment prompts for one authorized Workspace.",
+        "tags": [
+          "settings_route"
         ]
       }
     },

@@ -1,10 +1,10 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
-    require_system_action, required_flow_system_id, save_validation, validation_status,
-    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsRequest,
-    StartValidationRunsResponse, StoredRun, Validation, ValidationStatus,
+    create_run_for_flow, load_environment_settings, load_flow, require_system_action,
+    required_flow_system_id, save_validation, validation_status, CreateRunOptions, Flow, Json, Run,
+    RunTrigger, StartValidationRunsRequest, StartValidationRunsResponse, StoredRun, Validation,
+    ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -20,18 +20,12 @@ pub(crate) async fn start_validation_runs(
     headers: HeaderMap,
     Json(request): Json<super::StartValidationRunsRequest>,
 ) -> Result<Json<StartValidationRunsResponse>, super::ApiError> {
-    let environment_key = validate_environment_key(&state, &request.environment_key)?;
+    let environment_key = normalize_environment_key(&request.environment_key)?;
     let flow_ids = normalize_ids(request.flow_ids, "run trigger requires at least one flow")?;
     let flows = load_requested_flows(&state, &flow_ids)?;
-    let environment_system_id = environment_system_id(&state, &environment_key)?;
+    validate_environment_for_flows(&state, &environment_key, &flows)?;
     for flow in &flows {
         let system_id = required_flow_system_id(flow)?;
-        if system_id != environment_system_id {
-            return Err(super::ApiError::BadRequest(format!(
-                "flow '{}' does not belong to selected system environment '{environment_key}'",
-                flow.id
-            )));
-        }
         require_system_action(&state, &headers, system_id, SystemAction::TriggerRun).await?;
     }
 
@@ -48,44 +42,53 @@ pub(crate) async fn start_validation_runs(
     }))
 }
 
-/// Ensures the selected System Environment can supply run context before starting jobs.
+/// Ensures the selected Workspace prompt can supply run context before starting jobs.
 pub(crate) fn validate_selected_environment(
     settings: &super::EnvironmentSettings,
     key: &str,
 ) -> Result<(), super::ApiError> {
-    let environment = settings.environments.get(key).ok_or_else(|| {
-        super::ApiError::BadRequest(format!("system environment '{key}' is not configured"))
+    let prompt = settings.get(key).ok_or_else(|| {
+        super::ApiError::BadRequest(format!("workspace environment '{key}' is not configured"))
     })?;
-    if environment.prompt.trim().is_empty() {
+    if prompt.trim().is_empty() {
         return Err(super::ApiError::BadRequest(format!(
-            "system environment '{key}' is missing prompt"
+            "workspace environment '{key}' is missing prompt"
         )));
     }
     Ok(())
 }
 
-fn validate_environment_key(state: &super::AppState, key: &str) -> Result<String, super::ApiError> {
+fn normalize_environment_key(key: &str) -> Result<String, super::ApiError> {
     let environment_key = key.trim().to_string();
     if environment_key.is_empty() {
         return Err(super::ApiError::BadRequest(
-            "run trigger requires a system environment".to_string(),
+            "run trigger requires a workspace environment".to_string(),
         ));
     }
-    let settings = state.with_db(load_environment_settings)?;
-    validate_selected_environment(&settings, &environment_key)?;
     Ok(environment_key)
 }
 
-fn environment_system_id(
+fn validate_environment_for_flows(
     state: &super::AppState,
     environment_key: &str,
-) -> Result<String, super::ApiError> {
-    let settings = state.with_db(load_environment_settings)?;
-    let environment = settings
-        .environments
-        .get(environment_key)
-        .ok_or_else(|| super::ApiError::BadRequest("system environment not found".to_string()))?;
-    normalized_system_id(environment.system_id.as_deref().unwrap_or(environment_key))
+    flows: &[Flow],
+) -> Result<(), super::ApiError> {
+    let workspace_id = state.with_db(|db| {
+        let system_id = required_flow_system_id(
+            flows
+                .first()
+                .ok_or_else(|| super::ApiError::BadRequest("no flows selected".to_string()))?,
+        )?;
+        db.query_opt(
+            "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
+            &[&system_id],
+        )?
+        .map(|row| row.try_get::<_, String>(0))
+        .transpose()?
+        .ok_or_else(|| super::ApiError::BadRequest("flow system is not configured".to_string()))
+    })?;
+    let settings = state.with_db(|db| load_environment_settings(db, &workspace_id))?;
+    validate_selected_environment(&settings, environment_key)
 }
 
 fn load_requested_flows(
