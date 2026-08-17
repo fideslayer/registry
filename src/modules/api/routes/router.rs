@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     http::{header, HeaderValue, Method},
-    routing::{get, patch, post, put},
+    routing::{get, post, put},
     Router,
 };
 use tower_http::{
@@ -11,20 +11,20 @@ use tower_http::{
 };
 
 use crate::modules::api::service::{
-    archive_run, archive_workspace, artifact, create_flow, create_report, create_run,
-    create_schedule, create_system, create_system_schedule, create_validation, create_workspace,
-    create_workspace_membership, delete_report, delete_run, delete_system,
-    delete_workspace_membership, execute_run, export_workspace, get_environment_settings,
-    get_evidence, get_flow, get_report, get_run, get_system, get_token_attribute_profile,
-    get_workspace, health, import_workspace, list_flows, list_reports, list_runs, list_schedules,
-    list_system_members, list_system_schedules, list_systems, list_validations,
-    list_workspace_memberships, list_workspaces, mcp, pause_schedule, put_token_attribute_profile,
-    remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
-    unarchive_run, update_environment_settings, update_flow, update_report, update_run,
-    update_system, update_workspace, update_workspace_membership, upsert_system_member, AppState,
+    archive_run, artifact, create_flow, create_report, create_run, create_schedule, create_system,
+    create_system_schedule, create_validation, delete_report, delete_run, delete_system,
+    execute_run, get_environment_settings, get_evidence, get_flow, get_report, get_run, get_system,
+    get_token_attribute_profile, health, list_flows, list_reports, list_runs, list_schedules,
+    list_system_members, list_system_schedules, list_systems, list_validations, mcp,
+    pause_schedule, put_token_attribute_profile, remove_system_member, resume_schedule, review_run,
+    start_run, start_validation_runs, stop_run, unarchive_run, update_environment_settings,
+    update_flow, update_report, update_run, update_system, upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
+
+#[path = "workspaces/router.rs"]
+mod workspaces;
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
@@ -67,25 +67,7 @@ pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
 /// Builds the canonical versioned product API routes.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/workspaces", get(list_workspaces).post(create_workspace))
-        .route(
-            "/workspaces/{workspace_id}",
-            get(get_workspace).patch(update_workspace),
-        )
-        .route("/workspaces/{workspace_id}/export", get(export_workspace))
-        .route("/workspaces/{workspace_id}/import", post(import_workspace))
-        .route(
-            "/workspaces/{workspace_id}/archive",
-            post(archive_workspace),
-        )
-        .route(
-            "/workspaces/{workspace_id}/memberships",
-            get(list_workspace_memberships).post(create_workspace_membership),
-        )
-        .route(
-            "/workspaces/{workspace_id}/memberships/{user_id}",
-            patch(update_workspace_membership).delete(delete_workspace_membership),
-        )
+        .merge(workspaces::router())
         .route("/systems", get(list_systems).post(create_system))
         .route(
             "/systems/{system_id}",
