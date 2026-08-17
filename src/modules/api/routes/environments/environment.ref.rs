@@ -36,4 +36,31 @@ impl EnvironmentRef {
     pub(crate) fn system_id(&self) -> &str {
         &self.system_id
     }
+
+    /// Returns the canonical deployment Environment key.
+    pub(crate) fn key(&self) -> &EnvironmentKey {
+        &self.key
+    }
+}
+
+/// Registry-owned deployment Environment configuration.
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct DeploymentEnvironment {
+    /// Canonical System-scoped Environment identity.
+    pub(crate) reference: EnvironmentRef,
+    /// Optional display name for the owning System.
+    pub(crate) system_name: Option<String>,
+    /// Reusable agent instruction for this deployment target.
+    pub(crate) prompt: String,
+}
+
+impl DeploymentEnvironment {
+    /// Creates a deployment Environment with no display-name projection.
+    pub(crate) fn new(reference: EnvironmentRef, prompt: String) -> Self {
+        Self {
+            reference,
+            system_name: None,
+            prompt,
+        }
+    }
 }

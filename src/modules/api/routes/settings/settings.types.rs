@@ -1,36 +1,40 @@
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 
-use super::SystemEnvironment;
+use super::{DeploymentEnvironment, EnvironmentRef};
 
 /// Shared environment prompt settings for product runs.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize, utoipa::ToSchema)]
 pub(crate) struct EnvironmentSettings {
-    /// Predefined environment prompts keyed by stable environment name.
+    /// Registry-owned deployment Environments, each scoped to its owning System.
     #[serde(default)]
-    pub(crate) environments: BTreeMap<String, SystemEnvironment>,
+    pub(crate) environments: Vec<DeploymentEnvironment>,
 }
 
 impl Default for EnvironmentSettings {
     fn default() -> Self {
-        let mut environments = BTreeMap::new();
-        environments.insert(
-            "prod".to_string(),
-            SystemEnvironment {
-                system_id: Some("primary-website".to_string()),
-                system_name: Some("Primary website".to_string()),
-                prompt: "Use the production release-owner target at https://app.x.com.".to_string(),
-            },
-        );
-        environments.insert(
-            "staging".to_string(),
-            SystemEnvironment {
-                system_id: Some("primary-website".to_string()),
-                system_name: Some("Primary website".to_string()),
-                prompt: "Use the staging target at https://stg.x.com with seeded data.".to_string(),
-            },
-        );
-        Self { environments }
+        Self {
+            environments: vec![
+                DeploymentEnvironment {
+                    reference: EnvironmentRef::parse(
+                        "00000000-0000-0000-0000-000000000001",
+                        "prod",
+                    )
+                    .expect("static environment reference"),
+                    system_name: Some("Primary website".to_string()),
+                    prompt: "Use the production release-owner target at https://app.x.com."
+                        .to_string(),
+                },
+                DeploymentEnvironment {
+                    reference: EnvironmentRef::parse(
+                        "00000000-0000-0000-0000-000000000001",
+                        "staging",
+                    )
+                    .expect("static environment reference"),
+                    system_name: Some("Primary website".to_string()),
+                    prompt: "Use the staging target at https://stg.x.com with seeded data."
+                        .to_string(),
+                },
+            ],
+        }
     }
 }

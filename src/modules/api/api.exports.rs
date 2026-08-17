@@ -6,6 +6,8 @@ pub(crate) use artifacts_route::recorded_artifact_file;
 pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
 pub(crate) use database_thread::run_db;
+pub(crate) use environment_key::EnvironmentKey;
+pub(crate) use environment_ref::{DeploymentEnvironment, EnvironmentRef};
 #[cfg(test)]
 pub(crate) use comparison_helpers::comparison_key;
 pub(crate) use comparison_types::{

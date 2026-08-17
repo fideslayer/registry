@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
+    run_db, ApiError, DeploymentEnvironment, EnvironmentRef, EnvironmentSettings, Flow, StoredRun,
 };
 
 use super::{
@@ -68,22 +68,23 @@ fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     let rows = db.query(
-        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt
-         FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
+        "SELECT e.environment_key, e.system_id::text, s.name, e.initial_prompt
+         FROM environments e JOIN systems s ON s.id = e.system_id
+         ORDER BY e.system_id, e.environment_key",
         &[],
     )?;
     if !rows.is_empty() {
         let environments = rows
             .iter()
             .map(|row| {
-                Ok((
-                    row.try_get(0)?,
-                    SystemEnvironment {
-                        system_id: Some(row.try_get(1)?),
-                        system_name: Some(row.try_get(2)?),
-                        prompt: row.try_get(3)?,
-                    },
-                ))
+                let system_id: String = row.try_get(1)?;
+                let environment_key: String = row.try_get(0)?;
+                Ok(DeploymentEnvironment {
+                    reference: EnvironmentRef::parse(system_id, environment_key)
+                        .map_err(ApiError::BadRequest)?,
+                    system_name: Some(row.try_get(2)?),
+                    prompt: row.try_get(3)?,
+                })
             })
             .collect::<Result<_, ApiError>>()?;
         return Ok(EnvironmentSettings { environments });
@@ -112,17 +113,14 @@ fn save_environment_settings_in_worker(
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
     db.execute("DELETE FROM environments", &[])?;
-    for (id, environment) in &settings.environments {
-        let system_id = environment.system_id.as_deref().ok_or_else(|| {
-            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
-        })?;
+    for environment in &settings.environments {
         db.execute(
-            "INSERT INTO environments (id, system_id, name, initial_prompt, created_at)
+            "INSERT INTO environments (environment_key, system_id, name, initial_prompt, created_at)
              VALUES ($1, ($2::text)::uuid, $3, $4, $5)",
             &[
-                id,
-                &system_id,
-                id,
+                &environment.reference.key().as_str(),
+                &environment.reference.system_id(),
+                &environment.reference.key().as_str(),
                 &environment.prompt,
                 &"1970-01-01T00:00:00Z",
             ],
