@@ -83,6 +83,7 @@ fn stored_run_deserializes_existing_rows_without_archive_field() {
     assert_eq!(stored.run.id, "run-1");
     assert_eq!(stored.run.agent_result, Some(1.0));
     assert_eq!(stored.run.archived_at, None);
+    assert_eq!(stored.run.environment, None);
 }
 
 #[test]
