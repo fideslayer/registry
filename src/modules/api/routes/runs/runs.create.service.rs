@@ -19,11 +19,12 @@ pub(crate) struct CreateRunOptions {
     pub(crate) schedule_id: Option<String>,
     /// Scheduled occurrence time for scheduled runs.
     pub(crate) scheduled_for: Option<String>,
-    /// Environment identity selected for this run.
+    /// Deployment environment selected for the application under test. This
+    /// does not choose the agent execution layer.
     pub(crate) environment_key: Option<String>,
 }
 
-/// Enqueues a flow run through the manager and stores normalized run state.
+/// Creates and persists a Ready flow Run before any manager startup.
 pub(crate) async fn create_run_for_flow(
     state: &AppState,
     flow: &Flow,

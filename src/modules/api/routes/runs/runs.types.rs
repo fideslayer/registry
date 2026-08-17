@@ -49,10 +49,11 @@ pub struct Run {
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
     #[serde(default)]
-    /// Environment selected for this run.
+    /// Deployment environment selected for the application under test (for
+    /// example, development, staging, or production), not an execution layer.
     pub(crate) environment_key: Option<String>,
     #[serde(default)]
-    /// Explicit execution configuration selected when the user starts this Run.
+    /// Explicit agent execution layer selected when a Ready Run is executed.
     pub(crate) execution_target: Option<RunExecutionTarget>,
 }
 
@@ -89,7 +90,8 @@ pub enum RunStatus {
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-/// Explicit execution targets for a Run.
+/// Agent execution layers for a Run. These are independent of the deployment
+/// environment that identifies the application target under test.
 pub enum RunExecutionTarget {
     /// Start through the user's locally configured agent runtime.
     LocalAgent,
