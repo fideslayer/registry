@@ -43,7 +43,7 @@ pub(crate) async fn export_workspace(
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
 
     Ok(Json(WorkspaceExport {
-        version: 1,
+        version: 2,
         workspace_id,
         systems: systems
             .into_iter()

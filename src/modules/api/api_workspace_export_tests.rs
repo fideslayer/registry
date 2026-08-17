@@ -98,7 +98,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     assert_eq!(
         serde_json::to_value(export).expect("export JSON"),
         serde_json::json!({
-            "version": 1,
+            "version": 2,
             "workspace_id": "workspace-main",
             "systems": [{
                 "id": system_id,
