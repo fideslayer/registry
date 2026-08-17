@@ -22,9 +22,9 @@ mod import;
     reason = "test modules import API transfer fixtures through service"
 )]
 pub(crate) use export::WorkspaceExportSystem;
-pub(crate) use export::{__path_export_workspace, export_workspace};
 #[cfg(test)]
-pub(crate) use import::WorkspaceImport;
+pub(crate) use export::WorkspaceImport;
+pub(crate) use export::{__path_export_workspace, export_workspace};
 pub(crate) use import::{__path_import_workspace, import_workspace};
 
 /// Lists workspaces the authenticated caller may access through Auth Service.

@@ -4,7 +4,7 @@ use super::*;
 fn startup_task_uses_selected_workspace_environment_prompt() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("prod").expect("key"),
+        "prod".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
@@ -13,7 +13,7 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
         },
     );
     environments.insert(
-        EnvironmentKey::parse("staging").expect("key"),
+        "staging".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
@@ -47,7 +47,7 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
 fn startup_task_does_not_need_flow_owned_environments() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("qa").expect("key"),
+        "qa".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
@@ -75,7 +75,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
 fn workspace_environment_prompt_is_first_class_target_context() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("qa").expect("key"),
+        "qa".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
@@ -101,7 +101,7 @@ fn workspace_environment_prompt_is_first_class_target_context() {
 fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
     let mut environments = std::collections::BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("prod").expect("key"),
+        "prod".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
@@ -134,4 +134,24 @@ fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
         .as_str()
         .expect("metadata string")
         .contains("fideslayer_system_name"));
+}
+
+#[test]
+fn manager_start_payload_omits_unresolved_optional_environment_values() {
+    let settings = EnvironmentSettings {
+        environments: std::collections::BTreeMap::new(),
+    };
+    let flow = flow_for_test();
+    let run = Run {
+        environment_key: Some("local".to_string()),
+        ..run_for_test()
+    };
+
+    let payload = manager_start_payload(&flow, &run, &settings, "https://api.fideslayer.local/")
+        .expect("manager payload");
+    let env = payload["env"].as_object().expect("environment object");
+
+    assert!(!env.contains_key("FIDESLAYER_SYSTEM_NAME"));
+    assert_eq!(env["FIDESLAYER_ENVIRONMENT_KEY"], "local");
+    assert!(env.values().all(serde_json::Value::is_string));
 }

@@ -80,7 +80,7 @@ fn start_validation_runs_request_carries_unified_trigger_intent() {
 fn unified_run_trigger_requires_environment_prompt() {
     let mut settings = EnvironmentSettings::default();
     settings.environments.insert(
-        EnvironmentKey::parse("staging").expect("key"),
+        "staging".to_string(),
         SystemEnvironment {
             system_id: None,
             system_name: Some("marketing".to_string()),

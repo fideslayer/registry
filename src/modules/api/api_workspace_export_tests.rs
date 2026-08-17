@@ -79,7 +79,6 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                             system_id: Some(system_id.to_string()),
                             system_name: Some("Checkout".to_string()),
                             prompt: "Use staging checkout.".to_string(),
-                            access_policy: None,
                         },
                     )]),
                 },
