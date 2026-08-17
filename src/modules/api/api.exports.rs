@@ -27,6 +27,7 @@ pub(crate) use evidence_types::{
     Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
 };
 pub(crate) use environment_key::EnvironmentKey;
+pub(crate) use environment_ref::EnvironmentRef;
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_update_controller::{get_flow, update_flow};
