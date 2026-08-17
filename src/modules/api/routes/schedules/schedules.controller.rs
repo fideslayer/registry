@@ -13,6 +13,7 @@ use crate::modules::api::service::schedules_service::{
 };
 
 /// List schedules after processing any due occurrences.
+#[utoipa::path(get, path = "/api/v1/schedules")]
 pub(crate) async fn list_schedules(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Vec<Schedule>>, ApiError> {
@@ -20,6 +21,7 @@ pub(crate) async fn list_schedules(
 }
 
 /// List schedules scoped to one System page.
+#[utoipa::path(get, path = "/api/v1/systems/{system_id}/schedules", params(("system_id" = String, Path)))]
 pub(crate) async fn list_system_schedules(
     State(state): State<Arc<AppState>>,
     AxumPath(system_id): AxumPath<String>,
@@ -31,6 +33,7 @@ pub(crate) async fn list_system_schedules(
 }
 
 /// Create or replace the one weekday-daily schedule for a flow/environment.
+#[utoipa::path(post, path = "/api/v1/schedules")]
 pub(crate) async fn create_schedule(
     State(state): State<Arc<AppState>>,
     Json(request): Json<CreateScheduleRequest>,
@@ -39,6 +42,7 @@ pub(crate) async fn create_schedule(
 }
 
 /// Create a schedule from the owning System page.
+#[utoipa::path(post, path = "/api/v1/systems/{system_id}/schedules", params(("system_id" = String, Path)))]
 pub(crate) async fn create_system_schedule(
     State(state): State<Arc<AppState>>,
     AxumPath(system_id): AxumPath<String>,
@@ -51,6 +55,7 @@ pub(crate) async fn create_system_schedule(
 }
 
 /// Pause a schedule without deleting it.
+#[utoipa::path(post, path = "/api/v1/schedules/{schedule_id}/pause", params(("schedule_id" = String, Path)))]
 pub(crate) async fn pause_schedule(
     State(state): State<Arc<AppState>>,
     AxumPath(schedule_id): AxumPath<String>,
@@ -60,6 +65,7 @@ pub(crate) async fn pause_schedule(
 }
 
 /// Resume a paused schedule.
+#[utoipa::path(post, path = "/api/v1/schedules/{schedule_id}/resume", params(("schedule_id" = String, Path)))]
 pub(crate) async fn resume_schedule(
     State(state): State<Arc<AppState>>,
     AxumPath(schedule_id): AxumPath<String>,

@@ -8,6 +8,11 @@ use super::{
 };
 
 /// Artifact operation for the product API server.
+#[utoipa::path(
+    get,
+    path = "/artifacts/{path}",
+    params(("path" = String, Path, description = "Recorded artifact path"))
+)]
 pub(crate) async fn artifact(
     State(state): State<Arc<AppState>>,
     AxumPath(path): AxumPath<String>,

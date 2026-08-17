@@ -55,7 +55,7 @@ pub struct UpdateFlowRequest {
     pub(crate) skill: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
     /// Owning System id for this Flow.

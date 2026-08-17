@@ -9,6 +9,7 @@ use super::{
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// Starts a grouped manual run through the unified trigger endpoint.
+#[utoipa::path(post, path = "/api/v1/validations/start")]
 pub(crate) async fn start_validation_runs(
     super::State(state): super::State<super::Arc<super::AppState>>,
     headers: HeaderMap,

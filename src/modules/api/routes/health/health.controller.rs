@@ -1,7 +1,7 @@
 use axum::Json;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 /// Health response data used by the product API server.
 pub struct HealthResponse {
     /// Ok value for this API data type.
@@ -11,6 +11,7 @@ pub struct HealthResponse {
 }
 
 /// Health operation for the product API server.
+#[utoipa::path(get, path = "/health", responses((status = 200, body = HealthResponse)))]
 pub(crate) async fn health() -> Json<HealthResponse> {
     Json(HealthResponse {
         ok: true,

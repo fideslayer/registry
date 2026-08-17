@@ -4,6 +4,7 @@ use super::{ApiError, AppState, Arc, Flow, Json, State};
 use crate::modules::api::service::flows_list_service::list_visible_flows;
 
 /// Lists flows visible to the request principal.
+#[utoipa::path(get, path = "/api/v1/flows", responses((status = 200, body = [Flow])))]
 pub(crate) async fn list_flows(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

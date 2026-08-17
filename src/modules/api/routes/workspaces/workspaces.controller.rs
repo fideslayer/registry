@@ -13,6 +13,7 @@ use crate::modules::api::service::{
 };
 
 /// Lists workspaces the authenticated caller may access through Auth Service.
+#[utoipa::path(get, path = "/api/v1/workspaces")]
 pub(crate) async fn list_workspaces(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -28,6 +29,7 @@ pub(crate) async fn list_workspaces(
 }
 
 /// Reads a single Workspace the authenticated caller may access through Auth Service.
+#[utoipa::path(get, path = "/api/v1/workspaces/{workspace_id}", params(("workspace_id" = String, Path)))]
 pub(crate) async fn get_workspace(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
@@ -44,6 +46,7 @@ pub(crate) async fn get_workspace(
 }
 
 /// Lists persisted memberships for a Workspace after Auth Service confirms owner access.
+#[utoipa::path(get, path = "/api/v1/workspaces/{workspace_id}/memberships", params(("workspace_id" = String, Path)))]
 pub(crate) async fn list_workspace_memberships(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
@@ -60,6 +63,7 @@ pub(crate) async fn list_workspace_memberships(
 }
 
 /// Adds a persisted Workspace membership through the private Auth Service boundary.
+#[utoipa::path(post, path = "/api/v1/workspaces/{workspace_id}/memberships", params(("workspace_id" = String, Path)))]
 pub(crate) async fn create_workspace_membership(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
@@ -77,6 +81,7 @@ pub(crate) async fn create_workspace_membership(
 }
 
 /// Changes a persisted Workspace membership role through Auth Service.
+#[utoipa::path(patch, path = "/api/v1/workspaces/{workspace_id}/memberships/{user_id}", params(("workspace_id" = String, Path), ("user_id" = String, Path)))]
 pub(crate) async fn update_workspace_membership(
     State(state): State<Arc<AppState>>,
     Path((workspace_id, user_id)): Path<(String, String)>,
@@ -94,6 +99,7 @@ pub(crate) async fn update_workspace_membership(
 }
 
 /// Removes a persisted Workspace membership through Auth Service.
+#[utoipa::path(delete, path = "/api/v1/workspaces/{workspace_id}/memberships/{user_id}", params(("workspace_id" = String, Path), ("user_id" = String, Path)))]
 pub(crate) async fn delete_workspace_membership(
     State(state): State<Arc<AppState>>,
     Path((workspace_id, user_id)): Path<(String, String)>,

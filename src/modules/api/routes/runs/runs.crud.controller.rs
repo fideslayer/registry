@@ -9,6 +9,7 @@ use crate::modules::api::service::runs_crud_service::{
 };
 
 /// Creates a Run for a persisted Flow.
+#[utoipa::path(post, path = "/api/v1/runs")]
 pub(crate) async fn create_run(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -18,6 +19,7 @@ pub(crate) async fn create_run(
 }
 
 /// Reads one non-deleted Run after authorization for its owning System.
+#[utoipa::path(get, path = "/api/v1/runs/{run_id}", params(("run_id" = String, Path)))]
 pub(crate) async fn get_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -27,6 +29,7 @@ pub(crate) async fn get_run(
 }
 
 /// Updates the editable human-review fields of one non-deleted Run.
+#[utoipa::path(put, path = "/api/v1/runs/{run_id}", params(("run_id" = String, Path)))]
 pub(crate) async fn update_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,
@@ -39,6 +42,7 @@ pub(crate) async fn update_run(
 }
 
 /// Soft-deletes one non-deleted Run and retains its execution record.
+#[utoipa::path(delete, path = "/api/v1/runs/{run_id}", params(("run_id" = String, Path)))]
 pub(crate) async fn delete_run(
     State(state): State<Arc<AppState>>,
     AxumPath(run_id): AxumPath<String>,

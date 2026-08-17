@@ -8,28 +8,9 @@ pub fn documented_rest_operations() -> Vec<RestOperation> {
     operations
 }
 
-/// Builds root-level REST operations that are not mounted under an API prefix.
+/// Returns root-level REST operations not yet migrated to Utoipa.
 fn root_rest_operations() -> Vec<RestOperation> {
-    vec![
-        RestOperation {
-            method: "get",
-            path: "/health".to_string(),
-            summary: "Check product API health",
-            tag: "health",
-        },
-        RestOperation {
-            method: "post",
-            path: "/mcp".to_string(),
-            summary: "Call product MCP JSON-RPC endpoint",
-            tag: "mcp",
-        },
-        RestOperation {
-            method: "get",
-            path: "/artifacts/{path}".to_string(),
-            summary: "Download a recorded run artifact",
-            tag: "artifacts",
-        },
-    ]
+    Vec::new()
 }
 
 /// Builds canonical versioned product REST operations.

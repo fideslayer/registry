@@ -37,6 +37,7 @@ pub(crate) struct ListSystemsQuery {
 }
 
 /// Lists only persisted Systems that the authenticated principal may view.
+#[utoipa::path(get, path = "/api/v1/systems")]
 pub(crate) async fn list_systems(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ListSystemsQuery>,
@@ -48,6 +49,7 @@ pub(crate) async fn list_systems(
 }
 
 /// Reads one persisted System only after Auth Service authorizes its workspace.
+#[utoipa::path(get, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
 pub(crate) async fn get_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -59,6 +61,7 @@ pub(crate) async fn get_system(
 }
 
 /// Persists Registry-owned System data after Auth Service authorizes its workspace.
+#[utoipa::path(post, path = "/api/v1/systems")]
 pub(crate) async fn create_system(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -70,6 +73,7 @@ pub(crate) async fn create_system(
 }
 
 /// Updates one Registry-owned System after Auth Service authorizes its persisted workspace.
+#[utoipa::path(put, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
 pub(crate) async fn update_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -82,6 +86,7 @@ pub(crate) async fn update_system(
 }
 
 /// Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.
+#[utoipa::path(delete, path = "/api/v1/systems/{system_id}", params(("system_id" = String, Path)))]
 pub(crate) async fn delete_system(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,

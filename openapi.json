@@ -64,6 +64,24 @@
         ],
         "type": "object"
       },
+      "HealthResponse": {
+        "description": "Health response data used by the product API server.",
+        "properties": {
+          "ok": {
+            "description": "Ok value for this API data type.",
+            "type": "boolean"
+          },
+          "service": {
+            "description": "Service value for this API data type.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "service"
+        ],
+        "type": "object"
+      },
       "JsonObject": {
         "additionalProperties": true,
         "type": "object"
@@ -1021,49 +1039,25 @@
     },
     "/api/v1/systems": {
       "get": {
-        "operationId": "get_api_v1_systems",
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "List authorized Systems",
+        "operationId": "list_systems",
+        "responses": {},
+        "summary": "Lists only persisted Systems that the authenticated principal may view.",
         "tags": [
-          "systems"
+          "systems_route"
         ]
       },
       "post": {
-        "operationId": "post_api_v1_systems",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Create a System",
+        "operationId": "create_system",
+        "responses": {},
+        "summary": "Persists Registry-owned System data after Auth Service authorizes its workspace.",
         "tags": [
-          "systems"
+          "systems_route"
         ]
       }
     },
     "/api/v1/systems/{system_id}": {
       "delete": {
-        "operationId": "delete_api_v1_systems_system_id",
+        "operationId": "delete_system",
         "parameters": [
           {
             "in": "path",
@@ -1074,21 +1068,14 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Delete an authorized System",
+        "responses": {},
+        "summary": "Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.",
         "tags": [
-          "systems"
+          "systems_route"
         ]
       },
       "get": {
-        "operationId": "get_api_v1_systems_system_id",
+        "operationId": "get_system",
         "parameters": [
           {
             "in": "path",
@@ -1099,21 +1086,14 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Read an authorized System",
+        "responses": {},
+        "summary": "Reads one persisted System only after Auth Service authorizes its workspace.",
         "tags": [
-          "systems"
+          "systems_route"
         ]
       },
       "put": {
-        "operationId": "put_api_v1_systems_system_id",
+        "operationId": "update_system",
         "parameters": [
           {
             "in": "path",
@@ -1124,27 +1104,10 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Update an authorized System",
+        "responses": {},
+        "summary": "Updates one Registry-owned System after Auth Service authorizes its persisted workspace.",
         "tags": [
-          "systems"
+          "systems_route"
         ]
       }
     },
@@ -1569,9 +1532,10 @@
     },
     "/artifacts/{path}": {
       "get": {
-        "operationId": "get_artifacts_path",
+        "operationId": "artifact",
         "parameters": [
           {
+            "description": "Recorded artifact path",
             "in": "path",
             "name": "path",
             "required": true,
@@ -1580,61 +1544,41 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Download a recorded run artifact",
+        "responses": {},
+        "summary": "Artifact operation for the product API server.",
         "tags": [
-          "artifacts"
+          "artifacts_route"
         ]
       }
     },
     "/health": {
       "get": {
-        "operationId": "get_health",
+        "operationId": "health",
         "responses": {
           "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": ""
           }
         },
-        "summary": "Check product API health",
+        "summary": "Health operation for the product API server.",
         "tags": [
-          "health"
+          "health_route"
         ]
       }
     },
     "/mcp": {
       "post": {
-        "operationId": "post_mcp",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/JsonObject"
-              }
-            }
-          },
-          "required": false
-        },
-        "responses": {
-          "200": {
-            "description": "Successful response"
-          },
-          "default": {
-            "description": "Error response"
-          }
-        },
-        "summary": "Call product MCP JSON-RPC endpoint",
+        "operationId": "mcp",
+        "responses": {},
+        "summary": "Handles JSON-RPC requests for the centralized product MCP endpoint.",
         "tags": [
-          "mcp"
+          "mcp_route"
         ]
       }
     }

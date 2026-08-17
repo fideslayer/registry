@@ -187,13 +187,46 @@ mod workspaces_writes;
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
+    artifacts_route::artifact,
+    flows_create_controller::create_flow,
+    flows_list_controller::list_flows,
     flows_update_controller::get_flow,
     flows_update_controller::update_flow,
+    health_route::health,
+    mcp_route::mcp,
     reports_route::list_reports,
     reports_route::create_report,
     reports_route::get_report,
     reports_route::update_report,
-    reports_route::delete_report
+    reports_route::delete_report,
+    runs_crud_controller::create_run,
+    runs_crud_controller::get_run,
+    runs_crud_controller::update_run,
+    runs_crud_controller::delete_run,
+    runs_lifecycle::start_run,
+    runs_lifecycle::execute_run,
+    runs_lifecycle::stop_run,
+    runs_lifecycle::review_run,
+    runs_lifecycle::archive_run,
+    runs_lifecycle::unarchive_run,
+    systems_route::list_systems,
+    systems_route::get_system,
+    systems_route::create_system,
+    systems_route::update_system,
+    systems_route::delete_system,
+    schedules_route::list_schedules,
+    schedules_route::list_system_schedules,
+    schedules_route::create_schedule,
+    schedules_route::create_system_schedule,
+    schedules_route::pause_schedule,
+    schedules_route::resume_schedule,
+    settings_route::get_environment_settings,
+    settings_route::update_environment_settings,
+    token_attribute_profile::get_token_attribute_profile,
+    token_attribute_profile::put_token_attribute_profile,
+    validations_create_controller::create_validation,
+    validations_list_controller::list_validations,
+    validations_start::start_validation_runs
 ))]
 pub(crate) struct TypedEndpointsOpenApi;
 

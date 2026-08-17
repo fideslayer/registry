@@ -39,6 +39,11 @@ fn legacy_generic_json_mutations() -> BTreeSet<String> {
 }
 
 #[test]
+fn every_rest_operation_is_utoipa_derived() {
+    assert!(documented_rest_operations().is_empty());
+}
+
+#[test]
 fn api_exposes_only_v1_product_routes() {
     let paths = documented_rest_operations()
         .into_iter()
