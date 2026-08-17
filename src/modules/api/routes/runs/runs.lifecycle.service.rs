@@ -2,8 +2,9 @@ use axum::http::HeaderMap;
 
 use super::{
     create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, require_system_action,
-    required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions, ReviewRequest, Run,
-    RunStatus, RunTrigger, StartRunRequest, StoredRun, Value,
+    required_flow_system_id, save_run, start_manager_run, ApiError, AppState, CreateRunOptions,
+    ExecuteRunRequest, ReviewRequest, Run, RunExecutionTarget, RunStatus, RunTrigger,
+    StartRunRequest, StoredRun, Value,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -34,6 +35,32 @@ pub(crate) async fn start_run(
         },
     )
     .await?;
+    Ok(stored.run)
+}
+
+/// Executes a ready Run after the user selects a supported execution configuration.
+pub(crate) async fn execute_run(
+    state: &AppState,
+    headers: &HeaderMap,
+    run_id: String,
+    request: ExecuteRunRequest,
+) -> Result<Run, ApiError> {
+    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
+    if stored.run.status != RunStatus::Ready {
+        return Err(ApiError::BadRequest(
+            "only a ready Run can be started".to_string(),
+        ));
+    }
+    if request.execution_target == RunExecutionTarget::Remote {
+        return Err(ApiError::BadRequest(
+            "remote execution is disabled".to_string(),
+        ));
+    }
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
+    stored.run.execution_target = Some(request.execution_target);
+    stored.run.status = RunStatus::Initializing;
+    start_manager_run(state, &flow, &mut stored).await?;
+    save_stored_run(state, &stored)?;
     Ok(stored.run)
 }
 

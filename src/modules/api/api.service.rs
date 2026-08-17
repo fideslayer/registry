@@ -99,6 +99,10 @@ mod run_request_types;
 mod run_state_service;
 #[path = "routes/runs/runs.types.rs"]
 mod run_types;
+#[path = "routes/runs/runs.crud.controller.rs"]
+mod runs_crud_controller;
+#[path = "routes/runs/runs.crud.service.rs"]
+mod runs_crud_service;
 #[path = "routes/runs/runs.lifecycle.controller.rs"]
 mod runs_lifecycle;
 #[path = "routes/runs/runs.lifecycle.service.rs"]

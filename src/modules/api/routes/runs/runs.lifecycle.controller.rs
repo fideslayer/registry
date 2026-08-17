@@ -2,12 +2,12 @@ use axum::body::Bytes;
 use axum::http::HeaderMap;
 
 use super::{
-    ApiError, AppState, Arc, AxumPath, Json, ReviewRequest, Run, StartRunRequest, State,
-    StopRequest,
+    ApiError, AppState, Arc, AxumPath, ExecuteRunRequest, Json, ReviewRequest, Run,
+    StartRunRequest, State, StopRequest,
 };
 use crate::modules::api::service::runs_lifecycle_service::{
-    archive_run as archive_run_service, review_run as review_run_service,
-    start_run as start_run_service, stop_run as stop_run_service,
+    archive_run as archive_run_service, execute_run as execute_run_service,
+    review_run as review_run_service, start_run as start_run_service, stop_run as stop_run_service,
     unarchive_run as unarchive_run_service,
 };
 
@@ -28,6 +28,18 @@ pub(crate) async fn start_run(
     };
     Ok(Json(
         start_run_service(&state, &headers, flow_id, request).await?,
+    ))
+}
+
+/// Executes an already-created Run with the user-selected configuration.
+pub(crate) async fn execute_run(
+    State(state): State<Arc<AppState>>,
+    AxumPath(run_id): AxumPath<String>,
+    headers: HeaderMap,
+    Json(request): Json<ExecuteRunRequest>,
+) -> Result<Json<Run>, ApiError> {
+    Ok(Json(
+        execute_run_service(&state, &headers, run_id, request).await?,
     ))
 }
 

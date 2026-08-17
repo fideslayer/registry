@@ -11,15 +11,16 @@ use tower_http::{
 };
 
 use crate::modules::api::service::{
-    archive_run, archive_workspace, artifact, create_flow, create_schedule, create_system,
-    create_system_schedule, create_validation, create_workspace, create_workspace_membership,
-    delete_system, delete_workspace_membership, get_environment_settings, get_evidence, get_flow,
-    get_system, get_token_attribute_profile, get_workspace, health, list_flows, list_runs,
-    list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
+    archive_run, archive_workspace, artifact, create_flow, create_run, create_schedule,
+    create_system, create_system_schedule, create_validation, create_workspace,
+    create_workspace_membership, delete_run, delete_system, delete_workspace_membership,
+    execute_run, get_environment_settings, get_evidence, get_flow, get_run, get_system,
+    get_token_attribute_profile, get_workspace, health, list_flows, list_runs, list_schedules,
+    list_system_members, list_system_schedules, list_systems, list_validations,
     list_workspace_memberships, list_workspaces, mcp, pause_schedule, put_token_attribute_profile,
     remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
-    unarchive_run, update_environment_settings, update_flow, update_system, update_workspace,
-    update_workspace_membership, upsert_system_member, AppState,
+    unarchive_run, update_environment_settings, update_flow, update_run, update_system,
+    update_workspace, update_workspace_membership, upsert_system_member, AppState,
 };
 
 use super::openapi::{openapi_json, swagger_ui};
@@ -118,9 +119,14 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .route("/schedules", get(list_schedules).post(create_schedule))
         .route("/schedules/{schedule_id}/pause", post(pause_schedule))
         .route("/schedules/{schedule_id}/resume", post(resume_schedule))
-        .route("/runs", get(list_runs))
+        .route("/runs", get(list_runs).post(create_run))
+        .route(
+            "/runs/{run_id}",
+            get(get_run).put(update_run).delete(delete_run),
+        )
         .route("/runs/start", post(start_validation_runs))
         .route("/runs/{flow_id}/start", post(start_run))
+        .route("/runs/{run_id}/execute", post(execute_run))
         .route("/runs/{run_id}/evidence", get(get_evidence))
         .route("/runs/{run_id}/stop", post(stop_run))
         .route("/runs/{run_id}/review", post(review_run))

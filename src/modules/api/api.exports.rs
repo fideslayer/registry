@@ -62,11 +62,19 @@ pub(crate) use run_adapter_types::{
 };
 #[cfg(test)]
 pub(crate) use run_create_service::manager_start_payload;
-pub(crate) use run_create_service::{create_run_for_flow, CreateRunOptions};
-pub(crate) use run_request_types::{ReviewRequest, StartRunRequest, StopRequest};
+pub(crate) use run_create_service::{create_run_for_flow, start_manager_run, CreateRunOptions};
+pub(crate) use run_request_types::{
+    CreateRunRequest, ExecuteRunRequest, ReviewRequest, StartRunRequest, StopRequest,
+    UpdateRunRequest,
+};
+pub(crate) use runs_crud_controller::{create_run, delete_run, get_run, update_run};
 pub(crate) use run_state_service::{review_run_state, stop_run_state};
-pub(crate) use run_types::{ReviewDecision, Run, RunStatus, RunTrigger, StoredRun};
-pub(crate) use runs_lifecycle::{archive_run, review_run, start_run, stop_run, unarchive_run};
+pub(crate) use run_types::{
+    ReviewDecision, Run, RunExecutionTarget, RunStatus, RunTrigger, StoredRun,
+};
+pub(crate) use runs_lifecycle::{
+    archive_run, execute_run, review_run, start_run, stop_run, unarchive_run,
+};
 pub(crate) use runs_route::list_runs;
 pub(crate) use runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,

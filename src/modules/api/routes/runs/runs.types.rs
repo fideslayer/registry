@@ -37,6 +37,9 @@ pub struct Run {
     /// Archived at value for this API data type.
     pub(crate) archived_at: Option<String>,
     #[serde(default)]
+    /// Soft-deletion timestamp; deleted Runs are not returned by product APIs.
+    pub(crate) deleted_at: Option<String>,
+    #[serde(default)]
     /// Source that created the run.
     pub(crate) trigger: RunTrigger,
     #[serde(default)]
@@ -48,6 +51,9 @@ pub struct Run {
     #[serde(default)]
     /// Environment selected for this run.
     pub(crate) environment_key: Option<String>,
+    #[serde(default)]
+    /// Explicit execution configuration selected when the user starts this Run.
+    pub(crate) execution_target: Option<RunExecutionTarget>,
 }
 
 #[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -65,6 +71,8 @@ pub enum RunTrigger {
 #[serde(rename_all = "snake_case")]
 /// Run status states used by the product API server.
 pub enum RunStatus {
+    /// Created and waiting for an explicit execution choice.
+    Ready,
     /// Initializing state for this API enum.
     Initializing,
     /// Running state for this API enum.
@@ -77,6 +85,16 @@ pub enum RunStatus {
     Stopped,
     /// Failed state for this API enum.
     Failed,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+/// Explicit execution targets for a Run.
+pub enum RunExecutionTarget {
+    /// Start through the user's locally configured agent runtime.
+    LocalAgent,
+    /// Reserved for managed remote execution; currently disabled.
+    Remote,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
