@@ -105,6 +105,7 @@ use storage_service::{
 #[cfg(test)]
 pub(crate) use storage_service::{
     load_environment_settings as load_environment_settings_for_test,
+    load_flows as load_flows_for_test,
     load_validations as load_validations_for_test,
     save_environment_settings as save_environment_settings_for_test,
     save_flow as save_flow_for_test, save_run as save_run_for_test,
@@ -156,6 +157,8 @@ pub(crate) use validations_types::{
 };
 pub(crate) use workspaces_route::{
     create_workspace_membership, delete_workspace_membership, export_workspace, get_workspace,
-    list_workspace_memberships, list_workspaces, update_workspace_membership,
+    import_workspace, list_workspace_memberships, list_workspaces, update_workspace_membership,
 };
+#[cfg(test)]
+pub(crate) use workspaces_route::{WorkspaceExportSystem, WorkspaceImport};
 pub(crate) use workspaces_writes::{archive_workspace, create_workspace, update_workspace};

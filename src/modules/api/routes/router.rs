@@ -16,7 +16,7 @@ use crate::modules::api::service::{
     create_workspace_membership, delete_report, delete_run, delete_system,
     delete_workspace_membership, execute_run, export_workspace, get_environment_settings,
     get_evidence, get_flow, get_report, get_run, get_system, get_token_attribute_profile,
-    get_workspace, health, list_flows, list_reports, list_runs, list_schedules,
+    get_workspace, health, import_workspace, list_flows, list_reports, list_runs, list_schedules,
     list_system_members, list_system_schedules, list_systems, list_validations,
     list_workspace_memberships, list_workspaces, mcp, pause_schedule, put_token_attribute_profile,
     remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
@@ -73,6 +73,7 @@ fn product_api_routes() -> Router<Arc<AppState>> {
             get(get_workspace).patch(update_workspace),
         )
         .route("/workspaces/{workspace_id}/export", get(export_workspace))
+        .route("/workspaces/{workspace_id}/import", post(import_workspace))
         .route(
             "/workspaces/{workspace_id}/archive",
             post(archive_workspace),

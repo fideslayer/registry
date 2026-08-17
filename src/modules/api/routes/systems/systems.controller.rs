@@ -24,7 +24,7 @@ pub(crate) struct UpdateSystemRequest {
     pub(crate) name: String,
 }
 
-#[derive(Debug, Serialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct System {
     pub(crate) id: String,
     pub(crate) name: String,
