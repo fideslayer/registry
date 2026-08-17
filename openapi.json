@@ -616,6 +616,28 @@
         ],
         "type": "object"
       },
+      "EnvironmentKey": {
+        "description": "Canonical Registry-owned deployment environment identifier.\n\nThe key identifies the application deployment under test (for example,\n`dev1`, `staging`, or `prod`), never an agent execution layer.",
+        "type": "string"
+      },
+      "EnvironmentRef": {
+        "description": "Canonical Registry-owned reference to one System-scoped deployment environment.\n\nThis reference is intentionally distinct from the agent execution layer.",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/EnvironmentKey",
+            "description": "Canonical deployment environment identifier within the owning System."
+          },
+          "system_id": {
+            "description": "Stable owning System identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id",
+          "key"
+        ],
+        "type": "object"
+      },
       "EnvironmentSettings": {
         "description": "Shared environment prompt settings for product runs.",
         "properties": {
@@ -623,8 +645,9 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/SystemEnvironment"
             },
-            "description": "Predefined environment prompts keyed by stable environment name.",
+            "description": "Registry-owned deployment environments keyed by their canonical typed\nidentifier. The keys identify application targets, not runtimes.",
             "propertyNames": {
+              "description": "Canonical Registry-owned deployment environment identifier.\n\nThe key identifies the application deployment under test (for example,\n`dev1`, `staging`, or `prod`), never an agent execution layer.",
               "type": "string"
             },
             "type": "object"
@@ -1203,6 +1226,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "environment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentRef",
+                "description": "Canonical System-scoped deployment Environment selected for this Run.\nThis is the authoritative typed identity; `environment_key` remains a\ncompatibility projection for existing clients and stored Run rows."
+              }
             ]
           },
           "environment_key": {
