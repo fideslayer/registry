@@ -254,7 +254,9 @@
           }
         },
         "summary": "Updates one persisted Flow after authorization for its owning System.",
-        "tags": []
+        "tags": [
+          "flows_update_controller"
+        ]
       }
     },
     "/api/v1/reports": {
@@ -276,7 +278,9 @@
           }
         },
         "summary": "Lists report templates visible through their owning Systems.",
-        "tags": []
+        "tags": [
+          "reports_route"
+        ]
       },
       "post": {
         "operationId": "create_report",
@@ -303,7 +307,9 @@
           }
         },
         "summary": "Creates a standalone System-owned report template.",
-        "tags": []
+        "tags": [
+          "reports_route"
+        ]
       }
     },
     "/api/v1/reports/{report_id}": {
@@ -336,7 +342,9 @@
           }
         },
         "summary": "Soft-deletes a report template while retaining its audit record.",
-        "tags": []
+        "tags": [
+          "reports_route"
+        ]
       },
       "get": {
         "operationId": "get_report",
@@ -367,7 +375,9 @@
           }
         },
         "summary": "Reads one active report template.",
-        "tags": []
+        "tags": [
+          "reports_route"
+        ]
       },
       "put": {
         "operationId": "update_report",
@@ -408,7 +418,9 @@
           }
         },
         "summary": "Replaces the editable content of a report template.",
-        "tags": []
+        "tags": [
+          "reports_route"
+        ]
       }
     },
     "/api/v1/runs": {

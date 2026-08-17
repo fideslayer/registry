@@ -10,14 +10,6 @@ use crate::modules::api::service::reports_service::{
     update_report as update_report_service,
 };
 
-/// Utoipa-derived `OpenAPI` contract for the System-owned Report endpoints.
-#[derive(utoipa::OpenApi)]
-#[openapi(
-    paths(list_reports, create_report, get_report, update_report, delete_report),
-    components(schemas(Report, CreateReportRequest, UpdateReportRequest))
-)]
-pub(crate) struct ReportOpenApi;
-
 /// Lists report templates visible through their owning Systems.
 #[utoipa::path(
     get,

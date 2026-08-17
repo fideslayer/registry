@@ -5,11 +5,6 @@ use crate::modules::api::service::flows_update_service::{
     get_flow as get_flow_service, update_flow as update_flow_service,
 };
 
-/// Utoipa-derived `OpenAPI` contract for the persisted Flow update endpoint.
-#[derive(utoipa::OpenApi)]
-#[openapi(paths(update_flow), components(schemas(Flow, UpdateFlowRequest)))]
-pub(crate) struct FlowUpdateOpenApi;
-
 /// Reads one persisted Flow after authorization for its owning System.
 pub(crate) async fn get_flow(
     State(state): State<Arc<AppState>>,
