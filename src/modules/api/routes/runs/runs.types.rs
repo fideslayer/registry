@@ -49,7 +49,6 @@ pub struct Run {
     #[serde(default)]
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
-    #[serde(default)]
     /// Canonical System-scoped deployment Environment selected for this Run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) environment: Option<super::EnvironmentRef>,
