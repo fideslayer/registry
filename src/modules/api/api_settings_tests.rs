@@ -3,6 +3,26 @@ use std::collections::BTreeMap;
 use super::*;
 
 #[test]
+fn environment_settings_allow_same_key_for_distinct_systems() {
+    let settings = EnvironmentSettings {
+        environments: vec![
+            DeploymentEnvironment::new(
+                EnvironmentRef::parse("00000000-0000-0000-0000-000000000001", "staging")
+                    .expect("first reference"),
+                "First staging target".to_string(),
+            ),
+            DeploymentEnvironment::new(
+                EnvironmentRef::parse("00000000-0000-0000-0000-000000000002", "staging")
+                    .expect("second reference"),
+                "Second staging target".to_string(),
+            ),
+        ],
+    };
+
+    assert_eq!(settings.environments.len(), 2);
+}
+
+#[test]
 fn database_url_defaults_to_the_registry_postgres_service() {
     assert_eq!(
         database_url(None),

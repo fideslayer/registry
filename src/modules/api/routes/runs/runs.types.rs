@@ -49,10 +49,9 @@ pub struct Run {
     #[serde(default)]
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
-    #[serde(default)]
-    /// Deployment environment selected for the application under test (for
-    /// example, development, staging, or production), not an execution layer.
-    pub(crate) environment_key: Option<String>,
+    /// Canonical System-scoped deployment Environment selected for this Run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) environment: Option<super::EnvironmentRef>,
     #[serde(default)]
     /// Explicit agent execution layer selected when a Ready Run is executed.
     pub(crate) execution_target: Option<RunExecutionTarget>,

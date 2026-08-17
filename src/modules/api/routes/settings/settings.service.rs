@@ -1,95 +1,79 @@
-use std::collections::BTreeMap;
-
 use axum::http::HeaderMap;
 
 use super::{
-    can_view_system, load_environment_settings, normalized_system_id, require_system_action,
-    save_environment_settings, ApiError, AppState, EnvironmentSettings, SystemEnvironment,
+    can_view_system, load_environment_settings, require_system_action, save_environment_settings,
+    ApiError, AppState, DeploymentEnvironment, EnvironmentSettings,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
-/// Lists environment settings visible to the request principal.
+/// Lists deployment Environments visible to the request principal.
 pub(crate) async fn visible_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<EnvironmentSettings, ApiError> {
     let settings = state.with_db(load_environment_settings)?;
-    let mut environments = BTreeMap::new();
-    for (key, environment) in settings.environments {
-        let system_id = environment_system_id(&key, environment.system_id.as_deref())?;
-        if can_view_system(state, headers, &system_id).await? {
-            environments.insert(key, environment);
+    let mut environments = Vec::new();
+    for environment in settings.environments {
+        if can_view_system(state, headers, environment.reference.system_id()).await? {
+            environments.push(environment);
         }
     }
     Ok(EnvironmentSettings { environments })
 }
 
-/// Validates, authorizes, and persists replacement environment settings.
+/// Validates, authorizes, and persists replacement deployment Environments.
 pub(crate) async fn replace_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
     let normalized = validate_environment_settings(settings)?;
-    for (key, environment) in &normalized.environments {
-        let system_id = environment_system_id(key, environment.system_id.as_deref())?;
-        require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
+    for environment in &normalized.environments {
+        require_system_action(
+            state,
+            headers,
+            environment.reference.system_id(),
+            SystemAction::ManageEnvironments,
+        )
+        .await?;
     }
     state.with_db(|db| save_environment_settings(db, &normalized))?;
     Ok(normalized)
 }
 
-fn environment_system_id(key: &str, system_id: Option<&str>) -> Result<String, ApiError> {
-    normalized_system_id(system_id.unwrap_or(key))
-}
-
-/// Validates and normalizes environment settings before persistence.
+/// Validates and normalizes deployment Environment settings before persistence.
 pub(crate) fn validate_environment_settings(
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
     let mut errors = Vec::new();
-    let mut environments = BTreeMap::new();
-    for (key, environment) in settings.environments {
-        let key = key.trim().to_string();
+    let mut environments = Vec::new();
+    for environment in settings.environments {
         let prompt = environment.prompt.trim().to_string();
-        if key.is_empty() {
-            errors.push("environment key is required".to_string());
-        }
         if prompt.is_empty() {
             errors.push("prompt is required".to_string());
-        }
-        if key.is_empty() || prompt.is_empty() {
             continue;
         }
-        let system_id = environment
-            .system_id
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(normalized_system_id)
-            .transpose()?;
-        let system_name = environment
-            .system_name
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(ToString::to_string);
-        if system_id.is_none() {
-            errors.push(format!("environment '{key}' requires system_id"));
-        }
-        if system_id.is_none() {
-            continue;
-        }
-        let environment = SystemEnvironment {
-            system_id,
-            system_name,
-            prompt,
-        };
-        if environments.insert(key.clone(), environment).is_some() {
+        if environments
+            .iter()
+            .any(|candidate: &DeploymentEnvironment| candidate.reference == environment.reference)
+        {
             errors.push(format!(
-                "environment key '{key}' is duplicated after trimming"
+                "environment '{}' is duplicated for system '{}'",
+                environment.reference.key(),
+                environment.reference.system_id()
             ));
+            continue;
         }
+        environments.push(DeploymentEnvironment {
+            reference: environment.reference,
+            system_name: environment
+                .system_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(ToString::to_string),
+            prompt,
+        });
     }
     if errors.is_empty() {
         Ok(EnvironmentSettings { environments })
