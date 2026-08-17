@@ -50,11 +50,15 @@ pub struct Run {
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
     #[serde(default)]
-    /// Deployment environment selected for the application under test (for
-    /// example, development, staging, or production), not an execution layer.
+    /// Explicit target-environment key for the application under test (for
+    /// example, `dev1`, `staging`, or `prod`). Registry resolves this key to a
+    /// workspace-owned prompt that is prepended to the Flow task; it never
+    /// selects an agent runtime, container, or execution location.
     pub(crate) environment_key: Option<String>,
     #[serde(default)]
-    /// Explicit agent execution layer selected when a Ready Run is executed.
+    /// Explicit agent execution layer selected only after the target environment
+    /// has been chosen. This controls where the agent runs, not what deployment
+    /// or prompt context it tests.
     pub(crate) execution_target: Option<RunExecutionTarget>,
 }
 
