@@ -2262,6 +2262,27 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api-docs/openapi.json": {
+      "get": {
+        "operationId": "openapi_json",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Generated OpenAPI document"
+          }
+        },
+        "summary": "Serves the `OpenAPI` JSON document.",
+        "tags": [
+          "crate::modules::api::routes::openapi"
+        ]
+      }
+    },
     "/api/v1/flows": {
       "get": {
         "operationId": "list_flows",
@@ -4159,6 +4180,40 @@
         "summary": "Handles JSON-RPC requests for the centralized product MCP endpoint.",
         "tags": [
           "mcp_route"
+        ]
+      }
+    },
+    "/swagger-ui": {
+      "get": {
+        "operationId": "swagger_ui",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "Swagger UI HTML"
+          }
+        },
+        "summary": "Serves a Swagger UI page backed by the generated `OpenAPI` document.",
+        "tags": [
+          "crate::modules::api::routes::openapi"
+        ]
+      }
+    },
+    "/swagger-ui/": {
+      "get": {
+        "operationId": "swagger_ui_trailing_slash_openapi",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "Swagger UI HTML"
+          }
+        },
+        "summary": "Documents the trailing-slash Swagger UI alias served by [`swagger_ui`].",
+        "tags": [
+          "crate::modules::api::routes::openapi"
         ]
       }
     }
