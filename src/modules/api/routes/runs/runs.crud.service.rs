@@ -2,8 +2,8 @@ use axum::http::HeaderMap;
 
 use super::{
     create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, require_system_action,
-    required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions, CreateRunRequest, Run,
-    RunTrigger, UpdateRunRequest,
+    required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions, CreateRunRequest,
+    EnvironmentRef, Run, RunTrigger, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -20,6 +20,11 @@ pub(crate) async fn create_run(
     let flow = state.with_db(|db| load_flow(db, &request.flow_id)?.ok_or(ApiError::NotFound))?;
     let system_id = required_flow_system_id(&flow)?;
     require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
+    let environment = request
+        .environment_key
+        .and_then(|key| empty_to_none(Some(key)))
+        .map(|key| EnvironmentRef::parse(system_id, key).map_err(ApiError::BadRequest))
+        .transpose()?;
     let stored = create_run_for_flow(
         state,
         &flow,
@@ -27,7 +32,7 @@ pub(crate) async fn create_run(
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
-            environment_key: empty_to_none(request.environment_key),
+            environment,
         },
     )
     .await?;

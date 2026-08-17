@@ -2,8 +2,8 @@ use chrono::Utc;
 
 use super::{
     create_run_for_flow, following_weekday_run, is_due, load_flow, load_runs, load_schedules,
-    now_iso, save_schedule, ApiError, AppState, CreateRunOptions, RunStatus, RunTrigger, Schedule,
-    ScheduleRunStatus, ScheduledOccurrence,
+    now_iso, save_schedule, ApiError, AppState, CreateRunOptions, EnvironmentRef, RunStatus,
+    RunTrigger, Schedule, ScheduleRunStatus, ScheduledOccurrence,
 };
 
 /// Process due schedules using the existing flow run path.
@@ -49,7 +49,10 @@ async fn enqueue_scheduled_run(
             trigger: RunTrigger::Scheduled,
             schedule_id: Some(schedule.id.clone()),
             scheduled_for: Some(scheduled_for.clone()),
-            environment_key: Some(schedule.environment_key.clone()),
+            environment: Some(
+                EnvironmentRef::parse(&schedule.system_id, &schedule.environment_key)
+                    .map_err(ApiError::BadRequest)?,
+            ),
         },
     )
     .await?;

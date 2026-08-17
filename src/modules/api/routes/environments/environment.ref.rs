@@ -36,4 +36,9 @@ impl EnvironmentRef {
     pub(crate) fn system_id(&self) -> &str {
         &self.system_id
     }
+
+    /// Returns the canonical deployment Environment key.
+    pub(crate) fn key(&self) -> &EnvironmentKey {
+        &self.key
+    }
 }

@@ -3,8 +3,8 @@ use axum::http::HeaderMap;
 use super::{
     create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, require_system_action,
     required_flow_system_id, save_run, start_manager_run, ApiError, AppState, CreateRunOptions,
-    ExecuteRunRequest, ReviewRequest, Run, RunExecutionTarget, RunStatus, RunTrigger,
-    StartRunRequest, StoredRun, Value,
+    EnvironmentRef, ExecuteRunRequest, ReviewRequest, Run, RunExecutionTarget, RunStatus,
+    RunTrigger, StartRunRequest, StoredRun, Value,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -20,8 +20,11 @@ pub(crate) async fn start_run(
     request: Option<StartRunRequest>,
 ) -> Result<Run, ApiError> {
     let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
-    let environment_key = request.and_then(|request| empty_to_none(request.environment_key));
     let system_id = required_flow_system_id(&flow)?;
+    let environment = request
+        .and_then(|request| empty_to_none(request.environment_key))
+        .map(|key| EnvironmentRef::parse(system_id, key).map_err(ApiError::BadRequest))
+        .transpose()?;
     require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
 
     let stored = create_run_for_flow(
@@ -31,7 +34,7 @@ pub(crate) async fn start_run(
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
-            environment_key,
+            environment,
         },
     )
     .await?;

@@ -3,7 +3,7 @@ use axum::http::HeaderMap;
 use super::{
     create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
-    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsRequest,
+    CreateRunOptions, EnvironmentRef, Flow, Json, Run, RunTrigger, StartValidationRunsRequest,
     StartValidationRunsResponse, StoredRun, Validation, ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
@@ -111,18 +111,20 @@ async fn start_runs(
 ) -> Result<Vec<Run>, super::ApiError> {
     let mut runs = Vec::new();
     for flow in flows {
-        let stored = create_run_for_flow(state, flow, create_options(environment_key)).await?;
+        let environment = EnvironmentRef::parse(required_flow_system_id(flow)?, environment_key)
+            .map_err(super::ApiError::BadRequest)?;
+        let stored = create_run_for_flow(state, flow, create_options(environment)).await?;
         runs.push(stored.run);
     }
     Ok(runs)
 }
 
-fn create_options(environment_key: &str) -> CreateRunOptions {
+fn create_options(environment: EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
         trigger: RunTrigger::Manual,
         schedule_id: None,
         scheduled_for: None,
-        environment_key: Some(environment_key.to_string()),
+        environment: Some(environment),
     }
 }
 
