@@ -14,14 +14,17 @@ pub struct ReviewRequest {
 #[derive(Debug, Deserialize)]
 /// Start run request data used by the product API server.
 pub struct StartRunRequest {
-    /// Environment identity selected for this run.
+    /// Optional deployment environment selected for this run (for example,
+    /// development, staging, or production). This chooses the application
+    /// target under test; it does not select the agent execution layer.
     pub(crate) environment_key: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
 /// Explicit request to execute a previously created Run.
 pub struct ExecuteRunRequest {
-    /// Execution configuration selected by the user.
+    /// Agent execution layer selected after the deployment environment and
+    /// Run have already been chosen.
     pub(crate) execution_target: super::RunExecutionTarget,
 }
 
@@ -34,7 +37,9 @@ pub struct StopRequest {}
 pub struct CreateRunRequest {
     /// Flow identifier that owns the new Run.
     pub(crate) flow_id: String,
-    /// Optional selected Environment identity.
+    /// Optional deployment environment identity (for example, development,
+    /// staging, or production) for the application under test. It is distinct
+    /// from the agent execution layer selected when this Ready Run is executed.
     pub(crate) environment_key: Option<String>,
 }
 
