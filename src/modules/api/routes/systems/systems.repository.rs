@@ -62,6 +62,9 @@ pub(crate) fn load_system_by_workspace_and_name(
 
 /// Persists a new Registry System after its Auth Service relationship exists.
 pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiError> {
+    let system_id = uuid::Uuid::parse_str(&system.id).map_err(|error| {
+        ApiError::Configuration(format!("invalid generated System ID: {error}"))
+    })?;
     state.with_db(|db| {
         execute(
             db,
@@ -74,7 +77,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     Alias::new("created_at"),
                 ])
                 .values_panic([
-                    system.id.clone().into(),
+                    system_id.into(),
                     system.name.clone().into(),
                     system.workspace_id.clone().into(),
                     Utc::now().to_rfc3339().into(),
