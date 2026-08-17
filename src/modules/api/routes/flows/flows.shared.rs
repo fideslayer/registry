@@ -21,7 +21,7 @@ pub struct Flow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 /// Named System environment startup instruction.
 pub struct SystemEnvironment {
     /// Stable persisted System identifier used for authorization and relations.
@@ -55,7 +55,7 @@ pub struct UpdateFlowRequest {
     pub(crate) skill: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Create flow request data used by the product API server.
 pub struct CreateFlowRequest {
     /// Owning System id for this Flow.

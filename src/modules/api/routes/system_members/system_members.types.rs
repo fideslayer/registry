@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Role assigned to one user on one System.
 pub(crate) enum SystemMemberRole {
@@ -32,7 +32,7 @@ impl SystemMemberRole {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 /// Persistent membership row connecting a user to a shared System.
 pub(crate) struct SystemMember {
     /// Stable System identifier.

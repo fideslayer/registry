@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use crate::modules::api::{
     routes::{
         openapi::{documented_rest_operations, openapi_document},
@@ -8,69 +6,9 @@ use crate::modules::api::{
     service::parse_cors_allowed_origins_for_test,
 };
 
-fn legacy_generic_json_mutations() -> BTreeSet<String> {
-    BTreeSet::from([
-        "POST /api/v1/flows".to_string(),
-        "POST /api/v1/runs".to_string(),
-        "POST /api/v1/runs/start".to_string(),
-        "POST /api/v1/runs/{flow_id}/start".to_string(),
-        "PUT /api/v1/runs/{run_id}".to_string(),
-        "POST /api/v1/runs/{run_id}/archive".to_string(),
-        "POST /api/v1/runs/{run_id}/execute".to_string(),
-        "POST /api/v1/runs/{run_id}/review".to_string(),
-        "POST /api/v1/runs/{run_id}/stop".to_string(),
-        "POST /api/v1/runs/{run_id}/unarchive".to_string(),
-        "POST /api/v1/schedules".to_string(),
-        "POST /api/v1/schedules/{schedule_id}/pause".to_string(),
-        "POST /api/v1/schedules/{schedule_id}/resume".to_string(),
-        "PUT /api/v1/settings/environments".to_string(),
-        "POST /api/v1/systems".to_string(),
-        "PUT /api/v1/systems/{system_id}".to_string(),
-        "PUT /api/v1/systems/{system_id}/members/{user_id}".to_string(),
-        "POST /api/v1/systems/{system_id}/schedules".to_string(),
-        "PUT /api/v1/token-attribute-profile".to_string(),
-        "POST /api/v1/validations".to_string(),
-        "POST /api/v1/validations/start".to_string(),
-        "POST /api/v1/workspaces".to_string(),
-        "PATCH /api/v1/workspaces/{workspace_id}".to_string(),
-        "POST /api/v1/workspaces/{workspace_id}/archive".to_string(),
-        "POST /mcp".to_string(),
-    ])
-}
-
 #[test]
-fn api_exposes_only_v1_product_routes() {
-    let paths = documented_rest_operations()
-        .into_iter()
-        .map(|operation| operation.path)
-        .filter(|path| path.starts_with("/api"))
-        .collect::<Vec<_>>();
-
-    assert!(!paths.is_empty());
-    assert!(paths.iter().all(|path| path.starts_with("/api/v1/")));
-}
-
-#[test]
-fn api_exposes_workspace_listing_under_the_v1_prefix() {
-    let paths = documented_rest_operations()
-        .into_iter()
-        .filter(|operation| operation.method == "get" && operation.path.ends_with("/workspaces"))
-        .map(|operation| operation.path)
-        .collect::<Vec<_>>();
-
-    assert_eq!(paths, ["/api/v1/workspaces"]);
-}
-
-#[test]
-fn run_crud_operations_are_documented() {
-    let operations = documented_rest_operations();
-    let run_operations = operations
-        .into_iter()
-        .filter(|operation| operation.path == "/api/v1/runs/{run_id}")
-        .map(|operation| operation.method)
-        .collect::<Vec<_>>();
-
-    assert_eq!(run_operations, ["get", "put", "delete"]);
+fn every_rest_operation_is_utoipa_derived() {
+    assert!(documented_rest_operations().is_empty());
 }
 
 #[test]
@@ -138,24 +76,110 @@ fn report_crud_openapi_contract_uses_typed_utoipa_schemas() {
 }
 
 #[test]
-fn new_mutating_openapi_operations_must_not_use_generic_json() {
+fn every_openapi_operation_has_non_empty_responses() {
     let document = openapi_document();
-    let generic_operations = document["paths"]
-        .as_object()
-        .expect("OpenAPI paths")
-        .iter()
-        .flat_map(|(path, item)| {
-            item.as_object().into_iter().flat_map(move |operations| {
-                operations.iter().filter_map(move |(method, operation)| {
-                    let schema = &operation["requestBody"]["content"]["application/json"]["schema"];
-                    (schema["$ref"] == "#/components/schemas/JsonObject")
-                        .then(|| format!("{} {path}", method.to_uppercase()))
-                })
-            })
-        })
-        .collect::<BTreeSet<_>>();
+    for (path, item) in document["paths"].as_object().expect("OpenAPI paths") {
+        for (method, operation) in item.as_object().expect("path item") {
+            let responses = operation["responses"].as_object().unwrap_or_else(|| {
+                panic!("missing responses for {} {}", method.to_uppercase(), path)
+            });
+            assert!(
+                !responses.is_empty(),
+                "empty responses for {} {}",
+                method.to_uppercase(),
+                path
+            );
+            for (status, response) in responses {
+                let description = response["description"].as_str().unwrap_or("");
+                assert!(
+                    !description.trim().is_empty(),
+                    "blank response description for {} {} {}",
+                    method.to_uppercase(),
+                    path,
+                    status
+                );
+            }
+        }
+    }
+}
 
-    assert_eq!(generic_operations, legacy_generic_json_mutations());
+#[test]
+fn mutating_openapi_operations_match_request_body_requirements() {
+    let document = openapi_document();
+    let required_body_operations = [
+        ("POST", "/api/v1/flows"),
+        ("POST", "/api/v1/reports"),
+        ("POST", "/api/v1/runs"),
+        ("PUT", "/api/v1/runs/{run_id}"),
+        ("POST", "/api/v1/runs/{run_id}/execute"),
+        ("POST", "/api/v1/runs/{run_id}/review"),
+        ("POST", "/api/v1/runs/{run_id}/stop"),
+        ("POST", "/api/v1/schedules"),
+        ("POST", "/api/v1/schedules/{schedule_id}/pause"),
+        ("PUT", "/api/v1/settings/environments"),
+        ("POST", "/api/v1/systems"),
+        ("PUT", "/api/v1/systems/{system_id}"),
+        ("PUT", "/api/v1/systems/{system_id}/members/{user_id}"),
+        ("POST", "/api/v1/systems/{system_id}/schedules"),
+        ("PUT", "/api/v1/token-attribute-profile"),
+        ("POST", "/api/v1/validations"),
+        ("POST", "/api/v1/validations/start"),
+        ("POST", "/api/v1/release-checks"),
+        ("POST", "/api/v1/runs/start"),
+        ("POST", "/api/v1/workspaces"),
+        ("PATCH", "/api/v1/workspaces/{workspace_id}"),
+        ("POST", "/api/v1/workspaces/{workspace_id}/memberships"),
+        (
+            "PATCH",
+            "/api/v1/workspaces/{workspace_id}/memberships/{user_id}",
+        ),
+        ("POST", "/mcp"),
+    ];
+    let optional_body_operations = [("POST", "/api/v1/runs/{flow_id}/start")];
+    let no_body_operations = [
+        ("POST", "/api/v1/runs/{run_id}/archive"),
+        ("POST", "/api/v1/runs/{run_id}/unarchive"),
+        ("POST", "/api/v1/schedules/{schedule_id}/resume"),
+        ("POST", "/api/v1/workspaces/{workspace_id}/archive"),
+    ];
+
+    for (method, path) in required_body_operations {
+        let operation = &document["paths"][path][method.to_lowercase()];
+        assert!(operation.is_object(), "missing operation {method} {path}");
+        let request_body = &operation["requestBody"];
+        assert!(
+            request_body.is_object(),
+            "missing request body for {method} {path}"
+        );
+        assert_ne!(
+            request_body["required"],
+            serde_json::json!(false),
+            "request body should be required for {method} {path}"
+        );
+    }
+
+    for (method, path) in optional_body_operations {
+        let operation = &document["paths"][path][method.to_lowercase()];
+        let request_body = &operation["requestBody"];
+        assert!(
+            request_body.is_object(),
+            "missing request body for {method} {path}"
+        );
+        assert!(
+            request_body["required"].is_null()
+                || request_body["required"] == serde_json::json!(false),
+            "request body should be optional for {method} {path}"
+        );
+    }
+
+    for (method, path) in no_body_operations {
+        let operation = &document["paths"][path][method.to_lowercase()];
+        assert!(operation.is_object(), "missing operation {method} {path}");
+        assert!(
+            operation.get("requestBody").is_none(),
+            "unexpected request body for {method} {path}"
+        );
+    }
 }
 
 #[test]

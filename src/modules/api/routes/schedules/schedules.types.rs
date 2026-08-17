@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::RunStatus;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Weekday-daily schedule definition for one flow and environment.
 pub struct Schedule {
     /// Id value for this schedule.
@@ -40,7 +40,7 @@ pub struct Schedule {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Supported schedule cadences.
 pub enum ScheduleCadence {
@@ -48,7 +48,7 @@ pub enum ScheduleCadence {
     WeekdayDaily,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Create schedule request payload.
 pub struct CreateScheduleRequest {
     /// Flow id targeted by this schedule.
@@ -61,14 +61,14 @@ pub struct CreateScheduleRequest {
     pub(crate) timezone: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Pause schedule request payload.
 pub struct PauseScheduleRequest {
     /// Pause reason for the schedule.
     pub(crate) reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Last due scheduled occurrence.
 pub struct ScheduledOccurrence {
     /// Schedule id for this occurrence.
@@ -87,7 +87,7 @@ pub struct ScheduledOccurrence {
     pub(crate) processed_at: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Status shown for a scheduled occurrence.
 pub enum ScheduleRunStatus {

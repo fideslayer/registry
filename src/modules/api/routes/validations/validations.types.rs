@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Validation / run set record for one human release report.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 #[expect(
     clippy::derive_partial_eq_without_eq,
     reason = "serde_json::Value is not Eq"
@@ -11,6 +11,7 @@ pub struct Validation {
     /// Stable validation identifier.
     pub(crate) id: String,
     /// Product change context under review: PR, branch, release candidate, or manual note.
+    #[schema(value_type = Object)]
     pub(crate) change_context: Value,
     /// Selected system environment shared by every run in the set.
     pub(crate) environment_key: String,
@@ -30,7 +31,7 @@ pub struct Validation {
 }
 
 /// Validation roll-up state used by the human review surface.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ValidationStatus {
     /// Check is configured but no runs are attached yet.
@@ -46,7 +47,7 @@ pub enum ValidationStatus {
 }
 
 /// Agent-prepared full report synthesis over all Flow Run reports in the suite.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct ValidationSynthesis {
     /// Human-readable summary for the full release report.
     pub(crate) summary: String,
@@ -68,7 +69,7 @@ pub struct ValidationSynthesis {
 }
 
 /// One Flow-owned evidence requirement projected into the suite report.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct EvidenceRequirementRow {
     /// Flow that owns this required evidence.
     pub(crate) flow_id: String,
@@ -83,7 +84,7 @@ pub struct EvidenceRequirementRow {
 }
 
 /// Requirement coverage status in the release report evidence matrix.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum EvidenceRequirementStatus {
     /// The requirement has at least one cited evidence reference in the run report.
@@ -93,9 +94,10 @@ pub enum EvidenceRequirementStatus {
 }
 
 /// Request body for creating a validation/run set.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct CreateValidationRequest {
     /// Product change context under review.
+    #[schema(value_type = Object)]
     pub(crate) change_context: Value,
     /// Selected system environment key.
     pub(crate) environment_key: String,
@@ -107,10 +109,11 @@ pub(crate) struct CreateValidationRequest {
 }
 
 /// Request body for the unified manual run trigger endpoint.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct StartValidationRunsRequest {
     /// Product change context under review.
     #[serde(default)]
+    #[schema(value_type = Object)]
     pub(crate) change_context: Value,
     /// Selected system environment key shared by every Flow Run.
     pub(crate) environment_key: String,
@@ -150,7 +153,7 @@ pub(crate) type CreateReleaseCheckRequest = CreateValidationRequest;
 pub(crate) type StartReleaseCheckRunsRequest = StartValidationRunsRequest;
 
 /// Response body returned after triggering a grouped manual run.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct StartValidationRunsResponse {
     /// Canonical parent Validation record.
     pub(crate) validation: Validation,

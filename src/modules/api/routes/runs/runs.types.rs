@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
     /// Id value for this API data type.
@@ -21,6 +21,7 @@ pub struct Run {
     pub(crate) report: Option<String>,
     #[serde(default)]
     /// Structured report answers returned by the runtime agent.
+    #[schema(value_type = Object)]
     pub(crate) report_answers: Option<Value>,
     /// Blocked bucket value for this API data type.
     pub(crate) blocked_bucket: Option<String>,
@@ -57,7 +58,7 @@ pub struct Run {
     pub(crate) execution_target: Option<RunExecutionTarget>,
 }
 
-#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Run trigger sources used by the product API server.
 pub enum RunTrigger {
@@ -68,7 +69,7 @@ pub enum RunTrigger {
     Scheduled,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Run status states used by the product API server.
 pub enum RunStatus {
@@ -88,7 +89,7 @@ pub enum RunStatus {
     Failed,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Agent execution layers for a Run. These are independent of the deployment
 /// environment that identifies the application target under test.
@@ -99,7 +100,7 @@ pub enum RunExecutionTarget {
     Remote,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Review decision states used by the product API server.
 pub enum ReviewDecision {

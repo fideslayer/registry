@@ -2,7 +2,7 @@ use serde::Deserialize;
 
 use super::ReviewDecision;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Review request data used by the product API server.
 pub struct ReviewRequest {
     /// Decision value for this API data type.
@@ -11,7 +11,7 @@ pub struct ReviewRequest {
     pub(crate) note: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Start run request data used by the product API server.
 pub struct StartRunRequest {
     /// Optional deployment environment selected for this run (for example,
@@ -20,7 +20,7 @@ pub struct StartRunRequest {
     pub(crate) environment_key: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Explicit request to execute a previously created Run.
 pub struct ExecuteRunRequest {
     /// Agent execution layer selected after the deployment environment and
@@ -28,11 +28,11 @@ pub struct ExecuteRunRequest {
     pub(crate) execution_target: super::RunExecutionTarget,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Stop request data used by the product API server.
 pub struct StopRequest {}
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Request to create a Run for a persisted Flow.
 pub struct CreateRunRequest {
     /// Flow identifier that owns the new Run.
@@ -43,7 +43,7 @@ pub struct CreateRunRequest {
     pub(crate) environment_key: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Editable human-review fields for a persisted Run.
 pub struct UpdateRunRequest {
     /// Optional review decision to record.

@@ -9,6 +9,12 @@ use super::{
 };
 
 /// Handles JSON-RPC requests for the centralized product MCP endpoint.
+#[utoipa::path(
+    post,
+    path = "/mcp",
+    request_body = Object,
+    responses((status = 200, description = "MCP JSON-RPC response", body = Object))
+)]
 pub(crate) async fn mcp(
     axum::extract::State(state): axum::extract::State<Arc<AppState>>,
     headers: HeaderMap,

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::RecommendedAction;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Bounded parallel child-agent policy for a flow run.
 pub struct AgentPolicy {
     /// User-requested child-agent count before clamping.
@@ -17,7 +17,7 @@ pub struct AgentPolicy {
     pub(crate) degraded_reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Role assignment for one child agent under a parent run.
 pub struct AgentRoleAssignment {
     /// Stable child-agent run identifier.
@@ -28,7 +28,7 @@ pub struct AgentRoleAssignment {
     pub(crate) mission: String,
 }
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Parallel child-agent completeness states.
 pub enum ParallelismStatus {
@@ -40,7 +40,7 @@ pub enum ParallelismStatus {
     SingleAgent,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Review status for child agents under one parent run.
 pub struct ParallelismReview {
     /// Child-agent policy used for this run.
@@ -53,7 +53,7 @@ pub struct ParallelismReview {
     pub(crate) parallelism_status: ParallelismStatus,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// One child-agent outcome included in the merged parent result.
 pub struct AgentOutcome {
     /// Child-agent run identifier.
@@ -72,7 +72,7 @@ pub struct AgentOutcome {
     pub(crate) degraded_reason: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Compact review result synthesized for the parent run.
 pub struct ParentReviewResult {
     /// Parent-level verdict after union-plus-severity merge.
@@ -87,7 +87,7 @@ pub struct ParentReviewResult {
     pub(crate) merge_notes: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Parent review verdict after merging child-agent evidence.
 pub enum ParentVerdict {
