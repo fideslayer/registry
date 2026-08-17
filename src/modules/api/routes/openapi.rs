@@ -2,7 +2,7 @@ use axum::{response::Html, Json};
 use serde_json::{json, Map, Value};
 use utoipa::OpenApi;
 
-use crate::modules::api::service::FlowUpdateOpenApi;
+use crate::modules::api::service::{FlowUpdateOpenApi, ReportOpenApi};
 
 /// Route inventory used to build the product API `OpenAPI` document.
 #[path = "openapi.operations.rs"]
@@ -42,6 +42,7 @@ pub fn openapi_document() -> Value {
         }
     });
     merge_flow_update_openapi(&mut document);
+    merge_report_openapi(&mut document);
     document
 }
 
@@ -113,6 +114,22 @@ fn merge_flow_update_openapi(document: &mut Value) {
     let schemas = flow_update["components"]["schemas"]
         .as_object()
         .expect("Utoipa Flow update schemas should be an object");
+    let target = document["components"]["schemas"]
+        .as_object_mut()
+        .expect("OpenAPI schemas should be an object");
+    target.extend(schemas.clone());
+}
+
+/// Replaces the hand-written Report entries with Utoipa-generated contracts.
+fn merge_report_openapi(document: &mut Value) {
+    let reports = serde_json::to_value(ReportOpenApi::openapi())
+        .expect("Utoipa Report OpenAPI document should serialize");
+    for path in ["/api/v1/reports", "/api/v1/reports/{report_id}"] {
+        document["paths"][path] = reports["paths"][path].clone();
+    }
+    let schemas = reports["components"]["schemas"]
+        .as_object()
+        .expect("Utoipa Report schemas should be an object");
     let target = document["components"]["schemas"]
         .as_object_mut()
         .expect("OpenAPI schemas should be an object");

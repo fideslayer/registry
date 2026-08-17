@@ -51,7 +51,9 @@ pub(crate) use parallel_types::{
     AgentOutcome, AgentPolicy, AgentRoleAssignment, ParallelismReview, ParallelismStatus,
     ParentReviewResult, ParentVerdict,
 };
-pub(crate) use reports_route::{create_report, delete_report, get_report, list_reports, update_report};
+pub(crate) use reports_route::{
+    create_report, delete_report, get_report, list_reports, update_report, ReportOpenApi,
+};
 pub(crate) use reports_service::{CreateReportRequest, Report, UpdateReportRequest};
 pub use routes_service::Settings;
 #[cfg(test)]
