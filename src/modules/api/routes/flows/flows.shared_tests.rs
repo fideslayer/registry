@@ -47,4 +47,5 @@ fn environment_key_is_a_transparent_validated_identifier() {
         "\"staging\""
     );
     assert!(super::EnvironmentKey::parse("  ").is_err());
+    assert!(serde_json::from_str::<super::EnvironmentKey>("\" \"").is_err());
 }

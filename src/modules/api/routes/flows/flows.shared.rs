@@ -23,9 +23,7 @@ pub struct Flow {
     pub(crate) created_at: String,
 }
 
-#[derive(
-    Debug, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
-)]
+#[derive(Debug, Clone, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, utoipa::ToSchema)]
 #[serde(transparent)]
 /// Canonical Registry-owned deployment environment identifier.
 ///
@@ -46,6 +44,15 @@ impl EnvironmentKey {
     /// Returns the stable string value used in persisted compatibility fields.
     pub(crate) fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl<'de> Deserialize<'de> for EnvironmentKey {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        Self::parse(String::deserialize(deserializer)?).map_err(serde::de::Error::custom)
     }
 }
 
