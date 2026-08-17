@@ -19,8 +19,10 @@ pub(crate) struct CreateRunOptions {
     pub(crate) schedule_id: Option<String>,
     /// Scheduled occurrence time for scheduled runs.
     pub(crate) scheduled_for: Option<String>,
-    /// Deployment environment selected for the application under test. This
-    /// does not choose the agent execution layer.
+    /// Target-environment key for the application under test. Registry resolves
+    /// this to the selected prompt before the agent sees the task. It is not a
+    /// runtime-selection value and must not be interpreted as a container,
+    /// provider, or execution-location choice.
     pub(crate) environment_key: Option<String>,
 }
 
