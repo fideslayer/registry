@@ -6,9 +6,7 @@ use super::{
     can_view_system, load_environment_settings, normalized_system_id, require_system_action,
     save_environment_settings, ApiError, AppState, EnvironmentSettings, SystemEnvironment,
 };
-use crate::modules::api::service::flows_route_service::access_policy::{
-    can_access_system, SystemAccessPolicy, SystemAction, SystemPrincipal,
-};
+use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// Lists environment settings visible to the request principal.
 pub(crate) async fn visible_environment_settings(
@@ -18,10 +16,8 @@ pub(crate) async fn visible_environment_settings(
     let settings = state.with_db(load_environment_settings)?;
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
-        let system_id = environment_system_id(key.as_str(), environment.system_id.as_deref())?;
-        let reference = super::EnvironmentRef::parse(system_id.clone(), key.as_str())
-            .map_err(ApiError::BadRequest)?;
-        if can_view_system(state, headers, reference.system_id()).await? {
+        let system_id = environment_system_id(&key, environment.system_id.as_deref())?;
+        if can_view_system(state, headers, &system_id).await? {
             environments.insert(key, environment);
         }
     }
@@ -36,7 +32,7 @@ pub(crate) async fn replace_environment_settings(
 ) -> Result<EnvironmentSettings, ApiError> {
     let normalized = validate_environment_settings(settings)?;
     for (key, environment) in &normalized.environments {
-        let system_id = environment_system_id(key.as_str(), environment.system_id.as_deref())?;
+        let system_id = environment_system_id(key, environment.system_id.as_deref())?;
         require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
     }
     state.with_db(|db| save_environment_settings(db, &normalized))?;
@@ -54,7 +50,17 @@ pub(crate) fn validate_environment_settings(
     let mut errors = Vec::new();
     let mut environments = BTreeMap::new();
     for (key, environment) in settings.environments {
-        let key = super::EnvironmentKey::parse(key.as_str()).map_err(ApiError::BadRequest)?;
+        let key = key.trim().to_string();
+        let prompt = environment.prompt.trim().to_string();
+        if key.is_empty() {
+            errors.push("environment key is required".to_string());
+        }
+        if prompt.is_empty() {
+            errors.push("prompt is required".to_string());
+        }
+        if key.is_empty() || prompt.is_empty() {
+            continue;
+        }
         let system_id = environment
             .system_id
             .as_deref()
@@ -68,38 +74,17 @@ pub(crate) fn validate_environment_settings(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(ToString::to_string);
-        let prompt = environment.prompt.trim().to_string();
         if system_id.is_none() {
             errors.push(format!("environment '{key}' requires system_id"));
         }
-        if prompt.is_empty() {
-            errors.push("prompt is required".to_string());
-        }
-        if prompt.is_empty() {
+        if system_id.is_none() {
             continue;
         }
         let environment = SystemEnvironment {
             system_id,
             system_name,
             prompt,
-            access_policy: environment
-                .access_policy
-                .or_else(|| Some(SystemAccessPolicy::default_for_workspace("default"))),
         };
-        let admin = SystemPrincipal::new(
-            "policy-validator",
-            environment
-                .access_policy
-                .as_ref()
-                .map_or("default", |policy| policy.workspace_id.as_str()),
-            [("system_role", "admin")],
-        );
-        if !can_access_system(&environment, SystemAction::ManageAccess, &admin) {
-            errors.push(format!(
-                "environment key '{key}' must leave admin manage-access enabled"
-            ));
-            continue;
-        }
         if environments.insert(key.clone(), environment).is_some() {
             errors.push(format!(
                 "environment key '{key}' is duplicated after trimming"

@@ -1,5 +1,4 @@
 use super::*;
-use crate::modules::api::service::flows_route_service::SystemAccessPolicy;
 
 #[test]
 fn startup_task_uses_selected_workspace_environment_prompt() {
@@ -9,7 +8,6 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
         },
@@ -19,7 +17,6 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
         SystemEnvironment {
             system_id: None,
             system_name: Some("Checkout website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
         },
     );
@@ -54,7 +51,6 @@ fn startup_task_does_not_need_flow_owned_environments() {
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Run against https://qa.example.com as a workspace-managed target.".to_string(),
         },
     );
@@ -83,7 +79,6 @@ fn workspace_environment_prompt_is_first_class_target_context() {
         SystemEnvironment {
             system_id: None,
             system_name: Some("Marketing website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
             prompt: "Use seeded QA data for signup coverage.".to_string(),
         },
     );
@@ -112,7 +107,6 @@ fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
             system_name: Some("Checkout website".to_string()),
             prompt: "Run against https://app.x.com using production release-owner data."
                 .to_string(),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
         },
     );
     let settings = EnvironmentSettings { environments };

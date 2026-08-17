@@ -1,9 +1,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
-use crate::modules::api::service::flows_route_service::access_policy::{
-    can_access_system, SystemAccessGrant, SystemAccessPolicy, SystemAction, SystemPrincipal,
-};
+
 #[test]
 fn database_url_defaults_to_the_registry_postgres_service() {
     assert_eq!(
@@ -17,12 +15,15 @@ fn environment_contract_uses_stable_system_id_separate_from_display_name() {
     let environment: SystemEnvironment = serde_json::from_value(serde_json::json!({
         "system_id": "checkout",
         "system_name": "Checkout website",
-        "initial_prompt": "Run checkout staging."
+        "initial_prompt": "Run checkout staging.",
+        "access_policy": { "workspace_id": "legacy" }
     }))
     .expect("environment contract");
 
     assert_eq!(environment.system_id.as_deref(), Some("checkout"));
     assert_eq!(environment.system_name.as_deref(), Some("Checkout website"));
+    let serialized = serde_json::to_value(environment).expect("serialize environment");
+    assert!(serialized.get("access_policy").is_none());
 }
 
 #[test]
@@ -34,7 +35,7 @@ fn environment_settings_round_trip_through_server_storage() {
     assert!(defaults.environments.contains_key("staging"));
     assert!(defaults.environments.contains_key("prod"));
 
-    let mut environments = std::collections::BTreeMap::new();
+    let mut environments = BTreeMap::new();
     db.execute(
         "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
         &[
@@ -46,12 +47,11 @@ fn environment_settings_round_trip_through_server_storage() {
     )
     .expect("seed system");
     environments.insert(
-        EnvironmentKey::parse("qa").expect("key"),
+        "qa".to_string(),
         SystemEnvironment {
-            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
+            system_id: Some("marketing".to_string()),
             system_name: Some("Marketing website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
+            prompt: "Go to https://qa.x.com with shared QA data.".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -68,13 +68,20 @@ fn environment_settings_round_trip_through_server_storage() {
 
 #[test]
 fn environment_settings_reject_blank_keys_and_prompts() {
-    let mut environments = std::collections::BTreeMap::new();
+    let mut environments = BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("staging").expect("key"),
+        " ".to_string(),
         SystemEnvironment {
-            system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
+            system_id: Some("marketing".to_string()),
             system_name: None,
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
+            prompt: "Go to staging.".to_string(),
+        },
+    );
+    environments.insert(
+        "staging".to_string(),
+        SystemEnvironment {
+            system_id: Some("marketing".to_string()),
+            system_name: None,
             prompt: " ".to_string(),
         },
     );
@@ -82,19 +89,19 @@ fn environment_settings_reject_blank_keys_and_prompts() {
 
     let error = validate_environment_settings_for_test(settings).expect_err("invalid settings");
 
+    assert!(error.to_string().contains("environment key is required"));
     assert!(error.to_string().contains("prompt is required"));
 }
 
 #[test]
-fn environment_settings_normalize_prompt_target() {
-    let mut environments = std::collections::BTreeMap::new();
+fn environment_settings_normalize_run_prompt() {
+    let mut environments = BTreeMap::new();
     environments.insert(
-        EnvironmentKey::parse("prod").expect("key"),
+        "prod".to_string(),
         SystemEnvironment {
             system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
             system_name: Some("Checkout website".to_string()),
-            access_policy: Some(SystemAccessPolicy::default_for_workspace("default")),
-            prompt: "Run against production checkout.".to_string(),
+            prompt: "  Go to production checkout.  ".to_string(),
         },
     );
     let settings = EnvironmentSettings { environments };
@@ -103,98 +110,6 @@ fn environment_settings_normalize_prompt_target() {
 
     assert_eq!(
         normalized.environments["prod"].prompt,
-        "Run against production checkout."
+        "Go to production checkout."
     );
-}
-
-#[test]
-fn system_access_policy_allows_actions_from_matching_attributes() {
-    let environment = SystemEnvironment {
-        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
-        system_name: Some("Marketing website".to_string()),
-        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
-        access_policy: Some(SystemAccessPolicy::default_for_workspace("workspace-1")),
-    };
-    let admin = SystemPrincipal::new("ofek", "workspace-1", [("system_role", "admin")]);
-    let editor = SystemPrincipal::new("release-owner", "workspace-1", [("system_role", "editor")]);
-    let runner = SystemPrincipal::new("qa-runner", "workspace-1", [("system_role", "runner")]);
-    let viewer = SystemPrincipal::new("stakeholder", "workspace-1", [("system_role", "viewer")]);
-
-    assert!(can_access_system(
-        &environment,
-        SystemAction::ManageAccess,
-        &admin
-    ));
-    assert!(can_access_system(
-        &environment,
-        SystemAction::ManageEnvironments,
-        &editor
-    ));
-    assert!(can_access_system(
-        &environment,
-        SystemAction::TriggerRun,
-        &runner
-    ));
-    assert!(can_access_system(
-        &environment,
-        SystemAction::ViewSystem,
-        &viewer
-    ));
-
-    assert!(!can_access_system(
-        &environment,
-        SystemAction::EditSystem,
-        &runner
-    ));
-    assert!(!can_access_system(
-        &environment,
-        SystemAction::TriggerRun,
-        &viewer
-    ));
-}
-
-#[test]
-fn system_access_policy_denies_unknown_or_cross_workspace_principals() {
-    let environment_without_policy = SystemEnvironment {
-        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
-        system_name: Some("Marketing website".to_string()),
-        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
-        access_policy: None,
-    };
-    let release_admin = SystemPrincipal::new("ofek", "workspace-1", [("system_role", "admin")]);
-    assert!(!can_access_system(
-        &environment_without_policy,
-        SystemAction::ViewSystem,
-        &release_admin
-    ));
-
-    let mut required = BTreeMap::new();
-    required.insert("team".to_string(), "release".to_string());
-    let mut grants = BTreeMap::new();
-    grants.insert(
-        SystemAction::ViewSystem,
-        vec![SystemAccessGrant { required }],
-    );
-    let environment = SystemEnvironment {
-        system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
-        system_name: Some("Marketing website".to_string()),
-        prompt: "Run against https://qa.x.com with shared QA data.".to_string(),
-        access_policy: Some(SystemAccessPolicy {
-            workspace_id: "workspace-1".to_string(),
-            grants,
-        }),
-    };
-    let missing_team = SystemPrincipal::new("no-team", "workspace-1", [("system_role", "viewer")]);
-    let wrong_workspace = SystemPrincipal::new("outsider", "workspace-2", [("team", "release")]);
-
-    assert!(!can_access_system(
-        &environment,
-        SystemAction::ViewSystem,
-        &missing_team
-    ));
-    assert!(!can_access_system(
-        &environment,
-        SystemAction::ViewSystem,
-        &wrong_workspace
-    ));
 }

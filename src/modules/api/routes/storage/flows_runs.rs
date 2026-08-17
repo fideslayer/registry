@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentKey, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
+    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
 };
 
 use super::{
@@ -68,7 +68,7 @@ fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     let rows = db.query(
-        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt, e.access_policy
+        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt
          FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
         &[],
     )?;
@@ -76,18 +76,12 @@ fn load_environment_settings_in_worker(
         let environments = rows
             .iter()
             .map(|row| {
-                let access_policy = row
-                    .try_get::<_, Option<String>>(4)?
-                    .map(|value| serde_json::from_str(&value))
-                    .transpose()?;
                 Ok((
-                    EnvironmentKey::parse(row.try_get::<_, String>(0)?)
-                        .map_err(ApiError::BadRequest)?,
+                    row.try_get(0)?,
                     SystemEnvironment {
                         system_id: Some(row.try_get(1)?),
                         system_name: Some(row.try_get(2)?),
                         prompt: row.try_get(3)?,
-                        access_policy,
                     },
                 ))
             })
@@ -120,22 +114,16 @@ fn save_environment_settings_in_worker(
     db.execute("DELETE FROM environments", &[])?;
     for (id, environment) in &settings.environments {
         let system_id = environment.system_id.as_deref().ok_or_else(|| {
-            ApiError::BadRequest(format!("environment '{}' requires system_id", id.as_str()))
+            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
         })?;
-        let access_policy = environment
-            .access_policy
-            .as_ref()
-            .map(serde_json::to_string)
-            .transpose()?;
         db.execute(
-            "INSERT INTO environments (id, system_id, name, initial_prompt, access_policy, created_at)
-             VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6)",
+            "INSERT INTO environments (id, system_id, name, initial_prompt, created_at)
+             VALUES ($1, ($2::text)::uuid, $3, $4, $5)",
             &[
-                &id.as_str(),
+                id,
                 &system_id,
-                &id.as_str(),
+                id,
                 &environment.prompt,
-                &access_policy,
                 &"1970-01-01T00:00:00Z",
             ],
         )?;
