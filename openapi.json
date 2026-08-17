@@ -215,6 +215,39 @@
       }
     },
     "/api/v1/flows/{flow_id}": {
+      "get": {
+        "operationId": "get_flow",
+        "parameters": [
+          {
+            "description": "Persisted Flow identifier",
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            },
+            "description": "Flow"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        },
+        "summary": "Reads one persisted Flow after authorization for its owning System.",
+        "tags": [
+          "flows"
+        ]
+      },
       "put": {
         "operationId": "update_flow",
         "parameters": [
