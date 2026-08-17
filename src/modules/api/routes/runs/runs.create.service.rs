@@ -12,6 +12,10 @@ use crate::modules::api::service::ApiError;
 
 use super::{EnvironmentSettings, SystemEnvironment};
 
+#[cfg(test)]
+#[path = "runs.create_tests.rs"]
+mod runs_create_tests;
+
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
     /// Trigger source for the run.
