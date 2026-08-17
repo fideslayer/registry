@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
+    run_db, ApiError, EnvironmentKey, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
 };
 
 use super::{
@@ -81,7 +81,8 @@ fn load_environment_settings_in_worker(
                     .map(|value| serde_json::from_str(&value))
                     .transpose()?;
                 Ok((
-                    row.try_get(0)?,
+                    EnvironmentKey::parse(row.try_get::<_, String>(0)?)
+                        .map_err(ApiError::BadRequest)?,
                     SystemEnvironment {
                         system_id: Some(row.try_get(1)?),
                         system_name: Some(row.try_get(2)?),
@@ -119,7 +120,7 @@ fn save_environment_settings_in_worker(
     db.execute("DELETE FROM environments", &[])?;
     for (id, environment) in &settings.environments {
         let system_id = environment.system_id.as_deref().ok_or_else(|| {
-            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
+            ApiError::BadRequest(format!("environment '{}' requires system_id", id.as_str()))
         })?;
         let access_policy = environment
             .access_policy
@@ -129,7 +130,14 @@ fn save_environment_settings_in_worker(
         db.execute(
             "INSERT INTO environments (id, system_id, name, initial_prompt, access_policy, created_at)
              VALUES ($1, ($2::text)::uuid, $3, $4, $5, $6)",
-            &[id, &system_id, id, &environment.prompt, &access_policy, &"1970-01-01T00:00:00Z"],
+            &[
+                &id.as_str(),
+                &system_id,
+                &id.as_str(),
+                &environment.prompt,
+                &access_policy,
+                &"1970-01-01T00:00:00Z",
+            ],
         )?;
     }
     json_insert(

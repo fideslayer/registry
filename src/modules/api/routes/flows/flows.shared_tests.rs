@@ -36,3 +36,15 @@ fn environment_is_a_prompt_target_and_ignores_legacy_execution_fields() {
     assert!(serialized.get("runtime").is_none());
     assert!(serialized.get("site_url").is_none());
 }
+
+#[test]
+fn environment_key_is_a_transparent_validated_identifier() {
+    let key = super::EnvironmentKey::parse("staging").expect("valid environment key");
+
+    assert_eq!(key.as_str(), "staging");
+    assert_eq!(
+        serde_json::to_string(&key).expect("serialize"),
+        "\"staging\""
+    );
+    assert!(super::EnvironmentKey::parse("  ").is_err());
+}

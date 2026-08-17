@@ -30,7 +30,7 @@ pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_update_controller::{get_flow, update_flow};
 pub(crate) use flows_route_service::{
-    CreateFlowRequest, Flow, SystemEnvironment, UpdateFlowRequest,
+    CreateFlowRequest, EnvironmentKey, Flow, SystemEnvironment, UpdateFlowRequest,
 };
 pub(crate) use health_route::health;
 pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};
