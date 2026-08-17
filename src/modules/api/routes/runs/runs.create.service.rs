@@ -162,10 +162,7 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
-) -> Option<(
-    &'settings super::EnvironmentKey,
-    &'settings SystemEnvironment,
-)> {
+) -> Option<(&'settings String, &'settings SystemEnvironment)> {
     run.environment_key
         .as_deref()
         .and_then(|key| settings.environments.get_key_value(key))
