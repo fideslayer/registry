@@ -89,6 +89,27 @@ The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{wor
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
+## Workspace transfers
+
+Registry owns the workspace transfer boundary. Authorized callers can export
+portable Registry-owned project data and import it into an authorized
+destination Workspace:
+
+- `GET /api/v1/workspaces/{workspace_id}/export` returns a version `2` document
+  containing the Workspace identifier and its Systems with their Flows and
+  system-scoped Environments.
+- `POST /api/v1/workspaces/{workspace_id}/import` accepts that version `2`
+  document. Registry resolves or creates destination Systems by name, allocates
+  server-owned identifiers for imported Flows, and validates Environment
+  ownership.
+
+Use a version-controlled project handbook such as
+[`fideslayer/handbook`](https://github.com/fideslayer/handbook) as the review
+and history layer for an export. Clients must not emulate import with individual
+product mutations, remap opaque identifiers, or write Registry data directly.
+The transfer document must not include credentials, bearer tokens, service
+keys, runtime evidence, run history, or database state.
+
 ## HTTP surface
 
 Swagger/OpenAPI is the canonical REST endpoint inventory:
