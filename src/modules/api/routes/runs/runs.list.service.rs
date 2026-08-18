@@ -3,21 +3,18 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    can_view_system, load_runs_with_flows, process_due_schedules, run_belongs_to_viewable_system,
-    ApiError, AppState, Flow, Run,
+    can_view_system, load_runs_with_flows, run_belongs_to_viewable_system, ApiError, AppState,
+    Flow, Run,
 };
 use crate::modules::api::service::runs_status::refresh_running_run;
 
-/// Lists runs visible to the request principal after refreshing runtime and schedule state.
+/// Lists runs visible to the request principal after refreshing runtime state.
 pub(crate) async fn list_visible_runs(
     state: &Arc<AppState>,
     headers: &HeaderMap,
 ) -> Result<Vec<Run>, ApiError> {
     if let Err(err) = refresh_running_run(state).await {
         eprintln!("failed to refresh running run: {err}");
-    }
-    if let Err(err) = process_due_schedules(state).await {
-        eprintln!("failed to process schedules: {err}");
     }
 
     let (runs, flows) = load_runs_with_flows(state)?;

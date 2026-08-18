@@ -1,4 +1,4 @@
-use super::{apply_manager_stop_result, now_iso, Run, RunStatus, RunTrigger, StoredRun};
+use super::{apply_manager_stop_result, now_iso, Run, RunStatus, StoredRun};
 
 fn stored_run() -> StoredRun {
     StoredRun {
@@ -19,9 +19,7 @@ fn stored_run() -> StoredRun {
             reviewed_at: None,
             archived_at: None,
             deleted_at: None,
-            trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
+
             environment_key: None,
             execution_target: None,
         },
