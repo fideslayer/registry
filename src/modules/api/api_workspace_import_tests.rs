@@ -55,22 +55,15 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         auth_test_support::auth_headers("caller-token"),
         Json(WorkspaceImport {
             version: 2,
-            workspace_id: "source-workspace".to_string(),
             systems: vec![WorkspaceExportSystem {
-                id: "source-system".to_string(),
                 name: "Checkout".to_string(),
-                flows: vec![Flow {
-                    id: "source-flow".to_string(),
-                    system_id: Some("source-system".to_string()),
+                flows: vec![WorkspaceExportFlow {
                     name: "Checkout flow".to_string(),
                     skill: "Complete checkout.".to_string(),
-                    created_at: "2026-01-02T00:00:00Z".to_string(),
                 }],
                 environments: std::collections::BTreeMap::from([(
                     "staging".to_string(),
-                    SystemEnvironment {
-                        system_id: Some("source-system".to_string()),
-                        system_name: Some("Checkout".to_string()),
+                    WorkspaceExportEnvironment {
                         prompt: "Use staging checkout.".to_string(),
                     },
                 )]),
@@ -83,7 +76,6 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     assert_eq!(imported.workspace_id, "workspace-main");
     assert_eq!(imported.systems.len(), 1);
     assert_eq!(imported.systems[0].workspace_id, "workspace-main");
-    assert_ne!(imported.systems[0].id, "source-system");
     let flows = state.with_db(load_flows_for_test).expect("load flows");
     assert_eq!(flows.len(), 1);
     assert_eq!(

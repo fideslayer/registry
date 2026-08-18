@@ -1,6 +1,9 @@
 use std::{collections::BTreeMap, sync::Arc};
 
-use super::export::{WorkspaceExportSystem, WorkspaceImport, WorkspaceImportResult};
+use super::export::{
+    WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
+    WorkspaceImportResult,
+};
 use crate::modules::api::service::systems_route::System;
 use crate::modules::api::service::{
     load_environment_settings, now_iso, require_workspace_membership, save_environment_settings,
@@ -35,9 +38,8 @@ pub(crate) async fn import_workspace(
             "workspace import version must be 2".to_string(),
         ));
     }
-    let _source_workspace_id = request.workspace_id.trim();
     let prepared = prepare_import(&state, &workspace_id, request.systems)?;
-    for (_, system, _) in &prepared {
+    for (system, _) in &prepared {
         if load_system_by_workspace_and_name(&state, &workspace_id, &system.name)?.is_none() {
             save_system(&state, system)?;
         }
@@ -45,12 +47,12 @@ pub(crate) async fn import_workspace(
 
     let imported_systems = prepared
         .iter()
-        .map(|(_, system, _)| system)
+        .map(|(system, _)| system)
         .cloned()
         .collect::<Vec<_>>();
     state.with_db(|db| {
         let mut environments = load_environment_settings(db)?.environments;
-        for (_, _, system_data) in &prepared {
+        for (_, system_data) in &prepared {
             for flow in &system_data.flows {
                 save_flow(db, flow)?;
             }
@@ -83,7 +85,7 @@ fn prepare_import(
     state: &AppState,
     workspace_id: &str,
     systems: Vec<WorkspaceExportSystem>,
-) -> Result<Vec<(String, System, PreparedImportSystem)>, ApiError> {
+) -> Result<Vec<(System, PreparedImportSystem)>, ApiError> {
     let mut prepared = Vec::with_capacity(systems.len());
     for imported in systems {
         let name = required_system_name(&imported.name)?;
@@ -104,7 +106,6 @@ fn prepare_import(
             .map(|(key, environment)| imported_environment(key, environment, &system))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         prepared.push((
-            imported.id,
             system,
             PreparedImportSystem {
                 flows,
@@ -115,7 +116,7 @@ fn prepare_import(
     Ok(prepared)
 }
 
-fn imported_flow(flow: Flow, system_id: &str) -> Result<Flow, ApiError> {
+fn imported_flow(flow: WorkspaceExportFlow, system_id: &str) -> Result<Flow, ApiError> {
     if flow.skill.trim().is_empty() {
         return Err(ApiError::BadRequest("flow skill is required".to_string()));
     }
@@ -130,7 +131,7 @@ fn imported_flow(flow: Flow, system_id: &str) -> Result<Flow, ApiError> {
 
 fn imported_environment(
     key: String,
-    environment: SystemEnvironment,
+    environment: WorkspaceExportEnvironment,
     system: &System,
 ) -> Result<(String, SystemEnvironment), ApiError> {
     let key = key.trim().to_string();

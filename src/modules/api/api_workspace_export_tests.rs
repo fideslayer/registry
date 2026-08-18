@@ -79,7 +79,6 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                             system_id: Some(system_id.to_string()),
                             system_name: Some("Checkout".to_string()),
                             prompt: "Use staging checkout.".to_string(),
-                            access_policy: None,
                         },
                     )]),
                 },
@@ -99,21 +98,14 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
         serde_json::to_value(export).expect("export JSON"),
         serde_json::json!({
             "version": 2,
-            "workspace_id": "workspace-main",
             "systems": [{
-                "id": system_id,
                 "name": "Checkout",
                 "flows": [{
-                    "id": "flow-checkout",
-                    "system_id": system_id,
                     "name": "Checkout flow",
-                    "skill": "Complete checkout.",
-                    "created_at": "2026-01-02T00:00:00Z"
+                    "skill": "Complete checkout."
                 }],
                 "environments": {
                     "staging": {
-                        "system_id": system_id,
-                        "system_name": "Checkout",
                         "prompt": "Use staging checkout."
                     }
                 }
