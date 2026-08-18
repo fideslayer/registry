@@ -1236,6 +1236,10 @@
           "status": {
             "$ref": "#/components/schemas/RunStatus",
             "description": "Status value for this API data type."
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RunTrigger",
+            "description": "Source that created the run."
           }
         },
         "required": [
@@ -2036,6 +2040,13 @@
           "systems"
         ],
         "type": "object"
+      },
+      "RunTrigger": {
+        "description": "Run trigger sources used by the product API server.",
+        "enum": [
+          "manual"
+        ],
+        "type": "string"
       }
     }
   },

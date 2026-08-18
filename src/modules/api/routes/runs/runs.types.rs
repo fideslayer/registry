@@ -40,7 +40,9 @@ pub struct Run {
     #[serde(default)]
     /// Soft-deletion timestamp; deleted Runs are not returned by product APIs.
     pub(crate) deleted_at: Option<String>,
-
+    #[serde(default)]
+    /// Source that created the run.
+    pub(crate) trigger: RunTrigger,
     #[serde(default)]
     /// Explicit target-environment key for the application under test (for
     /// example, `dev1`, `staging`, or `prod`). Registry resolves this key to a
@@ -52,6 +54,15 @@ pub struct Run {
     /// has been chosen. This controls where the agent runs, not what deployment
     /// or prompt context it tests.
     pub(crate) execution_target: Option<RunExecutionTarget>,
+}
+
+#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Run trigger sources used by the product API server.
+pub enum RunTrigger {
+    /// User-started run.
+    #[default]
+    Manual,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]

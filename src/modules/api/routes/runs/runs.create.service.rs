@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, StoredRun, Uuid,
+    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
@@ -53,7 +53,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             reviewed_at: None,
             archived_at: None,
             deleted_at: None,
-
+            trigger: RunTrigger::Manual,
             environment_key: options.environment_key,
             execution_target: None,
         },
@@ -123,7 +123,7 @@ pub(crate) fn manager_start_payload(
         "fideslayer_system_name": system_name,
         "fideslayer_environment_key": environment_key,
         "fideslayer_trace_id": adapter_trace_id(&run.id),
-
+        "fideslayer_trigger": run.trigger,
     });
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({
