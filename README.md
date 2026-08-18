@@ -104,11 +104,9 @@ destination Workspace:
   ownership.
 
 FidesLayer recommends that each project keep its own version-controlled
-`handbook` repository as the GitOps review and history layer for its export. The
-[`fideslayer/handbook`](https://github.com/fideslayer/handbook) repository is
-the FidesLayer project's own example; it is not a shared configuration
-repository for other projects. Clients must not emulate import with individual
-product mutations, remap opaque identifiers, or write Registry data directly.
+`handbook` repository as the GitOps review and history layer for its export.
+Clients must not emulate import with individual product mutations, remap opaque
+identifiers, or write Registry data directly.
 The transfer document must not include credentials, bearer tokens, service
 keys, runtime evidence, run history, or database state.
 
