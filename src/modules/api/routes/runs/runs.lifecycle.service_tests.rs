@@ -1,4 +1,7 @@
-use super::{apply_manager_stop_result, now_iso, Run, RunStatus, RunTrigger, StoredRun};
+use super::{
+    apply_manager_stop_result, ensure_local_agent_handoff, now_iso, Run, RunExecutionTarget,
+    RunStatus, RunTrigger, StoredRun,
+};
 
 fn stored_run() -> StoredRun {
     StoredRun {
@@ -65,5 +68,21 @@ fn manager_stop_failure_stops_run_and_preserves_manager_snapshot() {
     assert_eq!(
         stored.run.report.as_deref(),
         Some("manager stop failed: HTTP 502 Bad Gateway")
+    );
+}
+
+#[test]
+fn local_agent_handoff_is_allowed_without_starting_managed_runtime() {
+    assert!(ensure_local_agent_handoff(RunExecutionTarget::LocalAgent).is_ok());
+}
+
+#[test]
+fn managed_remote_execution_is_rejected_until_available() {
+    let error = ensure_local_agent_handoff(RunExecutionTarget::Remote)
+        .expect_err("managed remote execution must remain unavailable");
+
+    assert_eq!(
+        error.to_string(),
+        "managed remote execution is not available yet"
     );
 }

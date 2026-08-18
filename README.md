@@ -11,6 +11,23 @@ not part of the agent runtime itself:
 
 The runtime execution boundary stays in the [runtime-manager repository](https://github.com/fideslayer/runtime-manager); this service calls that manager over HTTP when a run starts, stops, or refreshes status.
 
+## Run handling
+
+Creating a manual Run persists a `ready` work item; it does not launch an
+agent. The user then selects how that work item will be handled:
+
+- `local_agent` hands the Run to the user's own local agent, such as Claude
+  Code or Codex. Registry records that selection and leaves the Run `ready`.
+  It does not call Runtime Agent Manager, launch a process, or manage the
+  user's agent.
+- `remote` is reserved for FidesLayer-managed execution. It is intentionally
+  rejected until the managed runtime is ready.
+
+An external local agent can read the persisted Flow and Run through the
+authorized product API or MCP surface. Reporting an external agent's result is
+an integration concern; selecting `local_agent` alone never implies that
+FidesLayer executed or verified the work.
+
 ## Run locally
 
 Registry requires PostgreSQL for durable product state. Copy [`.env.example`](./.env.example)

@@ -25,7 +25,7 @@ pub(crate) async fn mcp_tool_call(
     Ok(serde_json::json!({ "content": [{ "type": "json", "json": content }] }))
 }
 
-/// Starts one manual run through MCP.
+/// Creates one ready manual Run through MCP without launching an agent.
 async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
     let flow = state

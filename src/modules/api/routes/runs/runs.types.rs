@@ -98,9 +98,11 @@ pub enum RunStatus {
 /// Agent execution layers for a Run. These are independent of the deployment
 /// environment that identifies the application target under test.
 pub enum RunExecutionTarget {
-    /// Start through the user's locally configured agent runtime.
+    /// Hand the Run to the user's own local agent, such as Claude Code or Codex.
+    /// Registry records this selection but never launches or manages that agent.
     LocalAgent,
-    /// Reserved for managed remote execution; currently disabled.
+    /// Run through FidesLayer's managed runtime. This is reserved and currently
+    /// disabled while that runtime is under development.
     Remote,
 }
 

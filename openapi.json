@@ -854,7 +854,7 @@
         "properties": {
           "execution_target": {
             "$ref": "#/components/schemas/RunExecutionTarget",
-            "description": "Agent execution layer selected after the deployment environment and\nRun have already been chosen."
+            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a FidesLayer runtime. `remote` is reserved for FidesLayer's\nmanaged runtime and is currently unavailable."
           }
         },
         "required": [
@@ -1206,7 +1206,7 @@
             ]
           },
           "environment_key": {
-            "description": "Deployment environment selected for the application under test (for\nexample, development, staging, or production), not an execution layer.",
+            "description": "Explicit target-environment key for the application under test (for\nexample, `dev1`, `staging`, or `prod`). Registry resolves this key to a\nworkspace-owned prompt that is prepended to the Flow task; it never\nselects an agent runtime, container, or execution location.",
             "type": [
               "string",
               "null"
@@ -1219,7 +1219,7 @@
               },
               {
                 "$ref": "#/components/schemas/RunExecutionTarget",
-                "description": "Explicit agent execution layer selected when a Ready Run is executed."
+                "description": "Explicit agent execution layer selected only after the target environment\nhas been chosen. This controls where the agent runs, not what deployment\nor prompt context it tests."
               }
             ]
           },
@@ -2803,10 +2803,10 @@
                 }
               }
             },
-            "description": "Started run"
+            "description": "Created ready manual Run"
           }
         },
-        "summary": "Starts a run after parsing the optional request body.",
+        "summary": "Creates a ready manual Run after parsing the optional request body.",
         "tags": [
           "runs_lifecycle"
         ]
@@ -2989,6 +2989,7 @@
     },
     "/api/v1/runs/{run_id}/execute": {
       "post": {
+        "description": "Local-agent handling leaves the Run ready for the user to execute with their\nown agent. Managed remote execution is reserved and currently unavailable.",
         "operationId": "execute_run",
         "parameters": [
           {
@@ -3020,10 +3021,13 @@
                 }
               }
             },
-            "description": "Executed run"
+            "description": "Recorded local-agent handoff"
+          },
+          "400": {
+            "description": "Managed remote execution is unavailable"
           }
         },
-        "summary": "Executes an already-created Run with the user-selected configuration.",
+        "summary": "Records how an already-created Run will be handled.",
         "tags": [
           "runs_lifecycle"
         ]

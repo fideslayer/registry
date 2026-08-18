@@ -4,6 +4,10 @@ use serde_json::Value;
 use super::{agent_policy, EnvironmentSettings, Flow, Run};
 
 /// Startup task operation for the product API server.
+#[expect(
+    dead_code,
+    reason = "managed remote execution remains unavailable while the runtime is WIP"
+)]
 pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
     let environment = selected_environment(settings, run);
     let environment_prompt = environment.map(|item| item.prompt.as_str());
@@ -24,6 +28,10 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSetting
 }
 
 /// Select the run environment prompt when the run explicitly chose an environment.
+#[expect(
+    dead_code,
+    reason = "managed remote execution remains unavailable while the runtime is WIP"
+)]
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
@@ -35,6 +43,10 @@ fn selected_environment<'settings>(
 }
 
 /// Build the task prompt by prepending the selected environment instruction.
+#[expect(
+    dead_code,
+    reason = "managed remote execution remains unavailable while the runtime is WIP"
+)]
 fn task_prompt(environment_prompt: Option<&str>, skill: &str) -> String {
     match environment_prompt {
         Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{skill}", prompt.trim()),
@@ -43,6 +55,10 @@ fn task_prompt(environment_prompt: Option<&str>, skill: &str) -> String {
 }
 
 /// Adapter trace context operation for the product API server.
+#[expect(
+    dead_code,
+    reason = "managed remote execution remains unavailable while the runtime is WIP"
+)]
 pub(crate) fn adapter_trace_context(flow: &Flow, run: &Run) -> Value {
     serde_json::json!({
         "run_id": run.id,
