@@ -5,7 +5,7 @@ use utoipa::OpenApi;
 use crate::modules::api::service::TypedEndpointsOpenApi;
 
 /// Route inventory used to build the product API `OpenAPI` document.
-#[path = "openapi.operations.rs"]
+#[path = "operations.rs"]
 mod operations;
 
 /// REST operation documented in the product `OpenAPI` schema.
