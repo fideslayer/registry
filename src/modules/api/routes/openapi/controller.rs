@@ -29,7 +29,7 @@ pub fn openapi_document() -> Value {
         "info": {
             "title": "FidesLayer Product API",
             "version": env!("CARGO_PKG_VERSION"),
-            "description": "REST API for FidesLayer systems, flows, validations, runs, schedules, evidence, and reviews."
+            "description": "REST API for FidesLayer systems, flows, validations, runs, evidence, and reviews."
         },
         "paths": openapi_paths(),
         "components": {

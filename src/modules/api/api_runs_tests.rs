@@ -137,8 +137,6 @@ fn startup_task_includes_report_template_for_agent_answers() {
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
-        schedule_id: None,
-        scheduled_for: None,
         environment_key: None,
         execution_target: None,
     };

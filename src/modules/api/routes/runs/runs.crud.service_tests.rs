@@ -21,8 +21,6 @@ fn update_changes_only_human_review_fields() {
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
-        schedule_id: None,
-        scheduled_for: None,
         environment_key: None,
         execution_target: None,
     };

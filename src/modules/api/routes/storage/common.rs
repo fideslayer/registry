@@ -10,7 +10,7 @@ use crate::modules::api::{
 pub(super) const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
 pub(super) const FLOWS: &str = "flows";
 pub(super) const RUNS: &str = "runs";
-pub(super) const SCHEDULES: &str = "schedules";
+
 pub(super) const VALIDATIONS: &str = "validations";
 pub(super) const RELEASE_CHECKS: &str = "release_checks";
 pub(super) const REPORTS: &str = "reports";

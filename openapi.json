@@ -540,34 +540,6 @@
         ],
         "type": "object"
       },
-      "CreateScheduleRequest": {
-        "description": "Create schedule request payload.",
-        "properties": {
-          "environment_key": {
-            "description": "Environment identity targeted by this schedule.",
-            "type": "string"
-          },
-          "flow_id": {
-            "description": "Flow id targeted by this schedule.",
-            "type": "string"
-          },
-          "local_time": {
-            "description": "Local HH:MM time for the weekday trigger.",
-            "type": "string"
-          },
-          "timezone": {
-            "description": "IANA timezone name supplied by the user or browser.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "flow_id",
-          "environment_key",
-          "local_time",
-          "timezone"
-        ],
-        "type": "object"
-      },
       "CreateSystemRequest": {
         "properties": {
           "name": {
@@ -1042,19 +1014,6 @@
         ],
         "type": "string"
       },
-      "PauseScheduleRequest": {
-        "description": "Pause schedule request payload.",
-        "properties": {
-          "reason": {
-            "description": "Pause reason for the schedule.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "type": "object"
-      },
       "RecommendedAction": {
         "description": "Reviewer action recommended by the canonical comparison.",
         "enum": [
@@ -1269,20 +1228,6 @@
           },
           "reviewed_at": {
             "description": "Reviewed at value for this API data type.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "schedule_id": {
-            "description": "Owning schedule id when this was a scheduled run.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "scheduled_for": {
-            "description": "Scheduled occurrence timestamp when this was a scheduled run.",
             "type": [
               "string",
               "null"
@@ -1507,212 +1452,6 @@
           "event_type",
           "label",
           "source"
-        ],
-        "type": "object"
-      },
-      "RunTrigger": {
-        "description": "Run trigger sources used by the product API server.",
-        "enum": [
-          "manual",
-          "scheduled"
-        ],
-        "type": "string"
-      },
-      "Schedule": {
-        "description": "Weekday-daily schedule definition for one flow and environment.",
-        "properties": {
-          "cadence": {
-            "$ref": "#/components/schemas/ScheduleCadence",
-            "description": "Cadence name. v0.1.3 only supports `weekday_daily`."
-          },
-          "created_at": {
-            "description": "Created at value for this schedule.",
-            "type": "string"
-          },
-          "enabled": {
-            "description": "Whether the schedule is enabled.",
-            "type": "boolean"
-          },
-          "environment_key": {
-            "description": "Environment identity targeted by this schedule.",
-            "type": "string"
-          },
-          "flow_id": {
-            "description": "Flow id targeted by this schedule.",
-            "type": "string"
-          },
-          "flow_version": {
-            "description": "Flow version snapshot to use for comparison identity.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "Id value for this schedule.",
-            "type": "string"
-          },
-          "last_occurrence": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ScheduledOccurrence",
-                "description": "Last occurrence status shown in the client."
-              }
-            ]
-          },
-          "last_scheduled_run_id": {
-            "description": "Last scheduled run id, when a run was enqueued.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "last_scheduled_run_status": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ScheduleRunStatus",
-                "description": "Last scheduled run status or skipped state."
-              }
-            ]
-          },
-          "local_time": {
-            "description": "Local HH:MM time for the weekday trigger.",
-            "type": "string"
-          },
-          "next_run_at": {
-            "description": "Next scheduled occurrence in UTC.",
-            "type": "string"
-          },
-          "paused_reason": {
-            "description": "Pause reason, when disabled intentionally.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "system_id": {
-            "description": "Owning System id. Scheduling is configured at the System boundary.",
-            "type": "string"
-          },
-          "timezone": {
-            "description": "IANA timezone name supplied by the user or browser.",
-            "type": "string"
-          },
-          "updated_at": {
-            "description": "Updated at value for this schedule.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "flow_id",
-          "environment_key",
-          "enabled",
-          "cadence",
-          "local_time",
-          "timezone",
-          "next_run_at",
-          "created_at",
-          "updated_at"
-        ],
-        "type": "object"
-      },
-      "ScheduleCadence": {
-        "description": "Supported schedule cadences.",
-        "enum": [
-          "weekday_daily"
-        ],
-        "type": "string"
-      },
-      "ScheduleRunStatus": {
-        "description": "Status shown for a scheduled occurrence.",
-        "oneOf": [
-          {
-            "description": "Run was enqueued.",
-            "enum": [
-              "enqueued"
-            ],
-            "type": "string"
-          },
-          {
-            "description": "Run was skipped because another scheduled run was active.",
-            "enum": [
-              "skipped_overlap"
-            ],
-            "type": "string"
-          },
-          {
-            "description": "Scheduler/runtime failed before a trustworthy result existed.",
-            "enum": [
-              "failed_transient"
-            ],
-            "type": "string"
-          },
-          {
-            "description": "Current status of the associated run.",
-            "properties": {
-              "run": {
-                "$ref": "#/components/schemas/RunStatus",
-                "description": "Current status of the associated run."
-              }
-            },
-            "required": [
-              "run"
-            ],
-            "type": "object"
-          }
-        ]
-      },
-      "ScheduledOccurrence": {
-        "description": "Last due scheduled occurrence.",
-        "properties": {
-          "active_run_id": {
-            "description": "Active run id when skipped for overlap.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "attempt_count": {
-            "description": "Attempt count used by the scheduler.",
-            "format": "int32",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "next_run_at": {
-            "description": "Next run at after processing this occurrence.",
-            "type": "string"
-          },
-          "processed_at": {
-            "description": "Processed at value.",
-            "type": "string"
-          },
-          "schedule_id": {
-            "description": "Schedule id for this occurrence.",
-            "type": "string"
-          },
-          "scheduled_for": {
-            "description": "Scheduled timestamp.",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ScheduleRunStatus",
-            "description": "Status of the occurrence."
-          }
-        },
-        "required": [
-          "schedule_id",
-          "scheduled_for",
-          "status",
-          "attempt_count",
-          "next_run_at",
-          "processed_at"
         ],
         "type": "object"
       },
@@ -2301,11 +2040,18 @@
           "systems"
         ],
         "type": "object"
+      },
+      "RunTrigger": {
+        "description": "Run trigger sources used by the product API server.",
+        "enum": [
+          "manual"
+        ],
+        "type": "string"
       }
     }
   },
   "info": {
-    "description": "REST API for FidesLayer systems, flows, validations, runs, schedules, evidence, and reviews.",
+    "description": "REST API for FidesLayer systems, flows, validations, runs, evidence, and reviews.",
     "title": "FidesLayer Product API",
     "version": "0.1.5"
   },
@@ -3145,133 +2891,6 @@
         ]
       }
     },
-    "/api/v1/schedules": {
-      "get": {
-        "operationId": "list_schedules",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Schedule"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Schedules"
-          }
-        },
-        "summary": "List schedules after processing any due occurrences.",
-        "tags": [
-          "schedules_route"
-        ]
-      },
-      "post": {
-        "operationId": "create_schedule",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateScheduleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Schedule"
-                }
-              }
-            },
-            "description": "Created schedule"
-          }
-        },
-        "summary": "Create or replace the one weekday-daily schedule for a flow/environment.",
-        "tags": [
-          "schedules_route"
-        ]
-      }
-    },
-    "/api/v1/schedules/{schedule_id}/pause": {
-      "post": {
-        "operationId": "pause_schedule",
-        "parameters": [
-          {
-            "description": "Persisted Schedule identifier",
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PauseScheduleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Schedule"
-                }
-              }
-            },
-            "description": "Paused schedule"
-          }
-        },
-        "summary": "Pause a schedule without deleting it.",
-        "tags": [
-          "schedules_route"
-        ]
-      }
-    },
-    "/api/v1/schedules/{schedule_id}/resume": {
-      "post": {
-        "operationId": "resume_schedule",
-        "parameters": [
-          {
-            "description": "Persisted Schedule identifier",
-            "in": "path",
-            "name": "schedule_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Schedule"
-                }
-              }
-            },
-            "description": "Resumed schedule"
-          }
-        },
-        "summary": "Resume a paused schedule.",
-        "tags": [
-          "schedules_route"
-        ]
-      }
-    },
     "/api/v1/settings/environments": {
       "get": {
         "operationId": "get_environment_settings",
@@ -3614,81 +3233,6 @@
         "summary": "Creates or updates one member for one shared System.",
         "tags": [
           "system_members::controller"
-        ]
-      }
-    },
-    "/api/v1/systems/{system_id}/schedules": {
-      "get": {
-        "operationId": "list_system_schedules",
-        "parameters": [
-          {
-            "description": "Persisted System identifier",
-            "in": "path",
-            "name": "system_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/Schedule"
-                  },
-                  "type": "array"
-                }
-              }
-            },
-            "description": "System schedules"
-          }
-        },
-        "summary": "List schedules scoped to one System page.",
-        "tags": [
-          "schedules_route"
-        ]
-      },
-      "post": {
-        "operationId": "create_system_schedule",
-        "parameters": [
-          {
-            "description": "Persisted System identifier",
-            "in": "path",
-            "name": "system_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateScheduleRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Schedule"
-                }
-              }
-            },
-            "description": "Created system schedule"
-          }
-        },
-        "summary": "Create a schedule from the owning System page.",
-        "tags": [
-          "schedules_route"
         ]
       }
     },

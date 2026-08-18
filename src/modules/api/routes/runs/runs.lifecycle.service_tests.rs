@@ -20,8 +20,6 @@ fn stored_run() -> StoredRun {
             archived_at: None,
             deleted_at: None,
             trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
             environment_key: None,
             execution_target: None,
         },
