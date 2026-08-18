@@ -6,6 +6,7 @@ pub(crate) use artifacts_route::recorded_artifact_file;
 pub(crate) use comparison::inconclusive_comparison;
 pub(crate) use comparison::run_comparison;
 pub(crate) use database_thread::run_db;
+pub(crate) use environment_ref::{DeploymentEnvironment, EnvironmentRef};
 #[cfg(test)]
 pub(crate) use comparison_helpers::comparison_key;
 pub(crate) use comparison_types::{
@@ -30,7 +31,7 @@ pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_update_controller::{get_flow, update_flow};
 pub(crate) use flows_route_service::{
-    CreateFlowRequest, Flow, SystemEnvironment, UpdateFlowRequest,
+    CreateFlowRequest, Flow, UpdateFlowRequest,
 };
 pub(crate) use health_route::health;
 pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};

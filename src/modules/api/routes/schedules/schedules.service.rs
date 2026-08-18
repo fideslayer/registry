@@ -111,9 +111,10 @@ fn schedule_for_create_request(
     now: String,
     current_time: DateTime<Utc>,
 ) -> Result<Schedule, ApiError> {
-    if request.environment_key.trim().is_empty() {
+    normalized_system_id(request.environment.system_id())?;
+    if request.environment.system_id() != system_id {
         return Err(ApiError::BadRequest(
-            "environment_key is required".to_string(),
+            "schedule environment must belong to the selected flow system".to_string(),
         ));
     }
     let next_run_at = next_weekday_run(&request.local_time, &request.timezone, current_time)?;
@@ -122,7 +123,7 @@ fn schedule_for_create_request(
         system_id,
         flow_id: flow.id,
         flow_version: Some(flow.created_at),
-        environment_key: request.environment_key.trim().to_string(),
+        environment: request.environment,
         enabled: true,
         cadence: ScheduleCadence::WeekdayDaily,
         local_time: request.local_time,

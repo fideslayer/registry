@@ -28,6 +28,10 @@ mod comparison_helpers;
 mod comparison_types;
 #[path = "api.database_thread.rs"]
 mod database_thread;
+#[path = "routes/environments/environment.key.rs"]
+mod environment_key;
+#[path = "routes/environments/environment.ref.rs"]
+mod environment_ref;
 #[path = "routes/evidence/evidence.adapter_status.rs"]
 mod evidence_adapter_status;
 #[path = "routes/evidence/evidence.artifacts.rs"]

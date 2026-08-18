@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::EnvironmentRef;
+
 /// Validation / run set record for one human release report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 #[expect(
@@ -13,8 +15,8 @@ pub struct Validation {
     /// Product change context under review: PR, branch, release candidate, or manual note.
     #[schema(value_type = Object)]
     pub(crate) change_context: Value,
-    /// Selected system environment shared by every run in the set.
-    pub(crate) environment_key: String,
+    /// Selected system-scoped Environment shared by every run in the set.
+    pub(crate) environment: EnvironmentRef,
     /// Flow ids selected for this validation.
     pub(crate) flow_ids: Vec<String>,
     /// Run ids created or attached to this validation.
@@ -99,8 +101,8 @@ pub(crate) struct CreateValidationRequest {
     /// Product change context under review.
     #[schema(value_type = Object)]
     pub(crate) change_context: Value,
-    /// Selected system environment key.
-    pub(crate) environment_key: String,
+    /// Selected system-scoped Environment identity.
+    pub(crate) environment: EnvironmentRef,
     /// Flow ids to run/review as one validation.
     pub(crate) flow_ids: Vec<String>,
     /// Optional run ids already started for this validation.
@@ -115,8 +117,8 @@ pub(crate) struct StartValidationRunsRequest {
     #[serde(default)]
     #[schema(value_type = Object)]
     pub(crate) change_context: Value,
-    /// Selected system environment key shared by every Flow Run.
-    pub(crate) environment_key: String,
+    /// Selected system-scoped Environment identity shared by every Flow Run.
+    pub(crate) environment: EnvironmentRef,
     /// Flow ids to trigger as one validation/run set.
     pub(crate) flow_ids: Vec<String>,
 }

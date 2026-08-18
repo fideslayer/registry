@@ -1,35 +1,45 @@
 use super::*;
 
+const SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
+
+fn environment(key: &str, system_name: &str, prompt: &str) -> DeploymentEnvironment {
+    DeploymentEnvironment {
+        reference: EnvironmentRef::parse(SYSTEM_ID, key).expect("environment reference"),
+        system_name: Some(system_name.to_string()),
+        prompt: prompt.to_string(),
+    }
+}
+
+fn run_with_environment(key: &str) -> Run {
+    Run {
+        environment: Some(EnvironmentRef::parse(SYSTEM_ID, key).expect("environment reference")),
+        ..run_for_test()
+    }
+}
+
 #[test]
 fn startup_task_uses_selected_workspace_environment_prompt() {
-    let mut environments = std::collections::BTreeMap::new();
-    environments.insert(
-        EnvironmentKey::parse("prod").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("Checkout website".to_string()),
-            prompt: "Run against https://app.x.com using production release-owner data."
-                .to_string(),
-        },
-    );
-    environments.insert(
-        EnvironmentKey::parse("staging").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("Checkout website".to_string()),
-            prompt: "Run against https://stg.x.com using staging seeded data.".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-    let flow = flow_for_test();
-    let run = Run {
-        environment_key: Some("staging".to_string()),
-        ..run_for_test()
+    let settings = EnvironmentSettings {
+        environments: vec![
+            environment(
+                "prod",
+                "Checkout website",
+                "Run against https://app.x.com using production release-owner data.",
+            ),
+            environment(
+                "staging",
+                "Checkout website",
+                "Run against https://stg.x.com using staging seeded data.",
+            ),
+        ],
     };
+    let flow = flow_for_test();
+    let run = run_with_environment("staging");
 
     let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["environment_key"], "staging");
+    assert_eq!(task["environment_system_id"], SYSTEM_ID);
     assert_eq!(task["system_name"], "Checkout website");
     assert_eq!(
         task["environment_prompt"],
@@ -45,21 +55,15 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
 
 #[test]
 fn startup_task_does_not_need_flow_owned_environments() {
-    let mut environments = std::collections::BTreeMap::new();
-    environments.insert(
-        EnvironmentKey::parse("qa").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("Marketing website".to_string()),
-            prompt: "Run against https://qa.example.com as a workspace-managed target.".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-    let flow = flow_for_test();
-    let run = Run {
-        environment_key: Some("qa".to_string()),
-        ..run_for_test()
+    let settings = EnvironmentSettings {
+        environments: vec![environment(
+            "qa",
+            "Marketing website",
+            "Run against https://qa.example.com as a workspace-managed target.",
+        )],
     };
+    let flow = flow_for_test();
+    let run = run_with_environment("qa");
 
     let task = startup_task(&flow, &run, &settings);
 
@@ -73,21 +77,15 @@ fn startup_task_does_not_need_flow_owned_environments() {
 
 #[test]
 fn workspace_environment_prompt_is_first_class_target_context() {
-    let mut environments = std::collections::BTreeMap::new();
-    environments.insert(
-        EnvironmentKey::parse("qa").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("Marketing website".to_string()),
-            prompt: "Use seeded QA data for signup coverage.".to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-    let flow = flow_for_test();
-    let run = Run {
-        environment_key: Some("qa".to_string()),
-        ..run_for_test()
+    let settings = EnvironmentSettings {
+        environments: vec![environment(
+            "qa",
+            "Marketing website",
+            "Use seeded QA data for signup coverage.",
+        )],
     };
+    let flow = flow_for_test();
+    let run = run_with_environment("qa");
 
     let task = startup_task(&flow, &run, &settings);
 
@@ -99,28 +97,25 @@ fn workspace_environment_prompt_is_first_class_target_context() {
 
 #[test]
 fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
-    let mut environments = std::collections::BTreeMap::new();
-    environments.insert(
-        EnvironmentKey::parse("prod").expect("key"),
-        SystemEnvironment {
-            system_id: None,
-            system_name: Some("Checkout website".to_string()),
-            prompt: "Run against https://app.x.com using production release-owner data."
-                .to_string(),
-        },
-    );
-    let settings = EnvironmentSettings { environments };
-    let flow = flow_for_test();
-    let run = Run {
-        environment_key: Some("prod".to_string()),
-        ..run_for_test()
+    let settings = EnvironmentSettings {
+        environments: vec![environment(
+            "prod",
+            "Checkout website",
+            "Run against https://app.x.com using production release-owner data.",
+        )],
     };
+    let flow = flow_for_test();
+    let run = run_with_environment("prod");
 
     let payload = manager_start_payload(&flow, &run, &settings, "https://api.fideslayer.local/")
         .expect("manager payload");
 
     assert!(payload.get("runtime").is_none());
     assert_eq!(payload["env"]["FIDESLAYER_SYSTEM_NAME"], "Checkout website");
+    assert_eq!(
+        payload["env"]["FIDESLAYER_ENVIRONMENT_SYSTEM_ID"],
+        SYSTEM_ID
+    );
     assert_eq!(payload["env"]["FIDESLAYER_ENVIRONMENT_KEY"], "prod");
     assert_eq!(
         payload["env"]["FIDESLAYER_API_BASE_URL"],

@@ -97,7 +97,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
     .expect("system created")
     .0;
 
-    assert!(system.id.starts_with("sys_"));
+    let system_id = uuid::Uuid::parse_str(&system.id).expect("generated system UUID");
     assert_eq!(system.name, "Google");
     assert_eq!(
         *owner_grant.lock().expect("grant lock"),
@@ -105,29 +105,29 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
             "resource_type":"system", "resource_id":system.id, "workspace_id":"workspace-main"
         }))
     );
-    let mut db = state.lock_db().expect("db");
     assert_eq!(
-        tokio::task::block_in_place(|| {
-            db.query_one(
-                "SELECT workspace_id FROM systems WHERE id = $1",
-                &[&system.id],
-            )
-        })
-        .expect("stored system workspace")
-        .try_get::<_, String>(0)
-        .expect("stored workspace id"),
+        state
+            .with_db(|db| {
+                Ok(db
+                    .query_one(
+                        "SELECT workspace_id FROM systems WHERE id = $1",
+                        &[&system_id],
+                    )?
+                    .try_get::<_, String>(0)?)
+            })
+            .expect("stored system workspace"),
         "workspace-main"
     );
     assert_eq!(
-        tokio::task::block_in_place(|| {
-            db.query_one("SELECT name FROM systems WHERE id = $1", &[&system.id])
-        })
-        .expect("stored system")
-        .try_get::<_, String>(0)
-        .expect("stored system name"),
+        state
+            .with_db(|db| {
+                Ok(db
+                    .query_one("SELECT name FROM systems WHERE id = $1", &[&system_id])?
+                    .try_get::<_, String>(0)?)
+            })
+            .expect("stored system name"),
         "Google"
     );
-    drop(db);
     server.abort();
     std::thread::spawn(move || drop(state))
         .join()
@@ -245,8 +245,8 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
     .expect("same display name in another workspace")
     .0;
 
-    assert!(existing.id.starts_with("sys_"));
-    assert!(other_workspace.id.starts_with("sys_"));
+    uuid::Uuid::parse_str(&existing.id).expect("existing system UUID");
+    uuid::Uuid::parse_str(&other_workspace.id).expect("other workspace UUID");
     assert_ne!(existing.id, other_workspace.id);
     assert_eq!(*owner_grant_calls.lock().expect("grant calls lock"), 2);
     server.abort();

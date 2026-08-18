@@ -1,6 +1,6 @@
 use super::*;
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread")]
 async fn token_attribute_profile_proxies_only_the_callers_bearer_token() {
     use axum::{
         http::{HeaderMap, StatusCode},

@@ -1,4 +1,4 @@
-use std::{collections::BTreeMap, sync::Arc};
+use std::{collections::HashSet, sync::Arc};
 
 use super::export::{
     WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
@@ -9,8 +9,8 @@ use crate::modules::api::service::{
     load_environment_settings, now_iso, require_workspace_membership, save_environment_settings,
     save_flow,
     systems_create::required_system_name,
-    systems_repository::{load_system_by_workspace_and_name, save_system},
-    ApiError, AppState, EnvironmentSettings, Flow, SystemEnvironment,
+    systems_repository::{load_system_by_workspace_and_name, load_systems, save_system},
+    ApiError, AppState, DeploymentEnvironment, EnvironmentRef, EnvironmentSettings, Flow,
 };
 use axum::{
     extract::{Path, State},
@@ -44,6 +44,10 @@ pub(crate) async fn import_workspace(
             save_system(&state, system)?;
         }
     }
+    let persisted_system_ids = load_systems(&state)?
+        .into_iter()
+        .map(|system| system.id)
+        .collect::<HashSet<_>>();
 
     let imported_systems = prepared
         .iter()
@@ -51,20 +55,32 @@ pub(crate) async fn import_workspace(
         .cloned()
         .collect::<Vec<_>>();
     state.with_db(|db| {
-        let mut environments = load_environment_settings(db)?.environments;
+        let mut environments = load_environment_settings(db)?
+            .environments
+            .into_iter()
+            .filter(|environment| persisted_system_ids.contains(environment.reference.system_id()))
+            .collect::<Vec<_>>();
         for (_, system_data) in &prepared {
             for flow in &system_data.flows {
                 save_flow(db, flow)?;
             }
-            for (key, environment) in &system_data.environments {
-                if let Some(existing) = environments.get(key) {
-                    if existing.system_id != environment.system_id {
-                        return Err(ApiError::BadRequest(format!(
-                            "environment '{key}' already belongs to another System"
-                        )));
-                    }
+            for environment in &system_data.environments {
+                if environments.iter().any(|existing| {
+                    existing.reference == environment.reference
+                        && existing.prompt != environment.prompt
+                }) {
+                    return Err(ApiError::BadRequest(format!(
+                        "environment '{}:{}' already exists with different prompt",
+                        environment.reference.system_id(),
+                        environment.reference.key().as_str()
+                    )));
                 }
-                environments.insert(key.clone(), environment.clone());
+                if environments
+                    .iter()
+                    .all(|existing| existing.reference != environment.reference)
+                {
+                    environments.push(environment.clone());
+                }
             }
         }
         save_environment_settings(db, &EnvironmentSettings { environments })
@@ -78,7 +94,7 @@ pub(crate) async fn import_workspace(
 
 struct PreparedImportSystem {
     flows: Vec<Flow>,
-    environments: BTreeMap<String, SystemEnvironment>,
+    environments: Vec<DeploymentEnvironment>,
 }
 
 fn prepare_import(
@@ -104,7 +120,7 @@ fn prepare_import(
             .environments
             .into_iter()
             .map(|(key, environment)| imported_environment(key, environment, &system))
-            .collect::<Result<BTreeMap<_, _>, _>>()?;
+            .collect::<Result<Vec<_>, _>>()?;
         prepared.push((
             system,
             PreparedImportSystem {
@@ -133,19 +149,15 @@ fn imported_environment(
     key: String,
     environment: WorkspaceExportEnvironment,
     system: &System,
-) -> Result<(String, SystemEnvironment), ApiError> {
-    let key = key.trim().to_string();
-    if key.is_empty() || environment.prompt.trim().is_empty() {
+) -> Result<DeploymentEnvironment, ApiError> {
+    if key.trim().is_empty() || environment.prompt.trim().is_empty() {
         return Err(ApiError::BadRequest(
             "environment key and prompt are required".to_string(),
         ));
     }
-    Ok((
-        key,
-        SystemEnvironment {
-            system_id: Some(system.id.clone()),
-            system_name: Some(system.name.clone()),
-            prompt: environment.prompt.trim().to_string(),
-        },
-    ))
+    Ok(DeploymentEnvironment {
+        reference: EnvironmentRef::parse(system.id.clone(), key).map_err(ApiError::BadRequest)?,
+        system_name: Some(system.name.clone()),
+        prompt: environment.prompt.trim().to_string(),
+    })
 }

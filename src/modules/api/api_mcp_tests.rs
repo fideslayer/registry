@@ -106,8 +106,20 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     let state =
         AppState::new(mcp_test_settings(root.join("artifacts"))).expect("app state created");
     let flow = flow_for_test();
+    let system_id =
+        uuid::Uuid::parse_str("00000000-0000-0000-0000-000000000001").expect("system UUID");
     {
         let mut db = state.lock_db().expect("db lock");
+        db.execute(
+            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+            &[
+                &system_id,
+                &"Marketing",
+                &"workspace-main",
+                &"2026-01-01T00:00:00Z",
+            ],
+        )
+        .expect("system saved");
         save_flow_for_test(&mut db, &flow).expect("flow saved");
         save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
         save_system_member_for_test(

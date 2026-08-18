@@ -2,8 +2,8 @@ use chrono::Utc;
 
 use super::{
     create_run_for_flow, following_weekday_run, is_due, load_flow, load_runs, load_schedules,
-    now_iso, save_schedule, ApiError, AppState, CreateRunOptions, RunStatus, RunTrigger, Schedule,
-    ScheduleRunStatus, ScheduledOccurrence,
+    now_iso, required_flow_system_id, save_schedule, ApiError, AppState, CreateRunOptions,
+    RunStatus, RunTrigger, Schedule, ScheduleRunStatus, ScheduledOccurrence,
 };
 
 /// Process due schedules using the existing flow run path.
@@ -42,6 +42,12 @@ async fn enqueue_scheduled_run(
     scheduled_for: String,
 ) -> Result<(), ApiError> {
     let flow = state.with_db(|db| load_flow(db, &schedule.flow_id)?.ok_or(ApiError::NotFound))?;
+    let flow_system_id = required_flow_system_id(&flow)?;
+    if schedule.environment.system_id() != flow_system_id {
+        return Err(ApiError::BadRequest(
+            "scheduled run environment must belong to the schedule flow system".to_string(),
+        ));
+    }
     let stored = create_run_for_flow(
         state,
         &flow,
@@ -49,7 +55,7 @@ async fn enqueue_scheduled_run(
             trigger: RunTrigger::Scheduled,
             schedule_id: Some(schedule.id.clone()),
             scheduled_for: Some(scheduled_for.clone()),
-            environment_key: Some(schedule.environment_key.clone()),
+            environment: Some(schedule.environment.clone()),
         },
     )
     .await?;

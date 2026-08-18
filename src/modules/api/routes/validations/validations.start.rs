@@ -20,24 +20,25 @@ pub(crate) async fn start_validation_runs(
     headers: HeaderMap,
     Json(request): Json<super::StartValidationRunsRequest>,
 ) -> Result<Json<StartValidationRunsResponse>, super::ApiError> {
-    let environment_key = validate_environment_key(&state, &request.environment_key)?;
+    let environment = validate_environment_ref(&state, request.environment)?;
     let flow_ids = normalize_ids(request.flow_ids, "run trigger requires at least one flow")?;
     let flows = load_requested_flows(&state, &flow_ids)?;
-    let environment_system_id = environment_system_id(&state, &environment_key)?;
+    let environment_system_id = normalized_system_id(environment.system_id())?;
     for flow in &flows {
         let system_id = required_flow_system_id(flow)?;
         if system_id != environment_system_id {
             return Err(super::ApiError::BadRequest(format!(
-                "flow '{}' does not belong to selected system environment '{environment_key}'",
-                flow.id
+                "flow '{}' does not belong to selected system environment '{}'",
+                flow.id,
+                environment.key().as_str(),
             )));
         }
         require_system_action(&state, &headers, system_id, SystemAction::TriggerRun).await?;
     }
 
-    let runs = start_runs(&state, &flows, &environment_key).await?;
+    let runs = start_runs(&state, &flows, &environment).await?;
     let mut validation =
-        validation_for_request(request.change_context, environment_key, &flows, &runs);
+        validation_for_request(request.change_context, environment.clone(), &flows, &runs);
     validation.status = validation_status(&validation, &stored_runs_from_runs(&runs));
     state.with_db(|db| save_validation(db, &validation))?;
     Ok(Json(StartValidationRunsResponse {
@@ -51,41 +52,36 @@ pub(crate) async fn start_validation_runs(
 /// Ensures the selected System Environment can supply run context before starting jobs.
 pub(crate) fn validate_selected_environment(
     settings: &super::EnvironmentSettings,
-    key: &str,
-) -> Result<(), super::ApiError> {
-    let environment = settings.environments.get(key).ok_or_else(|| {
-        super::ApiError::BadRequest(format!("system environment '{key}' is not configured"))
-    })?;
-    if environment.prompt.trim().is_empty() {
-        return Err(super::ApiError::BadRequest(format!(
-            "system environment '{key}' is missing prompt"
-        )));
-    }
-    Ok(())
-}
-
-fn validate_environment_key(state: &super::AppState, key: &str) -> Result<String, super::ApiError> {
-    let environment_key = key.trim().to_string();
-    if environment_key.is_empty() {
-        return Err(super::ApiError::BadRequest(
-            "run trigger requires a system environment".to_string(),
-        ));
-    }
-    let settings = state.with_db(load_environment_settings)?;
-    validate_selected_environment(&settings, &environment_key)?;
-    Ok(environment_key)
-}
-
-fn environment_system_id(
-    state: &super::AppState,
-    environment_key: &str,
-) -> Result<String, super::ApiError> {
-    let settings = state.with_db(load_environment_settings)?;
+    reference: &super::EnvironmentRef,
+) -> Result<super::EnvironmentRef, super::ApiError> {
     let environment = settings
         .environments
-        .get(environment_key)
-        .ok_or_else(|| super::ApiError::BadRequest("system environment not found".to_string()))?;
-    normalized_system_id(environment.system_id.as_deref().unwrap_or(environment_key))
+        .iter()
+        .find(|environment| environment.reference == *reference)
+        .ok_or_else(|| {
+            super::ApiError::BadRequest(format!(
+                "system environment '{}:{}' is not configured",
+                reference.system_id(),
+                reference.key().as_str()
+            ))
+        })?;
+    if environment.prompt.trim().is_empty() {
+        return Err(super::ApiError::BadRequest(format!(
+            "system environment '{}:{}' is missing prompt",
+            reference.system_id(),
+            reference.key().as_str()
+        )));
+    }
+    Ok(environment.reference.clone())
+}
+
+fn validate_environment_ref(
+    state: &super::AppState,
+    reference: super::EnvironmentRef,
+) -> Result<super::EnvironmentRef, super::ApiError> {
+    super::normalized_system_id(reference.system_id())?;
+    let settings = state.with_db(load_environment_settings)?;
+    validate_selected_environment(&settings, &reference)
 }
 
 fn load_requested_flows(
@@ -107,28 +103,28 @@ fn load_requested_flows(
 async fn start_runs(
     state: &super::AppState,
     flows: &[Flow],
-    environment_key: &str,
+    environment: &super::EnvironmentRef,
 ) -> Result<Vec<Run>, super::ApiError> {
     let mut runs = Vec::new();
     for flow in flows {
-        let stored = create_run_for_flow(state, flow, create_options(environment_key)).await?;
+        let stored = create_run_for_flow(state, flow, create_options(environment.clone())).await?;
         runs.push(stored.run);
     }
     Ok(runs)
 }
 
-fn create_options(environment_key: &str) -> CreateRunOptions {
+fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
         trigger: RunTrigger::Manual,
         schedule_id: None,
         scheduled_for: None,
-        environment_key: Some(environment_key.to_string()),
+        environment: Some(environment),
     }
 }
 
 fn validation_for_request(
     change_context: serde_json::Value,
-    environment_key: String,
+    environment: super::EnvironmentRef,
     flows: &[Flow],
     runs: &[Run],
 ) -> Validation {
@@ -136,7 +132,7 @@ fn validation_for_request(
     Validation {
         id: super::Uuid::new_v4().to_string(),
         change_context,
-        environment_key,
+        environment,
         flow_ids: flows.iter().map(|flow| flow.id.clone()).collect(),
         run_ids: runs.iter().map(|run| run.id.clone()).collect(),
         status: ValidationStatus::Running,

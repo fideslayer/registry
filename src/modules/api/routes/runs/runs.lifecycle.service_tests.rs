@@ -25,7 +25,7 @@ fn stored_run() -> StoredRun {
             trigger: RunTrigger::Manual,
             schedule_id: None,
             scheduled_for: None,
-            environment_key: None,
+            environment: None,
             execution_target: None,
         },
         manager_current: Some(serde_json::json!({ "running": true })),
@@ -83,6 +83,6 @@ fn managed_remote_execution_is_rejected_until_available() {
 
     assert_eq!(
         error.to_string(),
-        "managed remote execution is not available yet"
+        "bad request: managed remote execution is not available yet"
     );
 }

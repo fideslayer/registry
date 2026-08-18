@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::EnvironmentRef;
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -50,11 +52,10 @@ pub struct Run {
     /// Scheduled occurrence timestamp when this was a scheduled run.
     pub(crate) scheduled_for: Option<String>,
     #[serde(default)]
-    /// Explicit target-environment key for the application under test (for
-    /// example, `dev1`, `staging`, or `prod`). Registry resolves this key to a
-    /// workspace-owned prompt that is prepended to the Flow task; it never
-    /// selects an agent runtime, container, or execution location.
-    pub(crate) environment_key: Option<String>,
+    /// Explicit System-scoped deployment Environment for the application under
+    /// test. This identifies target context only; it never selects the agent
+    /// runtime, container, or execution location.
+    pub(crate) environment: Option<EnvironmentRef>,
     #[serde(default)]
     /// Explicit agent execution layer selected only after the target environment
     /// has been chosen. This controls where the agent runs, not what deployment
