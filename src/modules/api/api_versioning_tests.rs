@@ -114,13 +114,10 @@ fn mutating_openapi_operations_match_request_body_requirements() {
         ("POST", "/api/v1/runs/{run_id}/execute"),
         ("POST", "/api/v1/runs/{run_id}/review"),
         ("POST", "/api/v1/runs/{run_id}/stop"),
-        ("POST", "/api/v1/schedules"),
-        ("POST", "/api/v1/schedules/{schedule_id}/pause"),
         ("PUT", "/api/v1/settings/environments"),
         ("POST", "/api/v1/systems"),
         ("PUT", "/api/v1/systems/{system_id}"),
         ("PUT", "/api/v1/systems/{system_id}/members/{user_id}"),
-        ("POST", "/api/v1/systems/{system_id}/schedules"),
         ("PUT", "/api/v1/token-attribute-profile"),
         ("POST", "/api/v1/validations"),
         ("POST", "/api/v1/validations/start"),
@@ -139,7 +136,6 @@ fn mutating_openapi_operations_match_request_body_requirements() {
     let no_body_operations = [
         ("POST", "/api/v1/runs/{run_id}/archive"),
         ("POST", "/api/v1/runs/{run_id}/unarchive"),
-        ("POST", "/api/v1/schedules/{schedule_id}/resume"),
         ("POST", "/api/v1/workspaces/{workspace_id}/archive"),
     ];
 

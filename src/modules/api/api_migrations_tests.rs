@@ -17,6 +17,10 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert!(db
+        .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
+        .expect("schedule table lookup")
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
         11
@@ -38,6 +42,10 @@ fn migrations_adopt_existing_initial_postgres_schema() {
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert!(db
+        .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
+        .expect("schedule table lookup")
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
         11
@@ -139,17 +147,7 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
         ],
     )
     .expect("legacy flow");
-    db.execute(
-        "INSERT INTO schedules (id, flow_id, data, next_run_at, created_at) VALUES ($1, $2, $3, $4, $5)",
-        &[
-            &"schedule-1",
-            &"flow-1",
-            &r#"{"id":"schedule-1","system_id":"sys_checkout"}"#,
-            &"2026-01-02T00:00:00Z",
-            &"2026-01-01T00:00:00Z",
-        ],
-    )
-    .expect("legacy schedule");
+
     db.execute(
         "INSERT INTO settings (key, data) VALUES ($1, $2)",
         &[
@@ -193,13 +191,7 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
         ),
         system_id
     );
-    assert_eq!(
-        scalar_string(
-            &mut db,
-            "SELECT data::jsonb ->> 'system_id' FROM schedules WHERE id = 'schedule-1'"
-        ),
-        system_id
-    );
+
     assert_eq!(scalar_string(&mut db, "SELECT data::jsonb #>> '{environments,checkout-staging,system_id}' FROM settings WHERE key = 'environment_settings'"), system_id);
 }
 

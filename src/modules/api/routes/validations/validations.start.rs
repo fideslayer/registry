@@ -3,8 +3,8 @@ use axum::http::HeaderMap;
 use super::{
     create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
-    CreateRunOptions, Flow, Json, Run, RunTrigger, StartValidationRunsRequest,
-    StartValidationRunsResponse, StoredRun, Validation, ValidationStatus,
+    CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest, StartValidationRunsResponse,
+    StoredRun, Validation, ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -115,9 +115,6 @@ async fn start_runs(
 
 fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
-        trigger: RunTrigger::Manual,
-        schedule_id: None,
-        scheduled_for: None,
         environment: Some(environment),
     }
 }

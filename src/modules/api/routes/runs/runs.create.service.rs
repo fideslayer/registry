@@ -12,12 +12,6 @@ use crate::modules::api::service::ApiError;
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
-    /// Trigger source for the run.
-    pub(crate) trigger: RunTrigger,
-    /// Owning schedule id for scheduled runs.
-    pub(crate) schedule_id: Option<String>,
-    /// Scheduled occurrence time for scheduled runs.
-    pub(crate) scheduled_for: Option<String>,
     /// Canonical System-scoped deployment Environment selected for this Run.
     pub(crate) environment: Option<EnvironmentRef>,
 }
@@ -55,9 +49,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             reviewed_at: None,
             archived_at: None,
             deleted_at: None,
-            trigger: options.trigger,
-            schedule_id: options.schedule_id,
-            scheduled_for: options.scheduled_for,
+            trigger: RunTrigger::Manual,
             environment: options.environment,
             execution_target: None,
         },
@@ -139,7 +131,6 @@ pub(crate) fn manager_start_payload(
         "fideslayer_environment_key": environment_key,
         "fideslayer_trace_id": adapter_trace_id(&run.id),
         "fideslayer_trigger": run.trigger,
-        "fideslayer_schedule_id": run.schedule_id,
     });
     let trace_context = adapter_trace_context(flow, run);
     Ok(serde_json::json!({

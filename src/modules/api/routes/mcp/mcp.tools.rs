@@ -3,7 +3,7 @@ use serde_json::Value;
 use super::{
     create_run_for_flow, load_flow, required_flow_system_id, review_run_state, stop_run_state,
     ApiError, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal, McpError,
-    ReviewDecision, RunTrigger,
+    ReviewDecision,
 };
 
 /// Handles a previously authorized MCP tool call.
@@ -42,18 +42,9 @@ async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
             .map_err(|error: String| mcp_error(-32602, &error))
         })
         .transpose()?;
-    let stored = create_run_for_flow(
-        state,
-        &flow,
-        CreateRunOptions {
-            trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
-            environment,
-        },
-    )
-    .await
-    .map_err(|error| api_error(&error))?;
+    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment })
+        .await
+        .map_err(|error| api_error(&error))?;
     Ok(serde_json::json!({ "run": stored.run }))
 }
 

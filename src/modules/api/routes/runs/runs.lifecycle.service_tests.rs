@@ -1,7 +1,8 @@
 use super::{
-    apply_manager_stop_result, ensure_local_agent_handoff, now_iso, Run, RunExecutionTarget,
-    RunStatus, RunTrigger, StoredRun,
+    apply_manager_stop_result, ensure_local_agent_handoff, Run, RunExecutionTarget, RunStatus,
+    StoredRun,
 };
+use crate::modules::api::service::{now_iso, RunTrigger};
 
 fn stored_run() -> StoredRun {
     StoredRun {
@@ -23,8 +24,6 @@ fn stored_run() -> StoredRun {
             archived_at: None,
             deleted_at: None,
             trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
             environment: None,
             execution_target: None,
         },

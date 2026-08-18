@@ -3,7 +3,7 @@ use axum::http::HeaderMap;
 use super::{
     create_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
     require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
-    CreateRunRequest, Run, RunTrigger, UpdateRunRequest,
+    CreateRunRequest, Run, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -32,17 +32,7 @@ pub(crate) async fn create_run(
             Ok(reference)
         })
         .transpose()?;
-    let stored = create_run_for_flow(
-        state,
-        &flow,
-        CreateRunOptions {
-            trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
-            environment,
-        },
-    )
-    .await?;
+    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
     Ok(stored.run)
 }
 

@@ -32,9 +32,7 @@ mod reports;
 /// Run route composition.
 #[path = "runs/router.rs"]
 mod runs;
-/// Schedule route composition.
-#[path = "schedules/router.rs"]
-mod schedules;
+
 /// Settings route composition.
 #[path = "settings/router.rs"]
 mod settings;
@@ -93,7 +91,6 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .merge(flows::router())
         .merge(reports::router())
         .merge(runs::router())
-        .merge(schedules::router())
         .merge(settings::router())
         .merge(workspaces::router())
         .merge(systems::router())

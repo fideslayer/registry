@@ -134,7 +134,7 @@ Swagger/OpenAPI is the canonical REST endpoint inventory:
 - `GET /swagger-ui` — interactive Swagger UI for the product API
 - `GET /api-docs/openapi.json` — machine-readable OpenAPI JSON
 
-The OpenAPI document covers the root service endpoints plus every mounted `/api/v1` product route, including Flows, Validations, Runs, Evidence, Schedules, System members, Settings, MCP, and artifact reads.
+The OpenAPI document covers the root service endpoints plus every mounted `/api/v1` product route, including Flows, Validations, Runs, Evidence, System members, Settings, MCP, and artifact reads.
 
 ## FidesLayer MCP
 

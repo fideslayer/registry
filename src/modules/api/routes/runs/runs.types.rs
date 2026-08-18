@@ -46,12 +46,6 @@ pub struct Run {
     /// Source that created the run.
     pub(crate) trigger: RunTrigger,
     #[serde(default)]
-    /// Owning schedule id when this was a scheduled run.
-    pub(crate) schedule_id: Option<String>,
-    #[serde(default)]
-    /// Scheduled occurrence timestamp when this was a scheduled run.
-    pub(crate) scheduled_for: Option<String>,
-    #[serde(default)]
     /// Explicit System-scoped deployment Environment for the application under
     /// test. This identifies target context only; it never selects the agent
     /// runtime, container, or execution location.
@@ -70,8 +64,6 @@ pub enum RunTrigger {
     /// User-started run.
     #[default]
     Manual,
-    /// Scheduler-started run.
-    Scheduled,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]

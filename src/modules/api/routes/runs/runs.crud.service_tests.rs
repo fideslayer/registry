@@ -1,4 +1,5 @@
-use super::{apply_update, Run, RunTrigger, UpdateRunRequest};
+use super::{apply_update, Run, UpdateRunRequest};
+use crate::modules::api::service::RunTrigger;
 use crate::modules::api::service::{ReviewDecision, RunStatus};
 
 #[test]
@@ -21,8 +22,6 @@ fn update_changes_only_human_review_fields() {
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
-        schedule_id: None,
-        scheduled_for: None,
         environment: None,
         execution_target: None,
     };

@@ -123,16 +123,7 @@ mod runs_route;
 mod runs_startup;
 #[path = "routes/runs/runs.status.service.rs"]
 mod runs_status;
-#[path = "routes/schedules/schedules.process.rs"]
-mod schedules_process;
-#[path = "routes/schedules/schedules.controller.rs"]
-mod schedules_route;
-#[path = "routes/schedules/schedules.service.rs"]
-mod schedules_service;
-#[path = "routes/schedules/schedules.time.rs"]
-mod schedules_time;
-#[path = "routes/schedules/schedules.types.rs"]
-mod schedules_types;
+
 #[path = "routes/settings/settings.controller.rs"]
 mod settings_route;
 #[path = "routes/settings/settings.service.rs"]
@@ -226,12 +217,6 @@ mod workspaces_writes;
     systems_route::create_system,
     systems_route::update_system,
     systems_route::delete_system,
-    schedules_route::list_schedules,
-    schedules_route::list_system_schedules,
-    schedules_route::create_schedule,
-    schedules_route::create_system_schedule,
-    schedules_route::pause_schedule,
-    schedules_route::resume_schedule,
     settings_route::get_environment_settings,
     settings_route::update_environment_settings,
     token_attribute_profile::get_token_attribute_profile,
