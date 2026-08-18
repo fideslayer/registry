@@ -160,5 +160,7 @@ pub(crate) use workspaces_route::{
     import_workspace, list_workspace_memberships, list_workspaces, update_workspace_membership,
 };
 #[cfg(test)]
-pub(crate) use workspaces_route::{WorkspaceExportSystem, WorkspaceImport};
+pub(crate) use workspaces_route::{
+    WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
+};
 pub(crate) use workspaces_writes::{archive_workspace, create_workspace, update_workspace};

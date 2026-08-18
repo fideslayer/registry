@@ -2197,24 +2197,48 @@
             "format": "int32",
             "minimum": 0,
             "type": "integer"
-          },
-          "workspace_id": {
-            "type": "string"
           }
         },
         "required": [
           "version",
-          "workspace_id",
           "systems"
         ],
         "type": "object"
       },
+      "WorkspaceExportEnvironment": {
+        "description": "Portable Environment data which is scoped by its containing System.",
+        "properties": {
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "WorkspaceExportFlow": {
+        "description": "Portable Flow data which excludes server-owned identifiers and timestamps.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "skill"
+        ],
+        "type": "object"
+      },
       "WorkspaceExportSystem": {
-        "description": "One System and its Registry-owned children in a workspace transfer document.",
+        "description": "One System and its portable children in a workspace transfer document.",
         "properties": {
           "environments": {
             "additionalProperties": {
-              "$ref": "#/components/schemas/SystemEnvironment"
+              "$ref": "#/components/schemas/WorkspaceExportEnvironment"
             },
             "propertyNames": {
               "type": "string"
@@ -2223,19 +2247,15 @@
           },
           "flows": {
             "items": {
-              "$ref": "#/components/schemas/Flow"
+              "$ref": "#/components/schemas/WorkspaceExportFlow"
             },
             "type": "array"
-          },
-          "id": {
-            "type": "string"
           },
           "name": {
             "type": "string"
           }
         },
         "required": [
-          "id",
           "name",
           "flows",
           "environments"
@@ -2255,14 +2275,10 @@
             "format": "int32",
             "minimum": 0,
             "type": "integer"
-          },
-          "workspace_id": {
-            "type": "string"
           }
         },
         "required": [
           "version",
-          "workspace_id",
           "systems"
         ],
         "type": "object"

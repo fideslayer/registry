@@ -17,24 +17,34 @@ use crate::modules::api::service::{
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExport {
     version: u8,
-    workspace_id: String,
     systems: Vec<WorkspaceExportSystem>,
 }
 
-/// One System and its Registry-owned children in a workspace transfer document.
+/// One System and its portable children in a workspace transfer document.
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExportSystem {
-    pub(crate) id: String,
     pub(crate) name: String,
-    pub(crate) flows: Vec<Flow>,
-    pub(crate) environments: BTreeMap<String, SystemEnvironment>,
+    pub(crate) flows: Vec<WorkspaceExportFlow>,
+    pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
+}
+
+/// Portable Flow data which excludes server-owned identifiers and timestamps.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceExportFlow {
+    pub(crate) name: String,
+    pub(crate) skill: String,
+}
+
+/// Portable Environment data which is scoped by its containing System.
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+pub(crate) struct WorkspaceExportEnvironment {
+    pub(crate) prompt: String,
 }
 
 /// Typed request body accepted by the Registry-owned workspace import endpoint.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImport {
     pub(crate) version: u8,
-    pub(crate) workspace_id: String,
     pub(crate) systems: Vec<WorkspaceExportSystem>,
 }
 
@@ -64,7 +74,6 @@ pub(crate) async fn export_workspace(
 
     Ok(Json(WorkspaceExport {
         version: 2,
-        workspace_id,
         systems: systems
             .into_iter()
             .map(|system| export_system(system, &flows, &environments))
@@ -83,13 +92,22 @@ fn export_system(
         flows: flows
             .iter()
             .filter(|flow| flow.system_id.as_deref() == Some(id.as_str()))
-            .cloned()
+            .map(|flow| WorkspaceExportFlow {
+                name: flow.name.clone(),
+                skill: flow.skill.clone(),
+            })
             .collect(),
         environments: environments
             .iter()
             .filter(|(_, environment)| environment.system_id.as_deref() == Some(id.as_str()))
-            .map(|(key, environment)| (key.clone(), environment.clone()))
+            .map(|(key, environment)| {
+                (
+                    key.clone(),
+                    WorkspaceExportEnvironment {
+                        prompt: environment.prompt.clone(),
+                    },
+                )
+            })
             .collect(),
-        id,
     }
 }
