@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::RunStatus;
+use super::{EnvironmentRef, RunStatus};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Canonical comparison result for a current run and selected baseline.
@@ -82,8 +82,8 @@ pub struct ComparisonKey {
     pub(crate) flow_id: String,
     /// Flow version value for this API data type.
     pub(crate) flow_version: String,
-    /// Environment key value for this API data type.
-    pub(crate) environment_key: String,
+    /// System-scoped Environment identity value for this API data type.
+    pub(crate) environment: EnvironmentRef,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -106,8 +106,8 @@ pub struct ComparisonRunSummary {
     pub(crate) status: RunStatus,
     /// Verdict score value for this API data type.
     pub(crate) agent_result: Option<f64>,
-    /// Target or environment label for this run.
-    pub(crate) environment_key: String,
+    /// Target System-scoped Environment for this run.
+    pub(crate) environment: EnvironmentRef,
     /// Completed at value for this API data type.
     pub(crate) completed_at: Option<String>,
 }

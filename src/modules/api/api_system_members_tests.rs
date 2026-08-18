@@ -2,15 +2,19 @@ use super::*;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use std::path::PathBuf;
 
+const MARKETING_SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
+const BILLING_SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000002";
+
 #[test]
 fn system_members_persist_roles_per_system() {
     let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
+    seed_system(&mut db, MARKETING_SYSTEM_ID, "Marketing");
 
     save_system_member_for_test(
         &mut db,
         &SystemMember {
-            system_id: "marketing".to_string(),
+            system_id: MARKETING_SYSTEM_ID.to_string(),
             user_id: "ofek".to_string(),
             role: SystemMemberRole::Owner,
         },
@@ -19,14 +23,14 @@ fn system_members_persist_roles_per_system() {
     save_system_member_for_test(
         &mut db,
         &SystemMember {
-            system_id: "marketing".to_string(),
+            system_id: MARKETING_SYSTEM_ID.to_string(),
             user_id: "qa".to_string(),
             role: SystemMemberRole::Manager,
         },
     )
     .expect("save manager");
 
-    let members = load_system_members_for_test(&mut db, "marketing").expect("load members");
+    let members = load_system_members_for_test(&mut db, MARKETING_SYSTEM_ID).expect("load members");
 
     assert_eq!(members.len(), 2);
     assert_eq!(members[0].user_id, "ofek");
@@ -72,10 +76,12 @@ fn system_member_ownership_guards_require_initial_owner_and_keep_final_owner() {
 fn stored_members_authorize_system_actions_by_user_and_system() {
     let mut db = test_database();
     run_migrations_for_test(&mut db).expect("schema migration");
+    seed_system(&mut db, MARKETING_SYSTEM_ID, "Marketing");
+    seed_system(&mut db, BILLING_SYSTEM_ID, "Billing");
     save_system_member_for_test(
         &mut db,
         &SystemMember {
-            system_id: "marketing".to_string(),
+            system_id: MARKETING_SYSTEM_ID.to_string(),
             user_id: "owner".to_string(),
             role: SystemMemberRole::Owner,
         },
@@ -84,7 +90,7 @@ fn stored_members_authorize_system_actions_by_user_and_system() {
     save_system_member_for_test(
         &mut db,
         &SystemMember {
-            system_id: "marketing".to_string(),
+            system_id: MARKETING_SYSTEM_ID.to_string(),
             user_id: "viewer".to_string(),
             role: SystemMemberRole::Viewer,
         },
@@ -93,32 +99,46 @@ fn stored_members_authorize_system_actions_by_user_and_system() {
 
     assert!(authorize_system_member_for_test(
         &mut db,
-        "marketing",
+        MARKETING_SYSTEM_ID,
         "owner",
         SystemAction::ManageAccess
     )
     .expect("owner authorized"));
     assert!(!authorize_system_member_for_test(
         &mut db,
-        "marketing",
+        MARKETING_SYSTEM_ID,
         "viewer",
         SystemAction::TriggerRun
     )
     .expect("viewer denied"));
     assert!(!authorize_system_member_for_test(
         &mut db,
-        "billing",
+        BILLING_SYSTEM_ID,
         "owner",
         SystemAction::ViewSystem
     )
     .expect("cross-system denied"));
     assert!(!authorize_system_member_for_test(
         &mut db,
-        "marketing",
+        MARKETING_SYSTEM_ID,
         "stranger",
         SystemAction::ViewSystem
     )
     .expect("stranger denied"));
+}
+
+fn seed_system(db: &mut postgres::Client, system_id: &str, name: &str) {
+    let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &system_id,
+            &name,
+            &"workspace-main",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("seed system");
 }
 
 fn member_test_settings(artifacts_dir: PathBuf, auth_service_url: String) -> Settings {

@@ -20,10 +20,10 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
     assert!(db
         .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
         .expect("schedule table lookup")
-        .get(0));
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        9
+        11
     );
 }
 
@@ -45,10 +45,10 @@ fn migrations_adopt_existing_initial_postgres_schema() {
     assert!(db
         .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
         .expect("schedule table lookup")
-        .get(0));
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        9
+        11
     );
 }
 

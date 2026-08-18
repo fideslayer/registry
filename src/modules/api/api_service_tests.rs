@@ -106,7 +106,7 @@ fn stored_run_for_test() -> StoredRun {
             archived_at: None,
             deleted_at: None,
             trigger: RunTrigger::Manual,
-            environment_key: None,
+            environment: None,
             execution_target: None,
         },
         manager_current: None,
@@ -148,7 +148,7 @@ fn run_for_test() -> Run {
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
-        environment_key: None,
+        environment: None,
         execution_target: None,
     }
 }

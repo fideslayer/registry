@@ -32,14 +32,18 @@ pub(crate) fn comparison_key(stored: &StoredRun) -> ComparisonKey {
             .map(|keys| keys.join("|"))
             .filter(|value| !value.is_empty())
             .unwrap_or_else(|| "unversioned".to_string()),
-        environment_key: "default".to_string(),
+        environment: stored
+            .run
+            .environment
+            .clone()
+            .unwrap_or_else(default_environment_ref),
     }
 }
 
 /// Comparison key matches operation for the product API server.
 fn comparison_key_matches(stored: &StoredRun, key: &ComparisonKey) -> bool {
     let candidate_key = comparison_key(stored);
-    candidate_key.flow_id == key.flow_id && candidate_key.environment_key == key.environment_key
+    candidate_key.flow_id == key.flow_id && candidate_key.environment == key.environment
 }
 
 /// Comparison run summary operation for the product API server.
@@ -48,9 +52,14 @@ pub(crate) fn comparison_run_summary(stored: &StoredRun) -> ComparisonRunSummary
         run_id: stored.run.id.clone(),
         status: stored.run.status,
         agent_result: stored.run.agent_result,
-        environment_key: comparison_key(stored).environment_key,
+        environment: comparison_key(stored).environment,
         completed_at: stored.run.finished_at.clone(),
     }
+}
+
+fn default_environment_ref() -> super::EnvironmentRef {
+    super::EnvironmentRef::parse("00000000-0000-0000-0000-000000000000", "default")
+        .expect("static comparison environment")
 }
 
 /// Comparison verdict operation for the product API server.

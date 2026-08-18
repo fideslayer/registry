@@ -1,7 +1,7 @@
-use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, JoinType, OnConflict, Order, Query};
 
 use crate::modules::api::service::{
-    run_db, ApiError, EnvironmentSettings, Flow, StoredRun, SystemEnvironment,
+    run_db, ApiError, DeploymentEnvironment, EnvironmentRef, EnvironmentSettings, Flow, StoredRun,
 };
 
 use super::{
@@ -67,25 +67,53 @@ pub(crate) fn load_environment_settings(
 fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let rows = db.query(
-        "SELECT e.id, e.system_id::text, s.name, e.initial_prompt
-         FROM environments e JOIN systems s ON s.id = e.system_id ORDER BY e.id",
-        &[],
-    )?;
-    if !rows.is_empty() {
-        let environments = rows
-            .iter()
-            .map(|row| {
+    let environment_rows: Vec<(String, uuid::Uuid, String, String)> =
+        crate::modules::api::query::query_map(
+            db,
+            Query::select()
+                .columns([
+                    (Alias::new("environments"), Alias::new("environment_key")),
+                    (Alias::new("environments"), Alias::new("system_id")),
+                    (Alias::new("systems"), Alias::new("name")),
+                    (Alias::new("environments"), Alias::new("initial_prompt")),
+                ])
+                .from(Alias::new("environments"))
+                .join(
+                    JoinType::InnerJoin,
+                    Alias::new("systems"),
+                    Expr::col((Alias::new("systems"), Alias::new("id")))
+                        .equals((Alias::new("environments"), Alias::new("system_id"))),
+                )
+                .order_by(
+                    (Alias::new("environments"), Alias::new("system_id")),
+                    Order::Asc,
+                )
+                .order_by(
+                    (Alias::new("environments"), Alias::new("environment_key")),
+                    Order::Asc,
+                )
+                .to_owned(),
+            |row| {
                 Ok((
                     row.try_get(0)?,
-                    SystemEnvironment {
-                        system_id: Some(row.try_get(1)?),
-                        system_name: Some(row.try_get(2)?),
-                        prompt: row.try_get(3)?,
-                    },
+                    row.try_get(1)?,
+                    row.try_get(2)?,
+                    row.try_get(3)?,
                 ))
+            },
+        )?;
+    if !environment_rows.is_empty() {
+        let environments = environment_rows
+            .into_iter()
+            .map(|(key, system_id, system_name, prompt)| {
+                Ok(DeploymentEnvironment {
+                    reference: EnvironmentRef::parse(system_id.to_string(), key)
+                        .map_err(ApiError::BadRequest)?,
+                    system_name: Some(system_name),
+                    prompt,
+                })
             })
-            .collect::<Result<_, ApiError>>()?;
+            .collect::<Result<Vec<_>, ApiError>>()?;
         return Ok(EnvironmentSettings { environments });
     }
     load_optional_json(
@@ -111,21 +139,36 @@ fn save_environment_settings_in_worker(
     db: &mut postgres::Client,
     settings: &EnvironmentSettings,
 ) -> Result<(), ApiError> {
-    db.execute("DELETE FROM environments", &[])?;
-    for (id, environment) in &settings.environments {
-        let system_id = environment.system_id.as_deref().ok_or_else(|| {
-            ApiError::BadRequest(format!("environment '{id}' requires system_id"))
-        })?;
-        db.execute(
-            "INSERT INTO environments (id, system_id, name, initial_prompt, created_at)
-             VALUES ($1, ($2::text)::uuid, $3, $4, $5)",
-            &[
-                id,
-                &system_id,
-                id,
-                &environment.prompt,
-                &"1970-01-01T00:00:00Z",
-            ],
+    json_insert(
+        db,
+        Query::delete()
+            .from_table(Alias::new("environments"))
+            .to_owned(),
+    )?;
+    for environment in &settings.environments {
+        json_insert(
+            db,
+            Query::insert()
+                .into_table(Alias::new("environments"))
+                .columns([
+                    Alias::new("environment_key"),
+                    Alias::new("system_id"),
+                    Alias::new("name"),
+                    Alias::new("initial_prompt"),
+                    Alias::new("created_at"),
+                ])
+                .values_panic([
+                    environment.reference.key().as_str().to_string().into(),
+                    uuid::Uuid::parse_str(environment.reference.system_id())
+                        .map_err(|_| {
+                            ApiError::BadRequest("environment system_id must be a UUID".to_string())
+                        })?
+                        .into(),
+                    environment.reference.key().as_str().to_string().into(),
+                    environment.prompt.clone().into(),
+                    "1970-01-01T00:00:00Z".into(),
+                ])
+                .to_owned(),
         )?;
     }
     json_insert(

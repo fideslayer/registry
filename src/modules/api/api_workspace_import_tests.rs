@@ -85,10 +85,10 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     let environments = state
         .with_db(load_environment_settings_for_test)
         .expect("load environments");
-    assert_eq!(
-        environments.environments["staging"].system_id.as_deref(),
-        Some(imported.systems[0].id.as_str())
-    );
+    assert!(environments.environments.iter().any(|environment| {
+        environment.reference.key().as_str() == "staging"
+            && environment.reference.system_id() == imported.systems[0].id
+    }));
 
     auth_server.abort();
     std::thread::spawn(move || drop(state))

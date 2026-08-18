@@ -386,9 +386,9 @@
       "ComparisonKey": {
         "description": "Stable identity fields used to select compatible baselines.",
         "properties": {
-          "environment_key": {
-            "description": "Environment key value for this API data type.",
-            "type": "string"
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "System-scoped Environment identity value for this API data type."
           },
           "flow_id": {
             "description": "Flow id value for this API data type.",
@@ -402,7 +402,7 @@
         "required": [
           "flow_id",
           "flow_version",
-          "environment_key"
+          "environment"
         ],
         "type": "object"
       },
@@ -424,9 +424,9 @@
               "null"
             ]
           },
-          "environment_key": {
-            "description": "Target or environment label for this run.",
-            "type": "string"
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Target System-scoped Environment for this run."
           },
           "run_id": {
             "description": "Run id value for this API data type.",
@@ -440,7 +440,7 @@
         "required": [
           "run_id",
           "status",
-          "environment_key"
+          "environment"
         ],
         "type": "object"
       },
@@ -523,11 +523,15 @@
       "CreateRunRequest": {
         "description": "Request to create a Run for a persisted Flow.",
         "properties": {
-          "environment_key": {
-            "description": "Optional deployment environment identity (for example, development,\nstaging, or production) for the application under test. It is distinct\nfrom the agent execution layer selected when this Ready Run is executed.",
-            "type": [
-              "string",
-              "null"
+          "environment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentRef",
+                "description": "Optional deployment Environment identity for the application under test.\nIt is distinct from the agent execution layer selected when this Ready Run\nis executed."
+              }
             ]
           },
           "flow_id": {
@@ -562,9 +566,9 @@
             "description": "Product change context under review.",
             "type": "object"
           },
-          "environment_key": {
-            "description": "Selected system environment key.",
-            "type": "string"
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Selected system-scoped Environment identity."
           },
           "flow_ids": {
             "description": "Flow ids to run/review as one validation.",
@@ -583,8 +587,55 @@
         },
         "required": [
           "change_context",
-          "environment_key",
+          "environment",
           "flow_ids"
+        ],
+        "type": "object"
+      },
+      "DeploymentEnvironment": {
+        "description": "Registry-owned deployment Environment configuration.",
+        "properties": {
+          "prompt": {
+            "description": "Reusable agent instruction for this deployment target.",
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Canonical System-scoped Environment identity."
+          },
+          "system_name": {
+            "description": "Optional display name for the owning System.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "reference",
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "EnvironmentKey": {
+        "description": "Canonical Registry-owned deployment environment identifier.\n\nThe key identifies the application deployment under test (for example,\n`dev1`, `staging`, or `prod`), never an agent execution layer.",
+        "type": "string"
+      },
+      "EnvironmentRef": {
+        "description": "Canonical Registry-owned reference to one System-scoped deployment environment.\n\nThis reference is intentionally distinct from the agent execution layer.",
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/EnvironmentKey",
+            "description": "Canonical deployment environment identifier within the owning System."
+          },
+          "system_id": {
+            "description": "Stable owning System identifier.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "system_id",
+          "key"
         ],
         "type": "object"
       },
@@ -592,14 +643,11 @@
         "description": "Shared environment prompt settings for product runs.",
         "properties": {
           "environments": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/SystemEnvironment"
+            "description": "Predefined System-scoped deployment Environments.",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentEnvironment"
             },
-            "description": "Predefined environment prompts keyed by stable environment name.",
-            "propertyNames": {
-              "type": "string"
-            },
-            "type": "object"
+            "type": "array"
           }
         },
         "type": "object"
@@ -826,7 +874,7 @@
         "properties": {
           "execution_target": {
             "$ref": "#/components/schemas/RunExecutionTarget",
-            "description": "Agent execution layer selected after the deployment environment and\nRun have already been chosen."
+            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a FidesLayer runtime. `remote` is reserved for FidesLayer's\nmanaged runtime and is currently unavailable."
           }
         },
         "required": [
@@ -1164,11 +1212,15 @@
               "null"
             ]
           },
-          "environment_key": {
-            "description": "Deployment environment selected for the application under test (for\nexample, development, staging, or production), not an execution layer.",
-            "type": [
-              "string",
-              "null"
+          "environment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentRef",
+                "description": "Explicit System-scoped deployment Environment for the application under\ntest. This identifies target context only; it never selects the agent\nruntime, container, or execution location."
+              }
             ]
           },
           "execution_target": {
@@ -1178,7 +1230,7 @@
               },
               {
                 "$ref": "#/components/schemas/RunExecutionTarget",
-                "description": "Explicit agent execution layer selected when a Ready Run is executed."
+                "description": "Explicit agent execution layer selected only after the target environment\nhas been chosen. This controls where the agent runs, not what deployment\nor prompt context it tests."
               }
             ]
           },
@@ -1455,14 +1507,25 @@
         ],
         "type": "object"
       },
+      "RunTrigger": {
+        "description": "Run trigger sources used by the product API server.",
+        "enum": [
+          "manual"
+        ],
+        "type": "string"
+      },
       "StartRunRequest": {
         "description": "Start run request data used by the product API server.",
         "properties": {
-          "environment_key": {
-            "description": "Optional deployment environment selected for this run (for example,\ndevelopment, staging, or production). This chooses the application\ntarget under test; it does not select the agent execution layer.",
-            "type": [
-              "string",
-              "null"
+          "environment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentRef",
+                "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
+              }
             ]
           }
         },
@@ -1475,9 +1538,9 @@
             "description": "Product change context under review.",
             "type": "object"
           },
-          "environment_key": {
-            "description": "Selected system environment key shared by every Flow Run.",
-            "type": "string"
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Selected system-scoped Environment identity shared by every Flow Run."
           },
           "flow_ids": {
             "description": "Flow ids to trigger as one validation/run set.",
@@ -1488,7 +1551,7 @@
           }
         },
         "required": [
-          "environment_key",
+          "environment",
           "flow_ids"
         ],
         "type": "object"
@@ -1547,33 +1610,6 @@
           "id",
           "name",
           "workspace_id"
-        ],
-        "type": "object"
-      },
-      "SystemEnvironment": {
-        "description": "Named System environment startup instruction.",
-        "properties": {
-          "prompt": {
-            "description": "Reusable instruction that tells the agent how to access the target.",
-            "type": "string"
-          },
-          "system_id": {
-            "description": "Stable persisted System identifier used for authorization and relations.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "system_name": {
-            "description": "Product system this environment belongs to, for example a managed website.\n\nThis is a backward-compatible display projection, not an authorization key.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "prompt"
         ],
         "type": "object"
       },
@@ -1794,9 +1830,9 @@
             "description": "Creation timestamp.",
             "type": "string"
           },
-          "environment_key": {
-            "description": "Selected system environment shared by every run in the set.",
-            "type": "string"
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Selected system-scoped Environment shared by every run in the set."
           },
           "flow_ids": {
             "description": "Flow ids selected for this validation.",
@@ -1839,7 +1875,7 @@
         "required": [
           "id",
           "change_context",
-          "environment_key",
+          "environment",
           "flow_ids",
           "run_ids",
           "status",
@@ -2040,13 +2076,6 @@
           "systems"
         ],
         "type": "object"
-      },
-      "RunTrigger": {
-        "description": "Run trigger sources used by the product API server.",
-        "enum": [
-          "manual"
-        ],
-        "type": "string"
       }
     }
   },
@@ -2549,10 +2578,10 @@
                 }
               }
             },
-            "description": "Started run"
+            "description": "Created ready manual Run"
           }
         },
-        "summary": "Starts a run after parsing the optional request body.",
+        "summary": "Creates a ready manual Run after parsing the optional request body.",
         "tags": [
           "runs_lifecycle"
         ]
@@ -2735,6 +2764,7 @@
     },
     "/api/v1/runs/{run_id}/execute": {
       "post": {
+        "description": "Local-agent handling leaves the Run ready for the user to execute with their\nown agent. Managed remote execution is reserved and currently unavailable.",
         "operationId": "execute_run",
         "parameters": [
           {
@@ -2766,10 +2796,13 @@
                 }
               }
             },
-            "description": "Executed run"
+            "description": "Recorded local-agent handoff"
+          },
+          "400": {
+            "description": "Managed remote execution is unavailable"
           }
         },
-        "summary": "Executes an already-created Run with the user-selected configuration.",
+        "summary": "Records how an already-created Run will be handled.",
         "tags": [
           "runs_lifecycle"
         ]

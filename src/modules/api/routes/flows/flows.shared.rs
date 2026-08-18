@@ -21,22 +21,6 @@ pub struct Flow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
-/// Named System environment startup instruction.
-pub struct SystemEnvironment {
-    /// Stable persisted System identifier used for authorization and relations.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) system_id: Option<String>,
-    /// Product system this environment belongs to, for example a managed website.
-    ///
-    /// This is a backward-compatible display projection, not an authorization key.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) system_name: Option<String>,
-    /// Reusable instruction that tells the agent how to access the target.
-    #[serde(alias = "initial_prompt")]
-    pub(crate) prompt: String,
-}
-
 #[path = "flows.access.rs"]
 pub(crate) mod access_policy;
 

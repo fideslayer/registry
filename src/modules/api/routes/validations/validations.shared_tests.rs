@@ -5,7 +5,8 @@ fn status_is_pending_without_attached_runs() {
     let validation = Validation {
         id: "validation-1".to_string(),
         change_context: serde_json::json!({}),
-        environment_key: "staging".to_string(),
+        environment: EnvironmentRef::parse("00000000-0000-0000-0000-000000000001", "staging")
+            .expect("environment reference"),
         flow_ids: vec!["flow-1".to_string()],
         run_ids: Vec::new(),
         status: ValidationStatus::Pending,

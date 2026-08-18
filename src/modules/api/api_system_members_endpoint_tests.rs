@@ -1,5 +1,7 @@
 use super::*;
 
+const SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
+
 #[tokio::test(flavor = "multi_thread")]
 #[expect(
     clippy::too_many_lines,
@@ -56,6 +58,21 @@ async fn system_members_api_requires_owner_for_member_management() {
         ))
         .expect("app state created")
     }));
+    state
+        .with_db(|db| {
+            let system_id = uuid::Uuid::parse_str(SYSTEM_ID).expect("system UUID");
+            db.execute(
+                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+                &[
+                    &system_id,
+                    &"Marketing",
+                    &"workspace-main",
+                    &"2026-01-01T00:00:00Z",
+                ],
+            )?;
+            Ok(())
+        })
+        .expect("system seeded");
     let no_headers = axum::http::HeaderMap::new();
     let unauthorized = list_system_members(
         axum::extract::State(std::sync::Arc::clone(&state)),
@@ -69,7 +86,7 @@ async fn system_members_api_requires_owner_for_member_management() {
     let owner_headers = auth_test_support::auth_headers("owner-token");
     let owner = upsert_system_member(
         axum::extract::State(std::sync::Arc::clone(&state)),
-        axum::extract::Path(("marketing".to_string(), "ofek".to_string())),
+        axum::extract::Path((SYSTEM_ID.to_string(), "ofek".to_string())),
         owner_headers.clone(),
         axum::Json(UpsertSystemMemberRequest {
             role: SystemMemberRole::Owner,
@@ -82,7 +99,7 @@ async fn system_members_api_requires_owner_for_member_management() {
 
     let viewer = upsert_system_member(
         axum::extract::State(std::sync::Arc::clone(&state)),
-        axum::extract::Path(("marketing".to_string(), "stakeholder".to_string())),
+        axum::extract::Path((SYSTEM_ID.to_string(), "stakeholder".to_string())),
         owner_headers,
         axum::Json(UpsertSystemMemberRequest {
             role: SystemMemberRole::Viewer,
@@ -100,7 +117,7 @@ async fn system_members_api_requires_owner_for_member_management() {
     );
     let forbidden = upsert_system_member(
         axum::extract::State(std::sync::Arc::clone(&state)),
-        axum::extract::Path(("marketing".to_string(), "qa".to_string())),
+        axum::extract::Path((SYSTEM_ID.to_string(), "qa".to_string())),
         viewer_headers,
         axum::Json(UpsertSystemMemberRequest {
             role: SystemMemberRole::Manager,

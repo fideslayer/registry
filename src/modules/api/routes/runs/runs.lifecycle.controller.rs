@@ -11,13 +11,13 @@ use crate::modules::api::service::runs_lifecycle_service::{
     unarchive_run as unarchive_run_service,
 };
 
-/// Starts a run after parsing the optional request body.
+/// Creates a ready manual Run after parsing the optional request body.
 #[utoipa::path(
     post,
     path = "/api/v1/runs/{flow_id}/start",
     params(("flow_id" = String, Path, description = "Persisted Flow identifier")),
     request_body = Option<StartRunRequest>,
-    responses((status = 200, description = "Started run", body = Run))
+    responses((status = 200, description = "Created ready manual Run", body = Run))
 )]
 pub(crate) async fn start_run(
     State(state): State<Arc<AppState>>,
@@ -38,13 +38,17 @@ pub(crate) async fn start_run(
     ))
 }
 
-/// Executes an already-created Run with the user-selected configuration.
+/// Records how an already-created Run will be handled.
+///
+/// Local-agent handling leaves the Run ready for the user to execute with their
+/// own agent. Managed remote execution is reserved and currently unavailable.
 #[utoipa::path(
     post,
     path = "/api/v1/runs/{run_id}/execute",
     params(("run_id" = String, Path, description = "Persisted Run identifier")),
     request_body = ExecuteRunRequest,
-    responses((status = 200, description = "Executed run", body = Run))
+    responses((status = 200, description = "Recorded local-agent handoff", body = Run),
+        (status = 400, description = "Managed remote execution is unavailable"))
 )]
 pub(crate) async fn execute_run(
     State(state): State<Arc<AppState>>,

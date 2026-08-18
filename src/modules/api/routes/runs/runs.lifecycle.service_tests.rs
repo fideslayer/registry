@@ -1,4 +1,8 @@
-use super::{apply_manager_stop_result, now_iso, Run, RunStatus, RunTrigger, StoredRun};
+use super::{
+    apply_manager_stop_result, ensure_local_agent_handoff, Run, RunExecutionTarget, RunStatus,
+    StoredRun,
+};
+use crate::modules::api::service::{now_iso, RunTrigger};
 
 fn stored_run() -> StoredRun {
     StoredRun {
@@ -20,7 +24,7 @@ fn stored_run() -> StoredRun {
             archived_at: None,
             deleted_at: None,
             trigger: RunTrigger::Manual,
-            environment_key: None,
+            environment: None,
             execution_target: None,
         },
         manager_current: Some(serde_json::json!({ "running": true })),
@@ -63,5 +67,21 @@ fn manager_stop_failure_stops_run_and_preserves_manager_snapshot() {
     assert_eq!(
         stored.run.report.as_deref(),
         Some("manager stop failed: HTTP 502 Bad Gateway")
+    );
+}
+
+#[test]
+fn local_agent_handoff_is_allowed_without_starting_managed_runtime() {
+    assert!(ensure_local_agent_handoff(RunExecutionTarget::LocalAgent).is_ok());
+}
+
+#[test]
+fn managed_remote_execution_is_rejected_until_available() {
+    let error = ensure_local_agent_handoff(RunExecutionTarget::Remote)
+        .expect_err("managed remote execution must remain unavailable");
+
+    assert_eq!(
+        error.to_string(),
+        "bad request: managed remote execution is not available yet"
     );
 }

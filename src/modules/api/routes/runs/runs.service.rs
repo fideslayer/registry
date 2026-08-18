@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use super::ReviewDecision;
+use super::{EnvironmentRef, ReviewDecision};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Review request data used by the product API server.
@@ -14,17 +14,18 @@ pub struct ReviewRequest {
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Start run request data used by the product API server.
 pub struct StartRunRequest {
-    /// Optional deployment environment selected for this run (for example,
-    /// development, staging, or production). This chooses the application
-    /// target under test; it does not select the agent execution layer.
-    pub(crate) environment_key: Option<String>,
+    /// Optional deployment Environment selected for this run. This chooses the
+    /// application target under test; it does not select the agent execution layer.
+    pub(crate) environment: Option<EnvironmentRef>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Explicit request to execute a previously created Run.
 pub struct ExecuteRunRequest {
-    /// Agent execution layer selected after the deployment environment and
-    /// Run have already been chosen.
+    /// Handling selected after the deployment environment and Run have already
+    /// been chosen. `local_agent` hands the Run to the user's own agent without
+    /// launching a FidesLayer runtime. `remote` is reserved for FidesLayer's
+    /// managed runtime and is currently unavailable.
     pub(crate) execution_target: super::RunExecutionTarget,
 }
 
@@ -37,10 +38,10 @@ pub struct StopRequest {}
 pub struct CreateRunRequest {
     /// Flow identifier that owns the new Run.
     pub(crate) flow_id: String,
-    /// Optional deployment environment identity (for example, development,
-    /// staging, or production) for the application under test. It is distinct
-    /// from the agent execution layer selected when this Ready Run is executed.
-    pub(crate) environment_key: Option<String>,
+    /// Optional deployment Environment identity for the application under test.
+    /// It is distinct from the agent execution layer selected when this Ready Run
+    /// is executed.
+    pub(crate) environment: Option<EnvironmentRef>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]

@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use crate::modules::api::service::systems_route::System;
 use crate::modules::api::service::{
     load_environment_settings, load_flows, require_workspace_membership,
-    systems_repository::load_systems_for_workspace, ApiError, AppState, Flow, SystemEnvironment,
+    systems_repository::load_systems_for_workspace, ApiError, AppState, DeploymentEnvironment,
+    Flow,
 };
 
 /// Portable Registry-owned data exported from a Workspace.
@@ -84,7 +85,7 @@ pub(crate) async fn export_workspace(
 fn export_system(
     system: System,
     flows: &[Flow],
-    environments: &BTreeMap<String, SystemEnvironment>,
+    environments: &[DeploymentEnvironment],
 ) -> WorkspaceExportSystem {
     let id = system.id;
     WorkspaceExportSystem {
@@ -99,10 +100,10 @@ fn export_system(
             .collect(),
         environments: environments
             .iter()
-            .filter(|(_, environment)| environment.system_id.as_deref() == Some(id.as_str()))
-            .map(|(key, environment)| {
+            .filter(|environment| environment.reference.system_id() == id.as_str())
+            .map(|environment| {
                 (
-                    key.clone(),
+                    environment.reference.key().as_str().to_string(),
                     WorkspaceExportEnvironment {
                         prompt: environment.prompt.clone(),
                     },

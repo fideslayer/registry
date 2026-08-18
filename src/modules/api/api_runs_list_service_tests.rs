@@ -13,5 +13,5 @@ fn runs_list_service_excludes_runs_without_a_viewable_system() {
 
     assert_eq!(runs.len(), 1);
     assert_eq!(runs[0].0.id, "visible-run");
-    assert_eq!(runs[0].1, "marketing");
+    assert_eq!(runs[0].1, "00000000-0000-0000-0000-000000000001");
 }

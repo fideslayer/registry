@@ -1,8 +1,9 @@
 use serde_json::Value;
 
 use super::{
-    create_run_for_flow, load_flow, review_run_state, stop_run_state, ApiError, AppState,
-    CreateRunOptions, GatewayPrincipal, McpError, ReviewDecision,
+    create_run_for_flow, load_flow, required_flow_system_id, review_run_state, stop_run_state,
+    ApiError, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal, McpError,
+    ReviewDecision,
 };
 
 /// Handles a previously authorized MCP tool call.
@@ -25,22 +26,25 @@ pub(crate) async fn mcp_tool_call(
     Ok(serde_json::json!({ "content": [{ "type": "json", "json": content }] }))
 }
 
-/// Starts one manual run through MCP.
+/// Creates one ready manual Run through MCP without launching an agent.
 async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
     let flow = state
         .with_db(|db| load_flow(db, flow_id))
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "flow not found"))?;
-    let stored = create_run_for_flow(
-        state,
-        &flow,
-        CreateRunOptions {
-            environment_key: opt_arg_str(args, "environment_key"),
-        },
-    )
-    .await
-    .map_err(|error| api_error(&error))?;
+    let environment = opt_arg_str(args, "environment_key")
+        .map(|key| {
+            EnvironmentRef::parse(
+                required_flow_system_id(&flow).map_err(|error| api_error(&error))?,
+                key,
+            )
+            .map_err(|error: String| mcp_error(-32602, &error))
+        })
+        .transpose()?;
+    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment })
+        .await
+        .map_err(|error| api_error(&error))?;
     Ok(serde_json::json!({ "run": stored.run }))
 }
 
