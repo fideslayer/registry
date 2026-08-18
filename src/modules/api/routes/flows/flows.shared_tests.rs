@@ -1,3 +1,5 @@
+use crate::modules::api::service::DeploymentEnvironment;
+
 #[test]
 fn flow_shared_types_have_nonzero_layouts() {
     assert!(std::mem::size_of::<super::Flow>() > 0);
@@ -19,8 +21,11 @@ fn legacy_flow_goal_deserializes_as_the_flow_skill() {
 
 #[test]
 fn environment_is_a_prompt_target_and_ignores_legacy_execution_fields() {
-    let environment: super::SystemEnvironment = serde_json::from_value(serde_json::json!({
-        "system_id": "system-1",
+    let environment: DeploymentEnvironment = serde_json::from_value(serde_json::json!({
+        "reference": {
+            "system_id": "00000000-0000-0000-0000-000000000001",
+            "key": "local"
+        },
         "system_name": "FidesLayer",
         "prompt": "Test the local environment at http://localhost:5173/.",
         "runtime": "docker",

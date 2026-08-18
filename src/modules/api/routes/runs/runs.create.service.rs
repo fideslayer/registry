@@ -3,13 +3,12 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, save_run, startup_task, AppState, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
+    now_iso, save_run, startup_task, AppState, DeploymentEnvironment, EnvironmentRef,
+    EnvironmentSettings, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
 use crate::modules::api::service::ApiError;
-
-use super::{EnvironmentSettings, SystemEnvironment};
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
@@ -19,11 +18,8 @@ pub(crate) struct CreateRunOptions {
     pub(crate) schedule_id: Option<String>,
     /// Scheduled occurrence time for scheduled runs.
     pub(crate) scheduled_for: Option<String>,
-    /// Target-environment key for the application under test. Registry resolves
-    /// this to the selected prompt before the agent sees the task. It is not a
-    /// runtime-selection value and must not be interpreted as a container,
-    /// provider, or execution-location choice.
-    pub(crate) environment_key: Option<String>,
+    /// Canonical System-scoped deployment Environment selected for this Run.
+    pub(crate) environment: Option<EnvironmentRef>,
 }
 
 /// Creates and persists a Ready flow Run before any manager startup.
@@ -62,7 +58,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             trigger: options.trigger,
             schedule_id: options.schedule_id,
             scheduled_for: options.scheduled_for,
-            environment_key: options.environment_key,
+            environment: options.environment,
             execution_target: None,
         },
         manager_current: None,
@@ -120,10 +116,10 @@ pub(crate) fn manager_start_payload(
     let run_prefix = run.id.chars().take(8).collect::<String>();
     let environment = selected_environment(settings, run);
     let environment_key = run
-        .environment_key
-        .as_deref()
-        .or_else(|| environment.map(|(key, _)| key.as_str()));
-    let system_name = environment.and_then(|(_, item)| item.system_name.as_deref());
+        .environment
+        .as_ref()
+        .map(|reference| reference.key().as_str());
+    let system_name = environment.and_then(|item| item.system_name.as_deref());
     let artifacts_s3_prefix = format!("runs/{}", run.id);
     let langsmith_metadata = serde_json::json!({
         "fideslayer_run_id": run.id,
@@ -142,6 +138,7 @@ pub(crate) fn manager_start_payload(
             "FIDESLAYER_RUN_ID": run.id,
             "FIDESLAYER_FLOW_ID": flow.id,
             "FIDESLAYER_SYSTEM_NAME": system_name,
+            "FIDESLAYER_ENVIRONMENT_SYSTEM_ID": run.environment.as_ref().map(|reference| reference.system_id()),
             "FIDESLAYER_ENVIRONMENT_KEY": environment_key,
             "FIDESLAYER_API_BASE_URL": api_base_url.trim_end_matches('/'),
             "FIDESLAYER_ARTIFACTS_S3_PREFIX": artifacts_s3_prefix,
@@ -160,13 +157,15 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
     stored.run.finished_at = Some(now_iso());
 }
 
-/// Select the concrete environment for this run, falling back to the first configured one.
+/// Selects the concrete System-scoped Environment for this Run.
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
-) -> Option<(&'settings String, &'settings SystemEnvironment)> {
-    run.environment_key
-        .as_deref()
-        .and_then(|key| settings.environments.get_key_value(key))
-        .or_else(|| settings.environments.iter().next())
+) -> Option<&'settings DeploymentEnvironment> {
+    run.environment.as_ref().and_then(|reference| {
+        settings
+            .environments
+            .iter()
+            .find(|environment| environment.reference == *reference)
+    })
 }

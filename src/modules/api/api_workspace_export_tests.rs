@@ -51,6 +51,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     let system_id = "00000000-0000-0000-0000-000000000001";
     state
         .with_db(|db| {
+            let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");
             db.execute(
                 "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
                 &[
@@ -73,15 +74,12 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
             save_environment_settings_for_test(
                 db,
                 &EnvironmentSettings {
-                    environments: std::collections::BTreeMap::from([(
-                        "staging".to_string(),
-                        SystemEnvironment {
-                            system_id: Some(system_id.to_string()),
-                            system_name: Some("Checkout".to_string()),
-                            prompt: "Use staging checkout.".to_string(),
-                            access_policy: None,
-                        },
-                    )]),
+                    environments: vec![DeploymentEnvironment {
+                        reference: EnvironmentRef::parse(system_id, "staging")
+                            .expect("staging environment reference"),
+                        system_name: Some("Checkout".to_string()),
+                        prompt: "Use staging checkout.".to_string(),
+                    }],
                 },
             )
         })
@@ -110,13 +108,14 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                     "skill": "Complete checkout.",
                     "created_at": "2026-01-02T00:00:00Z"
                 }],
-                "environments": {
-                    "staging": {
+                "environments": [{
+                    "reference": {
                         "system_id": system_id,
-                        "system_name": "Checkout",
-                        "prompt": "Use staging checkout."
-                    }
-                }
+                        "key": "staging"
+                    },
+                    "system_name": "Checkout",
+                    "prompt": "Use staging checkout."
+                }]
             }]
         }),
     );

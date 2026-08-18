@@ -26,9 +26,7 @@ pub(crate) async fn artifact(
     let full_path = if configured_path.is_file() {
         configured_path
     } else {
-        let mut db = state.lock_db()?;
-        let runs = load_runs(&mut db)?;
-        drop(db);
+        let runs = state.with_db(load_runs)?;
         recorded_artifact_file(&runs, &path).ok_or(ApiError::NotFound)?
     };
     let bytes = tokio::fs::read(&full_path).await?;

@@ -139,7 +139,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         trigger: RunTrigger::Manual,
         schedule_id: None,
         scheduled_for: None,
-        environment_key: None,
+        environment: None,
         execution_target: None,
     };
 
@@ -154,7 +154,7 @@ fn startup_task_never_uses_a_flow_owned_target_url() {
     let flow = flow_for_test();
     let run = run_for_test();
     let settings = EnvironmentSettings {
-        environments: std::collections::BTreeMap::new(),
+        environments: Vec::new(),
     };
 
     let task = startup_task(&flow, &run, &settings);

@@ -66,14 +66,15 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                     skill: "Complete checkout.".to_string(),
                     created_at: "2026-01-02T00:00:00Z".to_string(),
                 }],
-                environments: std::collections::BTreeMap::from([(
-                    "staging".to_string(),
-                    SystemEnvironment {
-                        system_id: Some("source-system".to_string()),
-                        system_name: Some("Checkout".to_string()),
-                        prompt: "Use staging checkout.".to_string(),
-                    },
-                )]),
+                environments: vec![DeploymentEnvironment {
+                    reference: EnvironmentRef::parse(
+                        "00000000-0000-0000-0000-000000000010",
+                        "staging",
+                    )
+                    .expect("staging environment reference"),
+                    system_name: Some("Checkout".to_string()),
+                    prompt: "Use staging checkout.".to_string(),
+                }],
             }],
         }),
     )
@@ -93,10 +94,10 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     let environments = state
         .with_db(load_environment_settings_for_test)
         .expect("load environments");
-    assert_eq!(
-        environments.environments["staging"].system_id.as_deref(),
-        Some(imported.systems[0].id.as_str())
-    );
+    assert!(environments.environments.iter().any(|environment| {
+        environment.reference.key().as_str() == "staging"
+            && environment.reference.system_id() == imported.systems[0].id
+    }));
 
     auth_server.abort();
     std::thread::spawn(move || drop(state))

@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use super::ReviewDecision;
+use super::{EnvironmentRef, ReviewDecision};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Review request data used by the product API server.
@@ -14,10 +14,9 @@ pub struct ReviewRequest {
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Start run request data used by the product API server.
 pub struct StartRunRequest {
-    /// Optional deployment environment selected for this run (for example,
-    /// development, staging, or production). This chooses the application
-    /// target under test; it does not select the agent execution layer.
-    pub(crate) environment_key: Option<String>,
+    /// Optional deployment Environment selected for this run. This chooses the
+    /// application target under test; it does not select the agent execution layer.
+    pub(crate) environment: Option<EnvironmentRef>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -37,10 +36,10 @@ pub struct StopRequest {}
 pub struct CreateRunRequest {
     /// Flow identifier that owns the new Run.
     pub(crate) flow_id: String,
-    /// Optional deployment environment identity (for example, development,
-    /// staging, or production) for the application under test. It is distinct
-    /// from the agent execution layer selected when this Ready Run is executed.
-    pub(crate) environment_key: Option<String>,
+    /// Optional deployment Environment identity for the application under test.
+    /// It is distinct from the agent execution layer selected when this Ready Run
+    /// is executed.
+    pub(crate) environment: Option<EnvironmentRef>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]

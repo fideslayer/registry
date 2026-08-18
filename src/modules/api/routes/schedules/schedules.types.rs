@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::RunStatus;
+use super::{EnvironmentRef, RunStatus};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Weekday-daily schedule definition for one flow and environment.
@@ -14,8 +14,8 @@ pub struct Schedule {
     pub(crate) flow_id: String,
     /// Flow version snapshot to use for comparison identity.
     pub(crate) flow_version: Option<String>,
-    /// Environment identity targeted by this schedule.
-    pub(crate) environment_key: String,
+    /// System-scoped Environment identity targeted by this schedule.
+    pub(crate) environment: EnvironmentRef,
     /// Whether the schedule is enabled.
     pub(crate) enabled: bool,
     /// Cadence name. v0.1.3 only supports `weekday_daily`.
@@ -53,8 +53,8 @@ pub enum ScheduleCadence {
 pub struct CreateScheduleRequest {
     /// Flow id targeted by this schedule.
     pub(crate) flow_id: String,
-    /// Environment identity targeted by this schedule.
-    pub(crate) environment_key: String,
+    /// System-scoped Environment identity targeted by this schedule.
+    pub(crate) environment: EnvironmentRef,
     /// Local HH:MM time for the weekday trigger.
     pub(crate) local_time: String,
     /// IANA timezone name supplied by the user or browser.
