@@ -35,9 +35,10 @@ fn migrations_backfill_a_legacy_flow_json_payload() {
         ],
     )
     .expect("seed legacy flow");
+    let backfill_migration_version: i32 = 14;
     db.execute(
         "DELETE FROM refinery_schema_history WHERE version = $1",
-        &[&14_i32],
+        &[&backfill_migration_version],
     )
     .expect("make the backfill migration pending");
 
