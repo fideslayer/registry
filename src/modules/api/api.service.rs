@@ -107,6 +107,8 @@ mod run_create_service;
 mod run_request_types;
 #[path = "routes/runs/runs.state.rs"]
 mod run_state_service;
+#[path = "routes/runs/run_status.rs"]
+mod run_status;
 #[path = "routes/runs/runs.types.rs"]
 mod run_types;
 #[path = "routes/runs/runs.crud.controller.rs"]
