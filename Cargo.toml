@@ -19,6 +19,7 @@ missing_crate_level_docs = "deny"
 
 [lints.clippy]
 all = "deny"
+doc_broken_link = "deny"
 doc_comment_double_space_linebreaks = "deny"
 doc_include_without_cfg = "deny"
 doc_lazy_continuation = "deny"
