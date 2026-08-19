@@ -2484,7 +2484,7 @@
             "description": "Created flow"
           }
         },
-        "summary": "Creates an environment-agnostic Flow for an authorized System editor.",
+        "summary": "Creates an environment-agnostic Flow; do not include target URLs, hostnames, ports, deployment names, credentials, or execution locations in `skill`.",
         "tags": [
           "flows_create_controller"
         ]
