@@ -19,6 +19,7 @@ missing_crate_level_docs = "deny"
 
 [lints.clippy]
 all = "deny"
+test_attr_in_doctest = "deny"
 tabs_in_doc_comments = "deny"
 suspicious_doc_comments = "deny"
 needless_doctest_main = "deny"
