@@ -21,79 +21,119 @@ use crate::modules::api::service::{
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum WorkspaceImportPlanAction {
+    /// Represents the `Create` case.
     Create,
+    /// Represents the `Reuse` case.
     Reuse,
+    /// Represents the `Update` case.
     Update,
+    /// Represents the `Unchanged` case.
     Unchanged,
+    /// Represents the `Conflict` case.
     Conflict,
 }
 
 /// Counts of actions in a workspace import plan.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlanSummary {
+    /// Holds the `systems_create` value.
     systems_create: usize,
+    /// Holds the `systems_reuse` value.
     systems_reuse: usize,
+    /// Holds the `flows_create` value.
     flows_create: usize,
+    /// Holds the `environments_create` value.
     environments_create: usize,
+    /// Holds the `environments_update` value.
     environments_update: usize,
+    /// Holds the `environments_unchanged` value.
     environments_unchanged: usize,
+    /// Holds the `conflicts` value.
     conflicts: usize,
 }
 
 /// Planned action for one imported System.
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlanSystem {
+    /// Holds the `name` value.
     name: String,
+    /// Holds the `action` value.
     action: WorkspaceImportPlanAction,
 }
 
 /// Planned action and proposed content for one imported Flow.
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlanFlow {
+    /// Holds the `system` value.
     system: String,
+    /// Holds the `name` value.
     name: String,
+    /// Holds the `skill` value.
     skill: String,
+    /// Holds the `action` value.
     action: WorkspaceImportPlanAction,
 }
 
 /// Planned before/after values for one imported Environment.
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlanEnvironment {
+    /// Holds the `system` value.
     system: String,
+    /// Holds the `key` value.
     key: String,
+    /// Holds the `current_system` value.
     current_system: Option<String>,
+    /// Holds the `current_prompt` value.
     current_prompt: Option<String>,
+    /// Holds the `proposed_prompt` value.
     proposed_prompt: String,
+    /// Holds the `action` value.
     action: WorkspaceImportPlanAction,
 }
 
 /// A Registry-owned reason an import plan cannot be approved.
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlanBlocker {
+    /// Holds the `code` value.
     code: String,
+    /// Holds the `message` value.
     message: String,
+    /// Holds the `resource_type` value.
     resource_type: String,
+    /// Holds the `resource_key` value.
     resource_key: String,
 }
 
 /// Registry-owned preview awaiting an explicit decision.
 #[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportPlan {
+    /// Holds the `plan_id` value.
     pub(crate) plan_id: String,
+    /// Holds the `workspace_id` value.
     workspace_id: String,
+    /// Holds the `status` value.
     status: String,
+    /// Holds the `valid` value.
     pub(super) valid: bool,
+    /// Holds the `summary` value.
     summary: WorkspaceImportPlanSummary,
+    /// Holds the `systems` value.
     systems: Vec<WorkspaceImportPlanSystem>,
+    /// Holds the `flows` value.
     flows: Vec<WorkspaceImportPlanFlow>,
+    /// Holds the `environments` value.
     environments: Vec<WorkspaceImportPlanEnvironment>,
+    /// Holds the `blockers` value.
     blockers: Vec<WorkspaceImportPlanBlocker>,
 }
 
 /// Persisted import document and state fingerprint for a pending plan.
 pub(super) struct StoredWorkspaceImportPlan {
+    /// Holds the `document` value.
     pub(super) document: WorkspaceImport,
+    /// Holds the `fingerprint` value.
     pub(super) fingerprint: String,
+    /// Holds the `status` value.
     pub(super) status: String,
 }
 

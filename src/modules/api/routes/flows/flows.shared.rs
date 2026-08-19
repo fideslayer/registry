@@ -32,6 +32,7 @@ pub struct Flow {
 }
 
 #[path = "flows.access.rs"]
+/// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
 
 #[path = "flowchart.rs"]

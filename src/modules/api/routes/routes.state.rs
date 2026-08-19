@@ -16,6 +16,7 @@ use crate::modules::api::{
 pub(crate) struct DatabaseConnection(Option<Client>);
 
 impl DatabaseConnection {
+    /// Performs the `new` internal operation.
     const fn new(client: Client) -> Self {
         Self(Some(client))
     }

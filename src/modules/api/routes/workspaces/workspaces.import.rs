@@ -158,6 +158,7 @@ pub(super) fn prepare_import(
     Ok(prepared)
 }
 
+/// Performs the `imported_flow` internal operation.
 fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, ApiError> {
     if flow.skill.trim().is_empty() {
         return Err(ApiError::BadRequest("flow skill is required".to_string()));
@@ -177,6 +178,7 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
     })
 }
 
+/// Performs the `imported_environment` internal operation.
 fn imported_environment(
     key: &str,
     environment: &WorkspaceExportEnvironment,

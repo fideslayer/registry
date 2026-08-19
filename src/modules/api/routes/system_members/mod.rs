@@ -1,10 +1,14 @@
 #[path = "system_members.controller.rs"]
+/// Provides internal `controller` behavior.
 pub(crate) mod controller;
 #[path = "system_members.service.rs"]
+/// Provides internal `service` behavior.
 mod service;
 #[path = "system_members.storage.rs"]
+/// Provides internal `storage` behavior.
 mod storage;
 #[path = "system_members.types.rs"]
+/// Provides internal `types` behavior.
 mod types;
 
 #[cfg(test)]

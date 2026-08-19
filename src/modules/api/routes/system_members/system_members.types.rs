@@ -6,8 +6,11 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 #[serde(rename_all = "snake_case")]
 /// Role assigned to one user on one System.
 pub(crate) enum SystemMemberRole {
+    /// Represents the `Owner` case.
     Owner,
+    /// Represents the `Manager` case.
     Manager,
+    /// Represents the `Viewer` case.
     Viewer,
 }
 

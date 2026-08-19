@@ -1,3 +1,4 @@
+/// Performs the `persist_plan` internal operation.
 fn persist_plan(
     state: &AppState,
     plan_id: &str,

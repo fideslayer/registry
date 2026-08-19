@@ -151,6 +151,7 @@ pub(crate) async fn unarchive_run(
     Ok(stored.run)
 }
 
+/// Performs the `load_authorized_run` internal operation.
 async fn load_authorized_run(
     state: &AppState,
     headers: &HeaderMap,
@@ -163,6 +164,7 @@ async fn load_authorized_run(
     Ok(stored)
 }
 
+/// Performs the `save_stored_run` internal operation.
 fn save_stored_run(state: &AppState, stored: &StoredRun) -> Result<(), ApiError> {
     state.with_db(|db| save_run(db, stored))
 }

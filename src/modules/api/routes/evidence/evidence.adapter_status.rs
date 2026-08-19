@@ -3,6 +3,7 @@ use crate::modules::api::service::{
 };
 use serde_json::Value;
 
+/// Performs the `adapter_status_snapshot` internal operation.
 pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapshot {
     if is_legacy_container_snapshot(stored) {
         return AdapterStatusSnapshot {

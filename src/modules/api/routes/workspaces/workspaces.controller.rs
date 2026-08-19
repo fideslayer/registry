@@ -13,12 +13,16 @@ use crate::modules::api::service::{
 };
 
 #[path = "workspaces.export.rs"]
+/// Provides internal `export` behavior.
 mod export;
 #[path = "workspaces.import.rs"]
+/// Provides internal `import` behavior.
 mod import;
 #[path = "workspaces.import.decision.rs"]
+/// Provides internal `import_decision` behavior.
 mod import_decision;
 #[path = "workspaces.import.plan.rs"]
+/// Provides internal `import_plan` behavior.
 mod import_plan;
 pub(crate) use export::{__path_export_workspace, export_workspace};
 #[cfg(test)]

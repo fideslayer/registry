@@ -5,8 +5,11 @@ use subtle::ConstantTimeEq;
 
 use super::{mcp_error, McpError};
 
+/// Defines the `CONTEXT_VERSION` internal constant.
 const CONTEXT_VERSION: &str = "v1";
+/// Defines the `MAX_CONTEXT_AGE_SECONDS` internal constant.
 const MAX_CONTEXT_AGE_SECONDS: i64 = 60;
+/// Defines the `HmacSha256` internal type.
 type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Debug, Clone, Eq, PartialEq)]

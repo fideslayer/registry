@@ -11,6 +11,7 @@ use crate::modules::api::{
 
 use super::SystemMember;
 
+/// Defines the `SYSTEM_MEMBERS` internal constant.
 const SYSTEM_MEMBERS: &str = "system_members";
 
 /// Saves or replaces one System membership row.
@@ -18,6 +19,7 @@ pub(crate) fn save_system_member(db: &mut Client, member: &SystemMember) -> Resu
     run_db(|| save_system_member_in_worker(db, member))
 }
 
+/// Performs the `save_system_member_in_worker` internal operation.
 fn save_system_member_in_worker(db: &mut Client, member: &SystemMember) -> Result<(), ApiError> {
     let system_id = parsed_system_id(&member.system_id)?;
     execute(
@@ -54,6 +56,7 @@ pub(crate) fn load_system_members(
     run_db(|| load_system_members_in_worker(db, system_id))
 }
 
+/// Performs the `load_system_members_in_worker` internal operation.
 fn load_system_members_in_worker(
     db: &mut Client,
     system_id: &str,
@@ -97,6 +100,7 @@ pub(crate) fn delete_system_member(
     run_db(|| delete_system_member_in_worker(db, system_id, user_id))
 }
 
+/// Performs the `delete_system_member_in_worker` internal operation.
 fn delete_system_member_in_worker(
     db: &mut Client,
     system_id: &str,
@@ -119,6 +123,7 @@ pub(crate) fn count_system_members(db: &mut Client, system_id: &str) -> Result<u
     run_db(|| count_system_members_in_worker(db, system_id))
 }
 
+/// Performs the `count_system_members_in_worker` internal operation.
 fn count_system_members_in_worker(db: &mut Client, system_id: &str) -> Result<u64, ApiError> {
     let system_id = parsed_system_id(system_id)?;
     let count: i64 = query_optional(
@@ -145,6 +150,7 @@ pub(crate) fn authorize_system_member(
     run_db(|| authorize_system_member_in_worker(db, system_id, user_id, action))
 }
 
+/// Performs the `authorize_system_member_in_worker` internal operation.
 fn authorize_system_member_in_worker(
     db: &mut Client,
     system_id: &str,
@@ -169,11 +175,13 @@ fn authorize_system_member_in_worker(
     Ok(role.allows(action))
 }
 
+/// Performs the `parsed_system_id` internal operation.
 fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(&normalized_system_id(value)?)
         .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
 }
 
+/// Performs the `system_id_as_text` internal operation.
 fn system_id_as_text() -> sea_query::SimpleExpr {
     Expr::col(Alias::new("system_id")).cast_as(Alias::new("text"))
 }

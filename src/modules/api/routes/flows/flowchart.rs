@@ -15,7 +15,9 @@ use crate::modules::api::service::ApiError;
 
 /// Maximum accepted Mermaid source size in bytes.
 pub(crate) const MAX_FLOWCHART_BYTES: usize = 20 * 1024;
+/// Stable client-facing message for malformed or unsupported Mermaid source.
 const INVALID_FLOWCHART: &str = "invalid Mermaid flowchart";
+/// Mermaid parser diagram type accepted for persisted Flowchart source.
 const FLOWCHART_DIAGRAM_TYPE: &str = "flowchart-v2";
 
 /// Parses and canonicalizes one optional Flowchart source with the pinned Mermaid parser.
@@ -44,6 +46,7 @@ pub(crate) fn validate_mermaid_flowchart(source: &str) -> Result<String, ApiErro
     Ok(normalized)
 }
 
+/// Builds the uniform bad-request response used for Flowchart validation failures.
 fn invalid_flowchart() -> ApiError {
     ApiError::BadRequest(INVALID_FLOWCHART.to_string())
 }
