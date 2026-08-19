@@ -520,6 +520,23 @@
         ],
         "type": "object"
       },
+      "CreateRunForFlowRequest": {
+        "description": "Create-run-for-flow request data used by the product API server.",
+        "properties": {
+          "environment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvironmentRef",
+                "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
       "CreateRunRequest": {
         "description": "Request to create a Run for a persisted Flow.",
         "properties": {
@@ -1514,23 +1531,6 @@
         ],
         "type": "string"
       },
-      "StartRunRequest": {
-        "description": "Start run request data used by the product API server.",
-        "properties": {
-          "environment": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/EnvironmentRef",
-                "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
-              }
-            ]
-          }
-        },
-        "type": "object"
-      },
       "StartValidationRunsRequest": {
         "description": "Request body for the unified manual run trigger endpoint.",
         "properties": {
@@ -2494,6 +2494,54 @@
         ]
       }
     },
+    "/api/v1/flows/{flow_id}/runs": {
+      "post": {
+        "operationId": "create_run_for_flow",
+        "parameters": [
+          {
+            "description": "Persisted Flow identifier",
+            "in": "path",
+            "name": "flow_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateRunForFlowRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Created ready manual Run"
+          }
+        },
+        "summary": "Creates a ready manual Run for a Flow after parsing the optional request body.",
+        "tags": [
+          "runs_lifecycle"
+        ]
+      }
+    },
     "/api/v1/release-checks": {
       "get": {
         "operationId": "list_release_checks_alias",
@@ -2792,54 +2840,6 @@
         "summary": "Starts grouped manual runs through the legacy run alias.",
         "tags": [
           "validations_start"
-        ]
-      }
-    },
-    "/api/v1/runs/{flow_id}/start": {
-      "post": {
-        "operationId": "start_run",
-        "parameters": [
-          {
-            "description": "Persisted Flow identifier",
-            "in": "path",
-            "name": "flow_id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/StartRunRequest"
-                  }
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Run"
-                }
-              }
-            },
-            "description": "Created ready manual Run"
-          }
-        },
-        "summary": "Creates a ready manual Run after parsing the optional request body.",
-        "tags": [
-          "runs_lifecycle"
         ]
       }
     },

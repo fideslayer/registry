@@ -1,7 +1,7 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
+    create_stored_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
     require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
     CreateRunRequest, Run, UpdateRunRequest,
 };
@@ -32,7 +32,7 @@ pub(crate) async fn create_run(
             Ok(reference)
         })
         .transpose()?;
-    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
+    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
     Ok(stored.run)
 }
 

@@ -1,9 +1,9 @@
 use serde_json::Value;
 
 use super::{
-    create_run_for_flow, load_flow, required_flow_system_id, review_run_state, stop_run_state,
-    ApiError, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal, McpError,
-    ReviewDecision,
+    create_stored_run_for_flow, load_flow, required_flow_system_id, review_run_state,
+    stop_run_state, ApiError, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal,
+    McpError, ReviewDecision,
 };
 
 /// Handles a previously authorized MCP tool call.
@@ -17,7 +17,7 @@ pub(crate) async fn mcp_tool_call(
         "list_flows" | "get_flow" | "get_run_status" | "get_run_report" | "list_run_evidence" => {
             super::mcp_read_tool(state, name, args, principal)?
         }
-        "start_run" => start_run_tool(state, args).await?,
+        "create_run_for_flow" => create_run_for_flow_tool(state, args).await?,
         "record_review_decision" => review_tool(state, args)?,
         "stop_run" => stop_tool(state, args)?,
         "retry_run" => retry_run_tool(state, args).await?,
@@ -27,7 +27,7 @@ pub(crate) async fn mcp_tool_call(
 }
 
 /// Creates one ready manual Run through MCP without launching an agent.
-async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
+async fn create_run_for_flow_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
     let flow = state
         .with_db(|db| load_flow(db, flow_id))
@@ -42,7 +42,7 @@ async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
             .map_err(|error: String| mcp_error(-32602, &error))
         })
         .transpose()?;
-    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment })
+    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment })
         .await
         .map_err(|error| api_error(&error))?;
     Ok(serde_json::json!({ "run": stored.run }))
@@ -57,7 +57,7 @@ async fn retry_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
         .ok_or_else(|| mcp_error(-32004, "run not found"))?
         .run
         .flow_id;
-    start_run_tool(state, &serde_json::json!({ "flow_id": flow_id })).await
+    create_run_for_flow_tool(state, &serde_json::json!({ "flow_id": flow_id })).await
 }
 
 /// Records a product review decision through MCP.

@@ -17,7 +17,7 @@ pub(crate) struct CreateRunOptions {
 }
 
 /// Creates and persists a Ready flow Run before any manager startup.
-pub(crate) async fn create_run_for_flow(
+pub(crate) async fn create_stored_run_for_flow(
     state: &AppState,
     flow: &Flow,
     options: CreateRunOptions,

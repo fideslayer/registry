@@ -2,24 +2,24 @@ use axum::body::Bytes;
 use axum::http::HeaderMap;
 
 use super::{
-    ApiError, AppState, Arc, AxumPath, ExecuteRunRequest, Json, ReviewRequest, Run,
-    StartRunRequest, State, StopRequest,
+    ApiError, AppState, Arc, AxumPath, CreateRunForFlowRequest, ExecuteRunRequest, Json,
+    ReviewRequest, Run, State, StopRequest,
 };
 use crate::modules::api::service::runs_lifecycle_service::{
-    archive_run as archive_run_service, execute_run as execute_run_service,
-    review_run as review_run_service, start_run as start_run_service, stop_run as stop_run_service,
-    unarchive_run as unarchive_run_service,
+    archive_run as archive_run_service, create_manual_run_for_flow as create_run_for_flow_service,
+    execute_run as execute_run_service, review_run as review_run_service,
+    stop_run as stop_run_service, unarchive_run as unarchive_run_service,
 };
 
-/// Creates a ready manual Run after parsing the optional request body.
+/// Creates a ready manual Run for a Flow after parsing the optional request body.
 #[utoipa::path(
     post,
-    path = "/api/v1/runs/{flow_id}/start",
+    path = "/api/v1/flows/{flow_id}/runs",
     params(("flow_id" = String, Path, description = "Persisted Flow identifier")),
-    request_body = Option<StartRunRequest>,
+    request_body = Option<CreateRunForFlowRequest>,
     responses((status = 200, description = "Created ready manual Run", body = Run))
 )]
-pub(crate) async fn start_run(
+pub(crate) async fn create_run_for_flow(
     State(state): State<Arc<AppState>>,
     AxumPath(flow_id): AxumPath<String>,
     headers: HeaderMap,
@@ -29,12 +29,13 @@ pub(crate) async fn start_run(
         None
     } else {
         Some(
-            serde_json::from_slice::<StartRunRequest>(&body)
-                .map_err(|error| ApiError::BadRequest(format!("invalid start request: {error}")))?,
+            serde_json::from_slice::<CreateRunForFlowRequest>(&body).map_err(|error| {
+                ApiError::BadRequest(format!("invalid create-run-for-flow request: {error}"))
+            })?,
         )
     };
     Ok(Json(
-        start_run_service(&state, &headers, flow_id, request).await?,
+        create_run_for_flow_service(&state, &headers, flow_id, request).await?,
     ))
 }
 

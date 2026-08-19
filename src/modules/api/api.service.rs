@@ -203,7 +203,7 @@ mod workspaces_writes;
     runs_crud_controller::update_run,
     runs_crud_controller::delete_run,
     evidence_route::get_evidence,
-    runs_lifecycle::start_run,
+    runs_lifecycle::create_run_for_flow,
     runs_lifecycle::execute_run,
     runs_lifecycle::stop_run,
     runs_lifecycle::review_run,

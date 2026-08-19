@@ -1,10 +1,10 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
-    require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
-    ExecuteRunRequest, ReviewRequest, Run, RunExecutionTarget, RunStatus, StartRunRequest,
-    StoredRun, Value,
+    create_stored_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
+    require_system_action, required_flow_system_id, save_run, ApiError, AppState,
+    CreateRunForFlowRequest, CreateRunOptions, ExecuteRunRequest, ReviewRequest, Run,
+    RunExecutionTarget, RunStatus, StoredRun, Value,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -12,12 +12,12 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 #[path = "runs.lifecycle.service_tests.rs"]
 mod runs_lifecycle_service_tests;
 
-/// Authorizes and starts a manual run for a Flow.
-pub(crate) async fn start_run(
+/// Authorizes and creates a manual run for a Flow.
+pub(crate) async fn create_manual_run_for_flow(
     state: &AppState,
     headers: &HeaderMap,
     flow_id: String,
-    request: Option<StartRunRequest>,
+    request: Option<CreateRunForFlowRequest>,
 ) -> Result<Run, ApiError> {
     let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
     let system_id = required_flow_system_id(&flow)?;
@@ -35,7 +35,7 @@ pub(crate) async fn start_run(
         .transpose()?;
     require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
 
-    let stored = create_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
+    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
     Ok(stored.run)
 }
 

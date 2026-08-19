@@ -12,8 +12,8 @@ pub struct ReviewRequest {
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Start run request data used by the product API server.
-pub struct StartRunRequest {
+/// Create-run-for-flow request data used by the product API server.
+pub struct CreateRunForFlowRequest {
     /// Optional deployment Environment selected for this run. This chooses the
     /// application target under test; it does not select the agent execution layer.
     pub(crate) environment: Option<EnvironmentRef>,

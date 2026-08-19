@@ -1,7 +1,7 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
+    create_stored_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
     CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest, StartValidationRunsResponse,
     StoredRun, Validation, ValidationStatus,
@@ -107,7 +107,8 @@ async fn start_runs(
 ) -> Result<Vec<Run>, super::ApiError> {
     let mut runs = Vec::new();
     for flow in flows {
-        let stored = create_run_for_flow(state, flow, create_options(environment.clone())).await?;
+        let stored =
+            create_stored_run_for_flow(state, flow, create_options(environment.clone())).await?;
         runs.push(stored.run);
     }
     Ok(runs)

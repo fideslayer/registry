@@ -132,7 +132,7 @@ fn mutating_openapi_operations_match_request_body_requirements() {
         ),
         ("POST", "/mcp"),
     ];
-    let optional_body_operations = [("POST", "/api/v1/runs/{flow_id}/start")];
+    let optional_body_operations = [("POST", "/api/v1/flows/{flow_id}/runs")];
     let no_body_operations = [
         ("POST", "/api/v1/runs/{run_id}/archive"),
         ("POST", "/api/v1/runs/{run_id}/unarchive"),
@@ -176,6 +176,15 @@ fn mutating_openapi_operations_match_request_body_requirements() {
             "unexpected request body for {method} {path}"
         );
     }
+}
+
+#[test]
+fn create_run_for_flow_openapi_operation_uses_creation_language() {
+    let document = openapi_document();
+    let operation = &document["paths"]["/api/v1/flows/{flow_id}/runs"]["post"];
+
+    assert_eq!(operation["operationId"], "create_run_for_flow");
+    assert!(document["paths"]["/api/v1/runs/{flow_id}/start"].is_null());
 }
 
 #[test]
