@@ -14,7 +14,11 @@ pub struct Flow {
     pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: String,
-    /// Reusable instruction that defines the user journey to validate.
+    /// Reusable, environment-agnostic instruction that defines the user journey to validate.
+    ///
+    /// Do not include target URLs, hostnames, ports, deployment names, credentials, or execution
+    /// location. The selected Registry-owned Environment supplies target-specific access
+    /// instructions when a Run is created.
     #[serde(default, alias = "goal")]
     pub(crate) skill: String,
     /// Created at value for this API data type.
@@ -30,7 +34,11 @@ pub struct UpdateFlowRequest {
     /// Human-readable Flow name.
     #[schema(min_length = 1)]
     pub(crate) name: String,
-    /// Reusable instruction the Flow validates.
+    /// Reusable, environment-agnostic instruction the Flow validates.
+    ///
+    /// Do not add target URLs, hostnames, ports, deployment names, credentials, or execution
+    /// location. The selected Registry-owned Environment supplies target-specific access
+    /// instructions when a Run is created.
     #[schema(min_length = 1)]
     pub(crate) skill: String,
 }
@@ -42,6 +50,10 @@ pub struct CreateFlowRequest {
     pub(crate) system_id: Option<String>,
     /// Name value for this API data type.
     pub(crate) name: Option<String>,
-    /// Reusable instruction that defines the user journey to validate.
+    /// Reusable, environment-agnostic instruction that defines the user journey to validate.
+    ///
+    /// Do not include target URLs, hostnames, ports, deployment names, credentials, or execution
+    /// location. The selected Registry-owned Environment supplies target-specific access
+    /// instructions when a Run is created.
     pub(crate) skill: String,
 }

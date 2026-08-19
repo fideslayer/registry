@@ -8,6 +8,26 @@ fn create_run_for_flow_openapi_operation_uses_creation_language() {
 }
 
 #[test]
+fn create_flow_openapi_guides_clients_to_keep_skills_environment_agnostic() {
+    let document = openapi_document();
+    let operation = &document["paths"]["/api/v1/flows"]["post"];
+    let skill = &document["components"]["schemas"]["CreateFlowRequest"]["properties"]["skill"];
+
+    assert!(operation["summary"]
+        .as_str()
+        .expect("create-flow summary")
+        .contains("environment-agnostic"));
+    assert!(operation["description"]
+        .as_str()
+        .expect("create-flow description")
+        .contains("Do not include target URLs"));
+    assert!(skill["description"]
+        .as_str()
+        .expect("create-flow skill description")
+        .contains("Do not include target URLs"));
+}
+
+#[test]
 fn checked_in_openapi_artifact_matches_the_generated_contract() {
     let artifact = std::fs::read_to_string("openapi.json")
         .expect("openapi.json should be generated and checked in");

@@ -3,7 +3,11 @@ use axum::http::HeaderMap;
 use super::{ApiError, AppState, Arc, CreateFlowRequest, Flow, Json, State};
 use crate::modules::api::service::flows_create_service::create_flow as create_flow_service;
 
-/// Creates a flow for an authorized System editor.
+/// Creates an environment-agnostic Flow for an authorized System editor.
+///
+/// Do not include target URLs, hostnames, ports, deployment names, credentials, or execution
+/// location in `skill`; the selected Registry-owned Environment supplies target-specific access
+/// instructions when a Run is created.
 #[utoipa::path(
     post,
     path = "/api/v1/flows",
