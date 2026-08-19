@@ -1,4 +1,11 @@
-//! Deterministic safety and shape validation for Flow Mermaid source.
+//! Deterministic safety and shape validation for optional Flow Mermaid source.
+//!
+//! `mermaid_flowchart` is Registry-owned, optional Flow metadata. Product users do
+//! not author it in the web UI; authorized MCP clients may supply it through the
+//! existing Flow API. A future FidesLayer agent will generate or update this
+//! source through the same API, validation, and System authorization boundary.
+//! The web UI remains a consumer of product-owned data rather than an authoring
+//! surface.
 
 use crate::modules::api::service::ApiError;
 
