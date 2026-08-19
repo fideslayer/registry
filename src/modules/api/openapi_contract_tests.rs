@@ -8,24 +8,34 @@ fn create_run_for_flow_openapi_operation_uses_creation_language() {
 }
 
 #[test]
-fn create_flow_openapi_guides_clients_to_keep_skills_environment_agnostic() {
+fn flow_openapi_documents_environment_and_composition_contracts() {
     let document = openapi_document();
-    let operation = &document["paths"]["/api/v1/flows"]["post"];
-    let skill = &document["components"]["schemas"]["CreateFlowRequest"]["properties"]["skill"];
+    let create_operation = &document["paths"]["/api/v1/flows"]["post"];
+    let update_operation = &document["paths"]["/api/v1/flows/{flow_id}"]["put"];
+    let create_skill =
+        &document["components"]["schemas"]["CreateFlowRequest"]["properties"]["skill"];
+    let update_skill =
+        &document["components"]["schemas"]["UpdateFlowRequest"]["properties"]["skill"];
 
-    assert!(operation["summary"]
+    assert!(create_operation["summary"]
         .as_str()
         .expect("create-flow summary")
-        .contains("environment-agnostic"));
-    assert!(operation["summary"]
-        .as_str()
-        .expect("create-flow summary")
-        .contains("do not include target URLs"));
-    assert!(operation["description"]
+        .contains("composite Flow"));
+    assert!(create_operation["description"]
         .as_str()
         .expect("create-flow description")
-        .contains("Do not include target URLs"));
-    assert!(skill["description"]
+        .contains("`/flow-name` reference"));
+    assert!(update_operation["description"]
+        .as_str()
+        .expect("update-flow description")
+        .contains("`/flow-name` string"));
+    for skill in [create_skill, update_skill] {
+        assert!(skill["description"]
+            .as_str()
+            .expect("flow skill description")
+            .contains("Flow-composition token"));
+    }
+    assert!(create_skill["description"]
         .as_str()
         .expect("create-flow skill description")
         .contains("Do not include target URLs"));

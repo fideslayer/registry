@@ -518,7 +518,7 @@
             ]
           },
           "skill": {
-            "description": "Reusable, environment-agnostic instruction that defines the user journey to validate.\n\nDo not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "type": "string"
           },
           "system_id": {
@@ -958,7 +958,7 @@
             "type": "string"
           },
           "skill": {
-            "description": "Reusable, environment-agnostic instruction that defines the user journey to validate.\n\nDo not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "type": "string"
           },
           "system_id": {
@@ -1779,7 +1779,7 @@
             "type": "string"
           },
           "skill": {
-            "description": "Reusable, environment-agnostic instruction the Flow validates.\n\nDo not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "minLength": 1,
             "type": "string"
           }
@@ -2460,7 +2460,7 @@
         ]
       },
       "post": {
-        "description": "Do not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation in `skill`; the selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
+        "description": "A Flow can stand alone or compose other Flows. Each `/flow-name` reference calls the Flow named\n`flow-name` in textual order before the next instruction. The reference is a composition token,\nnot a URL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location in `skill`; the selected Registry-owned Environment supplies target-specific\naccess instructions when a Run is created.",
         "operationId": "create_flow",
         "requestBody": {
           "content": {
@@ -2484,7 +2484,7 @@
             "description": "Created flow"
           }
         },
-        "summary": "Creates an environment-agnostic Flow; do not include target URLs, hostnames, ports, deployment names, credentials, or execution locations in `skill`.",
+        "summary": "Creates an environment-agnostic standalone or composite Flow; `/flow-name` in `skill` calls a named Flow.",
         "tags": [
           "flows_create_controller"
         ]
@@ -2525,6 +2525,7 @@
         ]
       },
       "put": {
+        "description": "A `/flow-name` string in `skill` calls the Flow named `flow-name` in textual order before the\nnext instruction. The reference is a Flow-composition token, not a URL; target-specific access\ninstructions belong to the selected Registry-owned Environment.",
         "operationId": "update_flow",
         "parameters": [
           {
@@ -2562,7 +2563,7 @@
             "description": "Flow not found"
           }
         },
-        "summary": "Updates one persisted Flow after authorization for its owning System.",
+        "summary": "Updates one persisted standalone or composite Flow after authorization for its owning System.",
         "tags": [
           "flows_update_controller"
         ]
