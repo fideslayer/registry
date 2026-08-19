@@ -35,6 +35,7 @@ field_scoped_visibility_modifiers = { level = "allow", priority = 1 }
 implicit_return = { level = "allow", priority = 1 }
 indexing_slicing = { level = "allow", priority = 1 }
 let_underscore_untyped = { level = "allow", priority = 1 }
+missing_docs_in_private_items = "deny"
 missing_inline_in_public_items = { level = "allow", priority = 1 }
 mod_module_files = { level = "allow", priority = 1 }
 module_name_repetitions = { level = "allow", priority = 1 }
