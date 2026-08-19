@@ -5,6 +5,8 @@ use axum::{
     http::HeaderMap,
     Json,
 };
+use chrono::Utc;
+use sea_query::{Alias, Expr, ExprTrait, Query};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -248,9 +250,25 @@ fn persist_plan(
         .map_err(|error| ApiError::Configuration(format!("invalid generated plan ID: {error}")))?;
     let document = serde_json::to_string(document)?;
     state.with_db(move |db| {
-        db.execute(
-            "INSERT INTO workspace_import_plans (id, workspace_id, document, fingerprint, status) VALUES ($1, $2, $3::text::jsonb, $4, 'pending')",
-            &[&plan_id, &workspace_id, &document, &fingerprint],
+        crate::modules::api::query::execute(
+            db,
+            Query::insert()
+                .into_table(Alias::new("workspace_import_plans"))
+                .columns([
+                    Alias::new("id"),
+                    Alias::new("workspace_id"),
+                    Alias::new("document"),
+                    Alias::new("fingerprint"),
+                    Alias::new("status"),
+                ])
+                .values_panic([
+                    plan_id.into(),
+                    workspace_id.into(),
+                    Expr::val(document).cast_as(Alias::new("jsonb")),
+                    fingerprint.into(),
+                    "pending".into(),
+                ])
+                .to_owned(),
         )?;
         Ok(())
     })
@@ -263,17 +281,31 @@ pub(super) fn load_plan(
 ) -> Result<StoredWorkspaceImportPlan, ApiError> {
     let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NotFound)?;
     state.with_db(move |db| {
-        let row = db
-            .query_opt(
-                "SELECT document::text AS document, fingerprint, status FROM workspace_import_plans WHERE id = $1 AND workspace_id = $2",
-                &[&plan_id, &workspace_id],
-            )?
-            .ok_or(ApiError::NotFound)?;
-        let document: String = row.get("document");
+        let row = crate::modules::api::query::query_optional(
+            db,
+            Query::select()
+                .expr_as(
+                    Expr::col(Alias::new("document")).cast_as(Alias::new("text")),
+                    Alias::new("document"),
+                )
+                .columns([Alias::new("fingerprint"), Alias::new("status")])
+                .from(Alias::new("workspace_import_plans"))
+                .and_where(Expr::col(Alias::new("id")).eq(plan_id))
+                .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id))
+                .to_owned(),
+            |row| {
+                Ok((
+                    row.try_get::<_, String>("document")?,
+                    row.try_get("fingerprint")?,
+                    row.try_get("status")?,
+                ))
+            },
+        )?
+        .ok_or(ApiError::NotFound)?;
         Ok(StoredWorkspaceImportPlan {
-            document: serde_json::from_str(&document)?,
-            fingerprint: row.get("fingerprint"),
-            status: row.get("status"),
+            document: serde_json::from_str(&row.0)?,
+            fingerprint: row.1,
+            status: row.2,
         })
     })
 }
@@ -286,11 +318,22 @@ pub(super) fn transition_plan(
     to: &str,
 ) -> Result<(), ApiError> {
     let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NotFound)?;
+    let decided_at = matches!(to, "applied" | "denied").then(|| Utc::now().to_rfc3339());
     let updated = state.with_db(move |db| {
-        Ok(db.execute(
-            "UPDATE workspace_import_plans SET status = $1, decided_at = CASE WHEN $1 IN ('applied', 'denied') THEN now() ELSE decided_at END WHERE id = $2 AND workspace_id = $3 AND status = $4",
-            &[&to, &plan_id, &workspace_id, &from],
-        )?)
+        crate::modules::api::query::execute(
+            db,
+            Query::update()
+                .table(Alias::new("workspace_import_plans"))
+                .value(Alias::new("status"), to)
+                .value(
+                    Alias::new("decided_at"),
+                    decided_at.map_or_else(|| Expr::col(Alias::new("decided_at")), Into::into),
+                )
+                .and_where(Expr::col(Alias::new("id")).eq(plan_id))
+                .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id))
+                .and_where(Expr::col(Alias::new("status")).eq(from))
+                .to_owned(),
+        )
     })?;
     if updated == 1 {
         Ok(())

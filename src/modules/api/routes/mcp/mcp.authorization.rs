@@ -1,8 +1,10 @@
 use postgres::Client;
+use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::flows_route_service::access_policy::SystemAction;
 use super::mcp_context::GatewayPrincipal;
 use super::{authorize_system_member, mcp_error, Flow, McpError};
+use crate::modules::api::query::query_optional;
 
 /// Returns flows visible to a verified gateway principal.
 pub(crate) fn visible_flows(
@@ -50,13 +52,17 @@ fn can_access_flow(
 
 /// Finds the workspace for the stable persisted System identity.
 fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String>, McpError> {
-    db.query_opt(
-        "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-        &[&system_id],
+    let system_id = uuid::Uuid::parse_str(system_id).map_err(|_error| forbidden())?;
+    query_optional(
+        db,
+        Query::select()
+            .column(Alias::new("workspace_id"))
+            .from(Alias::new("systems"))
+            .and_where(Expr::col(Alias::new("id")).eq(system_id))
+            .to_owned(),
+        |row| row.try_get(0),
     )
-    .map_err(|_error| forbidden())?
-    .map(|row| row.try_get(0).map_err(|_error| forbidden()))
-    .transpose()
+    .map_err(|_error| forbidden())
 }
 
 /// Converts storage failures into a generic MCP authorization error.
