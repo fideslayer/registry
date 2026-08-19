@@ -39,7 +39,7 @@ fn flow_detail_openapi_contract_is_derived_from_utoipa() {
     assert_eq!(request_schema["type"], "object");
     assert_eq!(
         request_schema["required"],
-        serde_json::json!(["name", "skill", "mermaid_flowchart"])
+        serde_json::json!(["name", "skill"])
     );
     assert_eq!(request_schema["properties"]["name"]["type"], "string");
     assert_eq!(request_schema["properties"]["name"]["minLength"], 1);
@@ -47,13 +47,16 @@ fn flow_detail_openapi_contract_is_derived_from_utoipa() {
     assert_eq!(request_schema["properties"]["skill"]["minLength"], 1);
     for schema_name in ["Flow", "CreateFlowRequest", "UpdateFlowRequest"] {
         let schema = &document["components"]["schemas"][schema_name];
-        assert_eq!(schema["properties"]["mermaid_flowchart"]["type"], "string");
+        assert!(schema["properties"]["mermaid_flowchart"]["type"]
+            .as_array()
+            .expect("optional Mermaid schema")
+            .contains(&serde_json::json!("string")));
         assert_eq!(schema["properties"]["mermaid_flowchart"]["minLength"], 1);
         assert_eq!(
             schema["properties"]["mermaid_flowchart"]["maxLength"],
             20480
         );
-        assert!(schema["required"]
+        assert!(!schema["required"]
             .as_array()
             .expect("required fields")
             .contains(&serde_json::json!("mermaid_flowchart")));

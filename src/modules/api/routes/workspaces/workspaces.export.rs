@@ -103,7 +103,8 @@ fn export_system(
             .map(|flow| WorkspaceExportFlow {
                 name: flow.name.clone(),
                 skill: flow.skill.clone(),
-                mermaid_flowchart: Some(flow.mermaid_flowchart.clone()),
+                mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
+                    .then(|| flow.mermaid_flowchart.clone()),
             })
             .collect(),
         environments: environments

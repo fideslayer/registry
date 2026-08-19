@@ -1,4 +1,4 @@
-use super::{starter_mermaid_flowchart, validate_mermaid_flowchart};
+use super::validate_mermaid_flowchart;
 use crate::modules::api::service::ApiError;
 
 #[test]
@@ -34,14 +34,4 @@ fn rejects_oversized_source() {
     let error = validate_mermaid_flowchart(&source).expect_err("oversized source must be rejected");
 
     assert_eq!(error.to_string(), "bad request: invalid Mermaid flowchart");
-}
-
-#[test]
-fn starter_flowchart_escapes_the_flow_name() {
-    let starter = starter_mermaid_flowchart("Checkout [unsafe]\nnext");
-
-    assert_eq!(
-        starter,
-        "flowchart TD\n    Start --> Flow[\"Checkout [unsafe] next\"] --> Complete"
-    );
 }

@@ -21,16 +21,6 @@ pub(crate) fn validate_mermaid_flowchart(source: &str) -> Result<String, ApiErro
     Ok(normalized)
 }
 
-/// Returns the safe, reviewable starter chart for a Flow name.
-pub(crate) fn starter_mermaid_flowchart(flow_name: &str) -> String {
-    let label = flow_name
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .replace('"', "\\\"");
-    format!("flowchart TD\n    Start --> Flow[\"{label}\"] --> Complete")
-}
-
 const fn is_malformed_control_character(character: char) -> bool {
     character.is_control() && character != '\n' && character != '\t'
 }

@@ -46,7 +46,12 @@ fn flow_for_create_request(
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| truncate(&request.skill, 40)),
         skill: request.skill,
-        mermaid_flowchart: validate_mermaid_flowchart(&request.mermaid_flowchart)?,
+        mermaid_flowchart: request
+            .mermaid_flowchart
+            .as_deref()
+            .map(validate_mermaid_flowchart)
+            .transpose()?
+            .unwrap_or_default(),
         created_at,
     })
 }

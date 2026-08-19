@@ -511,10 +511,13 @@
         "description": "Create flow request data used by the product API server.",
         "properties": {
           "mermaid_flowchart": {
-            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "description": "Optional safe Mermaid flowchart source that documents this Flow.",
             "maxLength": 20480,
             "minLength": 1,
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "description": "Name value for this API data type.",
@@ -536,8 +539,7 @@
           }
         },
         "required": [
-          "skill",
-          "mermaid_flowchart"
+          "skill"
         ],
         "type": "object"
       },
@@ -961,7 +963,7 @@
             "type": "string"
           },
           "mermaid_flowchart": {
-            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "description": "Optional safe Mermaid flowchart source that documents this Flow.",
             "maxLength": 20480,
             "minLength": 1,
             "type": "string"
@@ -985,7 +987,6 @@
         "required": [
           "id",
           "name",
-          "mermaid_flowchart",
           "created_at"
         ],
         "type": "object"
@@ -1788,10 +1789,13 @@
         "description": "Update flow request data used by the product API server.",
         "properties": {
           "mermaid_flowchart": {
-            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "description": "Optional safe Mermaid flowchart source that documents this Flow.",
             "maxLength": 20480,
             "minLength": 1,
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "description": "Human-readable Flow name.",
@@ -1806,8 +1810,7 @@
         },
         "required": [
           "name",
-          "skill",
-          "mermaid_flowchart"
+          "skill"
         ],
         "type": "object"
       },

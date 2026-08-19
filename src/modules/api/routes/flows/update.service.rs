@@ -42,7 +42,9 @@ pub(crate) fn flow_for_update_request(
     }
     flow.name = request.name.trim().to_string();
     flow.skill = request.skill.trim().to_string();
-    flow.mermaid_flowchart = validate_mermaid_flowchart(&request.mermaid_flowchart)?;
+    if let Some(mermaid_flowchart) = request.mermaid_flowchart.as_deref() {
+        flow.mermaid_flowchart = validate_mermaid_flowchart(mermaid_flowchart)?;
+    }
     Ok(flow)
 }
 
