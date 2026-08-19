@@ -19,6 +19,7 @@ missing_crate_level_docs = "deny"
 
 [lints.clippy]
 all = "deny"
+doc_link_with_quotes = "deny"
 absolute_paths = { level = "allow", priority = 1 }
 arbitrary_source_item_ordering = { level = "allow", priority = 1 }
 arithmetic_side_effects = { level = "allow", priority = 1 }
