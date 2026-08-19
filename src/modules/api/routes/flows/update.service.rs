@@ -5,23 +5,6 @@ use super::{
 };
 use crate::modules::api::service::flows_route_service::access_policy;
 
-/// Loads one Flow after authorization to view its owning System.
-pub(crate) async fn get_flow(
-    state: &AppState,
-    headers: &HeaderMap,
-    flow_id: &str,
-) -> Result<Flow, ApiError> {
-    let flow = load_persisted_flow(state, flow_id)?;
-    require_flow_action(
-        state,
-        headers,
-        &flow,
-        access_policy::SystemAction::ViewSystem,
-    )
-    .await?;
-    Ok(flow)
-}
-
 /// Validates, authorizes, and persists an update to one Flow.
 pub(crate) async fn update_flow(
     state: &AppState,
@@ -30,23 +13,20 @@ pub(crate) async fn update_flow(
     request: UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
     let flow = flow_for_update_request(load_persisted_flow(state, flow_id)?, &request)?;
-    require_flow_action(state, headers, &flow, access_policy::SystemAction::EditFlow).await?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    require_system_action(
+        state,
+        headers,
+        system_id,
+        access_policy::SystemAction::EditFlow,
+    )
+    .await?;
     state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
 }
 
 fn load_persisted_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
     state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
-}
-
-async fn require_flow_action(
-    state: &AppState,
-    headers: &HeaderMap,
-    flow: &Flow,
-    action: access_policy::SystemAction,
-) -> Result<(), ApiError> {
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
-    require_system_action(state, headers, system_id, action).await
 }
 
 pub(crate) fn flow_for_update_request(
@@ -62,3 +42,7 @@ pub(crate) fn flow_for_update_request(
     flow.skill = request.skill.trim().to_string();
     Ok(flow)
 }
+
+#[cfg(test)]
+#[path = "update.service_tests.rs"]
+mod tests;

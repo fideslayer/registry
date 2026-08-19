@@ -58,6 +58,10 @@ mod evidence_types;
 mod flows_create_controller;
 #[path = "routes/flows/create/service.rs"]
 mod flows_create_service;
+#[path = "routes/flows/get/controller.rs"]
+mod flows_get_controller;
+#[path = "routes/flows/get/service.rs"]
+mod flows_get_service;
 #[path = "routes/flows/list/controller.rs"]
 mod flows_list_controller;
 #[path = "routes/flows/list/service.rs"]

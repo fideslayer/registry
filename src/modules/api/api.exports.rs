@@ -32,7 +32,8 @@ pub(crate) use evidence_types::{
 };
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
-pub(crate) use flows_update_controller::{get_flow, update_flow};
+pub(crate) use flows_get_controller::get_flow;
+pub(crate) use flows_update_controller::update_flow;
 pub(crate) use flows_route_service::{
     CreateFlowRequest, Flow, UpdateFlowRequest,
 };
