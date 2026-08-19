@@ -95,6 +95,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                     system_id: Some(system_id.to_string()),
                     name: "Checkout flow".to_string(),
                     skill: "Complete checkout.".to_string(),
+                    mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
                     created_at: "2026-01-02T00:00:00Z".to_string(),
                 },
             )?;
@@ -128,7 +129,8 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                 "name": "Checkout",
                 "flows": [{
                     "name": "Checkout flow",
-                    "skill": "Complete checkout."
+                    "skill": "Complete checkout.",
+                    "mermaid_flowchart": "flowchart TD\nStart --> Complete"
                 }],
                 "environments": {
                     "staging": {

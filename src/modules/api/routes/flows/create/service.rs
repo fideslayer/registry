@@ -4,7 +4,9 @@ use super::{
     normalized_system_id, now_iso, require_system_action, save_flow, truncate, ApiError, AppState,
     CreateFlowRequest, Flow, Uuid,
 };
-use crate::modules::api::service::flows_route_service::access_policy;
+use crate::modules::api::service::flows_route_service::{
+    access_policy, flowchart::validate_mermaid_flowchart,
+};
 
 /// Validates, authorizes, and persists a newly created flow.
 pub(crate) async fn create_flow(
@@ -44,6 +46,12 @@ fn flow_for_create_request(
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| truncate(&request.skill, 40)),
         skill: request.skill,
+        mermaid_flowchart: request
+            .mermaid_flowchart
+            .as_deref()
+            .map(validate_mermaid_flowchart)
+            .transpose()?
+            .unwrap_or_default(),
         created_at,
     })
 }

@@ -117,6 +117,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
         skill: "Verify checkout".to_string(),
+        mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         created_at: now_iso(),
     };
     let run = Run {

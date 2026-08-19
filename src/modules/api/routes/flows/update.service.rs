@@ -3,7 +3,9 @@ use axum::http::HeaderMap;
 use super::{
     load_flow, require_system_action, save_flow, ApiError, AppState, Flow, UpdateFlowRequest,
 };
-use crate::modules::api::service::flows_route_service::access_policy;
+use crate::modules::api::service::flows_route_service::{
+    access_policy, flowchart::validate_mermaid_flowchart,
+};
 
 /// Validates, authorizes, and persists an update to one Flow.
 pub(crate) async fn update_flow(
@@ -33,16 +35,14 @@ pub(crate) fn flow_for_update_request(
     mut flow: Flow,
     request: &UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
-    if request.name.is_none() && request.skill.is_none() {
-        return Err(ApiError::BadRequest(
-            "at least one of name or skill is required".to_string(),
-        ));
+    if let Some(name) = request.name.as_deref() {
+        flow.name = name.to_string();
     }
-    if let Some(name) = &request.name {
-        flow.name.clone_from(name);
+    if let Some(skill) = request.skill.as_deref() {
+        flow.skill = skill.to_string();
     }
-    if let Some(skill) = &request.skill {
-        flow.skill.clone_from(skill);
+    if let Some(mermaid_flowchart) = request.mermaid_flowchart.as_deref() {
+        flow.mermaid_flowchart = validate_mermaid_flowchart(mermaid_flowchart)?;
     }
     Ok(flow)
 }

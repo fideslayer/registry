@@ -34,6 +34,8 @@ pub(crate) struct WorkspaceExportSystem {
 pub(crate) struct WorkspaceExportFlow {
     pub(crate) name: String,
     pub(crate) skill: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) mermaid_flowchart: Option<String>,
 }
 
 /// Portable Environment data which is scoped by its containing System.
@@ -101,6 +103,8 @@ fn export_system(
             .map(|flow| WorkspaceExportFlow {
                 name: flow.name.clone(),
                 skill: flow.skill.clone(),
+                mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
+                    .then(|| flow.mermaid_flowchart.clone()),
             })
             .collect(),
         environments: environments
