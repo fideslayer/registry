@@ -1771,7 +1771,7 @@
         "type": "string"
       },
       "UpdateFlowRequest": {
-        "description": "Update flow request data used by the product API server.",
+        "description": "Full replacement request for one persisted Flow.",
         "properties": {
           "name": {
             "description": "Human-readable Flow name.",
