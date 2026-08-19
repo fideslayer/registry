@@ -2,7 +2,10 @@ use axum::http::{header, HeaderMap, StatusCode};
 
 use serde::Deserialize;
 
-use super::{bearer_token, load_runs, ApiError, AppState, Flow, Run, StoredRun};
+use super::{
+    bearer_token, load_runs, systems_repository::load_system, ApiError, AppState, Flow, Run,
+    StoredRun,
+};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 pub(crate) async fn require_system_action(
@@ -74,15 +77,7 @@ async fn authorize_system_action(
     system_id: &str,
     action: SystemAction,
 ) -> Result<bool, ApiError> {
-    let workspace_id = state.with_db(|db| {
-        let row = db.query_opt(
-            "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-            &[&system_id],
-        )?;
-        row.map(|row| row.try_get::<_, String>(0))
-            .transpose()
-            .map_err(ApiError::from)
-    })?;
+    let workspace_id = load_system(state, system_id)?.map(|system| system.workspace_id);
     let Some(workspace_id) = workspace_id else {
         return Ok(false);
     };

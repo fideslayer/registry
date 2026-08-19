@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::modules::api::service::systems_route::System;
 use crate::modules::api::service::{
-    load_environment_settings, load_flows, require_workspace_membership,
+    can_view_system, load_environment_settings, load_flows, require_workspace_membership,
     systems_repository::load_systems_for_workspace, ApiError, AppState, DeploymentEnvironment,
     Flow,
 };
@@ -69,13 +69,18 @@ pub(crate) async fn export_workspace(
     headers: HeaderMap,
 ) -> Result<Json<WorkspaceExport>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
-    let systems = load_systems_for_workspace(&state, &workspace_id)?;
+    let mut visible_systems = Vec::new();
+    for system in load_systems_for_workspace(&state, &workspace_id)? {
+        if can_view_system(&state, &headers, &system.id).await? {
+            visible_systems.push(system);
+        }
+    }
     let (flows, environments) =
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
 
     Ok(Json(WorkspaceExport {
         version: 2,
-        systems: systems
+        systems: visible_systems
             .into_iter()
             .map(|system| export_system(system, &flows, &environments))
             .collect(),
