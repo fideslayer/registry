@@ -119,4 +119,4 @@ pub(crate) async fn plan_workspace_import(
     Ok(Json(plan))
 }
 
-include!("workspaces.import.plan_storage.rs");
+include!("workspaces.import.plan_build_and_persist.rs");

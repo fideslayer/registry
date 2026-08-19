@@ -3,5 +3,5 @@ use super::{
     RunStatus, StoredRun, Value,
 };
 
-include!("runs.status.refresh.rs");
+include!("runs.status.refresh_and_merge.rs");
 include!("runs.status.helpers.rs");

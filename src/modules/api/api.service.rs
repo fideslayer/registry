@@ -179,4 +179,4 @@ mod workspaces_route;
 #[path = "routes/workspaces/workspaces.writes.rs"]
 mod workspaces_writes;
 
-include!("api.openapi.rs");
+include!("typed_endpoints_openapi.rs");
