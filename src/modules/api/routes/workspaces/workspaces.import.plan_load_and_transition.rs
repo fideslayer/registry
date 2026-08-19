@@ -1,3 +1,4 @@
+/// Performs the `load_plan` internal operation.
 pub(super) fn load_plan(
     state: &AppState,
     plan_id: &str,
@@ -34,6 +35,7 @@ pub(super) fn load_plan(
     })
 }
 
+/// Performs the `transition_plan` internal operation.
 pub(super) fn transition_plan(
     state: &AppState,
     plan_id: &str,

@@ -124,6 +124,7 @@ pub(crate) async fn delete_report(
     Ok(report)
 }
 
+/// Performs the `report_for_create_request` internal operation.
 pub(crate) fn report_for_create_request(
     request: CreateReportRequest,
     id: String,
@@ -142,10 +143,12 @@ pub(crate) fn report_for_create_request(
     })
 }
 
+/// Performs the `validate_report_update` internal operation.
 pub(crate) fn validate_report_update(request: &UpdateReportRequest) -> Result<(), ApiError> {
     validate_report_fields(&request.name, &request.template)
 }
 
+/// Performs the `validate_report_fields` internal operation.
 fn validate_report_fields(name: &str, template: &Value) -> Result<(), ApiError> {
     if name.trim().is_empty()
         || !template.is_object()
@@ -158,10 +161,12 @@ fn validate_report_fields(name: &str, template: &Value) -> Result<(), ApiError> 
     Ok(())
 }
 
+/// Performs the `trimmed_optional` internal operation.
 fn trimmed_optional(value: Option<String>) -> Option<String> {
     value.and_then(|value| (!value.trim().is_empty()).then(|| value.trim().to_string()))
 }
 
+/// Performs the `load_authorized_report` internal operation.
 async fn load_authorized_report(
     state: &AppState,
     headers: &HeaderMap,

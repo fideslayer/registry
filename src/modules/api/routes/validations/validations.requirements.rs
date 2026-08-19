@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use super::{EvidenceRequirementRow, EvidenceRequirementStatus, Flow, StoredRun, Validation};
 
+/// Performs the `evidence_matrix` internal operation.
 pub(crate) fn evidence_matrix(
     check: &Validation,
     attached: &[&StoredRun],
@@ -24,6 +25,7 @@ pub(crate) fn evidence_matrix(
         .collect()
 }
 
+/// Performs the `row` internal operation.
 fn row(flow_id: &str, requirement: &str, attached: &[&StoredRun]) -> EvidenceRequirementRow {
     let run = attached
         .iter()
@@ -48,10 +50,12 @@ fn row(flow_id: &str, requirement: &str, attached: &[&StoredRun]) -> EvidenceReq
     }
 }
 
+/// Performs the `evidence_requirements` internal operation.
 const fn evidence_requirements(_flow: &Flow) -> Vec<String> {
     Vec::new()
 }
 
+/// Performs the `evidence_refs_for_requirement` internal operation.
 fn evidence_refs_for_requirement(value: &Value, requirement: &str) -> Vec<String> {
     let token = requirement
         .split_whitespace()
@@ -64,6 +68,7 @@ fn evidence_refs_for_requirement(value: &Value, requirement: &str) -> Vec<String
     evidence_refs(value)
 }
 
+/// Performs the `evidence_refs` internal operation.
 fn evidence_refs(value: &Value) -> Vec<String> {
     match value {
         Value::Object(map) => map
@@ -81,6 +86,7 @@ fn evidence_refs(value: &Value) -> Vec<String> {
     }
 }
 
+/// Performs the `string_array` internal operation.
 fn string_array(value: &Value) -> Vec<String> {
     value
         .as_array()

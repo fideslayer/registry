@@ -53,6 +53,7 @@ pub(crate) fn normalize_optional_ids(ids: Vec<String>) -> Vec<String> {
         .collect()
 }
 
+/// Performs the `attached_runs` internal operation.
 fn attached_runs<'run>(check: &Validation, runs: &'run [StoredRun]) -> Vec<&'run StoredRun> {
     check
         .run_ids

@@ -7,6 +7,7 @@ use crate::modules::api::{
     service::{ApiError, AppState},
 };
 
+/// Defines the `SYSTEMS` internal constant.
 const SYSTEMS: &str = "systems";
 
 /// Loads all persisted Registry Systems in stable display order.
@@ -149,6 +150,7 @@ pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<b
     })
 }
 
+/// Performs the `system_select` internal operation.
 fn system_select() -> sea_query::SelectStatement {
     Query::select()
         .expr(system_id_as_text())
@@ -157,15 +159,18 @@ fn system_select() -> sea_query::SelectStatement {
         .to_owned()
 }
 
+/// Performs the `system_id_as_text` internal operation.
 fn system_id_as_text() -> sea_query::SimpleExpr {
     Expr::col(Alias::new("id")).cast_as(Alias::new("text"))
 }
 
+/// Performs the `parsed_system_id` internal operation.
 fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(value)
         .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
 }
 
+/// Performs the `system_from_row` internal operation.
 fn system_from_row(row: &postgres::Row) -> Result<System, postgres::Error> {
     Ok(System {
         id: row.try_get(0)?,

@@ -7,9 +7,13 @@ use crate::modules::api::{
 
 use super::{json_insert, RELEASE_CHECKS, VALIDATIONS};
 
+/// Defines the `ValidationRow` internal type.
 struct ValidationRow {
+    /// Holds the `id` value.
     id: String,
+    /// Holds the `data` value.
     data: String,
+    /// Holds the `created_at` value.
     created_at: String,
 }
 

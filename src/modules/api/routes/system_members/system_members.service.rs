@@ -111,6 +111,7 @@ pub(crate) fn is_final_owner_removal(
     principal_user_id == member_user_id && member_count == 1
 }
 
+/// Performs the `require_member_action` internal operation.
 fn require_member_action(
     db: &mut postgres::Client,
     system_id: &str,

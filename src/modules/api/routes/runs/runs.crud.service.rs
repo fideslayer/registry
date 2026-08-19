@@ -93,6 +93,7 @@ pub(crate) fn apply_update(run: &mut Run, request: UpdateRunRequest) {
     }
 }
 
+/// Performs the `load_authorized_run` internal operation.
 async fn load_authorized_run(
     state: &AppState,
     headers: &HeaderMap,

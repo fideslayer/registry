@@ -16,21 +16,27 @@ use crate::modules::api::service::{require_workspace_membership, ApiError, AppSt
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum WorkspaceImportDecision {
+    /// Represents the `Approve` case.
     Approve,
+    /// Represents the `Deny` case.
     Deny,
 }
 
 /// Request body for approving or denying a pending import plan.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportDecisionRequest {
+    /// Holds the `decision` value.
     decision: WorkspaceImportDecision,
 }
 
 /// Result of a Registry-owned import-plan decision.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImportDecisionResult {
+    /// Holds the `plan_id` value.
     plan_id: String,
+    /// Holds the `status` value.
     status: String,
+    /// Holds the `result` value.
     result: Option<WorkspaceImportResult>,
 }
 
@@ -75,6 +81,7 @@ pub(crate) async fn decide_workspace_import(
     }
 }
 
+/// Performs the `approve_plan` internal operation.
 fn approve_plan(
     state: &AppState,
     workspace_id: &str,

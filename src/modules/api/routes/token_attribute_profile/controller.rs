@@ -37,6 +37,7 @@ pub(crate) async fn put_token_attribute_profile(
     proxy_token_profile(&state, &headers, reqwest::Method::PUT, Some(request)).await
 }
 
+/// Performs the `proxy_token_profile` internal operation.
 async fn proxy_token_profile(
     state: &Arc<AppState>,
     headers: &HeaderMap,

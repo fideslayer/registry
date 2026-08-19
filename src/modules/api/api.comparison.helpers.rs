@@ -57,6 +57,7 @@ pub(crate) fn comparison_run_summary(stored: &StoredRun) -> ComparisonRunSummary
     }
 }
 
+/// Performs the `default_environment_ref` internal operation.
 fn default_environment_ref() -> super::EnvironmentRef {
     super::EnvironmentRef::parse("00000000-0000-0000-0000-000000000000", "default")
         .expect("static comparison environment")

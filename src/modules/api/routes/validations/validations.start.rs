@@ -75,6 +75,7 @@ pub(crate) fn validate_selected_environment(
     Ok(environment.reference.clone())
 }
 
+/// Performs the `validate_environment_ref` internal operation.
 fn validate_environment_ref(
     state: &super::AppState,
     reference: &super::EnvironmentRef,
@@ -84,6 +85,7 @@ fn validate_environment_ref(
     validate_selected_environment(&settings, reference)
 }
 
+/// Performs the `load_requested_flows` internal operation.
 fn load_requested_flows(
     state: &super::AppState,
     flow_ids: &[String],
@@ -100,6 +102,7 @@ fn load_requested_flows(
     })
 }
 
+/// Performs the `start_runs` internal operation.
 async fn start_runs(
     state: &super::AppState,
     flows: &[Flow],
@@ -114,12 +117,14 @@ async fn start_runs(
     Ok(runs)
 }
 
+/// Performs the `create_options` internal operation.
 const fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
         environment: Some(environment),
     }
 }
 
+/// Performs the `validation_for_request` internal operation.
 fn validation_for_request(
     change_context: serde_json::Value,
     environment: super::EnvironmentRef,
@@ -140,6 +145,7 @@ fn validation_for_request(
     }
 }
 
+/// Performs the `normalize_ids` internal operation.
 fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::ApiError> {
     let ids = ids
         .into_iter()
@@ -152,6 +158,7 @@ fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::Ap
     Ok(ids)
 }
 
+/// Performs the `stored_runs_from_runs` internal operation.
 fn stored_runs_from_runs(runs: &[Run]) -> Vec<StoredRun> {
     runs.iter()
         .cloned()

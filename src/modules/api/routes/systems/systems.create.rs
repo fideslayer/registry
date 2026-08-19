@@ -24,6 +24,7 @@ pub(crate) fn system_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
+/// Performs the `normalized_system_component` internal operation.
 fn normalized_system_component(value: &str) -> Result<String, ApiError> {
     let component = value.trim().to_ascii_lowercase().replace(' ', "-");
     if component.is_empty()

@@ -5,6 +5,7 @@ pub(crate) fn load_environment_settings(
     run_db(|| load_environment_settings_in_worker(db))
 }
 
+/// Performs the `load_environment_settings_in_worker` internal operation.
 fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
@@ -76,6 +77,7 @@ pub(crate) fn save_environment_settings(
     run_db(|| save_environment_settings_in_worker(db, settings))
 }
 
+/// Performs the `save_environment_settings_in_worker` internal operation.
 fn save_environment_settings_in_worker(
     db: &mut postgres::Client,
     settings: &EnvironmentSettings,

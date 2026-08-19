@@ -97,6 +97,7 @@ pub(super) fn build_workspace_import_plan(
     Ok((plan, fingerprint))
 }
 
+/// Performs the `environment_blocker` internal operation.
 fn environment_blocker(
     key: &str,
     proposed_system: &str,
@@ -113,6 +114,7 @@ fn environment_blocker(
     }
 }
 
+/// Performs the `plan_fingerprint` internal operation.
 fn plan_fingerprint(plan: &WorkspaceImportPlan) -> Result<String, ApiError> {
     let encoded = serde_json::to_vec(plan)?;
     Ok(hex::encode(Sha256::digest(encoded)))

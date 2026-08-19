@@ -27,10 +27,12 @@ pub(crate) async fn update_flow(
     Ok(flow)
 }
 
+/// Performs the `load_persisted_flow` internal operation.
 fn load_persisted_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
     state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
 }
 
+/// Performs the `flow_for_update_request` internal operation.
 pub(crate) fn flow_for_update_request(
     mut flow: Flow,
     request: &UpdateFlowRequest,

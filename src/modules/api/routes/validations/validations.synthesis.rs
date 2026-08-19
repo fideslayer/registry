@@ -42,6 +42,7 @@ pub(crate) fn validation_synthesis(
     })
 }
 
+/// Performs the `synthesis_is_waiting` internal operation.
 fn synthesis_is_waiting(check: &Validation, runs: &[StoredRun]) -> bool {
     matches!(
         super::validation_status(check, runs),
@@ -49,6 +50,7 @@ fn synthesis_is_waiting(check: &Validation, runs: &[StoredRun]) -> bool {
     )
 }
 
+/// Performs the `attached_runs` internal operation.
 fn attached_runs<'run>(check: &Validation, runs: &'run [StoredRun]) -> Vec<&'run StoredRun> {
     check
         .run_ids
@@ -57,6 +59,7 @@ fn attached_runs<'run>(check: &Validation, runs: &'run [StoredRun]) -> Vec<&'run
         .collect()
 }
 
+/// Performs the `blocker_for_run` internal operation.
 fn blocker_for_run(stored: &StoredRun) -> Option<String> {
     let run = &stored.run;
     if run.review_decision == Some(super::ReviewDecision::Block) || run.status == RunStatus::Blocked
@@ -71,6 +74,7 @@ fn blocker_for_run(stored: &StoredRun) -> Option<String> {
     None
 }
 
+/// Performs the `gap_for_run` internal operation.
 fn gap_for_run(stored: &StoredRun) -> Option<String> {
     let run = &stored.run;
     if matches!(run.status, RunStatus::Failed | RunStatus::Stopped) {
@@ -85,6 +89,7 @@ fn gap_for_run(stored: &StoredRun) -> Option<String> {
     None
 }
 
+/// Performs the `conclusion_for_run` internal operation.
 fn conclusion_for_run(stored: &StoredRun) -> String {
     let run = &stored.run;
     let summary = run.agent_summary.as_deref().or(run.report.as_deref());
@@ -92,6 +97,7 @@ fn conclusion_for_run(stored: &StoredRun) -> String {
     format!("{}: {}", run.id, super::truncate(text, 160))
 }
 
+/// Performs the `blockers_and_gaps_to_questions` internal operation.
 fn blockers_and_gaps_to_questions(blockers: &[String], gaps: &[String]) -> Vec<String> {
     blockers
         .iter()

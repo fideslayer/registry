@@ -1,7 +1,11 @@
+/// Provides internal `common` behavior.
 mod common;
+/// Provides internal `flows_runs` behavior.
 mod flows_runs;
+/// Provides internal `reports` behavior.
 mod reports;
 
+/// Provides internal `validations` behavior.
 mod validations;
 
 use common::{

@@ -8,6 +8,7 @@ use super::{
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
+/// Performs the `require_system_action` internal operation.
 pub(crate) async fn require_system_action(
     state: &AppState,
     headers: &HeaderMap,
@@ -22,6 +23,7 @@ pub(crate) async fn require_system_action(
     }
 }
 
+/// Performs the `can_view_system` internal operation.
 pub(crate) async fn can_view_system(
     state: &AppState,
     headers: &HeaderMap,
@@ -71,6 +73,7 @@ pub(crate) async fn require_workspace_membership(
     }
 }
 
+/// Performs the `authorize_system_action` internal operation.
 async fn authorize_system_action(
     state: &AppState,
     headers: &HeaderMap,
@@ -118,10 +121,13 @@ async fn authorize_system_action(
 }
 
 #[derive(Deserialize)]
+/// Defines the `AuthorizationDecision` internal type.
 struct AuthorizationDecision {
+    /// Holds the `allow` value.
     allow: bool,
 }
 
+/// Performs the `action_name` internal operation.
 const fn action_name(action: SystemAction) -> &'static str {
     match action {
         SystemAction::ViewSystem | SystemAction::ViewReport => "view",
@@ -136,6 +142,7 @@ const fn action_name(action: SystemAction) -> &'static str {
     }
 }
 
+/// Performs the `required_flow_system_id` internal operation.
 pub(crate) fn required_flow_system_id(flow: &Flow) -> Result<&str, ApiError> {
     flow.system_id
         .as_deref()
@@ -144,6 +151,7 @@ pub(crate) fn required_flow_system_id(flow: &Flow) -> Result<&str, ApiError> {
         .ok_or_else(|| ApiError::BadRequest("flow.system_id is required".to_string()))
 }
 
+/// Performs the `normalized_system_id` internal operation.
 pub(crate) fn normalized_system_id(value: &str) -> Result<String, ApiError> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -154,6 +162,7 @@ pub(crate) fn normalized_system_id(value: &str) -> Result<String, ApiError> {
         .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
 }
 
+/// Performs the `run_belongs_to_viewable_system` internal operation.
 pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Option<String> {
     flows
         .iter()
@@ -161,6 +170,7 @@ pub(crate) fn run_belongs_to_viewable_system(run: &Run, flows: &[Flow]) -> Optio
         .and_then(|flow| flow.system_id.clone())
 }
 
+/// Performs the `load_runs_with_flows` internal operation.
 pub(crate) fn load_runs_with_flows(
     state: &AppState,
 ) -> Result<(Vec<StoredRun>, Vec<Flow>), ApiError> {
