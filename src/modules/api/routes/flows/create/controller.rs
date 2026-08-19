@@ -3,7 +3,7 @@ use axum::http::HeaderMap;
 use super::{ApiError, AppState, Arc, CreateFlowRequest, Flow, Json, State};
 use crate::modules::api::service::flows_create_service::create_flow as create_flow_service;
 
-/// Creates an environment-agnostic Flow for an authorized System editor.
+/// Creates an environment-agnostic Flow; do not include target URLs, hostnames, ports, deployment names, credentials, or execution locations in `skill`.
 ///
 /// Do not include target URLs, hostnames, ports, deployment names, credentials, or execution
 /// location in `skill`; the selected Registry-owned Environment supplies target-specific access

@@ -17,6 +17,10 @@ fn create_flow_openapi_guides_clients_to_keep_skills_environment_agnostic() {
         .as_str()
         .expect("create-flow summary")
         .contains("environment-agnostic"));
+    assert!(operation["summary"]
+        .as_str()
+        .expect("create-flow summary")
+        .contains("do not include target URLs"));
     assert!(operation["description"]
         .as_str()
         .expect("create-flow description")
