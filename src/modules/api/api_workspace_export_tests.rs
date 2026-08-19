@@ -63,28 +63,27 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
         .expect("registry state"),
     );
     let system_id = "00000000-0000-0000-0000-000000000001";
+    save_system_for_test(
+        &state,
+        &System {
+            id: system_id.to_string(),
+            name: "Checkout".to_string(),
+            workspace_id: "workspace-main".to_string(),
+        },
+    )
+    .expect("checkout system");
+    save_system_for_test(
+        &state,
+        &System {
+            id: "00000000-0000-0000-0000-000000000002".to_string(),
+            name: "Hidden".to_string(),
+            workspace_id: "workspace-main".to_string(),
+        },
+    )
+    .expect("hidden system");
     state
         .with_db(|db| {
             let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");
-            db.execute(
-                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-                &[
-                    &system_id,
-                    &"Checkout",
-                    &"workspace-main",
-                    &"2026-01-01T00:00:00Z",
-                ],
-            )?;
-            db.execute(
-                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-                &[
-                    &uuid::Uuid::parse_str("00000000-0000-0000-0000-000000000002")
-                        .expect("hidden system UUID"),
-                    &"Hidden",
-                    &"workspace-main",
-                    &"2026-01-01T00:00:00Z",
-                ],
-            )?;
             save_flow_for_test(
                 db,
                 &Flow {

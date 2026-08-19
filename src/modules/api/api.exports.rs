@@ -122,7 +122,11 @@ pub(crate) use system_members::{
     UpsertSystemMemberRequest,
 };
 pub(crate) use system_members::{list_system_members, remove_system_member, upsert_system_member};
+#[cfg(test)]
+pub(crate) use systems_repository::save_system as save_system_for_test;
 pub(crate) use systems_route::{create_system, delete_system, get_system, list_systems, update_system};
+#[cfg(test)]
+pub(crate) use systems_route::System;
 #[cfg(test)]
 pub(crate) use systems_route::{CreateSystemRequest, ListSystemsQuery};
 pub(crate) use trace_types::{
