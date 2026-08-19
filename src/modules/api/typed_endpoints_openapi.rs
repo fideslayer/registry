@@ -2,6 +2,7 @@
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    client_auth_diagnostics::ingest_client_auth_diagnostic,
     crate::modules::api::routes::openapi::openapi_json,
     crate::modules::api::routes::openapi::swagger_ui,
     crate::modules::api::routes::openapi::swagger_ui_trailing_slash_openapi,

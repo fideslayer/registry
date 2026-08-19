@@ -356,6 +356,49 @@
         ],
         "type": "object"
       },
+      "ClientAuthDiagnostic": {
+        "additionalProperties": false,
+        "description": "Strict, non-extensible diagnostic fields that are safe to write to application logs.",
+        "properties": {
+          "auth0Domain": {
+            "description": "Auth0 tenant/custom domain hostname only; URLs, ports, and query strings are rejected.",
+            "type": "string"
+          },
+          "failure": {
+            "$ref": "#/components/schemas/ClientAuthFailure",
+            "description": "Auth0 OAuth failure category, mapped by the browser rather than copied from an error message."
+          },
+          "httpStatus": {
+            "description": "HTTP response status when Auth0 returned a response; omitted for browser/network failures.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "failure",
+          "auth0Domain"
+        ],
+        "type": "object"
+      },
+      "ClientAuthFailure": {
+        "description": "Fixed OAuth/browser failure classifications allowed in a diagnostic event.",
+        "enum": [
+          "unauthorized_client",
+          "access_denied",
+          "invalid_grant",
+          "login_required",
+          "consent_required",
+          "interaction_required",
+          "network_error",
+          "timeout",
+          "unknown"
+        ],
+        "type": "string"
+      },
       "ComparisonEvidenceLink": {
         "description": "Evidence link used by the comparison panel.",
         "properties": {
@@ -2360,6 +2403,36 @@
         "summary": "Serves the `OpenAPI` JSON document.",
         "tags": [
           "crate::modules::api::routes::openapi"
+        ]
+      }
+    },
+    "/api/v1/client-auth/diagnostics": {
+      "post": {
+        "operationId": "ingest_client_auth_diagnostic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientAuthDiagnostic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Diagnostic accepted"
+          },
+          "400": {
+            "description": "Invalid or credential-bearing diagnostic"
+          },
+          "413": {
+            "description": "Diagnostic body exceeds 1 KiB"
+          }
+        },
+        "summary": "Records a deliberately narrow, credential-free Auth0 token-acquisition failure.",
+        "tags": [
+          "client_auth_diagnostics"
         ]
       }
     },

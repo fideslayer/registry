@@ -14,6 +14,9 @@ use crate::modules::api::service::AppState;
 /// Artifact route composition.
 #[path = "artifacts/router.rs"]
 mod artifacts;
+/// Browser client-auth diagnostic route composition.
+#[path = "client_auth_diagnostics/router.rs"]
+mod client_auth_diagnostics;
 /// Flow route composition.
 #[path = "flows/router.rs"]
 mod flows;
@@ -88,6 +91,7 @@ pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
 /// Builds the canonical versioned product API routes.
 fn product_api_routes() -> Router<Arc<AppState>> {
     Router::new()
+        .merge(client_auth_diagnostics::router().with_state::<Arc<AppState>>(()))
         .merge(flows::router())
         .merge(reports::router())
         .merge(runs::router())

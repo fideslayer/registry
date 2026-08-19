@@ -1,5 +1,8 @@
 pub(crate) use api_error::ApiError;
 pub(crate) use artifacts_route::artifact;
+pub(crate) use client_auth_diagnostics::{
+    ingest_client_auth_diagnostic, MAX_DIAGNOSTIC_BODY_BYTES,
+};
 #[cfg(test)]
 pub(crate) use artifacts_route::recorded_artifact_file;
 #[cfg(test)]

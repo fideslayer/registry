@@ -20,6 +20,8 @@ use uuid::Uuid;
 mod api_error;
 #[path = "routes/artifacts/artifacts.controller.rs"]
 mod artifacts_route;
+#[path = "routes/client_auth_diagnostics/controller.rs"]
+mod client_auth_diagnostics;
 #[path = "api.comparison.rs"]
 mod comparison;
 #[path = "api.comparison.helpers.rs"]
