@@ -4,6 +4,9 @@ use super::export::{
     WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
     WorkspaceImportResult,
 };
+use crate::modules::api::service::flows_route_service::flowchart::{
+    starter_mermaid_flowchart, validate_mermaid_flowchart,
+};
 use crate::modules::api::service::systems_route::System;
 use crate::modules::api::service::{
     load_environment_settings, now_iso, require_workspace_membership, save_environment_settings,
@@ -166,6 +169,12 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
         system_id: Some(system_id.to_string()),
         name: flow.name.trim().to_string(),
         skill: flow.skill.trim().to_string(),
+        mermaid_flowchart: flow
+            .mermaid_flowchart
+            .as_deref()
+            .map(validate_mermaid_flowchart)
+            .transpose()?
+            .unwrap_or_else(|| starter_mermaid_flowchart(&flow.name)),
         created_at: now_iso(),
     })
 }

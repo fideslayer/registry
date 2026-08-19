@@ -510,6 +510,12 @@
       "CreateFlowRequest": {
         "description": "Create flow request data used by the product API server.",
         "properties": {
+          "mermaid_flowchart": {
+            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "maxLength": 20480,
+            "minLength": 1,
+            "type": "string"
+          },
           "name": {
             "description": "Name value for this API data type.",
             "type": [
@@ -530,7 +536,8 @@
           }
         },
         "required": [
-          "skill"
+          "skill",
+          "mermaid_flowchart"
         ],
         "type": "object"
       },
@@ -953,6 +960,12 @@
             "description": "Id value for this API data type.",
             "type": "string"
           },
+          "mermaid_flowchart": {
+            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "maxLength": 20480,
+            "minLength": 1,
+            "type": "string"
+          },
           "name": {
             "description": "Name value for this API data type.",
             "type": "string"
@@ -972,6 +985,7 @@
         "required": [
           "id",
           "name",
+          "mermaid_flowchart",
           "created_at"
         ],
         "type": "object"
@@ -1771,25 +1785,30 @@
         "type": "string"
       },
       "UpdateFlowRequest": {
-        "description": "Partial update request for one persisted Flow.",
+        "description": "Update flow request data used by the product API server.",
         "properties": {
-          "name": {
-            "description": "Optional replacement human-readable Flow name.",
+          "mermaid_flowchart": {
+            "description": "Safe Mermaid flowchart source that documents this Flow.",
+            "maxLength": 20480,
             "minLength": 1,
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
+          },
+          "name": {
+            "description": "Human-readable Flow name.",
+            "minLength": 1,
+            "type": "string"
           },
           "skill": {
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "minLength": 1,
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string"
           }
         },
+        "required": [
+          "name",
+          "skill",
+          "mermaid_flowchart"
+        ],
         "type": "object"
       },
       "UpdateReportRequest": {
@@ -2040,6 +2059,12 @@
       "WorkspaceExportFlow": {
         "description": "Portable Flow data which excludes server-owned identifiers and timestamps.",
         "properties": {
+          "mermaid_flowchart": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "type": "string"
           },

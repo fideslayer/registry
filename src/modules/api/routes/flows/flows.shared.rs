@@ -23,12 +23,38 @@ pub struct Flow {
     /// instructions when a Run is created.
     #[serde(default, alias = "goal")]
     pub(crate) skill: String,
+    /// Safe Mermaid flowchart source that documents this Flow.
+    #[schema(min_length = 1, max_length = 20480)]
+    pub(crate) mermaid_flowchart: String,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
 }
 
 #[path = "flows.access.rs"]
 pub(crate) mod access_policy;
+
+#[path = "flowchart.rs"]
+pub(crate) mod flowchart;
+
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+/// Update flow request data used by the product API server.
+pub struct UpdateFlowRequest {
+    /// Human-readable Flow name.
+    #[schema(min_length = 1)]
+    pub(crate) name: String,
+    /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
+    ///
+    /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
+    /// textual order before the next instruction. The reference is a Flow-composition token, not a
+    /// URL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution
+    /// location. The selected Registry-owned Environment supplies target-specific access
+    /// instructions when a Run is created.
+    #[schema(min_length = 1)]
+    pub(crate) skill: String,
+    /// Safe Mermaid flowchart source that documents this Flow.
+    #[schema(min_length = 1, max_length = 20480)]
+    pub(crate) mermaid_flowchart: String,
+}
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Create flow request data used by the product API server.
@@ -45,4 +71,7 @@ pub struct CreateFlowRequest {
     /// execution location. The selected Registry-owned Environment supplies target-specific access
     /// instructions when a Run is created.
     pub(crate) skill: String,
+    /// Safe Mermaid flowchart source that documents this Flow.
+    #[schema(min_length = 1, max_length = 20480)]
+    pub(crate) mermaid_flowchart: String,
 }

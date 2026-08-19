@@ -1,11 +1,14 @@
 use super::{flow_for_create_request, CreateFlowRequest};
 
+const FLOWCHART: &str = "flowchart TD\n    Start --> Complete";
+
 #[test]
 fn flow_for_create_request_uses_a_goal_based_name_for_blank_names() {
     let request = CreateFlowRequest {
         system_id: Some(" system-1 ".to_string()),
         name: Some("  ".to_string()),
         skill: "Verify a customer can complete checkout".to_string(),
+        mermaid_flowchart: FLOWCHART.to_string(),
     };
 
     let flow = flow_for_create_request(
@@ -19,14 +22,16 @@ fn flow_for_create_request_uses_a_goal_based_name_for_blank_names() {
     assert_eq!(flow.id, "flow-1");
     assert_eq!(flow.system_id.as_deref(), Some("system-1"));
     assert_eq!(flow.name, "Verify a customer can complete checkout");
+    assert_eq!(flow.mermaid_flowchart, FLOWCHART);
 }
 
 #[test]
-fn flow_for_create_request_preserves_a_skill_without_report_configuration() {
+fn flow_for_create_request_normalizes_a_valid_flowchart() {
     let request = CreateFlowRequest {
         system_id: Some("system-1".to_string()),
         name: None,
         skill: "Verify checkout".to_string(),
+        mermaid_flowchart: "\r\nflowchart LR\r\nStart --> Complete\r\n".to_string(),
     };
 
     let flow = flow_for_create_request(
@@ -38,4 +43,5 @@ fn flow_for_create_request_preserves_a_skill_without_report_configuration() {
     .expect("valid Flow with no report configuration");
 
     assert_eq!(flow.skill, "Verify checkout");
+    assert_eq!(flow.mermaid_flowchart, "flowchart LR\nStart --> Complete");
 }

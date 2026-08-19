@@ -60,6 +60,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                 flows: vec![WorkspaceExportFlow {
                     name: "Checkout flow".to_string(),
                     skill: "Complete checkout.".to_string(),
+                    mermaid_flowchart: Some("flowchart TD\nStart --> Complete".to_string()),
                 }],
                 environments: std::collections::BTreeMap::from([(
                     "staging".to_string(),
@@ -81,6 +82,10 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     assert_eq!(
         flows[0].system_id.as_deref(),
         Some(imported.systems[0].id.as_str())
+    );
+    assert_eq!(
+        flows[0].mermaid_flowchart,
+        "flowchart TD\nStart --> Complete"
     );
     let environments = state
         .with_db(load_environment_settings_for_test)
