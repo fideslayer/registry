@@ -67,8 +67,8 @@ fn flow_for_update_request_replaces_the_normalized_flowchart() {
     let updated = flow_for_update_request(
         existing,
         &UpdateFlowRequest {
-            name: "Checkout purchase".to_string(),
-            skill: "Verify a customer can complete a purchase".to_string(),
+            name: Some("Checkout purchase".to_string()),
+            skill: Some("Verify a customer can complete a purchase".to_string()),
             mermaid_flowchart: Some("flowchart LR\nStart --> Complete".to_string()),
         },
     )

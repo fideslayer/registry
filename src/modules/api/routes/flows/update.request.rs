@@ -26,4 +26,7 @@ pub(crate) struct UpdateFlowRequest {
     #[validate(length(min = 1))]
     #[schema(min_length = 1)]
     pub(crate) skill: Option<String>,
+    /// Optional Mermaid Flowchart source supplied by an authorized MCP client.
+    #[serde(default)]
+    pub(crate) mermaid_flowchart: Option<String>,
 }

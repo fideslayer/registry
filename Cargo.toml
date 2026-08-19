@@ -115,3 +115,4 @@ uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
+validify = "2"

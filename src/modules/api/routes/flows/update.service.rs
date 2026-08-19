@@ -35,13 +35,12 @@ pub(crate) fn flow_for_update_request(
     mut flow: Flow,
     request: &UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
-    if request.name.trim().is_empty() || request.skill.trim().is_empty() {
-        return Err(ApiError::BadRequest(
-            "name and skill are required".to_string(),
-        ));
+    if let Some(name) = request.name.as_deref() {
+        flow.name = name.to_string();
     }
-    flow.name = request.name.trim().to_string();
-    flow.skill = request.skill.trim().to_string();
+    if let Some(skill) = request.skill.as_deref() {
+        flow.skill = skill.to_string();
+    }
     if let Some(mermaid_flowchart) = request.mermaid_flowchart.as_deref() {
         flow.mermaid_flowchart = validate_mermaid_flowchart(mermaid_flowchart)?;
     }
