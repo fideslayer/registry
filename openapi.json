@@ -518,7 +518,7 @@
             ]
           },
           "skill": {
-            "description": "Reusable instruction that defines the user journey to validate.",
+            "description": "Reusable, environment-agnostic instruction that defines the user journey to validate.\n\nDo not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "type": "string"
           },
           "system_id": {
@@ -958,7 +958,7 @@
             "type": "string"
           },
           "skill": {
-            "description": "Reusable instruction that defines the user journey to validate.",
+            "description": "Reusable, environment-agnostic instruction that defines the user journey to validate.\n\nDo not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "type": "string"
           },
           "system_id": {
@@ -1779,7 +1779,7 @@
             "type": "string"
           },
           "skill": {
-            "description": "Reusable instruction the Flow validates.",
+            "description": "Reusable, environment-agnostic instruction the Flow validates.\n\nDo not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "minLength": 1,
             "type": "string"
           }
@@ -2460,6 +2460,7 @@
         ]
       },
       "post": {
+        "description": "Do not include target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation in `skill`; the selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
         "operationId": "create_flow",
         "requestBody": {
           "content": {
@@ -2483,7 +2484,7 @@
             "description": "Created flow"
           }
         },
-        "summary": "Creates a flow for an authorized System editor.",
+        "summary": "Creates an environment-agnostic Flow for an authorized System editor.",
         "tags": [
           "flows_create_controller"
         ]
