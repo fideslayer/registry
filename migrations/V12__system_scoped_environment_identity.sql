@@ -3,8 +3,18 @@
 --
 -- Existing rows remain valid because the former globally unique `id` becomes
 -- the per-System `environment_key`. No relational reference points at that id.
-ALTER TABLE environments
-    RENAME COLUMN id TO environment_key;
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'environments'
+          AND column_name = 'id'
+    ) THEN
+        ALTER TABLE environments RENAME COLUMN id TO environment_key;
+    END IF;
+END $$;
 
 ALTER TABLE environments
     DROP CONSTRAINT environments_pkey,
