@@ -24,7 +24,11 @@ pub(crate) async fn get_flow(
     Ok(Json(get_flow_service(&state, &headers, &flow_id).await?))
 }
 
-/// Updates one persisted Flow after authorization for its owning System.
+/// Updates one persisted standalone or composite Flow after authorization for its owning System.
+///
+/// A `/flow-name` string in `skill` calls the Flow named `flow-name` in textual order before the
+/// next instruction. The reference is a Flow-composition token, not a URL; target-specific access
+/// instructions belong to the selected Registry-owned Environment.
 #[utoipa::path(
     put,
     path = "/api/v1/flows/{flow_id}",

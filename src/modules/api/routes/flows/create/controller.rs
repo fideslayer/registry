@@ -3,11 +3,13 @@ use axum::http::HeaderMap;
 use super::{ApiError, AppState, Arc, CreateFlowRequest, Flow, Json, State};
 use crate::modules::api::service::flows_create_service::create_flow as create_flow_service;
 
-/// Creates an environment-agnostic Flow; do not include target URLs, hostnames, ports, deployment names, credentials, or execution locations in `skill`.
+/// Creates an environment-agnostic standalone or composite Flow; `/flow-name` in `skill` calls a named Flow.
 ///
-/// Do not include target URLs, hostnames, ports, deployment names, credentials, or execution
-/// location in `skill`; the selected Registry-owned Environment supplies target-specific access
-/// instructions when a Run is created.
+/// A Flow can stand alone or compose other Flows. Each `/flow-name` reference calls the Flow named
+/// `flow-name` in textual order before the next instruction. The reference is a composition token,
+/// not a URL. Do not include target URLs, hostnames, ports, deployment names, credentials, or
+/// execution location in `skill`; the selected Registry-owned Environment supplies target-specific
+/// access instructions when a Run is created.
 #[utoipa::path(
     post,
     path = "/api/v1/flows",
