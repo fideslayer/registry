@@ -1,18 +1,23 @@
+use validify::Validify;
+
 #[test]
-fn rejects_whitespace_only_supplied_strings_at_json_ingress() {
-    for (request, expected_error) in [
+fn rejects_whitespace_only_supplied_strings_with_validify() {
+    for (payload, expected_field) in [
         (
             serde_json::json!({ "name": "   ", "skill": "Verify checkout" }),
-            "name must not be blank",
+            "name",
         ),
         (
             serde_json::json!({ "name": "Checkout", "skill": "   " }),
-            "skill must not be blank",
+            "skill",
         ),
     ] {
-        let error = serde_json::from_value::<super::UpdateFlowRequest>(request)
-            .expect_err("blank update fields must be rejected before the service layer");
+        let mut request = serde_json::from_value::<super::UpdateFlowRequest>(payload)
+            .expect("update request deserialization");
+        let error = request
+            .validify()
+            .expect_err("blank supplied values must be rejected");
 
-        assert!(error.to_string().contains(expected_error));
+        assert!(error.to_string().contains(expected_field));
     }
 }

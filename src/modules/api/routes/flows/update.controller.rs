@@ -1,4 +1,5 @@
 use axum::{extract::Path, http::HeaderMap};
+use validify::Validify;
 
 use super::{ApiError, AppState, Arc, Flow, Json, State, UpdateFlowRequest};
 use crate::modules::api::service::flows_update_service::update_flow as update_flow_service;
@@ -22,8 +23,11 @@ pub(crate) async fn update_flow(
     State(state): State<Arc<AppState>>,
     Path(flow_id): Path<String>,
     headers: HeaderMap,
-    Json(request): Json<UpdateFlowRequest>,
+    Json(mut request): Json<UpdateFlowRequest>,
 ) -> Result<Json<Flow>, ApiError> {
+    request
+        .validify()
+        .map_err(|error| ApiError::BadRequest(error.to_string()))?;
     Ok(Json(
         update_flow_service(&state, &headers, &flow_id, request).await?,
     ))
