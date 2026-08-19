@@ -160,7 +160,7 @@ fn save_environment_settings_in_worker(
                 .values_panic([
                     environment.reference.key().as_str().to_string().into(),
                     uuid::Uuid::parse_str(environment.reference.system_id())
-                        .map_err(|_| {
+                        .map_err(|_parse_error| {
                             ApiError::BadRequest("environment system_id must be a UUID".to_string())
                         })?
                         .into(),

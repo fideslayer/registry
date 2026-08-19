@@ -78,7 +78,7 @@ pub async fn swagger_ui() -> Html<&'static str> {
     path = "/swagger-ui/",
     responses((status = 200, description = "Swagger UI HTML", content_type = "text/html"))
 )]
-pub(crate) fn swagger_ui_trailing_slash_openapi() {}
+pub(crate) const fn swagger_ui_trailing_slash_openapi() {}
 
 /// Builds the `paths` object for every documented REST operation.
 fn openapi_paths() -> Value {

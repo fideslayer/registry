@@ -20,7 +20,7 @@ pub(crate) async fn start_validation_runs(
     headers: HeaderMap,
     Json(request): Json<super::StartValidationRunsRequest>,
 ) -> Result<Json<StartValidationRunsResponse>, super::ApiError> {
-    let environment = validate_environment_ref(&state, request.environment)?;
+    let environment = validate_environment_ref(&state, &request.environment)?;
     let flow_ids = normalize_ids(request.flow_ids, "run trigger requires at least one flow")?;
     let flows = load_requested_flows(&state, &flow_ids)?;
     let environment_system_id = normalized_system_id(environment.system_id())?;
@@ -77,11 +77,11 @@ pub(crate) fn validate_selected_environment(
 
 fn validate_environment_ref(
     state: &super::AppState,
-    reference: super::EnvironmentRef,
+    reference: &super::EnvironmentRef,
 ) -> Result<super::EnvironmentRef, super::ApiError> {
     super::normalized_system_id(reference.system_id())?;
     let settings = state.with_db(load_environment_settings)?;
-    validate_selected_environment(&settings, &reference)
+    validate_selected_environment(&settings, reference)
 }
 
 fn load_requested_flows(
@@ -113,7 +113,7 @@ async fn start_runs(
     Ok(runs)
 }
 
-fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
+const fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
         environment: Some(environment),
     }
@@ -182,4 +182,4 @@ mod tests;
     request_body = StartValidationRunsRequest,
     responses((status = 200, description = "Started grouped runs", body = StartValidationRunsResponse))
 )]
-pub(crate) async fn start_runs_alias() {}
+pub(crate) const fn start_runs_alias() {}

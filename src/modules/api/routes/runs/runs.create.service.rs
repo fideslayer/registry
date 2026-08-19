@@ -140,7 +140,7 @@ pub(crate) fn manager_start_payload(
             "FIDESLAYER_RUN_ID": run.id,
             "FIDESLAYER_FLOW_ID": flow.id,
             "FIDESLAYER_SYSTEM_NAME": system_name,
-            "FIDESLAYER_ENVIRONMENT_SYSTEM_ID": run.environment.as_ref().map(|reference| reference.system_id()),
+            "FIDESLAYER_ENVIRONMENT_SYSTEM_ID": run.environment.as_ref().map(super::environment_ref::EnvironmentRef::system_id),
             "FIDESLAYER_ENVIRONMENT_KEY": environment_key,
             "FIDESLAYER_API_BASE_URL": api_base_url.trim_end_matches('/'),
             "FIDESLAYER_ARTIFACTS_S3_PREFIX": artifacts_s3_prefix,

@@ -30,6 +30,10 @@ impl EnvironmentKey {
     }
 }
 
+#[expect(
+    clippy::missing_trait_methods,
+    reason = "Serde's default in-place implementation is sufficient for this validated newtype"
+)]
 impl<'de> Deserialize<'de> for EnvironmentKey {
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -46,7 +50,7 @@ impl Borrow<str> for EnvironmentKey {
 }
 
 impl fmt::Display for EnvironmentKey {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.as_str())
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }

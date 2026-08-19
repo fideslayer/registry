@@ -80,9 +80,9 @@ fn every_openapi_operation_has_non_empty_responses() {
     let document = openapi_document();
     for (path, item) in document["paths"].as_object().expect("OpenAPI paths") {
         for (method, operation) in item.as_object().expect("path item") {
-            let responses = operation["responses"].as_object().unwrap_or_else(|| {
-                panic!("missing responses for {} {}", method.to_uppercase(), path)
-            });
+            let responses = operation["responses"]
+                .as_object()
+                .expect("OpenAPI operation responses");
             assert!(
                 !responses.is_empty(),
                 "empty responses for {} {}",

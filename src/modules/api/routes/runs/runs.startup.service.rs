@@ -18,7 +18,7 @@ pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSetting
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.skill),
         "environment": run.environment,
-        "environment_system_id": run.environment.as_ref().map(|reference| reference.system_id()),
+        "environment_system_id": run.environment.as_ref().map(super::environment_ref::EnvironmentRef::system_id),
         "environment_key": run.environment.as_ref().map(|reference| reference.key().as_str()),
         "system_name": system_name,
         "environment_prompt": environment_prompt,

@@ -41,7 +41,7 @@ pub(crate) async fn start_run(
 
 /// Records a user's local-agent handoff for a ready Run.
 ///
-/// Local agents run outside FidesLayer, so this operation deliberately does not
+/// Local agents run outside `FidesLayer`, so this operation deliberately does not
 /// call Runtime Agent Manager or advance the Run out of `ready`. Managed remote
 /// execution will call that runtime after it is implemented.
 pub(crate) async fn execute_run(

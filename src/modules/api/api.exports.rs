@@ -147,8 +147,9 @@ pub(crate) use validations_types::{
     ValidationSynthesis,
 };
 pub(crate) use workspaces_route::{
-    create_workspace_membership, delete_workspace_membership, export_workspace, get_workspace,
-    import_workspace, list_workspace_memberships, list_workspaces, update_workspace_membership,
+    create_workspace_membership, decide_workspace_import, delete_workspace_membership,
+    export_workspace, get_workspace, import_workspace, list_workspace_memberships,
+    list_workspaces, plan_workspace_import, update_workspace_membership,
 };
 #[cfg(test)]
 pub(crate) use workspaces_route::{
