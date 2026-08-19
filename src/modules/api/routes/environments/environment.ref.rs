@@ -24,7 +24,7 @@ impl EnvironmentRef {
         key: impl Into<String>,
     ) -> Result<Self, String> {
         let system_id = uuid::Uuid::parse_str(system_id.into().trim())
-            .map_err(|_| "system_id must be a UUID".to_string())?
+            .map_err(|_parse_error| "system_id must be a UUID".to_string())?
             .to_string();
         Ok(Self {
             system_id,
@@ -38,7 +38,7 @@ impl EnvironmentRef {
     }
 
     /// Returns the canonical deployment Environment key.
-    pub(crate) fn key(&self) -> &EnvironmentKey {
+    pub(crate) const fn key(&self) -> &EnvironmentKey {
         &self.key
     }
 }

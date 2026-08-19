@@ -874,7 +874,7 @@
         "properties": {
           "execution_target": {
             "$ref": "#/components/schemas/RunExecutionTarget",
-            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a FidesLayer runtime. `remote` is reserved for FidesLayer's\nmanaged runtime and is currently unavailable."
+            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a `FidesLayer` runtime. `remote` is reserved for `FidesLayer`'s\nmanaged runtime and is currently unavailable."
           }
         },
         "required": [
@@ -2055,6 +2055,262 @@
         "required": [
           "version",
           "systems"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportDecision": {
+        "description": "Explicit decision supplied for a persisted Registry import plan.",
+        "enum": [
+          "approve",
+          "deny"
+        ],
+        "type": "string"
+      },
+      "WorkspaceImportDecisionRequest": {
+        "description": "Request body for approving or denying a pending import plan.",
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/WorkspaceImportDecision"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportDecisionResult": {
+        "description": "Result of a Registry-owned import-plan decision.",
+        "properties": {
+          "plan_id": {
+            "type": "string"
+          },
+          "result": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkspaceImportResult"
+              }
+            ]
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "status"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlan": {
+        "description": "Registry-owned preview awaiting an explicit decision.",
+        "properties": {
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanBlocker"
+            },
+            "type": "array"
+          },
+          "environments": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanEnvironment"
+            },
+            "type": "array"
+          },
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanFlow"
+            },
+            "type": "array"
+          },
+          "plan_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/WorkspaceImportPlanSummary"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanSystem"
+            },
+            "type": "array"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "workspace_id",
+          "status",
+          "valid",
+          "summary",
+          "systems",
+          "flows",
+          "environments",
+          "blockers"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlanAction": {
+        "description": "Action Registry would take for one imported resource.",
+        "enum": [
+          "create",
+          "reuse",
+          "update",
+          "unchanged",
+          "conflict"
+        ],
+        "type": "string"
+      },
+      "WorkspaceImportPlanBlocker": {
+        "description": "A Registry-owned reason an import plan cannot be approved.",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "resource_key": {
+            "type": "string"
+          },
+          "resource_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "resource_type",
+          "resource_key"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlanEnvironment": {
+        "description": "Planned before/after values for one imported Environment.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+          },
+          "current_prompt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "current_system": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string"
+          },
+          "proposed_prompt": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "system",
+          "key",
+          "proposed_prompt",
+          "action"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlanFlow": {
+        "description": "Planned action and proposed content for one imported Flow.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+          },
+          "name": {
+            "type": "string"
+          },
+          "skill": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "system",
+          "name",
+          "skill",
+          "action"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlanSummary": {
+        "description": "Counts of actions in a workspace import plan.",
+        "properties": {
+          "conflicts": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "environments_create": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "environments_unchanged": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "environments_update": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flows_create": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "systems_create": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "systems_reuse": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "systems_create",
+          "systems_reuse",
+          "flows_create",
+          "environments_create",
+          "environments_update",
+          "environments_unchanged",
+          "conflicts"
+        ],
+        "type": "object"
+      },
+      "WorkspaceImportPlanSystem": {
+        "description": "Planned action for one imported System.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "action"
         ],
         "type": "object"
       },
@@ -3633,6 +3889,99 @@
           }
         },
         "summary": "Imports Registry-owned data into one authorized Workspace using fresh server-owned identifiers.",
+        "tags": [
+          "workspaces_route"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/import/plan": {
+      "post": {
+        "operationId": "plan_workspace_import",
+        "parameters": [
+          {
+            "description": "Destination workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceImportPlan"
+                }
+              }
+            },
+            "description": "Persisted Registry-owned workspace import plan"
+          }
+        },
+        "summary": "Plans and persists a Registry-owned workspace import without applying resources.",
+        "tags": [
+          "workspaces_route"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/import/plans/{plan_id}/decision": {
+      "post": {
+        "operationId": "decide_workspace_import",
+        "parameters": [
+          {
+            "description": "Destination workspace identifier",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Persisted import plan identifier",
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceImportDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceImportDecisionResult"
+                }
+              }
+            },
+            "description": "Registry import-plan decision"
+          }
+        },
+        "summary": "Approves or denies a persisted plan; Registry alone applies approved documents.",
         "tags": [
           "workspaces_route"
         ]

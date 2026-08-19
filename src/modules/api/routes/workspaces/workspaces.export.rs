@@ -22,7 +22,7 @@ pub(crate) struct WorkspaceExport {
 }
 
 /// One System and its portable children in a workspace transfer document.
-#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExportSystem {
     pub(crate) name: String,
     pub(crate) flows: Vec<WorkspaceExportFlow>,
@@ -30,20 +30,20 @@ pub(crate) struct WorkspaceExportSystem {
 }
 
 /// Portable Flow data which excludes server-owned identifiers and timestamps.
-#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExportFlow {
     pub(crate) name: String,
     pub(crate) skill: String,
 }
 
 /// Portable Environment data which is scoped by its containing System.
-#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExportEnvironment {
     pub(crate) prompt: String,
 }
 
 /// Typed request body accepted by the Registry-owned workspace import endpoint.
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImport {
     pub(crate) version: u8,
     pub(crate) systems: Vec<WorkspaceExportSystem>,

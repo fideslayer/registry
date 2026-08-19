@@ -4,6 +4,10 @@ use axum::{extract::Path, routing::get, Json, Router};
 use std::sync::Arc;
 
 #[tokio::test(flavor = "multi_thread")]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the export scenario verifies authorization and nested projections together"
+)]
 async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environments() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await

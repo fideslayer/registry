@@ -23,7 +23,7 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        11
+        13
     );
 }
 
@@ -48,7 +48,7 @@ fn migrations_adopt_existing_initial_postgres_schema() {
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        11
+        13
     );
 }
 
@@ -97,10 +97,6 @@ fn system_names_are_unique_per_workspace_and_can_be_reused_elsewhere() {
 }
 
 #[test]
-#[expect(
-    clippy::too_many_lines,
-    reason = "legacy schema conversion is intentionally verified as one ordered scenario"
-)]
 fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projections() {
     let mut db = test_database();
     for migration in [

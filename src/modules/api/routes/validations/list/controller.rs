@@ -27,4 +27,4 @@ mod tests;
     path = "/api/v1/release-checks",
     responses((status = 200, description = "Release checks", body = [Validation]))
 )]
-pub(crate) async fn list_release_checks_alias() {}
+pub(crate) const fn list_release_checks_alias() {}

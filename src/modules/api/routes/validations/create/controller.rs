@@ -30,4 +30,4 @@ mod tests;
     request_body = CreateValidationRequest,
     responses((status = 200, description = "Created release check", body = Validation))
 )]
-pub(crate) async fn create_release_check_alias() {}
+pub(crate) const fn create_release_check_alias() {}
