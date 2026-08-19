@@ -33,13 +33,17 @@ pub(crate) fn flow_for_update_request(
     mut flow: Flow,
     request: &UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
-    if request.name.trim().is_empty() || request.skill.trim().is_empty() {
+    if request.name.is_none() && request.skill.is_none() {
         return Err(ApiError::BadRequest(
-            "name and skill are required".to_string(),
+            "at least one of name or skill is required".to_string(),
         ));
     }
-    flow.name = request.name.trim().to_string();
-    flow.skill = request.skill.trim().to_string();
+    if let Some(name) = &request.name {
+        flow.name.clone_from(name);
+    }
+    if let Some(skill) = &request.skill {
+        flow.skill.clone_from(skill);
+    }
     Ok(flow)
 }
 

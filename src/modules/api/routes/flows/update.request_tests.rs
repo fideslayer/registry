@@ -1,5 +1,5 @@
 #[test]
-fn rejects_whitespace_only_required_strings_at_json_ingress() {
+fn rejects_whitespace_only_supplied_strings_at_json_ingress() {
     for (request, expected_error) in [
         (
             serde_json::json!({ "name": "   ", "skill": "Verify checkout" }),
