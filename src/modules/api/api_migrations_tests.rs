@@ -3,9 +3,9 @@ use postgres::Client;
 use super::migrations;
 use super::service_tests::test_database;
 
-include!("api_migrations_tests_core.rs");
-include!("api_migrations_tests_system_names.rs");
-include!("api_migrations_tests_system_uuid.rs");
+include!("migration_schema_tests.rs");
+include!("system_name_uniqueness_tests.rs");
+include!("system_uuid_migration_tests.rs");
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {
     db.query_one(query, &[])

@@ -142,4 +142,4 @@ async fn update_environment_prompt(database_url: &str, prompt: &str) {
     .expect("join environment update");
 }
 
-include!("workspace_import_plan/registry_plans_then_applies_or_denies.rs");
+include!("workspace_import_plan/registry_import_plan_tests.rs");

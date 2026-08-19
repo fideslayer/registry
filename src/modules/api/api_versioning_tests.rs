@@ -178,4 +178,4 @@ fn mutating_openapi_operations_match_request_body_requirements() {
     }
 }
 
-include!("api_versioning_openapi_tests.rs");
+include!("openapi_contract_tests.rs");
