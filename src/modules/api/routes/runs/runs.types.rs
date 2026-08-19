@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::EnvironmentRef;
+use super::{EnvironmentRef, RunStatus};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
@@ -64,26 +64,6 @@ pub enum RunTrigger {
     /// User-started run.
     #[default]
     Manual,
-}
-
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-/// Run status states used by the product API server.
-pub enum RunStatus {
-    /// Created and waiting for an explicit execution choice.
-    Ready,
-    /// Initializing state for this API enum.
-    Initializing,
-    /// Running state for this API enum.
-    Running,
-    /// Done state for this API enum.
-    Done,
-    /// Blocked state for this API enum.
-    Blocked,
-    /// Stopped state for this API enum.
-    Stopped,
-    /// Failed state for this API enum.
-    Failed,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]

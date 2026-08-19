@@ -75,8 +75,9 @@ pub(crate) use run_request_types::{
 };
 pub(crate) use runs_crud_controller::{create_run, delete_run, get_run, update_run};
 pub(crate) use run_state_service::{review_run_state, stop_run_state};
+pub(crate) use run_status::RunStatus;
 pub(crate) use run_types::{
-    ReviewDecision, Run, RunExecutionTarget, RunStatus, RunTrigger, StoredRun,
+    ReviewDecision, Run, RunExecutionTarget, RunTrigger, StoredRun,
 };
 pub(crate) use runs_lifecycle::{
     archive_run, create_run_for_flow, execute_run, review_run, stop_run, unarchive_run,

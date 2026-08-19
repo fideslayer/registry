@@ -1511,7 +1511,7 @@
         "type": "string"
       },
       "RunStatus": {
-        "description": "Run status states used by the product API server.",
+        "description": "Canonical lifecycle states for a Run.",
         "enum": [
           "ready",
           "initializing",
