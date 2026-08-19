@@ -8,7 +8,7 @@
     crate::modules::api::routes::openapi::swagger_ui_trailing_slash_openapi,
     flows_create_controller::create_flow,
     flows_list_controller::list_flows,
-    flows_update_controller::get_flow,
+    flows_get_controller::get_flow,
     flows_update_controller::update_flow,
     health_route::health,
     mcp_route::mcp,
