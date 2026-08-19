@@ -40,7 +40,7 @@ fn verified_gateway_context_builds_a_principal() {
 
 #[test]
 fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
-    let settings = Settings {
+    let mut settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: test_database_url(),
         artifacts_dir: "data/artifacts".into(),
@@ -61,8 +61,13 @@ fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
 
     assert!(names.contains(&"list_flows"));
     assert!(names.contains(&"get_run_status"));
-    assert!(!names.contains(&"start_run"));
+    assert!(!names.contains(&"create_run_for_flow"));
     assert!(!names.contains(&"record_review_decision"));
+
+    settings.mcp_mutating_tools_enabled = true;
+    let mutating_names = mcp_tool_names(&settings);
+    assert!(mutating_names.contains(&"create_run_for_flow"));
+    assert!(!mutating_names.contains(&"start_run"));
 
     let report_tool = mcp_tools(&settings)
         .into_iter()

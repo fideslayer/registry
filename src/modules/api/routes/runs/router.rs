@@ -6,8 +6,8 @@ use axum::{
 };
 
 use crate::modules::api::service::{
-    archive_run, create_run, delete_run, execute_run, get_evidence, get_run, list_runs, review_run,
-    start_run, start_validation_runs, stop_run, unarchive_run, update_run, AppState,
+    archive_run, create_run, create_run_for_flow, delete_run, execute_run, get_evidence, get_run,
+    list_runs, review_run, start_validation_runs, stop_run, unarchive_run, update_run, AppState,
 };
 
 /// Builds every Run-owned Registry route.
@@ -19,7 +19,7 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
             get(get_run).put(update_run).delete(delete_run),
         )
         .route("/runs/start", post(start_validation_runs))
-        .route("/runs/{flow_id}/start", post(start_run))
+        .route("/flows/{flow_id}/runs", post(create_run_for_flow))
         .route("/runs/{run_id}/execute", post(execute_run))
         .route("/runs/{run_id}/evidence", get(get_evidence))
         .route("/runs/{run_id}/stop", post(stop_run))

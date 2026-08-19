@@ -17,7 +17,11 @@ const READONLY_TOOLS: &[(&str, &str, bool)] = &[
 
 /// Mutating MCP tools enabled only with explicit auth configuration.
 const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
-    ("start_run", "Start a flow run by flow_id.", true),
+    (
+        "create_run_for_flow",
+        "Create a Run for a Flow by flow_id.",
+        true,
+    ),
     (
         "record_review_decision",
         "Record a pass, block, or exception review decision for a run.",
@@ -82,12 +86,12 @@ fn input_schema(name: &str) -> serde_json::Value {
         "get_run_report" | "get_run_status" | "list_run_evidence" | "stop_run" | "retry_run" => {
             vec!["run_id"]
         }
-        "get_flow" | "start_run" => vec!["flow_id"],
+        "get_flow" | "create_run_for_flow" => vec!["flow_id"],
         "record_review_decision" => vec!["run_id", "decision"],
         _ => Vec::new(),
     };
     let properties = match name {
-        "get_flow" | "start_run" => json!({ "flow_id": { "type": "string" } }),
+        "get_flow" | "create_run_for_flow" => json!({ "flow_id": { "type": "string" } }),
         "get_run_report" | "get_run_status" | "list_run_evidence" | "stop_run" | "retry_run" => {
             json!({ "run_id": { "type": "string" } })
         }
