@@ -20,6 +20,8 @@ use uuid::Uuid;
 mod api_error;
 #[path = "routes/artifacts/artifacts.controller.rs"]
 mod artifacts_route;
+#[path = "routes/client_auth_diagnostics/controller.rs"]
+mod client_auth_diagnostics;
 #[path = "api.comparison.rs"]
 mod comparison;
 #[path = "api.comparison.helpers.rs"]
@@ -183,6 +185,7 @@ mod workspaces_writes;
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    client_auth_diagnostics::ingest_client_auth_diagnostic,
     crate::modules::api::routes::openapi::openapi_json,
     crate::modules::api::routes::openapi::swagger_ui,
     crate::modules::api::routes::openapi::swagger_ui_trailing_slash_openapi,

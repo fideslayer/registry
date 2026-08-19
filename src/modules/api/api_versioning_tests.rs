@@ -108,6 +108,7 @@ fn mutating_openapi_operations_match_request_body_requirements() {
     let document = openapi_document();
     let required_body_operations = [
         ("POST", "/api/v1/flows"),
+        ("POST", "/api/v1/client-auth/diagnostics"),
         ("POST", "/api/v1/reports"),
         ("POST", "/api/v1/runs"),
         ("PUT", "/api/v1/runs/{run_id}"),
@@ -210,6 +211,31 @@ fn swagger_openapi_covers_every_mounted_rest_operation() {
             operation.path
         );
     }
+}
+
+#[test]
+fn client_auth_diagnostic_openapi_contract_is_strict_and_credential_free() {
+    let document = openapi_document();
+    let operation = &document["paths"]["/api/v1/client-auth/diagnostics"]["post"];
+    let request_schema = &operation["requestBody"]["content"]["application/json"]["schema"];
+
+    assert_eq!(
+        request_schema["$ref"],
+        "#/components/schemas/ClientAuthDiagnostic"
+    );
+    let diagnostic = &document["components"]["schemas"]["ClientAuthDiagnostic"];
+    assert_eq!(diagnostic["additionalProperties"], false);
+    assert!(diagnostic["properties"].get("accessToken").is_none());
+    assert!(diagnostic["properties"].get("code").is_none());
+    assert!(diagnostic["properties"].get("errorDescription").is_none());
+    assert_eq!(
+        operation["responses"]["204"]["description"],
+        "Diagnostic accepted"
+    );
+    assert_eq!(
+        operation["responses"]["413"]["description"],
+        "Diagnostic body exceeds 1 KiB"
+    );
 }
 
 #[test]
