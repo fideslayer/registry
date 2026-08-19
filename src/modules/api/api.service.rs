@@ -70,6 +70,8 @@ mod flows_list_service;
 pub(crate) mod flows_route_service;
 #[path = "routes/flows/update.controller.rs"]
 mod flows_update_controller;
+#[path = "routes/flows/update.request.rs"]
+mod flows_update_request;
 #[path = "routes/flows/update.service.rs"]
 mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]

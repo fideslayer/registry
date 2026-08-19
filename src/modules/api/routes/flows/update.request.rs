@@ -1,0 +1,29 @@
+use serde::Deserialize;
+use validify::Validify;
+
+#[cfg(test)]
+#[path = "update.request_tests.rs"]
+mod tests;
+
+#[derive(Debug, Deserialize, utoipa::ToSchema, Validify)]
+/// Partial update request for one persisted Flow.
+pub(crate) struct UpdateFlowRequest {
+    /// Optional replacement human-readable Flow name.
+    #[serde(default)]
+    #[modify(trim)]
+    #[validate(length(min = 1))]
+    #[schema(min_length = 1)]
+    pub(crate) name: Option<String>,
+    /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
+    ///
+    /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
+    /// textual order before the next instruction. The reference is a Flow-composition token, not a
+    /// URL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution
+    /// location. The selected Registry-owned Environment supplies target-specific access
+    /// instructions when a Run is created.
+    #[serde(default)]
+    #[modify(trim)]
+    #[validate(length(min = 1))]
+    #[schema(min_length = 1)]
+    pub(crate) skill: Option<String>,
+}

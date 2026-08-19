@@ -34,9 +34,8 @@ pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_get_controller::get_flow;
 pub(crate) use flows_update_controller::update_flow;
-pub(crate) use flows_route_service::{
-    CreateFlowRequest, Flow, UpdateFlowRequest,
-};
+pub(crate) use flows_route_service::{CreateFlowRequest, Flow};
+pub(crate) use flows_update_request::UpdateFlowRequest;
 pub(crate) use health_route::health;
 pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};
 pub(crate) use mcp_authorization::{require_flow_access, visible_flows};

@@ -1771,23 +1771,25 @@
         "type": "string"
       },
       "UpdateFlowRequest": {
-        "description": "Update flow request data used by the product API server.",
+        "description": "Partial update request for one persisted Flow.",
         "properties": {
           "name": {
-            "description": "Human-readable Flow name.",
+            "description": "Optional replacement human-readable Flow name.",
             "minLength": 1,
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "skill": {
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
             "minLength": 1,
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
-        "required": [
-          "name",
-          "skill"
-        ],
         "type": "object"
       },
       "UpdateReportRequest": {
