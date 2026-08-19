@@ -1,74 +1,51 @@
-//! Deterministic safety and shape validation for optional Flow Mermaid source.
+//! Mermaid parser integration for optional Flow source.
 //!
 //! `mermaid_flowchart` is Registry-owned, optional Flow metadata. Product users do
 //! not author it in the web UI; authorized MCP clients may supply it through the
-//! existing Flow API. A future FidesLayer agent will generate or update this
-//! source through the same API, validation, and System authorization boundary.
-//! The web UI remains a consumer of product-owned data rather than an authoring
-//! surface.
+//! existing Flow API. A future `FidesLayer` agent will generate or update this
+//! source through the same API and System authorization boundary.
+//!
+//! Registry delegates Mermaid grammar validation to `merman-core`, the pinned
+//! headless Rust Mermaid parser. The web renderer remains responsible for strict
+//! rendering configuration; Registry does not maintain a competing Mermaid grammar.
+
+use merman_core::{Engine, ParseOptions};
 
 use crate::modules::api::service::ApiError;
 
 /// Maximum accepted Mermaid source size in bytes.
 pub(crate) const MAX_FLOWCHART_BYTES: usize = 20 * 1024;
 const INVALID_FLOWCHART: &str = "invalid Mermaid flowchart";
+const FLOWCHART_DIAGRAM_TYPE: &str = "flowchart-v2";
 
-/// Validates the narrow Mermaid flowchart contract and returns canonical source.
+/// Parses and canonicalizes one optional Flowchart source with the pinned Mermaid parser.
 pub(crate) fn validate_mermaid_flowchart(source: &str) -> Result<String, ApiError> {
     let normalized = source.replace("\r\n", "\n").replace('\r', "\n");
     let normalized = normalized.trim().to_string();
-    if normalized.is_empty()
-        || normalized.len() > MAX_FLOWCHART_BYTES
-        || normalized.chars().any(is_malformed_control_character)
-        || !has_flowchart_declaration(&normalized)
-        || contains_prohibited_token(&normalized)
-    {
-        return Err(ApiError::BadRequest(INVALID_FLOWCHART.to_string()));
+    if normalized.is_empty() || normalized.len() > MAX_FLOWCHART_BYTES {
+        return Err(invalid_flowchart());
     }
+
+    let engine = Engine::new();
+    let metadata = engine
+        .parse_metadata_sync(&normalized)
+        .map_err(|_parse_error| invalid_flowchart())?;
+    if metadata.diagram_type != FLOWCHART_DIAGRAM_TYPE {
+        return Err(invalid_flowchart());
+    }
+    if engine
+        .parse_diagram_sync(&normalized, ParseOptions::strict())
+        .map_err(|_parse_error| invalid_flowchart())?
+        .is_none()
+    {
+        return Err(invalid_flowchart());
+    }
+
     Ok(normalized)
 }
 
-const fn is_malformed_control_character(character: char) -> bool {
-    character.is_control() && character != '\n' && character != '\t'
-}
-
-fn has_flowchart_declaration(source: &str) -> bool {
-    let Some(declaration) = source.lines().find(|line| !line.trim().is_empty()) else {
-        return false;
-    };
-    matches!(
-        declaration.split_whitespace().next(),
-        Some("flowchart" | "graph")
-    )
-}
-
-fn contains_prohibited_token(source: &str) -> bool {
-    let lowercase = source.to_ascii_lowercase();
-    lowercase.contains("%%{")
-        || lowercase.contains("http://")
-        || lowercase.contains("https://")
-        || lowercase.contains('<')
-        || lowercase.contains("&lt;")
-        || lowercase.contains("&gt;")
-        || lowercase.contains("&#")
-        || ["click", "href", "link"]
-            .into_iter()
-            .any(|token| contains_word(&lowercase, token))
-}
-
-fn contains_word(source: &str, word: &str) -> bool {
-    source.match_indices(word).any(|(index, _)| {
-        let before = source
-            .get(..index)
-            .and_then(|prefix| prefix.chars().next_back());
-        let after = source
-            .get(index + word.len()..)
-            .and_then(|suffix| suffix.chars().next());
-        [before, after]
-            .into_iter()
-            .flatten()
-            .all(|character| !character.is_ascii_alphanumeric() && character != '_')
-    })
+fn invalid_flowchart() -> ApiError {
+    ApiError::BadRequest(INVALID_FLOWCHART.to_string())
 }
 
 #[cfg(test)]

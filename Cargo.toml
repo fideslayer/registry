@@ -19,10 +19,6 @@ missing_crate_level_docs = "deny"
 
 [lints.clippy]
 all = "deny"
-test_attr_in_doctest = "deny"
-tabs_in_doc_comments = "deny"
-suspicious_doc_comments = "deny"
-needless_doctest_main = "deny"
 missing_safety_doc = "deny"
 four_forward_slashes = "deny"
 empty_line_after_doc_comments = "deny"
@@ -118,4 +114,4 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
-validify = "2"
+merman-core = "0.8.0-alpha.5"

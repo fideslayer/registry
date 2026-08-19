@@ -84,35 +84,3 @@ fn flow_for_update_request_replaces_the_normalized_flowchart() {
         "flowchart LR\nStart --> Complete"
     );
 }
-
-#[test]
-fn flow_for_update_request_rejects_an_unsafe_flowchart_without_mutating_the_flow() {
-    let existing = flow_for_create_request(
-        CreateFlowRequest {
-            system_id: Some("system-1".to_string()),
-            name: Some("Original flow".to_string()),
-            skill: "Verify checkout".to_string(),
-            mermaid_flowchart: Some(FLOWCHART.to_string()),
-        },
-        "system-1".to_string(),
-        "flow-1".to_string(),
-        "2026-08-12T00:00:00Z".to_string(),
-    )
-    .expect("valid existing flow");
-
-    let error = flow_for_update_request(
-        existing.clone(),
-        &UpdateFlowRequest {
-            name: "Checkout purchase".to_string(),
-            skill: "Verify a customer can complete a purchase".to_string(),
-            mermaid_flowchart: Some(
-                "flowchart TD\nclick Start href \"https://example.com\"".to_string(),
-            ),
-        },
-    )
-    .expect_err("unsafe update must be rejected");
-
-    assert_eq!(error.to_string(), "bad request: invalid Mermaid flowchart");
-    assert_eq!(existing.name, "Original flow");
-    assert_eq!(existing.mermaid_flowchart, FLOWCHART);
-}
