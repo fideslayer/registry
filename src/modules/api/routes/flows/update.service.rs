@@ -42,3 +42,7 @@ pub(crate) fn flow_for_update_request(
     flow.skill = request.skill.trim().to_string();
     Ok(flow)
 }
+
+#[cfg(test)]
+#[path = "update.service_tests.rs"]
+mod tests;
