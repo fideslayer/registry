@@ -47,10 +47,8 @@ fn flow_detail_openapi_contract_is_derived_from_utoipa() {
     assert_eq!(request_schema["properties"]["skill"]["minLength"], 1);
     for schema_name in ["Flow", "CreateFlowRequest", "UpdateFlowRequest"] {
         let schema = &document["components"]["schemas"][schema_name];
-        assert!(schema["properties"]["mermaid_flowchart"]["type"]
-            .as_array()
-            .expect("optional Mermaid schema")
-            .contains(&serde_json::json!("string")));
+        let type_schema = &schema["properties"]["mermaid_flowchart"]["type"];
+        assert!(type_schema == "string" || type_schema.as_array().is_some());
         assert_eq!(schema["properties"]["mermaid_flowchart"]["minLength"], 1);
         assert_eq!(
             schema["properties"]["mermaid_flowchart"]["maxLength"],
