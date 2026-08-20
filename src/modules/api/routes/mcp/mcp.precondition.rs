@@ -139,6 +139,7 @@ pub(crate) async fn create_flow_after_discovery(
     Json(request): Json<McpFlowCreateRequest>,
 ) -> Result<Json<Flow>, ApiError> {
     let principal = gateway_principal(&state, &headers)?;
+    let system_id = normalized_system_id(&request.system_id)?;
     let claims = verify_token(
         &state,
         &request.capability_token,
@@ -162,7 +163,7 @@ pub(crate) async fn create_flow_after_discovery(
         let flows = load_flows(db)?;
         Ok(visible_flows(db, flows, &principal)
             .into_iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(request.system_id.trim()))
+            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
             .collect::<Vec<_>>())
     })?;
     if request.selected_flows.iter().any(|selected| {
@@ -179,7 +180,7 @@ pub(crate) async fn create_flow_after_discovery(
         &state,
         &headers,
         CreateFlowRequest {
-            system_id: Some(normalized_system_id(&request.system_id)?),
+            system_id: Some(system_id),
             name: request.name,
             skill: request.skill,
             mermaid_flowchart: request.mermaid_flowchart,
