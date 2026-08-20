@@ -300,7 +300,8 @@
             }
           }
         },
-        "x-mcp-expose": true
+        "x-mcp-expose": true,
+        "x-mcp-read-only": true
       }
     },
     "/api/v1/release-checks": {
