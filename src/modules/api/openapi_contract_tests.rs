@@ -58,6 +58,17 @@ fn flow_openapi_documents_environment_and_composition_contracts() {
 }
 
 #[test]
+fn flow_discovery_routes_use_the_registry_contract() {
+    let document = openapi_document();
+    assert!(document["paths"]["/api/v1/flows"]["get"].is_object());
+    assert!(document["paths"]["/api/v1/flows/create-after-discovery"]["post"].is_object());
+    assert!(document["paths"]["/api/v1/mcp/flows/discover"].is_null());
+    assert!(document["paths"]["/api/v1/mcp/flows/create"].is_null());
+    assert!(document["components"]["schemas"]["McpFlowDiscoveryRequest"].is_null());
+    assert!(document["components"]["schemas"]["McpFlowDiscoveryResponse"].is_null());
+}
+
+#[test]
 fn checked_in_openapi_artifact_matches_the_generated_contract() {
     let artifact = std::fs::read_to_string("openapi.json")
         .expect("openapi.json should be generated and checked in");

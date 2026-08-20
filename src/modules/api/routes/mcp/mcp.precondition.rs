@@ -1,6 +1,10 @@
 use std::sync::Arc;
 
-use axum::{extract::State, http::HeaderMap, Json};
+use axum::{
+    extract::State,
+    http::{HeaderMap, HeaderValue},
+    Json,
+};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -27,38 +31,6 @@ pub(crate) struct McpFlowSelection {
     pub(crate) id: String,
     /// Exact Flow name used by slash composition references.
     pub(crate) name: String,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Requests a scoped catalog discovery for a dependent operation.
-pub(crate) struct McpFlowDiscoveryRequest {
-    /// System whose visible Flows should be discovered.
-    pub(crate) system_id: String,
-    #[serde(default = "default_catalog")]
-    /// Catalog kind being discovered.
-    pub(crate) catalog: String,
-    #[serde(default)]
-    /// Dependent operation that will consume the capability.
-    pub(crate) operation: Option<String>,
-}
-
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-/// Returns a visible Flow catalog and its stateless capability.
-pub(crate) struct McpFlowDiscoveryResponse {
-    /// Catalog kind included in the capability.
-    pub(crate) catalog: String,
-    /// System scope of the catalog.
-    pub(crate) system_id: String,
-    /// Flows visible to the authenticated principal.
-    pub(crate) flows: Vec<Flow>,
-    /// Signed short-lived capability consumed by the dependent operation.
-    pub(crate) capability_token: String,
-    /// Unix timestamp at which the capability expires.
-    pub(crate) expires_at: i64,
-    /// Operation that produced the capability.
-    pub(crate) source_operation: String,
-    /// Operation authorized to consume the capability.
-    pub(crate) target_operation: String,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -100,8 +72,7 @@ struct Claims {
     principal: String,
     /// Workspace bound to the capability.
     workspace: String,
-    /// System bound to the capability.
-    system: String,
+
     /// Catalog kind bound to the capability.
     catalog: String,
     /// Operation that produced the capability.
@@ -117,39 +88,13 @@ fn default_catalog() -> String {
     "flows".to_string()
 }
 
-#[utoipa::path(
-    post,
-    path = "/api/v1/mcp/flows/discover",
-    operation_id = "list_flows_for_precondition",
-    extensions(("x-mcp-read-only" = json!(true))),
-    request_body = McpFlowDiscoveryRequest,
-    responses((status = 200, description = "Authorized flow catalog and short-lived creation capability", body = McpFlowDiscoveryResponse))
-)]
-/// Discovers visible Flows and mints a stateless capability for composition.
-pub(crate) async fn discover_mcp_flows(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-    Json(request): Json<McpFlowDiscoveryRequest>,
-) -> Result<Json<McpFlowDiscoveryResponse>, ApiError> {
-    let principal = gateway_principal(&state, &headers)?;
-    let system_id = normalized_system_id(&request.system_id)?;
-    if request.catalog != "flows"
-        || request
-            .operation
-            .as_deref()
-            .is_some_and(|op| op != "create")
-    {
-        return Err(ApiError::BadRequest(
-            "unsupported MCP flow catalog or operation".to_string(),
-        ));
-    }
-    let flows = state.with_db(|db| {
-        let flows = load_flows(db)?;
-        Ok(visible_flows(db, flows, &principal)
-            .into_iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
-            .collect::<Vec<_>>())
-    })?;
+/// Mints the discovery capability for the authenticated Gateway list request.
+pub(crate) fn discovery_headers(
+    state: &AppState,
+    headers: &HeaderMap,
+    flows: &[Flow],
+) -> Option<(HeaderValue, HeaderValue)> {
+    let principal = gateway_principal(state, headers).ok()?;
     let now = chrono::Utc::now().timestamp();
     let expires_at = now + TOKEN_TTL_SECONDS;
     let selected = flows
@@ -160,40 +105,35 @@ pub(crate) async fn discover_mcp_flows(
         })
         .collect();
     let capability_token = mint_token(
-        &state,
+        state,
         &Claims {
             version: TOKEN_VERSION.to_string(),
             issued_at: now,
             expires_at,
             principal: principal.user_id,
             workspace: principal.workspace_id,
-            system: system_id.clone(),
             catalog: "flows".to_string(),
-            source: "mcp.discover_flows".to_string(),
-            target: "mcp.create_flow".to_string(),
+            source: "registry.list_flows".to_string(),
+            target: "registry.create_flow_after_discovery".to_string(),
             flows: selected,
         },
-    )?;
-    Ok(Json(McpFlowDiscoveryResponse {
-        catalog: "flows".to_string(),
-        system_id,
-        flows,
-        capability_token,
-        expires_at,
-        source_operation: "mcp.discover_flows".to_string(),
-        target_operation: "mcp.create_flow".to_string(),
-    }))
+    )
+    .ok()?;
+    Some((
+        HeaderValue::try_from(capability_token).ok()?,
+        HeaderValue::from_str(&expires_at.to_string()).ok()?,
+    ))
 }
 
 #[utoipa::path(
     post,
-    path = "/api/v1/mcp/flows/create",
+    path = "/api/v1/flows/create-after-discovery",
     operation_id = "create_flow_after_discovery",
     request_body = McpFlowCreateRequest,
     responses((status = 200, description = "Created flow after MCP read-before-mutation validation", body = Flow))
 )]
 /// Creates a Flow after validating the discovery capability and composition.
-pub(crate) async fn create_mcp_flow(
+pub(crate) async fn create_flow_after_discovery(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(request): Json<McpFlowCreateRequest>,
@@ -207,10 +147,9 @@ pub(crate) async fn create_mcp_flow(
     .map_err(|_error| ApiError::Forbidden)?;
     if claims.principal != principal.user_id
         || claims.workspace != principal.workspace_id
-        || claims.system != normalized_system_id(&request.system_id)?
         || claims.catalog != request.catalog.trim().to_ascii_lowercase()
-        || claims.source != "mcp.discover_flows"
-        || claims.target != "mcp.create_flow"
+        || claims.source != "registry.list_flows"
+        || claims.target != "registry.create_flow_after_discovery"
     {
         return Err(ApiError::Forbidden);
     }
@@ -223,7 +162,7 @@ pub(crate) async fn create_mcp_flow(
         let flows = load_flows(db)?;
         Ok(visible_flows(db, flows, &principal)
             .into_iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(claims.system.as_str()))
+            .filter(|flow| flow.system_id.as_deref() == Some(request.system_id.trim()))
             .collect::<Vec<_>>())
     })?;
     if request.selected_flows.iter().any(|selected| {
@@ -240,7 +179,7 @@ pub(crate) async fn create_mcp_flow(
         &state,
         &headers,
         CreateFlowRequest {
-            system_id: Some(claims.system),
+            system_id: Some(normalized_system_id(&request.system_id)?),
             name: request.name,
             skill: request.skill,
             mermaid_flowchart: request.mermaid_flowchart,
@@ -390,10 +329,9 @@ mod tests {
             expires_at: 160,
             principal: "user-1".to_string(),
             workspace: "workspace-1".to_string(),
-            system: "system-1".to_string(),
             catalog: "flows".to_string(),
-            source: "mcp.discover_flows".to_string(),
-            target: "mcp.create_flow".to_string(),
+            source: "registry.list_flows".to_string(),
+            target: "registry.create_flow_after_discovery".to_string(),
             flows: vec![McpFlowSelection {
                 id: "flow-1".to_string(),
                 name: "login".to_string(),
