@@ -13,66 +13,106 @@ use super::{
     CreateFlowRequest, Flow, GatewayPrincipal, McpError,
 };
 
+/// Version marker for stateless MCP capability tokens.
 const TOKEN_VERSION: &str = "mcp-precondition-v1";
+/// Lifetime of a stateless MCP capability token.
 const TOKEN_TTL_SECONDS: i64 = 60;
+/// HMAC implementation used to sign capability tokens.
 type HmacSha256 = Hmac<Sha256>;
 
+/// A Flow ID/name pair selected from discovery.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct McpFlowSelection {
+    /// Stable Flow identifier returned by discovery.
     pub(crate) id: String,
+    /// Exact Flow name used by slash composition references.
     pub(crate) name: String,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+/// Requests a scoped catalog discovery for a dependent operation.
 pub(crate) struct McpFlowDiscoveryRequest {
+    /// System whose visible Flows should be discovered.
     pub(crate) system_id: String,
     #[serde(default = "default_catalog")]
+    /// Catalog kind being discovered.
     pub(crate) catalog: String,
     #[serde(default)]
+    /// Dependent operation that will consume the capability.
     pub(crate) operation: Option<String>,
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
+/// Returns a visible Flow catalog and its stateless capability.
 pub(crate) struct McpFlowDiscoveryResponse {
+    /// Catalog kind included in the capability.
     pub(crate) catalog: String,
+    /// System scope of the catalog.
     pub(crate) system_id: String,
+    /// Flows visible to the authenticated principal.
     pub(crate) flows: Vec<Flow>,
+    /// Signed short-lived capability consumed by the dependent operation.
     pub(crate) capability_token: String,
+    /// Unix timestamp at which the capability expires.
     pub(crate) expires_at: i64,
+    /// Operation that produced the capability.
     pub(crate) source_operation: String,
+    /// Operation authorized to consume the capability.
     pub(crate) target_operation: String,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+/// Creates a Flow after validating a prior discovery capability.
 pub(crate) struct McpFlowCreateRequest {
+    /// Signed capability returned by discovery.
     pub(crate) capability_token: String,
+    /// System that owns the new Flow.
     pub(crate) system_id: String,
     #[serde(default = "default_catalog")]
+    /// Catalog kind bound to the capability.
     pub(crate) catalog: String,
+    /// Existing Flows selected by the agent for composition.
     pub(crate) selected_flows: Vec<McpFlowSelection>,
+    /// Optional explicit name for the new Flow.
     pub(crate) name: Option<String>,
+    /// New Flow instructions and ordered slash references.
     pub(crate) skill: String,
+    /// Optional Mermaid documentation for the new Flow.
     pub(crate) mermaid_flowchart: Option<String>,
     #[serde(default)]
+    /// Reports attached to the new Flow.
     pub(crate) report_ids: Vec<String>,
     #[serde(flatten)]
+    /// Forward-compatible fields reserved for future precondition policies.
     pub(crate) _future: std::collections::HashMap<String, Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+/// Claims carried by a signed stateless precondition capability.
 struct Claims {
-    v: String,
-    iat: i64,
-    exp: i64,
+    /// Capability format version.
+    version: String,
+    /// Unix timestamp at which the capability was issued.
+    issued_at: i64,
+    /// Unix timestamp at which the capability expires.
+    expires_at: i64,
+    /// Authenticated principal bound to the capability.
     principal: String,
+    /// Workspace bound to the capability.
     workspace: String,
+    /// System bound to the capability.
     system: String,
+    /// Catalog kind bound to the capability.
     catalog: String,
+    /// Operation that produced the capability.
     source: String,
+    /// Operation authorized to consume the capability.
     target: String,
+    /// Flow IDs and names returned by discovery.
     flows: Vec<McpFlowSelection>,
 }
 
+/// Supplies the default Flow catalog name.
 fn default_catalog() -> String {
     "flows".to_string()
 }
@@ -85,6 +125,7 @@ fn default_catalog() -> String {
     request_body = McpFlowDiscoveryRequest,
     responses((status = 200, description = "Authorized flow catalog and short-lived creation capability", body = McpFlowDiscoveryResponse))
 )]
+/// Discovers visible Flows and mints a stateless capability for composition.
 pub(crate) async fn discover_mcp_flows(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -120,12 +161,12 @@ pub(crate) async fn discover_mcp_flows(
         .collect();
     let capability_token = mint_token(
         &state,
-        Claims {
-            v: TOKEN_VERSION.to_string(),
-            iat: now,
-            exp: expires_at,
-            principal: principal.user_id.clone(),
-            workspace: principal.workspace_id.clone(),
+        &Claims {
+            version: TOKEN_VERSION.to_string(),
+            issued_at: now,
+            expires_at,
+            principal: principal.user_id,
+            workspace: principal.workspace_id,
             system: system_id.clone(),
             catalog: "flows".to_string(),
             source: "mcp.discover_flows".to_string(),
@@ -152,6 +193,7 @@ pub(crate) async fn discover_mcp_flows(
     request_body = McpFlowCreateRequest,
     responses((status = 200, description = "Created flow after MCP read-before-mutation validation", body = Flow))
 )]
+/// Creates a Flow after validating the discovery capability and composition.
 pub(crate) async fn create_mcp_flow(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -163,7 +205,7 @@ pub(crate) async fn create_mcp_flow(
         &request.capability_token,
         chrono::Utc::now().timestamp(),
     )
-    .map_err(|_| ApiError::Forbidden)?;
+    .map_err(|_error| ApiError::Forbidden)?;
     if claims.principal != principal.user_id
         || claims.workspace != principal.workspace_id
         || claims.system != normalized_system_id(&request.system_id)?
@@ -210,6 +252,7 @@ pub(crate) async fn create_mcp_flow(
     Ok(Json(flow))
 }
 
+/// Verifies the trusted gateway context and returns its principal.
 fn gateway_principal(state: &AppState, headers: &HeaderMap) -> Result<GatewayPrincipal, ApiError> {
     let secret = state
         .settings
@@ -221,10 +264,11 @@ fn gateway_principal(state: &AppState, headers: &HeaderMap) -> Result<GatewayPri
             )
         })?;
     verify_gateway_context(headers, secret, chrono::Utc::now().timestamp())
-        .map_err(|_| ApiError::Forbidden)
+        .map_err(|_error| ApiError::Forbidden)
 }
 
-fn mint_token(state: &AppState, claims: Claims) -> Result<String, ApiError> {
+/// Mints a signed stateless capability using the configured gateway secret.
+fn mint_token(state: &AppState, claims: &Claims) -> Result<String, ApiError> {
     let secret = state
         .settings
         .mcp_gateway_context_secret
@@ -235,13 +279,14 @@ fn mint_token(state: &AppState, claims: Claims) -> Result<String, ApiError> {
             )
         })?;
     encode_token(secret, claims)
-        .map_err(|_| ApiError::Configuration("failed to encode MCP capability".to_string()))
+        .map_err(|_error| ApiError::Configuration("failed to encode MCP capability".to_string()))
 }
 
-fn encode_token(secret: &str, claims: Claims) -> Result<String, serde_json::Error> {
+/// Encodes and signs capability claims without persisting them.
+fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Error> {
     let body = serde_json::to_vec(&claims)?;
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
-        .map_err(|_| serde_json::Error::io(std::io::Error::other("invalid secret")))?;
+        .map_err(|_error| serde_json::Error::io(std::io::Error::other("invalid secret")))?;
     mac.update(&body);
     Ok(format!(
         "{}.{}",
@@ -250,6 +295,7 @@ fn encode_token(secret: &str, claims: Claims) -> Result<String, serde_json::Erro
     ))
 }
 
+/// Verifies a capability against the configured gateway secret.
 fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpError> {
     let secret = state
         .settings
@@ -259,27 +305,30 @@ fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpEr
     verify_encoded_token(secret, token, now)
 }
 
+/// Verifies the encoded token signature and time claims.
 fn verify_encoded_token(secret: &str, token: &str, now: i64) -> Result<Claims, McpError> {
     let (body_hex, sig_hex) = token
         .split_once('.')
         .ok_or_else(|| mcp_error(-32000, "MCP authorization failed"))?;
-    let body = hex::decode(body_hex).map_err(|_| mcp_error(-32000, "MCP authorization failed"))?;
+    let body =
+        hex::decode(body_hex).map_err(|_error| mcp_error(-32000, "MCP authorization failed"))?;
     let signature =
-        hex::decode(sig_hex).map_err(|_| mcp_error(-32000, "MCP authorization failed"))?;
+        hex::decode(sig_hex).map_err(|_error| mcp_error(-32000, "MCP authorization failed"))?;
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
-        .map_err(|_| mcp_error(-32000, "MCP authorization failed"))?;
+        .map_err(|_error| mcp_error(-32000, "MCP authorization failed"))?;
     mac.update(&body);
     if mac.verify_slice(&signature).is_err() {
         return Err(mcp_error(-32000, "MCP authorization failed"));
     }
-    let claims: Claims =
-        serde_json::from_slice(&body).map_err(|_| mcp_error(-32000, "MCP authorization failed"))?;
-    if claims.v != TOKEN_VERSION || now < claims.iat || now >= claims.exp {
+    let claims: Claims = serde_json::from_slice(&body)
+        .map_err(|_error| mcp_error(-32000, "MCP authorization failed"))?;
+    if claims.version != TOKEN_VERSION || now < claims.issued_at || now >= claims.expires_at {
         return Err(mcp_error(-32000, "MCP authorization failed"));
     }
     Ok(claims)
 }
 
+/// Checks that every selected Flow came from the discovery catalog.
 fn selected_flows_are_in_catalog(
     selected: &[McpFlowSelection],
     catalog: &[McpFlowSelection],
@@ -292,6 +341,7 @@ fn selected_flows_are_in_catalog(
         })
 }
 
+/// Checks that every slash reference names a selected Flow.
 fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Result<(), ApiError> {
     let names: std::collections::HashSet<&str> =
         selected.iter().map(|flow| flow.name.as_str()).collect();
@@ -299,14 +349,19 @@ fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Resu
         .split_whitespace()
         .filter(|word| word.starts_with('/'))
     {
-        let reference = word.trim_matches(|c: char| {
-            !c.is_ascii_alphanumeric() && !matches!(c, '/' | '-' | '_' | '.')
+        let reference = word.trim_matches(|character: char| {
+            !character.is_ascii_alphanumeric() && !matches!(character, '/' | '-' | '_' | '.')
         });
-        if reference.len() < 2
-            || !reference[1..]
+        let Some(reference_name) = reference.strip_prefix('/') else {
+            return Err(ApiError::BadRequest(
+                "slash references must name selected catalog flows".to_string(),
+            ));
+        };
+        if reference_name.is_empty()
+            || !reference_name
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
-            || !names.contains(&reference[1..])
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+            || !names.contains(reference_name)
         {
             return Err(ApiError::BadRequest(
                 "slash references must name selected catalog flows".to_string(),
@@ -327,5 +382,40 @@ mod tests {
         }];
         assert!(validate_slash_references("run /login now", &selected).is_ok());
         assert!(validate_slash_references("run /missing now", &selected).is_err());
+    }
+
+    fn test_claims() -> Claims {
+        Claims {
+            version: TOKEN_VERSION.to_string(),
+            issued_at: 100,
+            expires_at: 160,
+            principal: "user-1".to_string(),
+            workspace: "workspace-1".to_string(),
+            system: "system-1".to_string(),
+            catalog: "flows".to_string(),
+            source: "mcp.discover_flows".to_string(),
+            target: "mcp.create_flow".to_string(),
+            flows: vec![McpFlowSelection {
+                id: "flow-1".to_string(),
+                name: "login".to_string(),
+            }],
+        }
+    }
+
+    #[test]
+    fn signed_capability_round_trips_without_storage() {
+        let token = encode_token("secret", &test_claims()).expect("token encodes");
+        let claims = verify_encoded_token("secret", &token, 120).expect("token verifies");
+        assert_eq!(claims.principal, "user-1");
+        assert_eq!(claims.flows[0].name, "login");
+    }
+
+    #[test]
+    fn signed_capability_rejects_tampering_and_expiry() {
+        let token = encode_token("secret", &test_claims()).expect("token encodes");
+        let (body, signature) = token.split_once('.').expect("token format");
+        let tampered = format!("{body}0.{signature}");
+        assert!(verify_encoded_token("secret", &tampered, 120).is_err());
+        assert!(verify_encoded_token("secret", &token, 160).is_err());
     }
 }
