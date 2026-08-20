@@ -1,7 +1,4 @@
-use super::{
-    apply_manager_stop_result, ensure_local_agent_handoff, Run, RunExecutionTarget, RunStatus,
-    StoredRun,
-};
+use super::{apply_manager_stop_result, Run, RunExecutionTarget, RunStatus, StoredRun};
 use crate::modules::api::service::{now_iso, RunTrigger};
 
 fn stored_run() -> StoredRun {
@@ -71,17 +68,9 @@ fn manager_stop_failure_stops_run_and_preserves_manager_snapshot() {
 }
 
 #[test]
-fn local_agent_handoff_is_allowed_without_starting_managed_runtime() {
-    assert!(ensure_local_agent_handoff(RunExecutionTarget::LocalAgent).is_ok());
-}
-
-#[test]
-fn managed_remote_execution_is_rejected_until_available() {
-    let error = ensure_local_agent_handoff(RunExecutionTarget::Remote)
-        .expect_err("managed remote execution must remain unavailable");
-
+fn managed_remote_execution_target_is_a_supported_api_value() {
     assert_eq!(
-        error.to_string(),
-        "bad request: managed remote execution is not available yet"
+        serde_json::to_value(RunExecutionTarget::Remote).expect("serialize remote target"),
+        serde_json::json!("remote")
     );
 }

@@ -2,7 +2,7 @@ use axum::http::HeaderMap;
 
 use super::{
     create_stored_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
-    require_system_action, required_flow_system_id, save_run, ApiError, AppState,
+    require_system_action, required_flow_system_id, save_run, start_manager_run, ApiError, AppState,
     CreateRunForFlowRequest, CreateRunOptions, ExecuteRunRequest, ReviewRequest, Run,
     RunExecutionTarget, RunStatus, StoredRun, Value,
 };
@@ -39,11 +39,8 @@ pub(crate) async fn create_manual_run_for_flow(
     Ok(stored.run)
 }
 
-/// Records a user's local-agent handoff for a ready Run.
-///
-/// Local agents run outside `FidesLayer`, so this operation deliberately does not
-/// call Runtime Agent Manager or advance the Run out of `ready`. Managed remote
-/// execution will call that runtime after it is implemented.
+/// Executes a ready Run either as a user-owned local handoff or through the
+/// managed Runtime Agent Manager.
 pub(crate) async fn execute_run(
     state: &AppState,
     headers: &HeaderMap,
@@ -56,20 +53,13 @@ pub(crate) async fn execute_run(
             "only a ready Run can be started".to_string(),
         ));
     }
-    ensure_local_agent_handoff(request.execution_target)?;
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
     stored.run.execution_target = Some(request.execution_target);
+    if matches!(request.execution_target, RunExecutionTarget::Remote) {
+        start_manager_run(state, &flow, &mut stored).await?;
+    }
     save_stored_run(state, &stored)?;
     Ok(stored.run)
-}
-
-/// Allows only user-owned local-agent handoffs until managed remote execution exists.
-fn ensure_local_agent_handoff(execution_target: RunExecutionTarget) -> Result<(), ApiError> {
-    match execution_target {
-        RunExecutionTarget::LocalAgent => Ok(()),
-        RunExecutionTarget::Remote => Err(ApiError::BadRequest(
-            "managed remote execution is not available yet".to_string(),
-        )),
-    }
 }
 
 /// Authorizes, asks the manager to stop, and persists the stopped run.

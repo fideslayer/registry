@@ -69,7 +69,9 @@ pub(crate) use run_adapter_types::{
 };
 #[cfg(test)]
 pub(crate) use run_create_service::manager_start_payload;
-pub(crate) use run_create_service::{create_stored_run_for_flow, CreateRunOptions};
+pub(crate) use run_create_service::{
+    create_stored_run_for_flow, start_manager_run, CreateRunOptions,
+};
 pub(crate) use run_request_types::{
     CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, StopRequest,
     UpdateRunRequest,

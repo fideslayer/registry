@@ -64,10 +64,6 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
 }
 
 /// Calls the runtime manager start endpoint and merges its response.
-#[expect(
-    dead_code,
-    reason = "managed remote execution remains unavailable while the runtime is WIP"
-)]
 pub(crate) async fn start_manager_run(
     state: &AppState,
     flow: &Flow,
@@ -105,13 +101,6 @@ pub(crate) async fn start_manager_run(
 }
 
 /// Builds the runtime manager start payload for a run.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 pub(crate) fn manager_start_payload(
     flow: &Flow,
     run: &Run,
@@ -156,10 +145,6 @@ pub(crate) fn manager_start_payload(
 }
 
 /// Marks a run failed because manager startup did not produce a trustworthy run.
-#[expect(
-    dead_code,
-    reason = "managed remote execution remains unavailable while the runtime is WIP"
-)]
 fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
     stored.run.status = RunStatus::Failed;
     stored.run.report = Some(format!("manager start failed: {reason}"));
@@ -167,13 +152,6 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
 }
 
 /// Selects the concrete System-scoped Environment for this Run.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,

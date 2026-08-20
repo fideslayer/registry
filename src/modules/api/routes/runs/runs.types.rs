@@ -74,8 +74,7 @@ pub enum RunExecutionTarget {
     /// Hand the Run to the user's own local agent, such as Claude Code or Codex.
     /// Registry records this selection but never launches or manages that agent.
     LocalAgent,
-    /// Run through `FidesLayer`'s managed runtime. This is reserved and currently
-    /// disabled while that runtime is under development.
+    /// Run through `FidesLayer`'s configured managed runtime.
     Remote,
 }
 
