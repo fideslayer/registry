@@ -24,16 +24,32 @@ fn flow_openapi_documents_environment_and_composition_contracts() {
     assert!(create_operation["description"]
         .as_str()
         .expect("create-flow description")
-        .contains("`/flow-name` reference"));
+        .contains("calls the Flow named"));
+    assert!(create_operation["description"]
+        .as_str()
+        .expect("create-flow description")
+        .contains("`registry__list_flows`"));
+    assert!(create_operation["description"]
+        .as_str()
+        .expect("create-flow description")
+        .contains("rather than replacing it with generic prose"));
     assert!(update_operation["description"]
         .as_str()
         .expect("update-flow description")
         .contains("`/flow-name` string"));
+    assert!(update_operation["description"]
+        .as_str()
+        .expect("update-flow description")
+        .contains("`registry__list_flows`"));
     for skill in [create_skill, update_skill] {
         assert!(skill["description"]
             .as_str()
             .expect("flow skill description")
             .contains("Flow-composition token"));
+        assert!(skill["description"]
+            .as_str()
+            .expect("flow skill description")
+            .contains("/login-email-otp"));
     }
     assert!(create_skill["description"]
         .as_str()

@@ -19,10 +19,14 @@ pub struct Flow {
     /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
     ///
     /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
-    /// textual order before the next instruction. The reference is a Flow-composition token, not a
-    /// URL. Do not include target URLs, hostnames, ports, deployment names, credentials, or
-    /// execution location. The selected Registry-owned Environment supplies target-specific access
-    /// instructions when a Run is created.
+    /// textual order before the next instruction. Before authoring `skill`, list the authorized
+    /// workspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested
+    /// prerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose
+    /// it with its exact `/flow-name` token rather than replacing it with generic prose. For example,
+    /// start a Flow with `/login-email-otp` before its follow-on instructions. The reference is a
+    /// Flow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment
+    /// names, credentials, or execution location. The selected Registry-owned Environment supplies
+    /// target-specific access instructions when a Run is created.
     #[serde(default, alias = "goal")]
     pub(crate) skill: String,
     /// Optional safe Mermaid flowchart source that documents this Flow.
