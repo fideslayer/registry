@@ -3,8 +3,8 @@ use axum::http::{header, HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use super::{
-    bearer_token, load_runs, systems_repository::load_system, ApiError, AppState, Flow, Run,
-    StoredRun,
+    bearer_token, load_runs, systems_repository::load_system, verify_gateway_context, ApiError,
+    AppState, Flow, Run, StoredRun,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -30,7 +30,22 @@ pub(crate) async fn can_view_system(
     system_id: &str,
 ) -> Result<bool, ApiError> {
     let system_id = normalized_system_id(system_id)?;
+    if let Some(allowed) = gateway_context_can_view_system(state, headers, &system_id) {
+        return Ok(allowed);
+    }
     authorize_system_action(state, headers, &system_id, SystemAction::ViewSystem).await
+}
+
+/// Checks whether a verified gateway context scopes the system to the selected workspace.
+fn gateway_context_can_view_system(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+) -> Option<bool> {
+    let secret = state.settings.mcp_gateway_context_secret.as_deref()?;
+    let principal = verify_gateway_context(headers, secret, chrono::Utc::now().timestamp()).ok()?;
+    let workspace_id = load_system(state, system_id).ok()??.workspace_id;
+    Some(workspace_id == principal.workspace_id)
 }
 
 /// Requires an Auth Service workspace-membership decision for a supplied workspace.

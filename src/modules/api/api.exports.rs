@@ -41,11 +41,11 @@ pub(crate) use health_route::health;
 pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};
 pub(crate) use mcp_authorization::{require_flow_access, visible_flows};
 pub(crate) use mcp_context::GatewayPrincipal;
+pub(crate) use mcp_context::verify_gateway_context;
 pub(crate) use mcp_route::mcp;
 pub(crate) use mcp_precondition::{create_mcp_flow, discover_mcp_flows};
 pub(crate) use mcp_read_tools::mcp_read_tool;
-#[cfg(test)]
-pub(crate) use mcp_context::verify_gateway_context;
+
 #[cfg(test)]
 pub(crate) use mcp_service::mcp_tool_names;
 pub(crate) use mcp_service::{mcp_tool_is_mutating, mcp_tools, validate_mcp_settings};
