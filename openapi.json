@@ -112,6 +112,37 @@
         "x-mcp-hide": true
       }
     },
+    "/api/v1/flows/create-after-discovery": {
+      "post": {
+        "tags": [
+          "mcp_precondition"
+        ],
+        "summary": "Creates a Flow after validating the discovery capability and composition.",
+        "operationId": "create_flow_after_discovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpFlowCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created flow after MCP read-before-mutation validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/flows/{flow_id}": {
       "get": {
         "tags": [
@@ -237,69 +268,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/mcp/flows/create": {
-      "post": {
-        "tags": [
-          "mcp_precondition"
-        ],
-        "summary": "Creates a Flow after validating the discovery capability and composition.",
-        "operationId": "create_flow_after_discovery",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/McpFlowCreateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Created flow after MCP read-before-mutation validation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Flow"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/mcp/flows/discover": {
-      "post": {
-        "tags": [
-          "mcp_precondition"
-        ],
-        "summary": "Discovers visible Flows and mints a stateless capability for composition.",
-        "operationId": "list_flows_for_precondition",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/McpFlowDiscoveryRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Authorized flow catalog and short-lived creation capability",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/McpFlowDiscoveryResponse"
-                }
-              }
-            }
-          }
-        },
-        "x-mcp-read-only": true
       }
     },
     "/api/v1/release-checks": {
@@ -3116,77 +3084,6 @@
         },
         "additionalProperties": {
           "description": "Forward-compatible fields reserved for future precondition policies."
-        }
-      },
-      "McpFlowDiscoveryRequest": {
-        "type": "object",
-        "description": "Requests a scoped catalog discovery for a dependent operation.",
-        "required": [
-          "system_id"
-        ],
-        "properties": {
-          "catalog": {
-            "type": "string",
-            "description": "Catalog kind being discovered."
-          },
-          "operation": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Dependent operation that will consume the capability."
-          },
-          "system_id": {
-            "type": "string",
-            "description": "System whose visible Flows should be discovered."
-          }
-        }
-      },
-      "McpFlowDiscoveryResponse": {
-        "type": "object",
-        "description": "Returns a visible Flow catalog and its stateless capability.",
-        "required": [
-          "catalog",
-          "system_id",
-          "flows",
-          "capability_token",
-          "expires_at",
-          "source_operation",
-          "target_operation"
-        ],
-        "properties": {
-          "capability_token": {
-            "type": "string",
-            "description": "Signed short-lived capability consumed by the dependent operation."
-          },
-          "catalog": {
-            "type": "string",
-            "description": "Catalog kind included in the capability."
-          },
-          "expires_at": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Unix timestamp at which the capability expires."
-          },
-          "flows": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Flow"
-            },
-            "description": "Flows visible to the authenticated principal."
-          },
-          "source_operation": {
-            "type": "string",
-            "description": "Operation that produced the capability."
-          },
-          "system_id": {
-            "type": "string",
-            "description": "System scope of the catalog."
-          },
-          "target_operation": {
-            "type": "string",
-            "description": "Operation authorized to consume the capability."
-          }
         }
       },
       "McpFlowSelection": {

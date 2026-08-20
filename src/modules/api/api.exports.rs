@@ -42,7 +42,7 @@ pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_
 pub(crate) use mcp_authorization::{require_flow_access, visible_flows};
 pub(crate) use mcp_context::GatewayPrincipal;
 pub(crate) use mcp_route::mcp;
-pub(crate) use mcp_precondition::{create_mcp_flow, discover_mcp_flows};
+pub(crate) use mcp_precondition::create_flow_after_discovery;
 pub(crate) use mcp_read_tools::mcp_read_tool;
 #[cfg(test)]
 pub(crate) use mcp_context::verify_gateway_context;
