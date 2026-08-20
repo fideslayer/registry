@@ -72,6 +72,9 @@ mod evidence_types;
 #[path = "routes/flows/create/controller.rs"]
 /// Provides internal `flows_create_controller` behavior.
 mod flows_create_controller;
+#[path = "routes/flows/create.request.rs"]
+/// Provides internal `flows_create_request` behavior.
+mod flows_create_request;
 #[path = "routes/flows/create/service.rs"]
 /// Provides internal `flows_create_service` behavior.
 mod flows_create_service;

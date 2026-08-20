@@ -43,29 +43,6 @@ pub(crate) mod access_policy;
 #[path = "flowchart.rs"]
 pub(crate) mod flowchart;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Create flow request data used by the product API server.
-pub struct CreateFlowRequest {
-    /// Owning System id for this Flow.
-    pub(crate) system_id: Option<String>,
-    /// Name value for this API data type.
-    pub(crate) name: Option<String>,
-    /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
-    ///
-    /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
-    /// textual order before the next instruction. The reference is a Flow-composition token, not a
-    /// URL. Do not include target URLs, hostnames, ports, deployment names, credentials, or
-    /// execution location. The selected Registry-owned Environment supplies target-specific access
-    /// instructions when a Run is created.
-    pub(crate) skill: String,
-    /// Optional safe Mermaid flowchart source that documents this Flow.
-    #[schema(min_length = 1, max_length = 20480)]
-    pub(crate) mermaid_flowchart: Option<String>,
-    /// Active Report identifiers owned by the same System as this Flow.
-    #[serde(default)]
-    pub(crate) report_ids: Vec<String>,
-}
-
 /// Rejects report links that are unavailable or owned by a different System.
 pub(crate) fn validate_report_ids(
     report_ids: &[String],
