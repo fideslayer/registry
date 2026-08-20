@@ -1,4 +1,4 @@
-use crate::modules::api::service::DeploymentEnvironment;
+use crate::modules::api::service::{DeploymentEnvironment, Report};
 
 #[test]
 fn flow_shared_types_have_nonzero_layouts() {
@@ -19,6 +19,27 @@ fn legacy_flow_goal_deserializes_as_the_flow_skill() {
 
     assert_eq!(flow.skill, "Complete a purchase.");
     assert_eq!(flow.mermaid_flowchart, "flowchart TD\nStart --> Complete");
+}
+
+#[test]
+fn flow_report_links_reject_missing_and_cross_system_reports() {
+    let reports = vec![Report {
+        id: "report-system-a".to_string(),
+        system_id: "system-a".to_string(),
+        name: "Checkout evidence".to_string(),
+        description: None,
+        template: serde_json::json!({"questions": ["Was checkout successful?"]}),
+        created_at: "2026-08-17T00:00:00Z".to_string(),
+        updated_at: "2026-08-17T00:00:00Z".to_string(),
+        deleted_at: None,
+    }];
+
+    assert!(
+        super::validate_report_ids(&["missing-report".to_string()], "system-a", &reports).is_err()
+    );
+    assert!(
+        super::validate_report_ids(&["report-system-a".to_string()], "system-b", &reports).is_err()
+    );
 }
 
 #[test]

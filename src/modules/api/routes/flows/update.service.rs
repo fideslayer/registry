@@ -1,10 +1,11 @@
 use axum::http::HeaderMap;
 
 use super::{
-    load_flow, require_system_action, save_flow, ApiError, AppState, Flow, UpdateFlowRequest,
+    load_flow, load_reports, require_system_action, save_flow, ApiError, AppState, Flow,
+    UpdateFlowRequest,
 };
 use crate::modules::api::service::flows_route_service::{
-    access_policy, flowchart::validate_mermaid_flowchart,
+    access_policy, flowchart::validate_mermaid_flowchart, validate_report_ids,
 };
 
 /// Validates, authorizes, and persists an update to one Flow.
@@ -23,6 +24,8 @@ pub(crate) async fn update_flow(
         access_policy::SystemAction::EditFlow,
     )
     .await?;
+    let reports = state.with_db(load_reports)?;
+    validate_report_ids(&flow.report_ids, system_id, &reports)?;
     state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
 }
@@ -45,6 +48,9 @@ pub(crate) fn flow_for_update_request(
     }
     if let Some(mermaid_flowchart) = request.mermaid_flowchart.as_deref() {
         flow.mermaid_flowchart = validate_mermaid_flowchart(mermaid_flowchart)?;
+    }
+    if let Some(report_ids) = &request.report_ids {
+        flow.report_ids.clone_from(report_ids);
     }
     Ok(flow)
 }

@@ -9,12 +9,14 @@ fn flow_for_update_request_preserves_identity_and_system() {
             name: "Original flow".to_string(),
             skill: "Verify checkout".to_string(),
             mermaid_flowchart: String::new(),
+            report_ids: Vec::new(),
             created_at: "2026-08-12T00:00:00Z".to_string(),
         },
         &UpdateFlowRequest {
             name: Some("Checkout purchase".to_string()),
             skill: Some("Verify a customer can complete a purchase".to_string()),
             mermaid_flowchart: None,
+            report_ids: None,
         },
     )
     .expect("valid update request");
@@ -37,6 +39,7 @@ fn flow_for_update_request_changes_only_supplied_fields() {
             name: "Original flow".to_string(),
             skill: "Verify checkout".to_string(),
             mermaid_flowchart: String::new(),
+            report_ids: Vec::new(),
             created_at: "2026-08-12T00:00:00Z".to_string(),
         },
         &request,

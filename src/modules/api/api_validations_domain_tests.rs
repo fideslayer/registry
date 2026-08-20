@@ -169,6 +169,7 @@ fn validation_synthesis_projects_evidence_requirements_matrix() {
         name: "Checkout smoke".to_string(),
         skill: "Complete checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
+        report_ids: Vec::new(),
         created_at: now_iso(),
     };
     let mut run = stored_run_for_test();

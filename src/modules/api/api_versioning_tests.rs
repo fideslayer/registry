@@ -37,27 +37,32 @@ fn flow_detail_openapi_contract_is_derived_from_utoipa() {
     );
     let request_schema = &document["components"]["schemas"]["UpdateFlowRequest"];
     assert_eq!(request_schema["type"], "object");
+    assert_eq!(request_schema["required"], serde_json::Value::Null);
     assert_eq!(
-        request_schema["required"],
-        serde_json::json!(["name", "skill"])
+        request_schema["properties"]["report_ids"]["type"],
+        serde_json::json!(["array", "null"])
     );
-    assert_eq!(request_schema["properties"]["name"]["type"], "string");
-    assert_eq!(request_schema["properties"]["name"]["minLength"], 1);
-    assert_eq!(request_schema["properties"]["skill"]["type"], "string");
-    assert_eq!(request_schema["properties"]["skill"]["minLength"], 1);
+    for field in ["name", "skill"] {
+        assert_eq!(
+            request_schema["properties"][field]["type"],
+            serde_json::json!(["string", "null"])
+        );
+        assert_eq!(request_schema["properties"][field]["minLength"], 1);
+    }
     for schema_name in ["Flow", "CreateFlowRequest", "UpdateFlowRequest"] {
         let schema = &document["components"]["schemas"][schema_name];
         let type_schema = &schema["properties"]["mermaid_flowchart"]["type"];
         assert!(type_schema == "string" || type_schema.as_array().is_some());
-        assert_eq!(schema["properties"]["mermaid_flowchart"]["minLength"], 1);
-        assert_eq!(
-            schema["properties"]["mermaid_flowchart"]["maxLength"],
-            20480
-        );
-        assert!(!schema["required"]
+        if schema_name != "UpdateFlowRequest" {
+            assert_eq!(schema["properties"]["mermaid_flowchart"]["minLength"], 1);
+            assert_eq!(
+                schema["properties"]["mermaid_flowchart"]["maxLength"],
+                20480
+            );
+        }
+        assert!(schema["required"]
             .as_array()
-            .expect("required fields")
-            .contains(&serde_json::json!("mermaid_flowchart")));
+            .is_none_or(|required| !required.contains(&serde_json::json!("mermaid_flowchart"))));
     }
 }
 

@@ -174,6 +174,7 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
             .map(validate_mermaid_flowchart)
             .transpose()?
             .unwrap_or_default(),
+        report_ids: Vec::new(),
         created_at: now_iso(),
     })
 }

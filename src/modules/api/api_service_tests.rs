@@ -126,6 +126,7 @@ fn flow_for_test() -> Flow {
         name: "Checkout".to_string(),
         skill: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
+        report_ids: Vec::new(),
         created_at: now_iso(),
     }
 }

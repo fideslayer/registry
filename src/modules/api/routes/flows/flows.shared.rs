@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::modules::api::service::{ApiError, Report};
+
 #[cfg(test)]
 #[path = "flows.shared_tests.rs"]
 mod tests;
@@ -27,6 +29,9 @@ pub struct Flow {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[schema(min_length = 1, max_length = 20480)]
     pub(crate) mermaid_flowchart: String,
+    /// Stable identifiers for active System-owned Reports evaluated during each Run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) report_ids: Vec<String>,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
 }
@@ -56,4 +61,26 @@ pub struct CreateFlowRequest {
     /// Optional safe Mermaid flowchart source that documents this Flow.
     #[schema(min_length = 1, max_length = 20480)]
     pub(crate) mermaid_flowchart: Option<String>,
+    /// Active Report identifiers owned by the same System as this Flow.
+    #[serde(default)]
+    pub(crate) report_ids: Vec<String>,
+}
+
+/// Rejects report links that are unavailable or owned by a different System.
+pub(crate) fn validate_report_ids(
+    report_ids: &[String],
+    system_id: &str,
+    reports: &[Report],
+) -> Result<(), ApiError> {
+    if report_ids.iter().all(|report_id| {
+        reports
+            .iter()
+            .any(|report| report.id == *report_id && report.system_id == system_id)
+    }) {
+        Ok(())
+    } else {
+        Err(ApiError::BadRequest(
+            "report_ids must reference active Reports owned by the Flow System".to_string(),
+        ))
+    }
 }

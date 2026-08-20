@@ -29,4 +29,7 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional Mermaid Flowchart source supplied by an authorized MCP client.
     #[serde(default)]
     pub(crate) mermaid_flowchart: Option<String>,
+    /// Optional replacement active Report identifiers owned by the Flow System.
+    #[serde(default)]
+    pub(crate) report_ids: Option<Vec<String>>,
 }
