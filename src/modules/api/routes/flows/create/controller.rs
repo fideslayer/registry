@@ -16,7 +16,7 @@ use crate::modules::api::service::flows_create_service::create_flow as create_fl
 #[utoipa::path(
     post,
     path = "/api/v1/flows",
-    extensions(("x-mcp-expose" = json!(false))),
+    extensions(("x-mcp-hide" = json!(true))),
     request_body = CreateFlowRequest,
     responses((status = 200, description = "Created flow", body = Flow))
 )]
