@@ -13,6 +13,9 @@ use serde_json::Value;
 use uuid::Uuid;
 
 include!("api.service.core_routes.rs");
+#[path = "routes/flows/flow.entity.rs"]
+/// Provides internal `flows_flow_entity` behavior.
+mod flows_flow_entity;
 #[path = "routes/flows/flows.shared.rs"]
 /// Provides internal `flows_route_service` behavior.
 pub(crate) mod flows_route_service;

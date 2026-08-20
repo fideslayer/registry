@@ -35,7 +35,7 @@ pub(crate) use flows_list_controller::list_flows;
 pub(crate) use flows_get_controller::get_flow;
 pub(crate) use flows_update_controller::update_flow;
 pub(crate) use flows_create_request::CreateFlowRequest;
-pub(crate) use flows_route_service::Flow;
+pub(crate) use flows_flow_entity::Flow;
 pub(crate) use flows_update_request::UpdateFlowRequest;
 pub(crate) use health_route::health;
 pub(crate) use token_attribute_profile::{get_token_attribute_profile, put_token_attribute_profile};
