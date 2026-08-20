@@ -85,7 +85,7 @@
           "flows_create_controller"
         ],
         "summary": "Creates an environment-agnostic standalone or composite Flow; `/flow-name` in `skill` calls a named Flow.",
-        "description": "A Flow can stand alone or compose other Flows. Each `/flow-name` reference calls the Flow named\n`flow-name` in textual order before the next instruction. The reference is a composition token,\nnot a URL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location in `skill`; the selected Registry-owned Environment supplies target-specific\naccess instructions when a Run is created.",
+        "description": "A Flow can stand alone or compose other Flows. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose it\nwith its exact `/flow-name` token rather than replacing it with generic prose. Each `/flow-name`\nreference calls the Flow named `flow-name` in textual order before the next instruction. The\nreference is a composition token, not a URL. Do not include target URLs, hostnames, ports,\ndeployment names, credentials, or execution location in `skill`; the selected Registry-owned\nEnvironment supplies target-specific access instructions when a Run is created.",
         "operationId": "create_flow",
         "requestBody": {
           "content": {
@@ -150,7 +150,7 @@
           "flows_update_controller"
         ],
         "summary": "Updates one persisted standalone or composite Flow after authorization for its owning System.",
-        "description": "A `/flow-name` string in `skill` calls the Flow named `flow-name` in textual order before the\nnext instruction. The reference is a Flow-composition token, not a URL; target-specific access\ninstructions belong to the selected Registry-owned Environment.",
+        "description": "Before authoring `skill`, list the authorized workspace's existing Flows. In an MCP client, call\n`registry__list_flows`; when a requested prerequisite (such as sign-in, email OTP, setup, or\nnavigation) has an existing Flow, compose it with its exact `/flow-name` token rather than\nreplacing it with generic prose. A `/flow-name` string in `skill` calls the Flow named\n`flow-name` in textual order before the next instruction. The reference is a Flow-composition\ntoken, not a URL; target-specific access instructions belong to the selected Registry-owned\nEnvironment.",
         "operationId": "update_flow",
         "parameters": [
           {
@@ -2508,7 +2508,7 @@
           },
           "skill": {
             "type": "string",
-            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created."
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment\nnames, credentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created."
           },
           "system_id": {
             "type": [
@@ -2966,7 +2966,7 @@
           },
           "skill": {
             "type": "string",
-            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created."
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment\nnames, credentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created."
           },
           "system_id": {
             "type": [
@@ -3805,7 +3805,7 @@
               "string",
               "null"
             ],
-            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not add target URLs, hostnames, ports, deployment names, credentials, or execution\nlocation. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created.",
+            "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not add target URLs, hostnames, ports, deployment names,\ncredentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created.",
             "minLength": 1
           }
         }
