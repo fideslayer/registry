@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, load_environment_settings,
-    now_iso, save_run, startup_task, AppState, DeploymentEnvironment, EnvironmentRef,
+    load_reports, now_iso, save_run, startup_task, AppState, DeploymentEnvironment, EnvironmentRef,
     EnvironmentSettings, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
@@ -73,11 +73,13 @@ pub(crate) async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let environment_settings = state.with_db(load_environment_settings)?;
+    let (environment_settings, reports) =
+        state.with_db(|db| Ok((load_environment_settings(db)?, load_reports(db)?)))?;
     let manager_start = manager_start_payload(
         flow,
         &stored.run,
         &environment_settings,
+        &reports,
         &state.settings.api_base_url,
     )?;
     let mut trace_headers = HeaderMap::new();
@@ -114,6 +116,7 @@ pub(crate) fn manager_start_payload(
     flow: &Flow,
     run: &Run,
     settings: &EnvironmentSettings,
+    reports: &[super::Report],
     api_base_url: &str,
 ) -> Result<Value, ApiError> {
     let run_prefix = run.id.chars().take(8).collect::<String>();
@@ -136,7 +139,7 @@ pub(crate) fn manager_start_payload(
     Ok(serde_json::json!({
         "name": format!("fideslayer-run-{run_prefix}"),
         "env": {
-            "BRIDGE_FIDESLAYER_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings))?,
+            "BRIDGE_FIDESLAYER_TASK_JSON": serde_json::to_string(&startup_task(flow, run, settings, reports))?,
             "FIDESLAYER_RUN_ID": run.id,
             "FIDESLAYER_FLOW_ID": flow.id,
             "FIDESLAYER_SYSTEM_NAME": system_name,

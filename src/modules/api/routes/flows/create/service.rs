@@ -1,11 +1,11 @@
 use axum::http::HeaderMap;
 
 use super::{
-    normalized_system_id, now_iso, require_system_action, save_flow, truncate, ApiError, AppState,
-    CreateFlowRequest, Flow, Uuid,
+    load_reports, normalized_system_id, now_iso, require_system_action, save_flow, truncate,
+    ApiError, AppState, CreateFlowRequest, Flow, Uuid,
 };
 use crate::modules::api::service::flows_route_service::{
-    access_policy, flowchart::validate_mermaid_flowchart,
+    access_policy, flowchart::validate_mermaid_flowchart, validate_report_ids,
 };
 
 /// Validates, authorizes, and persists a newly created flow.
@@ -22,7 +22,13 @@ pub(crate) async fn create_flow(
         access_policy::SystemAction::EditFlow,
     )
     .await?;
+    let reports = state.with_db(load_reports)?;
     let flow = flow_for_create_request(request, system_id, Uuid::new_v4().to_string(), now_iso())?;
+    validate_report_ids(
+        &flow.report_ids,
+        flow.system_id.as_deref().ok_or(ApiError::NotFound)?,
+        &reports,
+    )?;
 
     state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
@@ -53,6 +59,7 @@ fn flow_for_create_request(
             .map(validate_mermaid_flowchart)
             .transpose()?
             .unwrap_or_default(),
+        report_ids: request.report_ids,
         created_at,
     })
 }

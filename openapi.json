@@ -937,6 +937,7 @@
           {
             "name": "workspace_id",
             "in": "query",
+            "description": "Holds the `workspace_id` value.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2498,6 +2499,13 @@
             ],
             "description": "Name value for this API data type."
           },
+          "report_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Active Report identifiers owned by the same System as this Flow."
+          },
           "skill": {
             "type": "string",
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. The reference is a Flow-composition token, not a\nURL. Do not include target URLs, hostnames, ports, deployment names, credentials, or\nexecution location. The selected Registry-owned Environment supplies target-specific access\ninstructions when a Run is created."
@@ -2583,16 +2591,19 @@
       },
       "CreateSystemRequest": {
         "type": "object",
+        "description": "Defines the `CreateSystemRequest` internal type.",
         "required": [
           "name",
           "workspace_id"
         ],
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `workspace_id` value."
           }
         }
       },
@@ -2945,6 +2956,13 @@
           "name": {
             "type": "string",
             "description": "Name value for this API data type."
+          },
+          "report_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Stable identifiers for active System-owned Reports evaluated during each Run."
           },
           "skill": {
             "type": "string",
@@ -3618,6 +3636,7 @@
       },
       "System": {
         "type": "object",
+        "description": "Defines the `System` internal type.",
         "required": [
           "id",
           "name",
@@ -3625,13 +3644,16 @@
         ],
         "properties": {
           "id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `id` value."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `workspace_id` value."
           }
         }
       },
@@ -3768,6 +3790,16 @@
             "description": "Optional replacement human-readable Flow name.",
             "minLength": 1
           },
+          "report_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional replacement active Report identifiers owned by the Flow System."
+          },
           "skill": {
             "type": [
               "string",
@@ -3828,12 +3860,14 @@
       },
       "UpdateSystemRequest": {
         "type": "object",
+        "description": "Defines the `UpdateSystemRequest` internal type.",
         "required": [
           "name"
         ],
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           }
         }
       },
@@ -4002,11 +4036,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceExportSystem"
-            }
+            },
+            "description": "Holds the `systems` value."
           },
           "version": {
             "type": "integer",
             "format": "int32",
+            "description": "Holds the `version` value.",
             "minimum": 0
           }
         }
@@ -4019,7 +4055,8 @@
         ],
         "properties": {
           "prompt": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `prompt` value."
           }
         }
       },
@@ -4035,13 +4072,16 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Optional validated Mermaid source for rendering the Flow's composition."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           },
           "skill": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `skill` value."
           }
         }
       },
@@ -4056,6 +4096,7 @@
         "properties": {
           "environments": {
             "type": "object",
+            "description": "Holds the `environments` value.",
             "additionalProperties": {
               "$ref": "#/components/schemas/WorkspaceExportEnvironment"
             },
@@ -4067,10 +4108,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceExportFlow"
-            }
+            },
+            "description": "Holds the `flows` value."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           }
         }
       },
@@ -4086,11 +4129,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceExportSystem"
-            }
+            },
+            "description": "Holds the `systems` value."
           },
           "version": {
             "type": "integer",
             "format": "int32",
+            "description": "Holds the `version` value.",
             "minimum": 0
           }
         }
@@ -4111,7 +4156,8 @@
         ],
         "properties": {
           "decision": {
-            "$ref": "#/components/schemas/WorkspaceImportDecision"
+            "$ref": "#/components/schemas/WorkspaceImportDecision",
+            "description": "Holds the `decision` value."
           }
         }
       },
@@ -4124,7 +4170,8 @@
         ],
         "properties": {
           "plan_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `plan_id` value."
           },
           "result": {
             "oneOf": [
@@ -4132,12 +4179,14 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/WorkspaceImportResult"
+                "$ref": "#/components/schemas/WorkspaceImportResult",
+                "description": "Holds the `result` value."
               }
             ]
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `status` value."
           }
         }
       },
@@ -4160,40 +4209,49 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceImportPlanBlocker"
-            }
+            },
+            "description": "Holds the `blockers` value."
           },
           "environments": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceImportPlanEnvironment"
-            }
+            },
+            "description": "Holds the `environments` value."
           },
           "flows": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceImportPlanFlow"
-            }
+            },
+            "description": "Holds the `flows` value."
           },
           "plan_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `plan_id` value."
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `status` value."
           },
           "summary": {
-            "$ref": "#/components/schemas/WorkspaceImportPlanSummary"
+            "$ref": "#/components/schemas/WorkspaceImportPlanSummary",
+            "description": "Holds the `summary` value."
           },
           "systems": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkspaceImportPlanSystem"
-            }
+            },
+            "description": "Holds the `systems` value."
           },
           "valid": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Holds the `valid` value."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `workspace_id` value."
           }
         }
       },
@@ -4219,16 +4277,20 @@
         ],
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `code` value."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `message` value."
           },
           "resource_key": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `resource_key` value."
           },
           "resource_type": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `resource_type` value."
           }
         }
       },
@@ -4243,28 +4305,34 @@
         ],
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction",
+            "description": "Holds the `action` value."
           },
           "current_prompt": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Holds the `current_prompt` value."
           },
           "current_system": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Holds the `current_system` value."
           },
           "key": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `key` value."
           },
           "proposed_prompt": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `proposed_prompt` value."
           },
           "system": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `system` value."
           }
         }
       },
@@ -4279,16 +4347,20 @@
         ],
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction",
+            "description": "Holds the `action` value."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           },
           "skill": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `skill` value."
           },
           "system": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `system` value."
           }
         }
       },
@@ -4307,30 +4379,37 @@
         "properties": {
           "conflicts": {
             "type": "integer",
+            "description": "Holds the `conflicts` value.",
             "minimum": 0
           },
           "environments_create": {
             "type": "integer",
+            "description": "Holds the `environments_create` value.",
             "minimum": 0
           },
           "environments_unchanged": {
             "type": "integer",
+            "description": "Holds the `environments_unchanged` value.",
             "minimum": 0
           },
           "environments_update": {
             "type": "integer",
+            "description": "Holds the `environments_update` value.",
             "minimum": 0
           },
           "flows_create": {
             "type": "integer",
+            "description": "Holds the `flows_create` value.",
             "minimum": 0
           },
           "systems_create": {
             "type": "integer",
+            "description": "Holds the `systems_create` value.",
             "minimum": 0
           },
           "systems_reuse": {
             "type": "integer",
+            "description": "Holds the `systems_reuse` value.",
             "minimum": 0
           }
         }
@@ -4344,10 +4423,12 @@
         ],
         "properties": {
           "action": {
-            "$ref": "#/components/schemas/WorkspaceImportPlanAction"
+            "$ref": "#/components/schemas/WorkspaceImportPlanAction",
+            "description": "Holds the `action` value."
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `name` value."
           }
         }
       },
@@ -4363,10 +4444,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/System"
-            }
+            },
+            "description": "Holds the `systems` value."
           },
           "workspace_id": {
-            "type": "string"
+            "type": "string",
+            "description": "Holds the `workspace_id` value."
           }
         }
       }

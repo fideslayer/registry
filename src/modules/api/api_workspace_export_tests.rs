@@ -96,6 +96,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                     name: "Checkout flow".to_string(),
                     skill: "Complete checkout.".to_string(),
                     mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
+                    report_ids: Vec::new(),
                     created_at: "2026-01-02T00:00:00Z".to_string(),
                 },
             )?;

@@ -12,6 +12,7 @@ fn flow_for_create_request_uses_a_goal_based_name_for_blank_names() {
         name: Some("  ".to_string()),
         skill: "Verify a customer can complete checkout".to_string(),
         mermaid_flowchart: Some(FLOWCHART.to_string()),
+        report_ids: Vec::new(),
     };
 
     let flow = flow_for_create_request(
@@ -35,6 +36,7 @@ fn flow_for_create_request_normalizes_a_valid_flowchart() {
         name: None,
         skill: "Verify checkout".to_string(),
         mermaid_flowchart: Some("\r\nflowchart LR\r\nStart --> Complete\r\n".to_string()),
+        report_ids: Vec::new(),
     };
 
     let flow = flow_for_create_request(
@@ -57,6 +59,7 @@ fn flow_for_update_request_replaces_the_normalized_flowchart() {
             name: Some("Original flow".to_string()),
             skill: "Verify checkout".to_string(),
             mermaid_flowchart: Some(FLOWCHART.to_string()),
+            report_ids: Vec::new(),
         },
         "system-1".to_string(),
         "flow-1".to_string(),
@@ -70,6 +73,7 @@ fn flow_for_update_request_replaces_the_normalized_flowchart() {
             name: Some("Checkout purchase".to_string()),
             skill: Some("Verify a customer can complete a purchase".to_string()),
             mermaid_flowchart: Some("flowchart LR\nStart --> Complete".to_string()),
+            report_ids: None,
         },
     )
     .expect("valid update request");
