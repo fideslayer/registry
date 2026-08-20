@@ -108,7 +108,8 @@
               }
             }
           }
-        }
+        },
+        "x-mcp-expose": false
       }
     },
     "/api/v1/flows/{flow_id}": {
@@ -236,6 +237,68 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/mcp/flows/create": {
+      "post": {
+        "tags": [
+          "mcp_precondition"
+        ],
+        "operationId": "create_flow_after_discovery",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpFlowCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created flow after MCP read-before-mutation validation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Flow"
+                }
+              }
+            }
+          }
+        },
+        "x-mcp-expose": true
+      }
+    },
+    "/api/v1/mcp/flows/discover": {
+      "post": {
+        "tags": [
+          "mcp_precondition"
+        ],
+        "operationId": "list_flows_for_precondition",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpFlowDiscoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized flow catalog and short-lived creation capability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpFlowDiscoveryResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-mcp-expose": true
       }
     },
     "/api/v1/release-checks": {
@@ -2992,6 +3055,128 @@
           "service": {
             "type": "string",
             "description": "Service value for this API data type."
+          }
+        }
+      },
+      "McpFlowCreateRequest": {
+        "type": "object",
+        "required": [
+          "capability_token",
+          "system_id",
+          "selected_flows",
+          "skill"
+        ],
+        "properties": {
+          "capability_token": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "mermaid_flowchart": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "report_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selected_flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpFlowSelection"
+            }
+          },
+          "skill": {
+            "type": "string"
+          },
+          "system_id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {}
+      },
+      "McpFlowDiscoveryRequest": {
+        "type": "object",
+        "required": [
+          "system_id"
+        ],
+        "properties": {
+          "catalog": {
+            "type": "string"
+          },
+          "operation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "system_id": {
+            "type": "string"
+          }
+        }
+      },
+      "McpFlowDiscoveryResponse": {
+        "type": "object",
+        "required": [
+          "catalog",
+          "system_id",
+          "flows",
+          "capability_token",
+          "expires_at",
+          "source_operation",
+          "target_operation"
+        ],
+        "properties": {
+          "capability_token": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Flow"
+            }
+          },
+          "source_operation": {
+            "type": "string"
+          },
+          "system_id": {
+            "type": "string"
+          },
+          "target_operation": {
+            "type": "string"
+          }
+        }
+      },
+      "McpFlowSelection": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

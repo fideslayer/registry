@@ -12,6 +12,8 @@
     flows_update_controller::update_flow,
     health_route::health,
     mcp_route::mcp,
+    mcp_precondition::discover_mcp_flows,
+    mcp_precondition::create_mcp_flow,
     reports_route::list_reports,
     reports_route::create_report,
     reports_route::get_report,

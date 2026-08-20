@@ -37,6 +37,9 @@ mod mcp_authorization;
 #[path = "routes/mcp/mcp.context.rs"]
 /// Provides internal `mcp_context` behavior.
 mod mcp_context;
+#[path = "routes/mcp/mcp.precondition.rs"]
+/// Provides stateless MCP read-before-mutation flow capabilities.
+mod mcp_precondition;
 #[path = "routes/mcp/mcp.read_tools.rs"]
 /// Provides internal `mcp_read_tools` behavior.
 mod mcp_read_tools;
