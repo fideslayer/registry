@@ -121,7 +121,7 @@ fn default_catalog() -> String {
     post,
     path = "/api/v1/mcp/flows/discover",
     operation_id = "list_flows_for_precondition",
-    extensions(("x-mcp-expose" = json!(true))),
+    extensions(("x-mcp-expose" = json!(true)), ("x-mcp-read-only" = json!(true))),
     request_body = McpFlowDiscoveryRequest,
     responses((status = 200, description = "Authorized flow catalog and short-lived creation capability", body = McpFlowDiscoveryResponse))
 )]
