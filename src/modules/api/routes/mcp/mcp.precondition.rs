@@ -121,7 +121,7 @@ fn default_catalog() -> String {
     post,
     path = "/api/v1/mcp/flows/discover",
     operation_id = "list_flows_for_precondition",
-    extensions(("x-mcp-expose" = json!(true)), ("x-mcp-read-only" = json!(true))),
+    extensions(("x-mcp-read-only" = json!(true))),
     request_body = McpFlowDiscoveryRequest,
     responses((status = 200, description = "Authorized flow catalog and short-lived creation capability", body = McpFlowDiscoveryResponse))
 )]
@@ -189,7 +189,6 @@ pub(crate) async fn discover_mcp_flows(
     post,
     path = "/api/v1/mcp/flows/create",
     operation_id = "create_flow_after_discovery",
-    extensions(("x-mcp-expose" = json!(true))),
     request_body = McpFlowCreateRequest,
     responses((status = 200, description = "Created flow after MCP read-before-mutation validation", body = Flow))
 )]

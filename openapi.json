@@ -109,7 +109,7 @@
             }
           }
         },
-        "x-mcp-expose": false
+        "x-mcp-hide": true
       }
     },
     "/api/v1/flows/{flow_id}": {
@@ -267,8 +267,7 @@
               }
             }
           }
-        },
-        "x-mcp-expose": true
+        }
       }
     },
     "/api/v1/mcp/flows/discover": {
@@ -300,7 +299,6 @@
             }
           }
         },
-        "x-mcp-expose": true,
         "x-mcp-read-only": true
       }
     },
