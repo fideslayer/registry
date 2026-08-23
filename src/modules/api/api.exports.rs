@@ -120,7 +120,6 @@ pub(crate) use system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
     require_workspace_membership, required_flow_system_id, run_belongs_to_viewable_system,
 };
-pub(crate) use system_members::authorize_system_member;
 #[cfg(test)]
 pub(crate) use system_members::{
     authorize_system_member_for_test, is_final_owner_removal, load_system_members_for_test,

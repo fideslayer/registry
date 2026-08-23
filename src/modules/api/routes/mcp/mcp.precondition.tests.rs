@@ -10,6 +10,11 @@ fn slash_references_must_match_selected_names() {
     assert!(validate_slash_references("run /missing now", &selected).is_err());
 }
 
+#[test]
+fn standalone_flow_may_have_no_selected_flows() {
+    assert!(selected_flows_are_in_catalog(&[], &[]));
+}
+
 fn test_claims() -> Claims {
     Claims {
         version: TOKEN_VERSION.to_string(),
