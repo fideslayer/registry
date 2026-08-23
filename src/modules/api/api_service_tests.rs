@@ -17,6 +17,7 @@ mod auth_test_support;
 mod environment_tests;
 #[path = "api_evidence_tests.rs"]
 mod evidence_tests;
+
 #[path = "api_mcp_tests.rs"]
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
