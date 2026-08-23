@@ -40,7 +40,7 @@ mod mcp_context;
 #[path = "routes/mcp/mcp.precondition.rs"]
 /// Provides stateless MCP read-before-mutation flow capabilities.
 mod mcp_precondition;
-#[path = "routes/mcp/mcp.precondition.hash.rs"]
+#[path = "routes/mcp/flow_catalog_hash.rs"]
 /// Provides Flow catalog hashing for stateless MCP capabilities.
 mod mcp_precondition_hash;
 #[path = "routes/mcp/mcp.read_tools.rs"]
