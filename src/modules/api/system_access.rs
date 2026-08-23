@@ -3,8 +3,8 @@ use axum::http::{header, HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use super::{
-    bearer_token, load_runs, systems_repository::load_system, verify_gateway_context, ApiError,
-    AppState, Flow, Run, StoredRun,
+    bearer_token, gateway_context_workspace_id, load_runs, systems_repository::load_system,
+    ApiError, AppState, Flow, Run, StoredRun,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
@@ -42,22 +42,27 @@ fn gateway_context_can_view_system(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Option<bool> {
-    let secret = state.settings.mcp_gateway_context_secret.as_deref()?;
-    let principal = verify_gateway_context(headers, secret, chrono::Utc::now().timestamp()).ok()?;
+    let selected = gateway_context_workspace_id(state, headers)?;
     let workspace_id = load_system(state, system_id).ok()??.workspace_id;
-    Some(workspace_id == principal.workspace_id)
+    Some(workspace_id == selected)
 }
 
 /// Requires an Auth Service workspace-membership decision for a supplied workspace.
 ///
 /// Auth Service owns workspace metadata and resolves membership through `OpenFGA`.
 /// Registry consumes its protected workspace-read result rather than trusting Auth0
-/// claims or caller-provided workspace membership.
+/// claims or caller-provided workspace membership. A verified MCP gateway context
+/// is accepted only for the workspace the gateway signed.
 pub(crate) async fn require_workspace_membership(
     state: &AppState,
     headers: &HeaderMap,
     workspace_id: &str,
 ) -> Result<(), ApiError> {
+    if let Some(selected) = gateway_context_workspace_id(state, headers) {
+        return (selected == workspace_id)
+            .then_some(())
+            .ok_or(ApiError::Forbidden);
+    }
     state.settings.user_management.validate_for_startup()?;
     let token = bearer_token(headers)?;
     let mut trace_headers = HeaderMap::new();

@@ -119,6 +119,9 @@ mod runs_startup;
 /// Provides internal `runs_status` behavior.
 mod runs_status;
 
+#[path = "gateway_workspace_access.rs"]
+/// Provides internal `gateway_workspace_access` behavior.
+mod gateway_workspace_access;
 #[path = "routes/settings/settings.controller.rs"]
 /// Provides internal `settings_route` behavior.
 mod settings_route;
