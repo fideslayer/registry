@@ -1,19 +1,12 @@
 #[tokio::test(flavor = "multi_thread")]
-#[expect(
-    clippy::items_after_statements,
-    clippy::too_many_lines,
-    reason = "test-local mock handler keeps its request-capture state in the enclosing test"
-)]
-async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
+async fn create_system_returns_existing_system_without_recreating_product_data() {
     use axum::{
-        http::{HeaderMap, StatusCode},
+        http::HeaderMap,
         routing::{get, post},
         Json, Router,
     };
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
-    let owner_grant_calls = Arc::new(Mutex::<u8>::new(0));
-    let recorded_owner_grant_calls = Arc::clone(&owner_grant_calls);
     async fn verify(_: HeaderMap) -> Json<serde_json::Value> {
         Json(serde_json::json!({
             "user_id": "internal-ofek", "auth0_sub": "auth0|ofek", "email": null,
@@ -37,16 +30,6 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
                     "/v1/workspaces/workspace-secondary",
                     get(|| async { Json(serde_json::json!({"id":"workspace-secondary"})) }),
                 )
-                .route(
-                    "/v1/resources/owner",
-                    post(move || {
-                        let recorded_owner_grant_calls = Arc::clone(&recorded_owner_grant_calls);
-                        async move {
-                            *recorded_owner_grant_calls.lock().expect("grant calls lock") += 1;
-                            StatusCode::OK
-                        }
-                    }),
-                ),
         )
         .await
         .expect("auth service");
@@ -112,7 +95,7 @@ async fn create_system_does_not_replay_owner_grant_for_an_existing_system() {
     uuid::Uuid::parse_str(&existing.id).expect("existing system UUID");
     uuid::Uuid::parse_str(&other_workspace.id).expect("other workspace UUID");
     assert_ne!(existing.id, other_workspace.id);
-    assert_eq!(*owner_grant_calls.lock().expect("grant calls lock"), 2);
+
     server.abort();
     std::thread::spawn(move || drop(state))
         .join()

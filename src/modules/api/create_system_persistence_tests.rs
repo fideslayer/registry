@@ -1,22 +1,12 @@
 #[tokio::test(flavor = "multi_thread")]
-#[expect(
-    clippy::items_after_statements,
-    reason = "test-local mock handler keeps its request-capture state in the enclosing test"
-)]
-#[expect(
-    clippy::too_many_lines,
-    reason = "test-local mock server and assertions are intentionally co-located"
-)]
-async fn create_system_persists_product_data_then_grants_creator_owner_through_auth_service() {
+async fn create_system_persists_product_data_after_workspace_authorization() {
     use axum::{
         http::HeaderMap,
         routing::{get, post},
         Json, Router,
     };
-    use std::sync::{Arc, Mutex};
+    use std::sync::Arc;
 
-    let owner_grant = Arc::new(Mutex::new(None));
-    let recorded_grant = Arc::clone(&owner_grant);
     async fn verify(_: HeaderMap) -> Json<serde_json::Value> {
         Json(serde_json::json!({
             "user_id": "internal-ofek", "auth0_sub": "auth0|ofek", "email": null,
@@ -40,24 +30,6 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
                     "/v1/workspaces/workspace-secondary",
                     get(|| async { Json(serde_json::json!({"id":"workspace-secondary"})) }),
                 )
-                .route(
-                    "/v1/resources/owner",
-                    post(
-                        move |headers: HeaderMap, Json(body): Json<serde_json::Value>| {
-                            let recorded_grant = Arc::clone(&recorded_grant);
-                            async move {
-                                assert_eq!(
-                                    headers
-                                        .get("authorization")
-                                        .and_then(|value| value.to_str().ok()),
-                                    Some("Bearer creator-token")
-                                );
-                                *recorded_grant.lock().expect("grant lock") = Some(body);
-                                Json(serde_json::json!({"created": true}))
-                            }
-                        },
-                    ),
-                ),
         )
         .await
         .expect("auth service");
@@ -97,12 +69,7 @@ async fn create_system_persists_product_data_then_grants_creator_owner_through_a
 
     let system_id = uuid::Uuid::parse_str(&system.id).expect("generated system UUID");
     assert_eq!(system.name, "Google");
-    assert_eq!(
-        *owner_grant.lock().expect("grant lock"),
-        Some(serde_json::json!({
-            "resource_type":"system", "resource_id":system.id, "workspace_id":"workspace-main"
-        }))
-    );
+
     assert_eq!(
         state
             .with_db(|db| {

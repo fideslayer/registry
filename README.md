@@ -95,14 +95,14 @@ Registry delegates bearer-token validation to `POST ${AUTH_SERVICE_URL}/v1/verif
 
 ### System workspace boundary
 
-Auth Service owns canonical persisted Workspace metadata and resolves Workspace membership through OpenFGA. Registry stores the opaque `workspace_id` alongside every System but never treats an Auth0 workspace claim, browser state, or that stored ID alone as authorization.
+Auth Service owns canonical persisted Workspace metadata and resolves Workspace membership through its workspace-scoped authorization policy. Registry stores the opaque `workspace_id` alongside every System but never treats an Auth0 workspace claim, browser state, or that stored ID alone as authorization.
 
 - `GET /api/v1/workspaces` proxies `GET ${AUTH_SERVICE_URL}/v1/workspaces`, forwarding the caller bearer token and Registry's server-only `X-Auth-Service-Key`. It returns Auth Service's Workspace array without exposing that service key to the browser.
 - `POST /api/v1/systems` first calls `GET ${AUTH_SERVICE_URL}/v1/workspaces/{workspace_id}` with the bearer token and service key. Auth Service must authorize the caller for that persisted, active Workspace before Registry writes anything.
-- Registry then asks `POST ${AUTH_SERVICE_URL}/v1/resources/owner` to grant the creator's System-owner relationship before inserting the System. A failed owner grant therefore cannot leave a persisted System that lacks an owner.
+- Registry persists the System only after Auth Service authorizes the caller for the requested Workspace. Product-owned System data remains in Registry; Auth Service is not asked to create a generic resource-owner relationship.
 - `GET`, `PUT`, and `DELETE /api/v1/systems/{system_id}`, and each candidate in `GET /api/v1/systems`, call `POST ${AUTH_SERVICE_URL}/v1/authorize` using the System's persisted `workspace_id`. Auth Service denials are enforced as Registry denials; workspace IDs received from the browser are never used for existing Systems.
 
-The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the existing owner/authorization routes. All are private calls requiring both `Authorization: Bearer <token>` and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
+The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the authorization route. All are private calls requiring both `Authorization: Bearer *** and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
