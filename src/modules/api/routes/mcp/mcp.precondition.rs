@@ -1,10 +1,6 @@
 use std::sync::Arc;
 
-use axum::{
-    extract::State,
-    http::{HeaderMap, HeaderValue},
-    Json,
-};
+use axum::{extract::State, http::HeaderMap, Json};
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,10 +8,15 @@ use sha2::Sha256;
 
 use super::flows_create_service::create_flow as create_flow_service;
 use super::mcp_context::verify_gateway_context;
+use super::mcp_precondition_hash::flow_catalog_hash;
+
+#[path = "mcp.precondition.discovery.rs"]
+mod discovery;
 use super::{
     load_flows, mcp_error, normalized_system_id, visible_flows, ApiError, AppState,
     CreateFlowRequest, Flow, GatewayPrincipal, McpError,
 };
+pub(crate) use discovery::discovery_headers;
 
 /// Version marker for stateless MCP capability tokens.
 const TOKEN_VERSION: &str = "mcp-precondition-v1";
@@ -79,50 +80,13 @@ struct Claims {
     source: String,
     /// Operation authorized to consume the capability.
     target: String,
-    /// Flow IDs and names returned by discovery.
-    flows: Vec<McpFlowSelection>,
+    /// SHA-256 hash of the Flow IDs and names returned by discovery.
+    flows: String,
 }
 
 /// Supplies the default Flow catalog name.
 fn default_catalog() -> String {
     "flows".to_string()
-}
-
-/// Mints the discovery capability for the authenticated Gateway list request.
-pub(crate) fn discovery_headers(
-    state: &AppState,
-    headers: &HeaderMap,
-    flows: &[Flow],
-) -> Option<(HeaderValue, HeaderValue)> {
-    let principal = gateway_principal(state, headers).ok()?;
-    let now = chrono::Utc::now().timestamp();
-    let expires_at = now + TOKEN_TTL_SECONDS;
-    let selected = flows
-        .iter()
-        .map(|flow| McpFlowSelection {
-            id: flow.id.clone(),
-            name: flow.name.clone(),
-        })
-        .collect();
-    let capability_token = mint_token(
-        state,
-        &Claims {
-            version: TOKEN_VERSION.to_string(),
-            issued_at: now,
-            expires_at,
-            principal: principal.user_id,
-            workspace: principal.workspace_id,
-            catalog: "flows".to_string(),
-            source: "registry.list_flows".to_string(),
-            target: "registry.create_flow_after_discovery".to_string(),
-            flows: selected,
-        },
-    )
-    .ok()?;
-    Some((
-        HeaderValue::try_from(capability_token).ok()?,
-        HeaderValue::from_str(&expires_at.to_string()).ok()?,
-    ))
 }
 
 #[utoipa::path(
@@ -154,23 +118,34 @@ pub(crate) async fn create_flow_after_discovery(
     {
         return Err(ApiError::Forbidden);
     }
-    if !selected_flows_are_in_catalog(&request.selected_flows, &claims.flows) {
-        return Err(ApiError::BadRequest(
-            "selected_flows must come from the discovered catalog".to_string(),
-        ));
-    }
-    let current_flows = state.with_db(|db| {
-        let flows = load_flows(db)?;
-        Ok(visible_flows(db, flows, &principal)
-            .into_iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
-            .collect::<Vec<_>>())
-    })?;
-    if request.selected_flows.iter().any(|selected| {
-        !current_flows
+    let (all_current_flows, current_flows) = state.with_db(|db| {
+        let loaded_flows = load_flows(db)?;
+        let flows = visible_flows(db, loaded_flows, &principal);
+        let current_flows = flows
             .iter()
-            .any(|current| current.id == selected.id && current.name == selected.name)
-    }) {
+            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
+            .cloned()
+            .collect::<Vec<_>>();
+        Ok((flows, current_flows))
+    })?;
+    let current_catalog = all_current_flows
+        .iter()
+        .map(|flow| McpFlowSelection {
+            id: flow.id.clone(),
+            name: flow.name.clone(),
+        })
+        .collect::<Vec<_>>();
+    if claims.flows != flow_catalog_hash(&current_catalog) {
+        return Err(ApiError::Forbidden);
+    }
+    let current_system_catalog = current_flows
+        .iter()
+        .map(|flow| McpFlowSelection {
+            id: flow.id.clone(),
+            name: flow.name.clone(),
+        })
+        .collect::<Vec<_>>();
+    if !selected_flows_are_in_catalog(&request.selected_flows, &current_system_catalog) {
         return Err(ApiError::BadRequest(
             "selected_flows no longer match the authorized flow catalog".to_string(),
         ));
@@ -311,49 +286,5 @@ fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn slash_references_must_match_selected_names() {
-        let selected = vec![McpFlowSelection {
-            id: "1".into(),
-            name: "login".into(),
-        }];
-        assert!(validate_slash_references("run /login now", &selected).is_ok());
-        assert!(validate_slash_references("run /missing now", &selected).is_err());
-    }
-
-    fn test_claims() -> Claims {
-        Claims {
-            version: TOKEN_VERSION.to_string(),
-            issued_at: 100,
-            expires_at: 160,
-            principal: "user-1".to_string(),
-            workspace: "workspace-1".to_string(),
-            catalog: "flows".to_string(),
-            source: "registry.list_flows".to_string(),
-            target: "registry.create_flow_after_discovery".to_string(),
-            flows: vec![McpFlowSelection {
-                id: "flow-1".to_string(),
-                name: "login".to_string(),
-            }],
-        }
-    }
-
-    #[test]
-    fn signed_capability_round_trips_without_storage() {
-        let token = encode_token("secret", &test_claims()).expect("token encodes");
-        let claims = verify_encoded_token("secret", &token, 120).expect("token verifies");
-        assert_eq!(claims.principal, "user-1");
-        assert_eq!(claims.flows[0].name, "login");
-    }
-
-    #[test]
-    fn signed_capability_rejects_tampering_and_expiry() {
-        let token = encode_token("secret", &test_claims()).expect("token encodes");
-        let (body, signature) = token.split_once('.').expect("token format");
-        let tampered = format!("{body}0.{signature}");
-        assert!(verify_encoded_token("secret", &tampered, 120).is_err());
-        assert!(verify_encoded_token("secret", &token, 160).is_err());
-    }
-}
+#[path = "mcp.precondition.tests.rs"]
+mod tests;
