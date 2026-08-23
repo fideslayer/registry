@@ -247,12 +247,11 @@ fn selected_flows_are_in_catalog(
     selected: &[McpFlowSelection],
     catalog: &[McpFlowSelection],
 ) -> bool {
-    !selected.is_empty()
-        && selected.iter().all(|flow| {
-            catalog
-                .iter()
-                .any(|allowed| allowed.id == flow.id && allowed.name == flow.name)
-        })
+    selected.iter().all(|flow| {
+        catalog
+            .iter()
+            .any(|allowed| allowed.id == flow.id && allowed.name == flow.name)
+    })
 }
 
 /// Checks that every slash reference names a selected Flow.
