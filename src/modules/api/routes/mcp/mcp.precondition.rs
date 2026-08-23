@@ -8,10 +8,11 @@ use axum::{
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
+use sha2::Sha256;
 
 use super::flows_create_service::create_flow as create_flow_service;
 use super::mcp_context::verify_gateway_context;
+use super::mcp_precondition_hash::flow_catalog_hash;
 use super::{
     load_flows, mcp_error, normalized_system_id, visible_flows, ApiError, AppState,
     CreateFlowRequest, Flow, GatewayPrincipal, McpError,
@@ -246,18 +247,6 @@ fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Err
     ))
 }
 
-/// Hashes the discovered Flow catalog without embedding it in the capability.
-fn flow_catalog_hash(flows: &[McpFlowSelection]) -> String {
-    let mut canonical = flows.to_vec();
-    canonical.sort_by(|left, right| {
-        left.id
-            .cmp(&right.id)
-            .then_with(|| left.name.cmp(&right.name))
-    });
-    let body = serde_json::to_vec(&canonical).expect("Flow selections are serializable");
-    hex::encode(Sha256::digest(body))
-}
-
 /// Verifies a capability against the configured gateway secret.
 fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpError> {
     let secret = state
@@ -335,49 +324,5 @@ fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Resu
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn slash_references_must_match_selected_names() {
-        let selected = vec![McpFlowSelection {
-            id: "1".into(),
-            name: "login".into(),
-        }];
-        assert!(validate_slash_references("run /login now", &selected).is_ok());
-        assert!(validate_slash_references("run /missing now", &selected).is_err());
-    }
-
-    fn test_claims() -> Claims {
-        Claims {
-            version: TOKEN_VERSION.to_string(),
-            issued_at: 100,
-            expires_at: 160,
-            principal: "user-1".to_string(),
-            workspace: "workspace-1".to_string(),
-            catalog: "flows".to_string(),
-            source: "registry.list_flows".to_string(),
-            target: "registry.create_flow_after_discovery".to_string(),
-            flows: flow_catalog_hash(&[McpFlowSelection {
-                id: "flow-1".to_string(),
-                name: "login".to_string(),
-            }]),
-        }
-    }
-
-    #[test]
-    fn signed_capability_round_trips_without_storage() {
-        let token = encode_token("secret", &test_claims()).expect("token encodes");
-        let claims = verify_encoded_token("secret", &token, 120).expect("token verifies");
-        assert_eq!(claims.principal, "user-1");
-        assert_eq!(claims.flows.len(), 64);
-    }
-
-    #[test]
-    fn signed_capability_rejects_tampering_and_expiry() {
-        let token = encode_token("secret", &test_claims()).expect("token encodes");
-        let (body, signature) = token.split_once('.').expect("token format");
-        let tampered = format!("{body}0.{signature}");
-        assert!(verify_encoded_token("secret", &tampered, 120).is_err());
-        assert!(verify_encoded_token("secret", &token, 160).is_err());
-    }
-}
+#[path = "mcp.precondition.tests.rs"]
+mod tests;
