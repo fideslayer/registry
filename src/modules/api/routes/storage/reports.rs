@@ -4,6 +4,11 @@ use crate::modules::api::service::{ApiError, Report};
 
 use super::{json_insert, load_json, load_optional_json, REPORTS};
 
+fn report_system_uuid(report: &Report) -> Result<uuid::Uuid, ApiError> {
+    uuid::Uuid::parse_str(&report.system_id)
+        .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
+}
+
 /// Loads active report templates in newest-first order.
 pub(crate) fn load_reports(db: &mut postgres::Client) -> Result<Vec<Report>, ApiError> {
     load_json(
@@ -32,6 +37,7 @@ pub(crate) fn load_report(db: &mut postgres::Client, id: &str) -> Result<Option<
 
 /// Saves a report template and its searchable ownership/audit projection.
 pub(crate) fn save_report(db: &mut postgres::Client, report: &Report) -> Result<(), ApiError> {
+    let system_id = report_system_uuid(report)?;
     json_insert(
         db,
         Query::insert()
@@ -46,7 +52,7 @@ pub(crate) fn save_report(db: &mut postgres::Client, report: &Report) -> Result<
             ])
             .values_panic([
                 report.id.clone().into(),
-                report.system_id.clone().into(),
+                system_id.into(),
                 serde_json::to_string(report)?.into(),
                 report.created_at.clone().into(),
                 report.updated_at.clone().into(),
