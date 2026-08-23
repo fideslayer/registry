@@ -50,7 +50,8 @@ fn gateway_context_can_view_system(
 
 /// Requires an Auth Service workspace-membership decision for a supplied workspace.
 ///
-/// Auth Service owns workspace metadata and resolves membership through `OpenFGA`.
+/// Auth Service owns workspace metadata and resolves membership through its
+/// workspace-scoped authorization policy.
 /// Registry consumes its protected workspace-read result rather than trusting Auth0
 /// claims or caller-provided workspace membership.
 pub(crate) async fn require_workspace_membership(

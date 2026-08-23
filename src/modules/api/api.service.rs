@@ -137,9 +137,7 @@ mod system_access;
 #[path = "routes/system_members/mod.rs"]
 /// Provides internal `system_members` behavior.
 mod system_members;
-#[path = "routes/systems/systems.authorization.rs"]
-/// Provides internal `systems_authorization` behavior.
-pub(crate) mod systems_authorization;
+
 #[path = "routes/systems/systems.create.rs"]
 /// Provides internal `systems_create` behavior.
 pub(crate) mod systems_create;

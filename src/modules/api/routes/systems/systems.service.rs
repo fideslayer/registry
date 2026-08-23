@@ -5,9 +5,7 @@ use crate::modules::api::service::{
     can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
     require_system_action, require_workspace_membership, ApiError, AppState,
 };
-pub(crate) use crate::modules::api::service::{
-    systems_authorization::*, systems_create::*, systems_repository::*,
-};
+pub(crate) use crate::modules::api::service::{systems_create::*, systems_repository::*};
 
 /// Lists persisted Systems visible to the authenticated principal, optionally scoped to a workspace.
 pub(crate) async fn list_visible_systems(
@@ -52,7 +50,6 @@ pub(crate) async fn create_system(
     {
         return Ok(existing);
     }
-    grant_creator_owner(state, headers, &system).await?;
     save_system(state, &system)?;
     Ok(system)
 }
