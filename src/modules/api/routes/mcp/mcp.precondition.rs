@@ -8,7 +8,7 @@ use axum::{
 use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::Sha256;
+use sha2::{Digest, Sha256};
 
 use super::flows_create_service::create_flow as create_flow_service;
 use super::mcp_context::verify_gateway_context;
@@ -79,8 +79,8 @@ struct Claims {
     source: String,
     /// Operation authorized to consume the capability.
     target: String,
-    /// Flow IDs and names returned by discovery.
-    flows: Vec<McpFlowSelection>,
+    /// SHA-256 hash of the Flow IDs and names returned by discovery.
+    flows: String,
 }
 
 /// Supplies the default Flow catalog name.
@@ -97,13 +97,6 @@ pub(crate) fn discovery_headers(
     let principal = gateway_principal(state, headers).ok()?;
     let now = chrono::Utc::now().timestamp();
     let expires_at = now + TOKEN_TTL_SECONDS;
-    let selected = flows
-        .iter()
-        .map(|flow| McpFlowSelection {
-            id: flow.id.clone(),
-            name: flow.name.clone(),
-        })
-        .collect();
     let capability_token = mint_token(
         state,
         &Claims {
@@ -115,7 +108,15 @@ pub(crate) fn discovery_headers(
             catalog: "flows".to_string(),
             source: "registry.list_flows".to_string(),
             target: "registry.create_flow_after_discovery".to_string(),
-            flows: selected,
+            flows: flow_catalog_hash(
+                &flows
+                    .iter()
+                    .map(|flow| McpFlowSelection {
+                        id: flow.id.clone(),
+                        name: flow.name.clone(),
+                    })
+                    .collect::<Vec<_>>(),
+            ),
         },
     )
     .ok()?;
@@ -154,23 +155,34 @@ pub(crate) async fn create_flow_after_discovery(
     {
         return Err(ApiError::Forbidden);
     }
-    if !selected_flows_are_in_catalog(&request.selected_flows, &claims.flows) {
-        return Err(ApiError::BadRequest(
-            "selected_flows must come from the discovered catalog".to_string(),
-        ));
-    }
-    let current_flows = state.with_db(|db| {
-        let flows = load_flows(db)?;
-        Ok(visible_flows(db, flows, &principal)
-            .into_iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
-            .collect::<Vec<_>>())
-    })?;
-    if request.selected_flows.iter().any(|selected| {
-        !current_flows
+    let (all_current_flows, current_flows) = state.with_db(|db| {
+        let loaded_flows = load_flows(db)?;
+        let flows = visible_flows(db, loaded_flows, &principal);
+        let current_flows = flows
             .iter()
-            .any(|current| current.id == selected.id && current.name == selected.name)
-    }) {
+            .filter(|flow| flow.system_id.as_deref() == Some(system_id.as_str()))
+            .cloned()
+            .collect::<Vec<_>>();
+        Ok((flows, current_flows))
+    })?;
+    let current_catalog = all_current_flows
+        .iter()
+        .map(|flow| McpFlowSelection {
+            id: flow.id.clone(),
+            name: flow.name.clone(),
+        })
+        .collect::<Vec<_>>();
+    if claims.flows != flow_catalog_hash(&current_catalog) {
+        return Err(ApiError::Forbidden);
+    }
+    let current_system_catalog = current_flows
+        .iter()
+        .map(|flow| McpFlowSelection {
+            id: flow.id.clone(),
+            name: flow.name.clone(),
+        })
+        .collect::<Vec<_>>();
+    if !selected_flows_are_in_catalog(&request.selected_flows, &current_system_catalog) {
         return Err(ApiError::BadRequest(
             "selected_flows no longer match the authorized flow catalog".to_string(),
         ));
@@ -232,6 +244,18 @@ fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Err
         hex::encode(body),
         hex::encode(mac.finalize().into_bytes())
     ))
+}
+
+/// Hashes the discovered Flow catalog without embedding it in the capability.
+fn flow_catalog_hash(flows: &[McpFlowSelection]) -> String {
+    let mut canonical = flows.to_vec();
+    canonical.sort_by(|left, right| {
+        left.id
+            .cmp(&right.id)
+            .then_with(|| left.name.cmp(&right.name))
+    });
+    let body = serde_json::to_vec(&canonical).expect("Flow selections are serializable");
+    hex::encode(Sha256::digest(body))
 }
 
 /// Verifies a capability against the configured gateway secret.
@@ -333,10 +357,10 @@ mod tests {
             catalog: "flows".to_string(),
             source: "registry.list_flows".to_string(),
             target: "registry.create_flow_after_discovery".to_string(),
-            flows: vec![McpFlowSelection {
+            flows: flow_catalog_hash(&[McpFlowSelection {
                 id: "flow-1".to_string(),
                 name: "login".to_string(),
-            }],
+            }]),
         }
     }
 
@@ -345,7 +369,7 @@ mod tests {
         let token = encode_token("secret", &test_claims()).expect("token encodes");
         let claims = verify_encoded_token("secret", &token, 120).expect("token verifies");
         assert_eq!(claims.principal, "user-1");
-        assert_eq!(claims.flows[0].name, "login");
+        assert_eq!(claims.flows.len(), 64);
     }
 
     #[test]
