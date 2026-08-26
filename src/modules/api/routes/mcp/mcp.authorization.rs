@@ -15,7 +15,8 @@ pub(crate) fn visible_flows(
     flows
         .into_iter()
         .filter(|flow| {
-            can_access_flow(db, flow, principal, SystemAction::ViewSystem).unwrap_or(false)
+            flow.is_active
+                && can_access_flow(db, flow, principal, SystemAction::ViewSystem).unwrap_or(false)
         })
         .collect()
 }

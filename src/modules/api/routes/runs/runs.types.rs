@@ -1,15 +1,18 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{EnvironmentRef, RunStatus};
+use super::{EnvironmentRef, ReportSnapshot, RunStatus};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
     /// Id value for this API data type.
     pub(crate) id: String,
-    /// Flow id value for this API data type.
+    /// Flow identifier that owns this Run.
     pub(crate) flow_id: String,
+    /// Immutable Report definitions copied from the selected Flow version.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) report_snapshots: Vec<ReportSnapshot>,
     /// Status value for this API data type.
     pub(crate) status: RunStatus,
     /// Confidence value for this API data type.

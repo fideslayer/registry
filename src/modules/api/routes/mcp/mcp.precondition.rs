@@ -171,7 +171,7 @@ fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Resu
         selected.iter().map(|flow| flow.name.as_str()).collect();
     for word in skill
         .split_whitespace()
-        .filter(|word| word.starts_with('/'))
+        .filter(|word| word.starts_with('/') && !word.starts_with("/report:"))
     {
         let reference = word.trim_matches(|character: char| {
             !character.is_ascii_alphanumeric() && !matches!(character, '/' | '-' | '_' | '.')
