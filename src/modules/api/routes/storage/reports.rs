@@ -4,6 +4,7 @@ use crate::modules::api::service::{ApiError, Report};
 
 use super::{json_insert, load_json, load_optional_json, REPORTS};
 
+/// Parses the persisted Report System identifier as a native UUID.
 fn report_system_uuid(report: &Report) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(&report.system_id)
         .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))

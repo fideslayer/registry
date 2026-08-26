@@ -13,6 +13,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 include!("api.service.core_routes.rs");
+include!("typed_endpoints_openapi.rs");
 #[path = "routes/flows/flow.entity.rs"]
 /// Provides internal `flows_flow_entity` behavior.
 mod flows_flow_entity;
@@ -58,15 +59,7 @@ mod mcp_tools_impl;
 #[path = "routes/mcp/mcp.types.rs"]
 /// Provides internal `mcp_types` behavior.
 mod mcp_types;
-#[path = "api.parallel.rs"]
-/// Parallel-agent review helpers for the product API service.
-mod parallel;
-#[path = "api.parallel.policy.rs"]
-/// Provides internal `parallel_policy` behavior.
-mod parallel_policy;
-#[path = "routes/parallel/parallel.types.rs"]
-/// Provides internal `parallel_types` behavior.
-mod parallel_types;
+include!("api.service.parallel_modules.rs");
 #[path = "routes/reports/reports.controller.rs"]
 /// Provides internal `reports_route` behavior.
 mod reports_route;
@@ -201,5 +194,3 @@ mod workspaces_route;
 #[path = "routes/workspaces/workspaces.writes.rs"]
 /// Provides internal `workspaces_writes` behavior.
 mod workspaces_writes;
-
-include!("typed_endpoints_openapi.rs");
