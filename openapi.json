@@ -273,9 +273,9 @@
     "/api/v1/flows/{flow_id}/versions": {
       "get": {
         "tags": [
-          "entity_versions_controller"
+          "entity_versions_controller::flow_controller"
         ],
-        "summary": "Lists immutable snapshots created explicitly for one Flow.",
+        "summary": "Lists immutable versions created explicitly for one Flow.",
         "operationId": "list_flow_versions",
         "parameters": [
           {
@@ -309,9 +309,9 @@
       },
       "post": {
         "tags": [
-          "entity_versions_controller"
+          "entity_versions_controller::flow_controller"
         ],
-        "summary": "Creates an explicit immutable snapshot of the current Flow state.",
+        "summary": "Creates an explicit immutable version of the current Flow state.",
         "operationId": "create_flow_version",
         "parameters": [
           {
@@ -561,9 +561,9 @@
     "/api/v1/reports/{report_id}/versions": {
       "get": {
         "tags": [
-          "entity_versions_controller"
+          "entity_versions_controller::report_controller"
         ],
-        "summary": "Lists immutable snapshots created explicitly for one Report.",
+        "summary": "Lists immutable versions created explicitly for one Report.",
         "operationId": "list_report_versions",
         "parameters": [
           {
@@ -597,9 +597,9 @@
       },
       "post": {
         "tags": [
-          "entity_versions_controller"
+          "entity_versions_controller::report_controller"
         ],
-        "summary": "Creates an explicit immutable snapshot of the current Report state.",
+        "summary": "Creates an explicit immutable version of the current Report state.",
         "operationId": "create_report_version",
         "parameters": [
           {
@@ -3149,6 +3149,7 @@
         "required": [
           "id",
           "name",
+          "skill",
           "created_at"
         ],
         "properties": {
