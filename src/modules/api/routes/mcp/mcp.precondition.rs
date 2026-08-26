@@ -13,11 +13,15 @@ use super::mcp_precondition_hash::flow_catalog_hash;
 #[path = "mcp.precondition.discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
+#[path = "precondition/validate_slash_references.rs"]
+/// Validates Flow and Report directives during MCP Flow authoring.
+mod validate_slash_references_module;
 use super::{
     load_flows, mcp_error, normalized_system_id, visible_flows, ApiError, AppState,
     CreateFlowRequest, Flow, GatewayPrincipal, McpError,
 };
 pub(crate) use discovery::discovery_headers;
+use validate_slash_references_module::validate_slash_references;
 
 /// A Flow ID/name pair selected from discovery.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -163,36 +167,6 @@ fn selected_flows_are_in_catalog(
             .iter()
             .any(|allowed| allowed.id == flow.id && allowed.name == flow.name)
     })
-}
-
-/// Checks that every slash reference names a selected Flow.
-fn validate_slash_references(skill: &str, selected: &[McpFlowSelection]) -> Result<(), ApiError> {
-    let names: std::collections::HashSet<&str> =
-        selected.iter().map(|flow| flow.name.as_str()).collect();
-    for word in skill
-        .split_whitespace()
-        .filter(|word| word.starts_with('/') && !word.starts_with("/report:"))
-    {
-        let reference = word.trim_matches(|character: char| {
-            !character.is_ascii_alphanumeric() && !matches!(character, '/' | '-' | '_' | '.')
-        });
-        let Some(reference_name) = reference.strip_prefix('/') else {
-            return Err(ApiError::BadRequest(
-                "slash references must name selected catalog flows".to_string(),
-            ));
-        };
-        if reference_name.is_empty()
-            || !reference_name
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
-            || !names.contains(reference_name)
-        {
-            return Err(ApiError::BadRequest(
-                "slash references must name selected catalog flows".to_string(),
-            ));
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

@@ -1,5 +1,7 @@
 /// Provides internal `common` behavior.
 mod common;
+/// Provides immutable entity-version storage behavior.
+mod entity_versions;
 /// Provides internal `flows_runs` behavior.
 mod flows_runs;
 /// Provides internal `reports` behavior.
@@ -9,9 +11,10 @@ mod reports;
 mod validations;
 
 use common::{
-    json_insert, load_json, load_optional_json, ENVIRONMENT_SETTINGS_KEY, FLOWS, RELEASE_CHECKS,
-    REPORTS, RUNS, SETTINGS, VALIDATIONS,
+    json_insert, load_json, load_optional_json, ENTITY_VERSIONS, ENVIRONMENT_SETTINGS_KEY, FLOWS,
+    RELEASE_CHECKS, REPORTS, RUNS, SETTINGS, VALIDATIONS,
 };
+pub(crate) use entity_versions::{load_entity_versions, save_entity_version};
 pub(crate) use flows_runs::{
     load_environment_settings, load_flow, load_flows, load_run, load_runs,
     save_environment_settings, save_flow, save_run,

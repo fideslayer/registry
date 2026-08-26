@@ -12,13 +12,20 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert_eq!(
+        scalar_i64(
+            &mut db,
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'entity_versions'",
+        ),
+        1
+    );
     assert!(db
         .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
         .expect("schedule table lookup")
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        13
+        14
     );
 }
 
@@ -37,12 +44,19 @@ fn migrations_adopt_existing_initial_postgres_schema() {
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert_eq!(
+        scalar_i64(
+            &mut db,
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'entity_versions'",
+        ),
+        1
+    );
     assert!(db
         .query_one("SELECT to_regclass('public.schedules') IS NULL", &[])
         .expect("schedule table lookup")
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        13
+        14
     );
 }

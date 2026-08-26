@@ -11,6 +11,21 @@ fn slash_references_must_match_selected_names() {
 }
 
 #[test]
+fn directives_support_explicit_flow_and_report_names() {
+    let selected = vec![McpFlowSelection {
+        id: "1".into(),
+        name: "login by email".into(),
+    }];
+
+    assert!(validate_slash_references(
+        "/flow: login by email\n/report: Checkout evidence",
+        &selected
+    )
+    .is_ok());
+    assert!(validate_slash_references("/flow: missing", &selected).is_err());
+}
+
+#[test]
 fn standalone_flow_may_have_no_selected_flows() {
     assert!(selected_flows_are_in_catalog(&[], &[]));
 }

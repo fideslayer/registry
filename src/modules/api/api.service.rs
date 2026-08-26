@@ -14,6 +14,12 @@ use uuid::Uuid;
 
 include!("api.service.core_routes.rs");
 include!("typed_endpoints_openapi.rs");
+#[path = "routes/entity_versions/controller.rs"]
+/// Provides explicit entity-version API actions.
+mod entity_versions_controller;
+#[path = "routes/entity_versions/service.rs"]
+/// Provides explicit immutable entity-version behavior.
+mod entity_versions_service;
 #[path = "routes/flows/flow.entity.rs"]
 /// Provides internal `flows_flow_entity` behavior.
 mod flows_flow_entity;
@@ -114,6 +120,9 @@ mod runs_startup;
 #[path = "routes/runs/runs.status.service.rs"]
 /// Provides internal `runs_status` behavior.
 mod runs_status;
+#[path = "routes/runs/startup_task.rs"]
+/// Builds the runtime startup task payload.
+mod startup_task;
 
 #[path = "routes/settings/settings.controller.rs"]
 /// Provides internal `settings_route` behavior.

@@ -9,7 +9,7 @@ pub(crate) async fn list_visible_flows(
 ) -> Result<Vec<Flow>, ApiError> {
     let flows = state.with_db(load_flows)?;
     let mut visible = Vec::new();
-    for flow in flows.into_iter().filter(|flow| flow.is_active) {
+    for flow in flows {
         let Some(system_id) = flow.system_id.as_deref() else {
             continue;
         };
