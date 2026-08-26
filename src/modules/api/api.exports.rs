@@ -58,7 +58,7 @@ pub(crate) use parallel_types::{
     ParentReviewResult, ParentVerdict,
 };
 pub(crate) use reports_route::{create_report, delete_report, get_report, list_reports, update_report};
-pub(crate) use reports_service::{CreateReportRequest, Report, UpdateReportRequest};
+pub(crate) use reports_service::{CreateReportRequest, Report, ReportSnapshot, UpdateReportRequest};
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{

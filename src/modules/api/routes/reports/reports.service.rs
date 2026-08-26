@@ -29,6 +29,33 @@ pub(crate) struct Report {
     pub(crate) deleted_at: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
+/// Immutable Report definition captured by a Flow version or Run.
+pub(crate) struct ReportSnapshot {
+    /// Stable Report identifier at the time of capture.
+    pub(crate) id: String,
+    /// Report name at the time of capture.
+    pub(crate) name: String,
+    /// Report description at the time of capture.
+    pub(crate) description: Option<String>,
+    /// Report template at the time of capture.
+    pub(crate) template: Value,
+    /// Report update timestamp at the time of capture.
+    pub(crate) updated_at: String,
+}
+
+impl From<&Report> for ReportSnapshot {
+    fn from(report: &Report) -> Self {
+        Self {
+            id: report.id.clone(),
+            name: report.name.clone(),
+            description: report.description.clone(),
+            template: report.template.clone(),
+            updated_at: report.updated_at.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Request for creating a System-owned report template.
 pub(crate) struct CreateReportRequest {

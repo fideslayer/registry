@@ -2979,6 +2979,17 @@
             "type": "string",
             "description": "Id value for this API data type."
           },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether this is the active version shown in Flow discovery and lists."
+          },
+          "manual_report_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Explicitly selected Report identifiers, separate from directive-derived references."
+          },
           "mermaid_flowchart": {
             "type": "string",
             "description": "Optional safe Mermaid flowchart source that documents this Flow.",
@@ -2994,11 +3005,29 @@
             "items": {
               "type": "string"
             },
-            "description": "Stable identifiers for active System-owned Reports evaluated during each Run."
+            "description": "Stable identifiers for Reports resolved from explicit selection and `/report:<name>` directives."
+          },
+          "report_snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSnapshot"
+            },
+            "description": "Immutable Report definitions captured when this Flow version was created."
+          },
+          "root_id": {
+            "type": "string",
+            "description": "Stable identity shared by every version of this logical Flow."
           },
           "skill": {
             "type": "string",
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment\nnames, credentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created."
+          },
+          "supersedes_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Prior immutable Flow revision superseded by this version."
           },
           "system_id": {
             "type": [
@@ -3006,6 +3035,12 @@
               "null"
             ],
             "description": "Owning System id. Product authorization is scoped to this shared System resource."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Monotonically increasing version number for this immutable Flow revision.",
+            "minimum": 0
           }
         }
       },
@@ -3298,6 +3333,40 @@
           }
         }
       },
+      "ReportSnapshot": {
+        "type": "object",
+        "description": "Immutable Report definition captured by a Flow version or Run.",
+        "required": [
+          "id",
+          "name",
+          "template",
+          "updated_at"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Report description at the time of capture."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable Report identifier at the time of capture."
+          },
+          "name": {
+            "type": "string",
+            "description": "Report name at the time of capture."
+          },
+          "template": {
+            "description": "Report template at the time of capture."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Report update timestamp at the time of capture."
+          }
+        }
+      },
       "ReviewDecision": {
         "type": "string",
         "description": "Review decision states used by the product API server.",
@@ -3416,7 +3485,7 @@
           },
           "flow_id": {
             "type": "string",
-            "description": "Flow id value for this API data type."
+            "description": "Flow identifier that owns this Run."
           },
           "id": {
             "type": "string",
@@ -3432,6 +3501,13 @@
           "report_answers": {
             "type": "object",
             "description": "Structured report answers returned by the runtime agent."
+          },
+          "report_snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSnapshot"
+            },
+            "description": "Immutable Report definitions copied from the selected Flow version."
           },
           "review_decision": {
             "oneOf": [

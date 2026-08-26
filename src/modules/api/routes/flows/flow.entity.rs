@@ -31,9 +31,37 @@ pub(crate) struct Flow {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[schema(min_length = 1, max_length = 20480)]
     pub(crate) mermaid_flowchart: String,
-    /// Stable identifiers for active System-owned Reports evaluated during each Run.
+    /// Stable identifiers for Reports resolved from explicit selection and `/report:<name>` directives.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) report_ids: Vec<String>,
+    /// Explicitly selected Report identifiers, separate from directive-derived references.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) manual_report_ids: Vec<String>,
+    /// Immutable Report definitions captured when this Flow version was created.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) report_snapshots: Vec<crate::modules::api::service::ReportSnapshot>,
+    /// Stable identity shared by every version of this logical Flow.
+    #[serde(default)]
+    pub(crate) root_id: String,
+    /// Monotonically increasing version number for this immutable Flow revision.
+    #[serde(default = "initial_version")]
+    pub(crate) version: u32,
+    /// Prior immutable Flow revision superseded by this version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) supersedes_id: Option<String>,
+    /// Whether this is the active version shown in Flow discovery and lists.
+    #[serde(default = "active_version")]
+    pub(crate) is_active: bool,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
+}
+
+/// Supplies the initial Flow version number for legacy data.
+const fn initial_version() -> u32 {
+    1
+}
+
+/// Supplies the active state for legacy Flow records.
+const fn active_version() -> bool {
+    true
 }

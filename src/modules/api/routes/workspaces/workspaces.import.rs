@@ -163,8 +163,9 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
     if flow.skill.trim().is_empty() {
         return Err(ApiError::BadRequest("flow skill is required".to_string()));
     }
+    let id = uuid::Uuid::new_v4().to_string();
     Ok(Flow {
-        id: uuid::Uuid::new_v4().to_string(),
+        id: id.clone(),
         system_id: Some(system_id.to_string()),
         name: flow.name.trim().to_string(),
         skill: flow.skill.trim().to_string(),
@@ -175,6 +176,12 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
             .transpose()?
             .unwrap_or_default(),
         report_ids: Vec::new(),
+        manual_report_ids: Vec::new(),
+        report_snapshots: Vec::new(),
+        root_id: id,
+        version: 1,
+        supersedes_id: None,
+        is_active: true,
         created_at: now_iso(),
     })
 }

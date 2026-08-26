@@ -36,7 +36,7 @@ fn startup_task_uses_selected_workspace_environment_prompt() {
     let flow = flow_for_test();
     let run = run_with_environment("staging");
 
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["environment_key"], "staging");
     assert_eq!(task["environment_system_id"], SYSTEM_ID);
@@ -65,7 +65,7 @@ fn startup_task_does_not_need_flow_owned_environments() {
     let flow = flow_for_test();
     let run = run_with_environment("qa");
 
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["environment_key"], "qa");
     assert_eq!(task["system_name"], "Marketing website");
@@ -87,7 +87,7 @@ fn workspace_environment_prompt_is_first_class_target_context() {
     let flow = flow_for_test();
     let run = run_with_environment("qa");
 
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(
         task["prompt"],
@@ -107,9 +107,8 @@ fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
     let flow = flow_for_test();
     let run = run_with_environment("prod");
 
-    let payload =
-        manager_start_payload(&flow, &run, &settings, &[], "https://api.fideslayer.local/")
-            .expect("manager payload");
+    let payload = manager_start_payload(&flow, &run, &settings, "https://api.fideslayer.local/")
+        .expect("manager payload");
 
     assert!(payload.get("runtime").is_none());
     assert_eq!(payload["env"]["FIDESLAYER_SYSTEM_NAME"], "Checkout website");

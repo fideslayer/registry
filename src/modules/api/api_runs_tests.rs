@@ -119,11 +119,24 @@ fn startup_task_includes_report_template_for_agent_answers() {
         skill: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: vec!["report-checkout".to_string()],
+        manual_report_ids: Vec::new(),
+        report_snapshots: Vec::new(),
+        root_id: "flow-1".to_string(),
+        version: 1,
+        supersedes_id: None,
+        is_active: true,
         created_at: now_iso(),
     };
     let run = Run {
         id: "run-1".to_string(),
         flow_id: "flow-1".to_string(),
+        report_snapshots: vec![ReportSnapshot {
+            id: "report-checkout".to_string(),
+            name: "Checkout evidence".to_string(),
+            description: None,
+            template: serde_json::json!({"questions": ["Was checkout successful?"]}),
+            updated_at: now_iso(),
+        }],
         status: RunStatus::Running,
         confidence: None,
         agent_result: None,
@@ -144,17 +157,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
     };
 
     let settings = EnvironmentSettings::default();
-    let reports = vec![Report {
-        id: "report-checkout".to_string(),
-        system_id: "marketing".to_string(),
-        name: "Checkout evidence".to_string(),
-        description: None,
-        template: serde_json::json!({"questions": ["Was checkout successful?"]}),
-        created_at: now_iso(),
-        updated_at: now_iso(),
-        deleted_at: None,
-    }];
-    let task = startup_task(&flow, &run, &settings, &reports);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(
         task["report_templates"],
@@ -174,7 +177,7 @@ fn startup_task_never_uses_a_flow_owned_target_url() {
         environments: Vec::new(),
     };
 
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["site_url"], serde_json::Value::Null);
     assert_eq!(task["prompt"], flow.skill);
@@ -186,7 +189,7 @@ fn startup_task_propagates_adapter_owned_trace_context() {
     let flow = flow_for_test();
     let run = run_for_test();
     let settings = EnvironmentSettings::default();
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run, &settings);
 
     assert_eq!(task["trace_context"]["run_id"], "run-1");
     assert_eq!(task["trace_context"]["flow_id"], "flow-1");

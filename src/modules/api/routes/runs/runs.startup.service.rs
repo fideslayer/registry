@@ -1,7 +1,7 @@
 use chrono::Utc;
 use serde_json::Value;
 
-use super::{agent_policy, DeploymentEnvironment, EnvironmentSettings, Flow, Report, Run};
+use super::{agent_policy, DeploymentEnvironment, EnvironmentSettings, Flow, Run};
 
 /// Startup task operation for the product API server.
 #[cfg_attr(
@@ -11,12 +11,7 @@ use super::{agent_policy, DeploymentEnvironment, EnvironmentSettings, Flow, Repo
         reason = "managed remote execution remains unavailable while the runtime is WIP"
     )
 )]
-pub(crate) fn startup_task(
-    flow: &Flow,
-    run: &Run,
-    settings: &EnvironmentSettings,
-    reports: &[Report],
-) -> Value {
+pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
     let environment = selected_environment(settings, run);
     let environment_prompt = environment.map(|item| item.prompt.as_str());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
@@ -28,15 +23,11 @@ pub(crate) fn startup_task(
         "system_name": system_name,
         "environment_prompt": environment_prompt,
         "agent_policy": agent_policy(flow, run),
-        "report_templates": reports
-            .iter()
-            .filter(|report| flow.report_ids.contains(&report.id))
-            .map(|report| serde_json::json!({
-                "id": report.id,
-                "name": report.name,
-                "template": report.template
-            }))
-            .collect::<Vec<_>>(),
+        "report_templates": run.report_snapshots.iter().map(|report| serde_json::json!({
+            "id": report.id,
+            "name": report.name,
+            "template": report.template
+        })).collect::<Vec<_>>(),
 
         "flow_id": flow.id,
         "flow_name": flow.name,
