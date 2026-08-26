@@ -25,7 +25,10 @@ pub(crate) struct Flow {
     /// Flow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment
     /// names, credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
+    // Responses always serialize `skill`, even when legacy input defaulted it.
+    // Keep that server guarantee explicit in the generated client contract.
     #[serde(default, alias = "goal")]
+    #[schema(required = true)]
     pub(crate) skill: String,
     /// Optional safe Mermaid flowchart source that documents this Flow.
     #[serde(default, skip_serializing_if = "String::is_empty")]
