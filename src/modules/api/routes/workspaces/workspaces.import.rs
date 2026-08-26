@@ -40,7 +40,6 @@ pub(crate) async fn import_workspace(
         request,
     )?))
 }
-
 /// Validates and applies one Registry-owned workspace import.
 pub(super) fn apply_workspace_import(
     state: &AppState,
@@ -101,7 +100,6 @@ pub(super) fn apply_workspace_import(
         systems: imported_systems,
     })
 }
-
 /// Validated resources prepared for one imported System without persistence.
 pub(super) struct PreparedImportSystem {
     /// Fresh Flow records that applying the import would create.
@@ -109,7 +107,6 @@ pub(super) struct PreparedImportSystem {
     /// Environment records that applying the import would create or reuse.
     pub(super) environments: Vec<DeploymentEnvironment>,
 }
-
 /// Rejects import documents that do not use the current portable format.
 pub(super) fn validate_import_version(version: u8) -> Result<(), ApiError> {
     if version != 2 {
@@ -119,7 +116,6 @@ pub(super) fn validate_import_version(version: u8) -> Result<(), ApiError> {
     }
     Ok(())
 }
-
 /// Validates and materializes import records without persisting them.
 pub(super) fn prepare_import(
     state: &AppState,
@@ -157,7 +153,6 @@ pub(super) fn prepare_import(
     }
     Ok(prepared)
 }
-
 /// Performs the `imported_flow` internal operation.
 fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, ApiError> {
     if flow.skill.trim().is_empty() {
@@ -185,7 +180,6 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
         created_at: now_iso(),
     })
 }
-
 /// Performs the `imported_environment` internal operation.
 fn imported_environment(
     key: &str,

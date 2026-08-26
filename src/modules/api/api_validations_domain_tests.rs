@@ -4,7 +4,6 @@ fn environment(key: &str) -> EnvironmentRef {
     EnvironmentRef::parse("00000000-0000-0000-0000-000000000001", key)
         .expect("environment reference")
 }
-
 #[test]
 fn validation_status_projects_run_set_for_human_review() {
     let mut passed = stored_run_for_test();
@@ -31,7 +30,6 @@ fn validation_status_projects_run_set_for_human_review() {
 
     assert_eq!(status, ValidationStatus::Blocked);
 }
-
 #[test]
 fn validation_round_trips_through_storage() {
     let mut db = test_database();
@@ -53,7 +51,6 @@ fn validation_round_trips_through_storage() {
 
     assert_eq!(loaded, vec![check]);
 }
-
 #[test]
 fn create_validation_request_accepts_attached_run_ids() {
     let request: CreateValidationRequest = serde_json::from_value(serde_json::json!({
@@ -70,7 +67,6 @@ fn create_validation_request_accepts_attached_run_ids() {
     assert_eq!(request.run_ids, vec!["run-1", "run-2"]);
     assert_eq!(request.environment, environment("staging"));
 }
-
 #[test]
 fn start_validation_runs_request_carries_unified_trigger_intent() {
     let request: StartValidationRunsRequest = serde_json::from_value(serde_json::json!({
@@ -87,7 +83,6 @@ fn start_validation_runs_request_carries_unified_trigger_intent() {
     assert_eq!(request.flow_ids, vec!["flow-1", "flow-2"]);
     assert_eq!(request.change_context["kind"], "branch");
 }
-
 #[test]
 fn unified_run_trigger_requires_environment_prompt() {
     let mut settings = EnvironmentSettings::default();
@@ -160,7 +155,6 @@ fn validation_synthesis_prepares_suite_report_from_run_reports() {
         .iter()
         .any(|item| item.contains("run-account")));
 }
-
 #[test]
 fn validation_synthesis_projects_evidence_requirements_matrix() {
     let flow = Flow {
@@ -196,8 +190,6 @@ fn validation_synthesis_projects_evidence_requirements_matrix() {
         created_at: now_iso(),
         updated_at: now_iso(),
     };
-
     let synthesis = validation_synthesis(&check, &[run], &[flow]).unwrap();
-
     assert!(synthesis.evidence_matrix.is_empty());
 }

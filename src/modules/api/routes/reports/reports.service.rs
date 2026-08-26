@@ -79,7 +79,6 @@ pub(crate) struct UpdateReportRequest {
     /// Structured template used by agents during validation.
     pub(crate) template: Value,
 }
-
 /// Lists active Reports that the principal can view through their owning System.
 pub(crate) async fn list_reports(
     state: &AppState,
@@ -94,7 +93,6 @@ pub(crate) async fn list_reports(
     }
     Ok(visible)
 }
-
 /// Creates a report template after authorizing edits to its owning System.
 pub(crate) async fn create_report(
     state: &AppState,
@@ -108,7 +106,6 @@ pub(crate) async fn create_report(
     state.with_db(|db| super::save_report(db, &report))?;
     Ok(report)
 }
-
 /// Reads one active report template after System-scoped authorization.
 pub(crate) async fn get_report(
     state: &AppState,
@@ -117,7 +114,6 @@ pub(crate) async fn get_report(
 ) -> Result<Report, ApiError> {
     load_authorized_report(state, headers, report_id, SystemAction::ViewReport).await
 }
-
 /// Replaces one active report template after System-scoped authorization.
 pub(crate) async fn update_report(
     state: &AppState,
@@ -135,7 +131,6 @@ pub(crate) async fn update_report(
     state.with_db(|db| super::save_report(db, &report))?;
     Ok(report)
 }
-
 /// Soft-deletes one report template while retaining it for auditability.
 pub(crate) async fn delete_report(
     state: &AppState,
@@ -150,7 +145,6 @@ pub(crate) async fn delete_report(
     state.with_db(|db| super::save_report(db, &report))?;
     Ok(report)
 }
-
 /// Performs the `report_for_create_request` internal operation.
 pub(crate) fn report_for_create_request(
     request: CreateReportRequest,
@@ -169,12 +163,10 @@ pub(crate) fn report_for_create_request(
         deleted_at: None,
     })
 }
-
 /// Performs the `validate_report_update` internal operation.
 pub(crate) fn validate_report_update(request: &UpdateReportRequest) -> Result<(), ApiError> {
     validate_report_fields(&request.name, &request.template)
 }
-
 /// Performs the `validate_report_fields` internal operation.
 fn validate_report_fields(name: &str, template: &Value) -> Result<(), ApiError> {
     if name.trim().is_empty()
@@ -187,12 +179,10 @@ fn validate_report_fields(name: &str, template: &Value) -> Result<(), ApiError> 
     }
     Ok(())
 }
-
 /// Performs the `trimmed_optional` internal operation.
 fn trimmed_optional(value: Option<String>) -> Option<String> {
     value.and_then(|value| (!value.trim().is_empty()).then(|| value.trim().to_string()))
 }
-
 /// Performs the `load_authorized_report` internal operation.
 async fn load_authorized_report(
     state: &AppState,
@@ -205,7 +195,6 @@ async fn load_authorized_report(
     require_system_action(state, headers, &report.system_id, action).await?;
     Ok(report)
 }
-
 #[cfg(test)]
 #[path = "reports.service_tests.rs"]
 mod tests;
