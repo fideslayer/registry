@@ -42,7 +42,6 @@ fn comparison_selects_latest_completed_prior_run_with_same_key() {
         run: Run {
             id: "run-other-flow".to_string(),
             flow_id: "flow-other".to_string(),
-            report_snapshots: Vec::new(),
             status: RunStatus::Done,
             agent_result: Some(1.0),
             finished_at: Some("2026-07-26T09:24:00Z".to_string()),

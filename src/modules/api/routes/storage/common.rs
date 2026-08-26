@@ -9,6 +9,8 @@ use crate::modules::api::{
 
 /// Defines the `ENVIRONMENT_SETTINGS_KEY` internal constant.
 pub(super) const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
+/// Defines the `ENTITY_VERSIONS` internal constant.
+pub(super) const ENTITY_VERSIONS: &str = "entity_versions";
 /// Defines the `FLOWS` internal constant.
 pub(super) const FLOWS: &str = "flows";
 /// Defines the `RUNS` internal constant.

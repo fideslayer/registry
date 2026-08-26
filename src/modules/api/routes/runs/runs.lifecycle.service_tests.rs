@@ -9,7 +9,6 @@ fn stored_run() -> StoredRun {
         run: Run {
             id: "run-1".to_string(),
             flow_id: "flow-1".to_string(),
-            report_snapshots: Vec::new(),
             status: RunStatus::Running,
             confidence: None,
             agent_result: None,

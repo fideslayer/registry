@@ -40,6 +40,7 @@ pub(crate) async fn import_workspace(
         request,
     )?))
 }
+
 /// Validates and applies one Registry-owned workspace import.
 pub(super) fn apply_workspace_import(
     state: &AppState,
@@ -100,6 +101,7 @@ pub(super) fn apply_workspace_import(
         systems: imported_systems,
     })
 }
+
 /// Validated resources prepared for one imported System without persistence.
 pub(super) struct PreparedImportSystem {
     /// Fresh Flow records that applying the import would create.
@@ -107,6 +109,7 @@ pub(super) struct PreparedImportSystem {
     /// Environment records that applying the import would create or reuse.
     pub(super) environments: Vec<DeploymentEnvironment>,
 }
+
 /// Rejects import documents that do not use the current portable format.
 pub(super) fn validate_import_version(version: u8) -> Result<(), ApiError> {
     if version != 2 {
@@ -116,6 +119,7 @@ pub(super) fn validate_import_version(version: u8) -> Result<(), ApiError> {
     }
     Ok(())
 }
+
 /// Validates and materializes import records without persisting them.
 pub(super) fn prepare_import(
     state: &AppState,
@@ -153,14 +157,14 @@ pub(super) fn prepare_import(
     }
     Ok(prepared)
 }
+
 /// Performs the `imported_flow` internal operation.
 fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, ApiError> {
     if flow.skill.trim().is_empty() {
         return Err(ApiError::BadRequest("flow skill is required".to_string()));
     }
-    let id = uuid::Uuid::new_v4().to_string();
     Ok(Flow {
-        id: id.clone(),
+        id: uuid::Uuid::new_v4().to_string(),
         system_id: Some(system_id.to_string()),
         name: flow.name.trim().to_string(),
         skill: flow.skill.trim().to_string(),
@@ -171,15 +175,10 @@ fn imported_flow(flow: &WorkspaceExportFlow, system_id: &str) -> Result<Flow, Ap
             .transpose()?
             .unwrap_or_default(),
         report_ids: Vec::new(),
-        manual_report_ids: Vec::new(),
-        report_snapshots: Vec::new(),
-        root_id: id,
-        version: 1,
-        supersedes_id: None,
-        is_active: true,
         created_at: now_iso(),
     })
 }
+
 /// Performs the `imported_environment` internal operation.
 fn imported_environment(
     key: &str,

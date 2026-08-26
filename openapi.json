@@ -270,6 +270,77 @@
         }
       }
     },
+    "/api/v1/flows/{flow_id}/versions": {
+      "get": {
+        "tags": [
+          "entity_versions_controller"
+        ],
+        "summary": "Lists immutable snapshots created explicitly for one Flow.",
+        "operationId": "list_flow_versions",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable Flow versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityVersion"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "entity_versions_controller"
+        ],
+        "summary": "Creates an explicit immutable snapshot of the current Flow state.",
+        "operationId": "create_flow_version",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Created immutable Flow version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityVersion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      }
+    },
     "/api/v1/release-checks": {
       "get": {
         "tags": [
@@ -477,6 +548,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
+    "/api/v1/reports/{report_id}/versions": {
+      "get": {
+        "tags": [
+          "entity_versions_controller"
+        ],
+        "summary": "Lists immutable snapshots created explicitly for one Report.",
+        "operationId": "list_report_versions",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "description": "Persisted Report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Immutable Report versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityVersion"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "entity_versions_controller"
+        ],
+        "summary": "Creates an explicit immutable snapshot of the current Report state.",
+        "operationId": "create_report_version",
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "description": "Persisted Report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Created immutable Report version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityVersion"
                 }
               }
             }
@@ -2697,6 +2839,45 @@
           }
         }
       },
+      "EntityVersion": {
+        "type": "object",
+        "description": "An immutable snapshot created explicitly from a current Registry entity.",
+        "required": [
+          "id",
+          "entity_type",
+          "entity_id",
+          "version",
+          "data",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "description": "Timestamp when Registry persisted this immutable version."
+          },
+          "data": {
+            "type": "object",
+            "description": "Exact current entity representation when the version action was requested."
+          },
+          "entity_id": {
+            "type": "string",
+            "description": "Identifier of the current entity captured by this version."
+          },
+          "entity_type": {
+            "$ref": "#/components/schemas/VersionedEntityType",
+            "description": "Kind of Registry entity captured by this version."
+          },
+          "id": {
+            "type": "string",
+            "description": "Server-generated immutable version identifier."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Monotonically increasing sequence for this entity's explicit versions."
+          }
+        }
+      },
       "EnvironmentKey": {
         "type": "string",
         "description": "Canonical Registry-owned deployment environment identifier.\n\nThe key identifies the application deployment under test (for example,\n`dev1`, `staging`, or `prod`), never an agent execution layer."
@@ -2979,17 +3160,6 @@
             "type": "string",
             "description": "Id value for this API data type."
           },
-          "is_active": {
-            "type": "boolean",
-            "description": "Whether this is the active version shown in Flow discovery and lists."
-          },
-          "manual_report_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Explicitly selected Report identifiers, separate from directive-derived references."
-          },
           "mermaid_flowchart": {
             "type": "string",
             "description": "Optional safe Mermaid flowchart source that documents this Flow.",
@@ -3005,29 +3175,11 @@
             "items": {
               "type": "string"
             },
-            "description": "Stable identifiers for Reports resolved from explicit selection and `/report:<name>` directives."
-          },
-          "report_snapshots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReportSnapshot"
-            },
-            "description": "Immutable Report definitions captured when this Flow version was created."
-          },
-          "root_id": {
-            "type": "string",
-            "description": "Stable identity shared by every version of this logical Flow."
+            "description": "Stable identifiers for active System-owned Reports evaluated during each Run."
           },
           "skill": {
             "type": "string",
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `skill`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment\nnames, credentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created."
-          },
-          "supersedes_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Prior immutable Flow revision superseded by this version."
           },
           "system_id": {
             "type": [
@@ -3035,12 +3187,6 @@
               "null"
             ],
             "description": "Owning System id. Product authorization is scoped to this shared System resource."
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Monotonically increasing version number for this immutable Flow revision.",
-            "minimum": 0
           }
         }
       },
@@ -3333,40 +3479,6 @@
           }
         }
       },
-      "ReportSnapshot": {
-        "type": "object",
-        "description": "Immutable Report definition captured by a Flow version or Run.",
-        "required": [
-          "id",
-          "name",
-          "template",
-          "updated_at"
-        ],
-        "properties": {
-          "description": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Report description at the time of capture."
-          },
-          "id": {
-            "type": "string",
-            "description": "Stable Report identifier at the time of capture."
-          },
-          "name": {
-            "type": "string",
-            "description": "Report name at the time of capture."
-          },
-          "template": {
-            "description": "Report template at the time of capture."
-          },
-          "updated_at": {
-            "type": "string",
-            "description": "Report update timestamp at the time of capture."
-          }
-        }
-      },
       "ReviewDecision": {
         "type": "string",
         "description": "Review decision states used by the product API server.",
@@ -3485,7 +3597,7 @@
           },
           "flow_id": {
             "type": "string",
-            "description": "Flow identifier that owns this Run."
+            "description": "Flow id value for this API data type."
           },
           "id": {
             "type": "string",
@@ -3501,13 +3613,6 @@
           "report_answers": {
             "type": "object",
             "description": "Structured report answers returned by the runtime agent."
-          },
-          "report_snapshots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReportSnapshot"
-            },
-            "description": "Immutable Report definitions copied from the selected Flow version."
           },
           "review_decision": {
             "oneOf": [
@@ -4208,6 +4313,14 @@
             "description": "Human-readable summary for the full release report."
           }
         }
+      },
+      "VersionedEntityType": {
+        "type": "string",
+        "description": "Entity kinds that support explicit immutable Registry versions.",
+        "enum": [
+          "flow",
+          "report"
+        ]
       },
       "WorkspaceExport": {
         "type": "object",

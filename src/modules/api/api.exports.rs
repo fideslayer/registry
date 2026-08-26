@@ -23,6 +23,10 @@ pub(crate) use evidence_report::{artifact_summary, extract_artifacts};
 pub(crate) use evidence_report_text::{describe_report, runtime_failure};
 pub(crate) use evidence_route::get_evidence;
 pub(crate) use evidence_service::evidence_bundle;
+pub(crate) use entity_versions_controller::{
+    create_flow_version, create_report_version, list_flow_versions, list_report_versions,
+};
+pub(crate) use entity_versions_service::{EntityVersion, VersionedEntityType};
 #[cfg(test)]
 pub(crate) use evidence_adapter_status::adapter_status_snapshot;
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
@@ -58,7 +62,7 @@ pub(crate) use parallel_types::{
     ParentReviewResult, ParentVerdict,
 };
 pub(crate) use reports_route::{create_report, delete_report, get_report, list_reports, update_report};
-pub(crate) use reports_service::{CreateReportRequest, Report, ReportSnapshot, UpdateReportRequest};
+pub(crate) use reports_service::{CreateReportRequest, Report, UpdateReportRequest};
 pub use routes_service::Settings;
 #[cfg(test)]
 pub(crate) use routes_service::{
@@ -86,9 +90,9 @@ pub(crate) use runs_lifecycle::{
 };
 pub(crate) use runs_route::list_runs;
 pub(crate) use runs_startup::{
-    adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso,
-    startup_task, truncate,
+    adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso, truncate,
 };
+pub(crate) use startup_task::startup_task;
 #[cfg(test)]
 pub(crate) use runs_status::{agent_report_score, infer_run_status, merge_from_manager};
 
@@ -113,7 +117,8 @@ pub(crate) use storage_service::{
 pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;
 
 pub(crate) use storage_service::{
-    save_environment_settings, save_flow, save_report, save_run, save_validation,
+    load_entity_versions, save_entity_version, save_environment_settings, save_flow, save_report,
+    save_run, save_validation,
 };
 
 pub(crate) use system_access::{

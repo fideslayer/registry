@@ -92,7 +92,6 @@ fn stored_run_for_test() -> StoredRun {
         run: Run {
             id: "run-1".to_string(),
             flow_id: "flow-1".to_string(),
-            report_snapshots: Vec::new(),
             status: RunStatus::Running,
             confidence: None,
             agent_result: None,
@@ -129,12 +128,6 @@ fn flow_for_test() -> Flow {
         skill: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: Vec::new(),
-        manual_report_ids: Vec::new(),
-        report_snapshots: Vec::new(),
-        root_id: String::new(),
-        version: 1,
-        supersedes_id: None,
-        is_active: true,
         created_at: now_iso(),
     }
 }
@@ -143,7 +136,6 @@ fn run_for_test() -> Run {
     Run {
         id: "run-1".to_string(),
         flow_id: "flow-1".to_string(),
-        report_snapshots: Vec::new(),
         status: RunStatus::Running,
         confidence: None,
         agent_result: None,
