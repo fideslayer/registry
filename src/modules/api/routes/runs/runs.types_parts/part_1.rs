@@ -1,0 +1,92 @@
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use super::{EnvironmentRef, RunStatus};
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+/// Run data used by the product API server.
+pub struct Run {
+    /// Id value for this API data type.
+    pub(crate) id: String,
+    /// Flow id value for this API data type.
+    pub(crate) flow_id: String,
+    /// Status value for this API data type.
+    pub(crate) status: RunStatus,
+    /// Confidence value for this API data type.
+    pub(crate) confidence: Option<f64>,
+    /// Agent result score from 0.0 to 1.0.
+    #[serde(default, deserialize_with = "deserialize_agent_result")]
+    pub(crate) agent_result: Option<f64>,
+    /// Agent summary value for this API data type.
+    pub(crate) agent_summary: Option<String>,
+    /// Report value for this API data type.
+    pub(crate) report: Option<String>,
+    #[serde(default)]
+    /// Structured report answers returned by the runtime agent.
+    #[schema(value_type = Object)]
+    pub(crate) report_answers: Option<Value>,
+    /// Blocked bucket value for this API data type.
+    pub(crate) blocked_bucket: Option<String>,
+    /// Review decision value for this API data type.
+    pub(crate) review_decision: Option<ReviewDecision>,
+    /// Review note value for this API data type.
+    pub(crate) review_note: Option<String>,
+    /// Created at value for this API data type.
+    pub(crate) created_at: String,
+    /// Finished at value for this API data type.
+    pub(crate) finished_at: Option<String>,
+    /// Reviewed at value for this API data type.
+    pub(crate) reviewed_at: Option<String>,
+    /// Archived at value for this API data type.
+    pub(crate) archived_at: Option<String>,
+    #[serde(default)]
+    /// Soft-deletion timestamp; deleted Runs are not returned by product APIs.
+    pub(crate) deleted_at: Option<String>,
+    #[serde(default)]
+    /// Source that created the run.
+    pub(crate) trigger: RunTrigger,
+    #[serde(default)]
+    /// Explicit System-scoped deployment Environment for the application under
+    /// test. This identifies target context only; it never selects the agent
+    /// runtime, container, or execution location.
+    pub(crate) environment: Option<EnvironmentRef>,
+    #[serde(default)]
+    /// Explicit agent execution layer selected only after the target environment
+    /// has been chosen. This controls where the agent runs, not what deployment
+    /// or prompt context it tests.
+    pub(crate) execution_target: Option<RunExecutionTarget>,
+}
+
+#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Run trigger sources used by the product API server.
+pub enum RunTrigger {
+    /// User-started run.
+    #[default]
+    Manual,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Agent execution layers for a Run. These are independent of the deployment
+/// environment that identifies the application target under test.
+pub enum RunExecutionTarget {
+    /// Hand the Run to the user's own local agent, such as Claude Code or Codex.
+    /// Registry records this selection but never launches or manages that agent.
+    LocalAgent,
+    /// Run through `FidesLayer`'s managed runtime. This is reserved and currently
+    /// disabled while that runtime is under development.
+    Remote,
+}
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Review decision states used by the product API server.
+pub enum ReviewDecision {
+    /// Pass state for this API enum.
+    Pass,
+    /// Block state for this API enum.
+    Block,
+    /// Exception state for this API enum.
+    Exception,
+}
