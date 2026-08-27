@@ -1,54 +1,25 @@
-use serde::Deserialize;
+#[path = "runs.request.review.rs"]
+/// Request DTO for recording a human Run review.
+mod review;
+#[path = "runs.request.flow_creation.rs"]
+/// Request DTO for creating a ready manual Run from a Flow.
+mod flow_creation;
+#[path = "runs.request.execution.rs"]
+/// Request DTO for choosing how a ready Run is executed.
+mod execution;
+#[path = "runs.request.stop.rs"]
+/// Request DTO for stopping a Run.
+mod stop;
+#[path = "runs.request.creation.rs"]
+/// Request DTO for creating a persisted Run.
+mod creation;
+#[path = "runs.request.update.rs"]
+/// Request DTO for changing editable Run review fields.
+mod update;
 
-use super::{EnvironmentRef, ReviewDecision};
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Review request data used by the product API server.
-pub struct ReviewRequest {
-    /// Decision value for this API data type.
-    pub(crate) decision: ReviewDecision,
-    /// Note value for this API data type.
-    pub(crate) note: Option<String>,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Create-run-for-flow request data used by the product API server.
-pub struct CreateRunForFlowRequest {
-    /// Optional deployment Environment selected for this run. This chooses the
-    /// application target under test; it does not select the agent execution layer.
-    pub(crate) environment: Option<EnvironmentRef>,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Explicit request to execute a previously created Run.
-pub struct ExecuteRunRequest {
-    /// Handling selected after the deployment environment and Run have already
-    /// been chosen. `local_agent` hands the Run to the user's own agent without
-    /// launching a `FidesLayer` runtime. `remote` is reserved for `FidesLayer`'s
-    /// managed runtime and is currently unavailable.
-    pub(crate) execution_target: super::RunExecutionTarget,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Stop request data used by the product API server.
-pub struct StopRequest {}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Request to create a Run for a persisted Flow.
-pub struct CreateRunRequest {
-    /// Flow identifier that owns the new Run.
-    pub(crate) flow_id: String,
-    /// Optional deployment Environment identity for the application under test.
-    /// It is distinct from the agent execution layer selected when this Ready Run
-    /// is executed.
-    pub(crate) environment: Option<EnvironmentRef>,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Editable human-review fields for a persisted Run.
-pub struct UpdateRunRequest {
-    /// Optional review decision to record.
-    pub(crate) review_decision: Option<ReviewDecision>,
-    /// Optional human-review note to record or clear.
-    pub(crate) review_note: Option<String>,
-}
+pub use creation::CreateRunRequest;
+pub use execution::ExecuteRunRequest;
+pub use flow_creation::CreateRunForFlowRequest;
+pub use review::ReviewRequest;
+pub use stop::StopRequest;
+pub use update::UpdateRunRequest;
