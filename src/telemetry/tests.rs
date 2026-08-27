@@ -1,6 +1,6 @@
 use std::ffi::OsString;
 
-use super::otlp_endpoint_configured;
+use super::otlp::otlp_endpoint_configured;
 
 #[test]
 fn enables_otlp_for_a_non_empty_standard_endpoint() {
