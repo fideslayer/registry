@@ -52,4 +52,3 @@ fn flow_detail_openapi_contract_is_derived_from_utoipa() {
             .is_none_or(|required| !required.contains(&serde_json::json!("mermaid_flowchart"))));
     }
 }
-

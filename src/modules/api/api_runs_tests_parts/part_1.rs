@@ -1,0 +1,86 @@
+use super::*;
+
+#[test]
+fn infer_status_prefers_running_snapshot() {
+    let snapshot = serde_json::json!({ "running": true });
+    assert_eq!(
+        infer_run_status(Some(&snapshot), None, None),
+        RunStatus::Running
+    );
+}
+
+#[test]
+fn infer_status_uses_agent_report_after_exit() {
+    let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
+    assert_eq!(
+        infer_run_status(Some(&snapshot), None, Some(0.0)),
+        RunStatus::Failed
+    );
+}
+
+#[test]
+fn infer_status_treats_positive_agent_score_as_done() {
+    let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
+    assert_eq!(
+        infer_run_status(Some(&snapshot), None, Some(0.75)),
+        RunStatus::Done
+    );
+}
+
+#[test]
+fn agent_report_score_accepts_new_score_and_legacy_status() {
+    assert_eq!(
+        agent_report_score(&serde_json::json!({ "score": 0.42 })),
+        Some(0.42)
+    );
+    assert_eq!(
+        agent_report_score(&serde_json::json!({ "status": "pass" })),
+        Some(1.0)
+    );
+    assert_eq!(
+        agent_report_score(&serde_json::json!({ "status": "failed" })),
+        Some(0.0)
+    );
+}
+
+#[test]
+fn infer_status_treats_runtime_failure_as_failed_even_with_zero_exit() {
+    let snapshot = serde_json::json!({ "running": false, "exit_code": 0 });
+    let result = serde_json::json!({
+        "final_reason": "agent_failed",
+        "failure": { "category": "provider_auth", "reason": "OpenAI auth failed: invalid_api_key" },
+        "container": snapshot
+    });
+
+    assert_eq!(
+        infer_run_status(result.get("container"), Some(&result), None),
+        RunStatus::Failed
+    );
+}
+
+#[test]
+fn stored_run_deserializes_existing_rows_without_archive_field() {
+    let stored: StoredRun = serde_json::from_value(serde_json::json!({
+        "id": "run-1",
+        "flow_id": "flow-1",
+        "status": "done",
+        "confidence": null,
+        "agent_result": "pass",
+        "agent_summary": null,
+        "report": null,
+        "blocked_bucket": null,
+        "review_decision": null,
+        "review_note": null,
+        "created_at": "2026-07-26T00:00:00Z",
+        "finished_at": null,
+        "reviewed_at": null,
+        "manager_current": null,
+        "manager_last_result": null,
+        "manager_langsmith": null
+    }))
+    .unwrap();
+
+    assert_eq!(stored.run.id, "run-1");
+    assert_eq!(stored.run.agent_result, Some(1.0));
+    assert_eq!(stored.run.archived_at, None);
+}

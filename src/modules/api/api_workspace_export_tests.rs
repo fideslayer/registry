@@ -7,11 +7,9 @@ use axum::{
 };
 use std::sync::Arc;
 
+include!("api_workspace_export_test_support.rs");
+
 #[tokio::test(flavor = "multi_thread")]
-#[expect(
-    clippy::too_many_lines,
-    reason = "the export scenario verifies authorization and nested projections together"
-)]
 async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environments() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
@@ -44,75 +42,16 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     ));
     let state = Arc::new(
         tokio::task::block_in_place(|| {
-            AppState::new(Settings {
-                bind_addr: "127.0.0.1:0".to_string(),
-                database_url: test_database_url(),
-                artifacts_dir: root.join("artifacts"),
-                manager_base_url: "http://127.0.0.1:5790".to_string(),
-                api_base_url: "http://127.0.0.1:8787".to_string(),
-                langsmith_api_key: None,
-                langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
-                mcp_readonly_tools_enabled: true,
-                mcp_mutating_tools_enabled: false,
-                mcp_require_auth: false,
-                mcp_api_key: None,
-                mcp_gateway_context_secret: None,
-                user_management: UserManagementSettings {
-                    auth_service_url: format!("http://{auth_address}"),
-                    auth_service_api_key: "registry-secret".to_string(),
-                },
-                cors_allowed_origins: Vec::new(),
-            })
+            AppState::new(workspace_export_test_settings(
+                root.join("artifacts"),
+                format!("http://{auth_address}"),
+            ))
         })
         .expect("registry state"),
     );
     let system_id = "00000000-0000-0000-0000-000000000001";
-    save_system_for_test(
-        &state,
-        &System {
-            id: system_id.to_string(),
-            name: "Checkout".to_string(),
-            workspace_id: "workspace-main".to_string(),
-        },
-    )
-    .expect("checkout system");
-    save_system_for_test(
-        &state,
-        &System {
-            id: "00000000-0000-0000-0000-000000000002".to_string(),
-            name: "Hidden".to_string(),
-            workspace_id: "workspace-main".to_string(),
-        },
-    )
-    .expect("hidden system");
-    state
-        .with_db(|db| {
-            let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");
-            save_flow_for_test(
-                db,
-                &Flow {
-                    id: "flow-checkout".to_string(),
-                    system_id: Some(system_id.to_string()),
-                    name: "Checkout flow".to_string(),
-                    skill: "Complete checkout.".to_string(),
-                    mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
-                    report_ids: Vec::new(),
-                    created_at: "2026-01-02T00:00:00Z".to_string(),
-                },
-            )?;
-            save_environment_settings_for_test(
-                db,
-                &EnvironmentSettings {
-                    environments: vec![DeploymentEnvironment {
-                        reference: EnvironmentRef::parse(system_id, "staging")
-                            .expect("staging environment reference"),
-                        system_name: Some("Checkout".to_string()),
-                        prompt: "Use staging checkout.".to_string(),
-                    }],
-                },
-            )
-        })
-        .expect("seed export data");
+    seed_workspace_export_data(&state, system_id);
+
 
     let Json(export) = export_workspace(
         axum::extract::State(Arc::clone(&state)),
