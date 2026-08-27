@@ -518,9 +518,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Report not found"
           }
         }
       },
@@ -551,9 +548,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Report not found"
           }
         }
       }

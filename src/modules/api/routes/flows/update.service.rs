@@ -5,8 +5,18 @@ use super::{
     UpdateFlowRequest,
 };
 use crate::modules::api::service::flows_route_service::{
-    access_policy, flowchart::validate_mermaid_flowchart, validate_report_ids,
+    access_policy, validate_report_ids,
 };
+
+/// Persistence lookup supporting Flow update operations.
+#[path = "update.load.rs"]
+mod load;
+/// Request-field transformation supporting Flow update operations.
+#[path = "update.transform.rs"]
+mod transform;
+
+use load::load_persisted_flow;
+pub(crate) use transform::flow_for_update_request;
 
 /// Validates, authorizes, and persists an update to one Flow.
 pub(crate) async fn update_flow(
@@ -27,31 +37,6 @@ pub(crate) async fn update_flow(
     let reports = state.with_db(load_reports)?;
     validate_report_ids(&flow.report_ids, system_id, &reports)?;
     state.with_db(|db| save_flow(db, &flow))?;
-    Ok(flow)
-}
-
-/// Performs the `load_persisted_flow` internal operation.
-fn load_persisted_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
-    state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
-}
-
-/// Performs the `flow_for_update_request` internal operation.
-pub(crate) fn flow_for_update_request(
-    mut flow: Flow,
-    request: &UpdateFlowRequest,
-) -> Result<Flow, ApiError> {
-    if let Some(name) = request.name.as_deref() {
-        flow.name = name.to_string();
-    }
-    if let Some(skill) = request.skill.as_deref() {
-        flow.skill = skill.to_string();
-    }
-    if let Some(mermaid_flowchart) = request.mermaid_flowchart.as_deref() {
-        flow.mermaid_flowchart = validate_mermaid_flowchart(mermaid_flowchart)?;
-    }
-    if let Some(report_ids) = &request.report_ids {
-        flow.report_ids.clone_from(report_ids);
-    }
     Ok(flow)
 }
 
