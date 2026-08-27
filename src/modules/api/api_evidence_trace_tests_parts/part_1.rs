@@ -1,0 +1,80 @@
+use super::*;
+
+#[test]
+fn evidence_trace_status_separates_local_remote_and_correlation_state() {
+    let artifacts = vec![
+        serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+        serde_json::json!({ "kind": "log", "name": "agent-log", "url": "/artifacts/run/agent.log" }),
+    ];
+    let langsmith = Some(
+        serde_json::json!({ "enabled": true, "project": "fideslayer-e2e", "url": "https://smith.langchain.com/r/abc" }),
+    );
+    let stored = StoredRun {
+        trace_id: Some("trace-123".to_string()),
+        traceparent: Some("00-trace-123-0000000000000001-01".to_string()),
+        harness_job_id: Some("container-123".to_string()),
+        ..stored_run_for_test()
+    };
+
+    let status = trace_review_status(&stored, &artifacts, langsmith.as_ref());
+
+    assert_eq!(status.trace_status, TraceStatus::Available);
+    assert_eq!(
+        status.remote_trace_export_status,
+        RemoteTraceExportStatus::Available
+    );
+    assert_eq!(
+        status.trace_correlation_status,
+        TraceCorrelationStatus::Available
+    );
+    assert_eq!(status.trace_id.as_deref(), Some("trace-123"));
+    assert_eq!(status.harness_job_id.as_deref(), Some("container-123"));
+}
+
+#[test]
+fn run_progress_projects_goal_language_phases_for_running_run() {
+    let stored = StoredRun {
+        manager_current: Some(serde_json::json!({
+            "name": "run-container",
+            "status": "running",
+            "running": true,
+            "logs_tail": ["agent selected checkout path"]
+        })),
+        ..stored_run_for_test()
+    };
+    let artifacts = vec![
+        serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
+    ];
+    let summary = artifact_summary(&artifacts, None);
+    let timeline = run_timeline(
+        &stored.run,
+        &["agent selected checkout path".to_string()],
+        &artifacts,
+        &TraceReviewStatus {
+            trace_status: TraceStatus::Partial,
+            trace_status_reason: Some("local trace capture is still in progress".to_string()),
+            remote_trace_export_status: RemoteTraceExportStatus::Unavailable,
+            remote_trace_export_status_reason: None,
+            trace_correlation_status: TraceCorrelationStatus::Degraded,
+            trace_correlation_status_reason: None,
+            trace_id: None,
+            traceparent: None,
+            harness_job_id: None,
+        },
+    );
+
+    let progress = run_progress(&stored, &summary, &timeline);
+
+    assert_eq!(progress.len(), 5);
+    assert_eq!(progress[0].phase, RunProgressPhase::Queued);
+    assert_eq!(progress[0].state, RunProgressState::Complete);
+    assert_eq!(progress[1].phase, RunProgressPhase::StartingAgent);
+    assert_eq!(progress[1].state, RunProgressState::Complete);
+    assert_eq!(progress[2].phase, RunProgressPhase::RunningChecks);
+    assert_eq!(progress[2].state, RunProgressState::Complete);
+    assert_eq!(progress[3].phase, RunProgressPhase::CollectingEvidence);
+    assert_eq!(progress[3].state, RunProgressState::Complete);
+    assert_eq!(progress[4].phase, RunProgressPhase::ReportReady);
+    assert_eq!(progress[4].state, RunProgressState::Active);
+    assert_eq!(progress[4].label, "Report pending");
+}
