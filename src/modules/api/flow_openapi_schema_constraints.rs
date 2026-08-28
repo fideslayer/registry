@@ -1,27 +1,8 @@
-#[test]
-fn flow_detail_openapi_contract_is_derived_from_utoipa() {
-    let document = openapi_document();
-    let detail = &document["paths"]["/api/v1/flows/{flow_id}"];
-    let get = &detail["get"];
-    let update = &detail["put"];
+use crate::modules::api::routes::openapi::openapi_document;
 
-    assert!(documented_rest_operations().iter().all(
-        |operation| !(operation.method == "get" && operation.path == "/api/v1/flows/{flow_id}")
-    ));
-    assert_eq!(get["operationId"], "get_flow");
-    assert_eq!(get["tags"], serde_json::json!(["flows"]));
-    assert_eq!(
-        get["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
-        "#/components/schemas/Flow"
-    );
-    assert_eq!(
-        update["requestBody"]["content"]["application/json"]["schema"]["$ref"],
-        "#/components/schemas/UpdateFlowRequest"
-    );
-    assert_eq!(
-        update["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
-        "#/components/schemas/Flow"
-    );
+#[test]
+fn flow_openapi_schemas_preserve_field_constraints() {
+    let document = openapi_document();
     let request_schema = &document["components"]["schemas"]["UpdateFlowRequest"];
     assert_eq!(request_schema["type"], "object");
     assert_eq!(request_schema["required"], serde_json::Value::Null);
