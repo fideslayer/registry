@@ -1,19 +1,10 @@
 use axum::http::StatusCode;
 
-use super::router;
+use super::router_test_server::start;
 
 #[tokio::test]
 async fn route_rejects_bodies_larger_than_one_kib() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("listener");
-    let address = listener.local_addr().expect("listener address");
-    let server = tokio::spawn(async move {
-        axum::serve(listener, router())
-            .await
-            .expect("diagnostic router serves");
-    });
-
+    let (address, server) = start().await;
     let response = reqwest::Client::new()
         .post(format!("http://{address}/client-auth/diagnostics"))
         .header("content-type", "application/json")
@@ -28,16 +19,7 @@ async fn route_rejects_bodies_larger_than_one_kib() {
 
 #[tokio::test]
 async fn route_accepts_safe_event_without_credentials() {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("listener");
-    let address = listener.local_addr().expect("listener address");
-    let server = tokio::spawn(async move {
-        axum::serve(listener, router())
-            .await
-            .expect("diagnostic router serves");
-    });
-
+    let (address, server) = start().await;
     let response = reqwest::Client::new()
         .post(format!("http://{address}/client-auth/diagnostics"))
         .json(&serde_json::json!({
