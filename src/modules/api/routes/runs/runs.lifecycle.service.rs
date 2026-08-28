@@ -1,11 +1,12 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_stored_run_for_flow, empty_to_none, load_flow, load_run, normalized_system_id, now_iso,
+    create_stored_run_for_flow, empty_to_none, load_flow, normalized_system_id, now_iso,
     require_system_action, required_flow_system_id, save_run, ApiError, AppState,
     CreateRunForFlowRequest, CreateRunOptions, ExecuteRunRequest, ReviewRequest, Run,
     RunExecutionTarget, RunStatus, StoredRun, Value,
 };
+use super::runs_lifecycle_authorized_access::load_authorized_run;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 #[cfg(test)]
@@ -149,19 +150,6 @@ pub(crate) async fn unarchive_run(
     stored.run.archived_at = None;
     save_stored_run(state, &stored)?;
     Ok(stored.run)
-}
-
-/// Performs the `load_authorized_run` internal operation.
-async fn load_authorized_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: &str,
-    action: SystemAction,
-) -> Result<StoredRun, ApiError> {
-    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
-    require_system_action(state, headers, required_flow_system_id(&flow)?, action).await?;
-    Ok(stored)
 }
 
 /// Performs the `save_stored_run` internal operation.
