@@ -13,5 +13,8 @@ pub(crate) fn router() -> Router {
 }
 
 #[cfg(test)]
+#[path = "router_test_server.rs"]
+mod router_test_server;
+#[cfg(test)]
 #[path = "router_tests.rs"]
 mod tests;
