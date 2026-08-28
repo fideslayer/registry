@@ -1,15 +1,19 @@
 use std::sync::Arc;
 
 use axum::{extract::State, http::HeaderMap, Json};
-use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::Sha256;
 
 use super::flows_create_service::create_flow as create_flow_service;
 use super::mcp_context::verify_gateway_context;
 use super::mcp_precondition_hash::flow_catalog_hash;
 
+#[path = "mcp.precondition.capability_tokens.rs"]
+/// Encodes and verifies stateless MCP capability tokens.
+mod capability_tokens;
+#[path = "mcp.precondition.catalog.rs"]
+/// Checks selected Flow membership in the authorized catalog.
+mod catalog;
 #[path = "mcp.precondition.discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
@@ -20,6 +24,11 @@ use super::{
     load_flows, mcp_error, normalized_system_id, visible_flows, ApiError, AppState,
     CreateFlowRequest, Flow, GatewayPrincipal, McpError,
 };
+pub(crate) use capability_tokens::{Claims, TOKEN_TTL_SECONDS, TOKEN_VERSION};
+#[cfg(test)]
+pub(crate) use capability_tokens::{encode_token, verify_encoded_token};
+use capability_tokens::{mint_token, verify_token};
+use catalog::selected_flows_are_in_catalog;
 pub(crate) use discovery::discovery_headers;
 use validate_slash_references_module::validate_slash_references;
 
@@ -153,20 +162,6 @@ fn gateway_principal(state: &AppState, headers: &HeaderMap) -> Result<GatewayPri
         })?;
     verify_gateway_context(headers, secret, chrono::Utc::now().timestamp())
         .map_err(|_error| ApiError::Forbidden)
-}
-
-include!("mcp.precondition.tokens.rs");
-
-/// Checks that every selected Flow came from the discovery catalog.
-fn selected_flows_are_in_catalog(
-    selected: &[McpFlowSelection],
-    catalog: &[McpFlowSelection],
-) -> bool {
-    selected.iter().all(|flow| {
-        catalog
-            .iter()
-            .any(|allowed| allowed.id == flow.id && allowed.name == flow.name)
-    })
 }
 
 #[cfg(test)]

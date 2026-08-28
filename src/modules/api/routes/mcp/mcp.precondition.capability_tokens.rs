@@ -1,35 +1,41 @@
+use hmac::{Hmac, KeyInit, Mac};
+use serde::{Deserialize, Serialize};
+use sha2::Sha256;
+
+use super::{mcp_error, ApiError, AppState, McpError};
+
 /// Version marker for stateless MCP capability tokens.
-const TOKEN_VERSION: &str = "mcp-precondition-v1";
+pub(crate) const TOKEN_VERSION: &str = "mcp-precondition-v1";
 /// Lifetime of a stateless MCP capability token.
-const TOKEN_TTL_SECONDS: i64 = 60;
+pub(crate) const TOKEN_TTL_SECONDS: i64 = 60;
 /// HMAC implementation used to sign capability tokens.
 type HmacSha256 = Hmac<Sha256>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 /// Claims carried by a signed stateless precondition capability.
-struct Claims {
+pub(crate) struct Claims {
     /// Capability format version.
-    version: String,
+    pub(crate) version: String,
     /// Unix timestamp at which the capability was issued.
-    issued_at: i64,
+    pub(crate) issued_at: i64,
     /// Unix timestamp at which the capability expires.
-    expires_at: i64,
+    pub(crate) expires_at: i64,
     /// Authenticated principal bound to the capability.
-    principal: String,
+    pub(crate) principal: String,
     /// Workspace bound to the capability.
-    workspace: String,
+    pub(crate) workspace: String,
     /// Catalog kind bound to the capability.
-    catalog: String,
+    pub(crate) catalog: String,
     /// Operation that produced the capability.
-    source: String,
+    pub(crate) source: String,
     /// Operation authorized to consume the capability.
-    target: String,
+    pub(crate) target: String,
     /// SHA-256 hash of the Flow IDs and names returned by discovery.
-    flows: String,
+    pub(crate) flows: String,
 }
 
 /// Mints a signed stateless capability using the configured gateway secret.
-fn mint_token(state: &AppState, claims: &Claims) -> Result<String, ApiError> {
+pub(crate) fn mint_token(state: &AppState, claims: &Claims) -> Result<String, ApiError> {
     let secret = state
         .settings
         .mcp_gateway_context_secret
@@ -44,7 +50,7 @@ fn mint_token(state: &AppState, claims: &Claims) -> Result<String, ApiError> {
 }
 
 /// Encodes and signs capability claims without persisting them.
-fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Error> {
+pub(crate) fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Error> {
     let body = serde_json::to_vec(&claims)?;
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes())
         .map_err(|_error| serde_json::Error::io(std::io::Error::other("invalid secret")))?;
@@ -57,7 +63,7 @@ fn encode_token(secret: &str, claims: &Claims) -> Result<String, serde_json::Err
 }
 
 /// Verifies a capability against the configured gateway secret.
-fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpError> {
+pub(crate) fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpError> {
     let secret = state
         .settings
         .mcp_gateway_context_secret
@@ -67,7 +73,11 @@ fn verify_token(state: &AppState, token: &str, now: i64) -> Result<Claims, McpEr
 }
 
 /// Verifies the encoded token signature and time claims.
-fn verify_encoded_token(secret: &str, token: &str, now: i64) -> Result<Claims, McpError> {
+pub(crate) fn verify_encoded_token(
+    secret: &str,
+    token: &str,
+    now: i64,
+) -> Result<Claims, McpError> {
     let (body_hex, sig_hex) = token
         .split_once('.')
         .ok_or_else(|| mcp_error(-32000, "MCP authorization failed"))?;
