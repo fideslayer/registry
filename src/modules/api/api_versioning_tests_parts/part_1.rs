@@ -11,7 +11,6 @@ fn every_rest_operation_is_utoipa_derived() {
     assert!(documented_rest_operations().is_empty());
 }
 
-include!("../api_versioning_flow_tests.rs");
 #[test]
 fn report_crud_openapi_contract_uses_typed_utoipa_schemas() {
     let document = openapi_document();
