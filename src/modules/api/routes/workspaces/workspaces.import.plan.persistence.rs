@@ -1,5 +1,49 @@
-/// Performs the `load_plan` internal operation.
-pub(super) fn load_plan(
+use chrono::Utc;
+use sea_query::{Alias, Expr, ExprTrait, Query};
+
+use super::{contracts::StoredWorkspaceImportPlan, super::export::WorkspaceImport};
+use crate::modules::api::service::{ApiError, AppState};
+
+/// Persists a pending workspace-import plan.
+pub(crate) fn persist_plan(
+    state: &AppState,
+    plan_id: &str,
+    workspace_id: &str,
+    document: &WorkspaceImport,
+    fingerprint: &str,
+) -> Result<(), ApiError> {
+    let plan_id = uuid::Uuid::parse_str(plan_id)
+        .map_err(|error| ApiError::Configuration(format!("invalid generated plan ID: {error}")))?;
+    let document = serde_json::to_string(document)?;
+    state.with_db(move |db| {
+        crate::modules::api::query::execute(
+            db,
+            Query::insert()
+                .into_table(Alias::new("workspace_import_plans"))
+                .columns([
+                    Alias::new("id"),
+                    Alias::new("workspace_id"),
+                    Alias::new("document"),
+                    Alias::new("fingerprint"),
+                    Alias::new("status"),
+                ])
+                .values_panic([
+                    plan_id.into(),
+                    workspace_id.into(),
+                    Expr::val(document)
+                        .cast_as(Alias::new("text"))
+                        .cast_as(Alias::new("jsonb")),
+                    fingerprint.into(),
+                    "pending".into(),
+                ])
+                .to_owned(),
+        )?;
+        Ok(())
+    })
+}
+
+/// Loads a pending workspace-import plan.
+pub(crate) fn load_plan(
     state: &AppState,
     plan_id: &str,
     workspace_id: &str,
@@ -35,8 +79,8 @@ pub(super) fn load_plan(
     })
 }
 
-/// Performs the `transition_plan` internal operation.
-pub(super) fn transition_plan(
+/// Transitions a pending workspace-import plan.
+pub(crate) fn transition_plan(
     state: &AppState,
     plan_id: &str,
     workspace_id: &str,

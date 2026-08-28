@@ -1,5 +1,21 @@
+use sha2::{Digest, Sha256};
+
+use super::{
+    contracts::{
+        WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanBlocker,
+        WorkspaceImportPlanEnvironment, WorkspaceImportPlanFlow, WorkspaceImportPlanSummary,
+        WorkspaceImportPlanSystem,
+    },
+    super::export::WorkspaceImport,
+    super::import::{prepare_import, validate_import_version},
+};
+use crate::modules::api::service::{
+    load_environment_settings, systems_repository::load_system_by_workspace_and_name, ApiError,
+    AppState,
+};
+
 /// Builds the authoritative diff and a stable fingerprint without persistence.
-pub(super) fn build_workspace_import_plan(
+pub(crate) fn build_workspace_import_plan(
     state: &AppState,
     workspace_id: &str,
     request: &WorkspaceImport,
@@ -23,22 +39,14 @@ pub(super) fn build_workspace_import_plan(
             summary.systems_create += 1;
             WorkspaceImportPlanAction::Create
         };
-        systems.push(WorkspaceImportPlanSystem {
-            name: system.name.clone(),
-            action: system_action,
-        });
+        systems.push(WorkspaceImportPlanSystem { name: system.name.clone(), action: system_action });
         summary.flows_create += system_data.flows.len();
-        flows.extend(
-            system_data
-                .flows
-                .into_iter()
-                .map(|flow| WorkspaceImportPlanFlow {
-                    system: system.name.clone(),
-                    name: flow.name,
-                    skill: flow.skill,
-                    action: WorkspaceImportPlanAction::Create,
-                }),
-        );
+        flows.extend(system_data.flows.into_iter().map(|flow| WorkspaceImportPlanFlow {
+            system: system.name.clone(),
+            name: flow.name,
+            skill: flow.skill,
+            action: WorkspaceImportPlanAction::Create,
+        }));
 
         for proposed in system_data.environments {
             let key = proposed.reference.key().as_str().to_string();
@@ -50,9 +58,7 @@ pub(super) fn build_workspace_import_plan(
                     summary.environments_create += 1;
                     WorkspaceImportPlanAction::Create
                 }
-                Some(existing)
-                    if existing.reference.system_id() != proposed.reference.system_id() =>
-                {
+                Some(existing) if existing.reference.system_id() != proposed.reference.system_id() => {
                     summary.conflicts += 1;
                     blockers.push(environment_blocker(
                         &key,
@@ -106,9 +112,7 @@ fn environment_blocker(
     let current_system = current_system.unwrap_or("another System");
     WorkspaceImportPlanBlocker {
         code: "environment_ownership_conflict".to_string(),
-        message: format!(
-            "Environment '{key}' belongs to '{current_system}', not '{proposed_system}'"
-        ),
+        message: format!("Environment '{key}' belongs to '{current_system}', not '{proposed_system}'"),
         resource_type: "environment".to_string(),
         resource_key: key.to_string(),
     }
