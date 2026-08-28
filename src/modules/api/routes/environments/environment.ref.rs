@@ -2,6 +2,11 @@ use serde::{Deserialize, Serialize};
 
 use super::environment_key::EnvironmentKey;
 
+#[path = "environment.deployment.rs"]
+/// Provides the Registry-owned deployment Environment configuration type.
+mod deployment_environment;
+pub(crate) use deployment_environment::DeploymentEnvironment;
+
 #[cfg(test)]
 #[path = "environment.ref_tests.rs"]
 mod tests;
@@ -41,15 +46,4 @@ impl EnvironmentRef {
     pub(crate) const fn key(&self) -> &EnvironmentKey {
         &self.key
     }
-}
-
-/// Registry-owned deployment Environment configuration.
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
-pub struct DeploymentEnvironment {
-    /// Canonical System-scoped Environment identity.
-    pub(crate) reference: EnvironmentRef,
-    /// Optional display name for the owning System.
-    pub(crate) system_name: Option<String>,
-    /// Reusable agent instruction for this deployment target.
-    pub(crate) prompt: String,
 }
