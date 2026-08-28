@@ -9,7 +9,7 @@ use crate::modules::api::{
     },
 };
 
-use super::SystemMember;
+use super::{member_query::system_id_as_text, SystemMember};
 
 /// Defines the `SYSTEM_MEMBERS` internal constant.
 const SYSTEM_MEMBERS: &str = "system_members";
@@ -179,9 +179,4 @@ fn authorize_system_member_in_worker(
 fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(&normalized_system_id(value)?)
         .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
-}
-
-/// Performs the `system_id_as_text` internal operation.
-fn system_id_as_text() -> sea_query::SimpleExpr {
-    Expr::col(Alias::new("system_id")).cast_as(Alias::new("text"))
 }
