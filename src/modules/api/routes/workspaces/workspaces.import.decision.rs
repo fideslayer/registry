@@ -76,7 +76,7 @@ pub(crate) async fn decide_workspace_import(
             }))
         }
         WorkspaceImportDecision::Approve => {
-            approve_plan(&state, &workspace_id, &plan_id, stored).map(Json)
+            approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
         }
     }
 }
@@ -86,7 +86,7 @@ fn approve_plan(
     state: &AppState,
     workspace_id: &str,
     plan_id: &str,
-    stored: super::import_plan::StoredWorkspaceImportPlan,
+    stored: &super::import_plan::StoredWorkspaceImportPlan,
 ) -> Result<WorkspaceImportDecisionResult, ApiError> {
     let (current, fingerprint) =
         build_workspace_import_plan(state, workspace_id, &stored.document)?;
@@ -102,7 +102,7 @@ fn approve_plan(
     }
 
     transition_plan(state, plan_id, workspace_id, "pending", "applying")?;
-    let result = match apply_workspace_import(state, workspace_id, stored.document) {
+    let result = match apply_workspace_import(state, workspace_id, &stored.document) {
         Ok(result) => result,
         Err(error) => {
             drop(transition_plan(

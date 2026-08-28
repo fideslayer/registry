@@ -1,0 +1,47 @@
+use super::{
+    environment::imported_environment, flows::imported_flow, system::imported_system,
+};
+use super::super::super::export::WorkspaceExportSystem;
+use crate::modules::api::service::{
+    ApiError, AppState, DeploymentEnvironment, Flow, systems_route::System,
+};
+
+/// Validated resources prepared for one imported System without persistence.
+pub(crate) struct PreparedImportSystem {
+    /// Fresh Flow records that applying the import would create.
+    pub(crate) flows: Vec<Flow>,
+    /// Environment records that applying the import would create or reuse.
+    pub(crate) environments: Vec<DeploymentEnvironment>,
+}
+
+/// Validates and materializes import records without persisting them.
+pub(crate) fn prepare_import(
+    state: &AppState,
+    workspace_id: &str,
+    systems: &[WorkspaceExportSystem],
+) -> Result<Vec<(System, PreparedImportSystem)>, ApiError> {
+    systems
+        .iter()
+        .map(|imported| prepare_system(state, workspace_id, imported))
+        .collect()
+}
+
+/// Validates and materializes the resources owned by one imported System.
+fn prepare_system(
+    state: &AppState,
+    workspace_id: &str,
+    imported: &WorkspaceExportSystem,
+) -> Result<(System, PreparedImportSystem), ApiError> {
+    let system = imported_system(state, workspace_id, imported)?;
+    let flows = imported
+        .flows
+        .iter()
+        .map(|flow| imported_flow(flow, &system.id))
+        .collect::<Result<Vec<_>, _>>()?;
+    let environments = imported
+        .environments
+        .iter()
+        .map(|(key, environment)| imported_environment(key, environment, &system))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok((system, PreparedImportSystem { flows, environments }))
+}

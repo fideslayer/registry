@@ -1,0 +1,36 @@
+use std::collections::HashSet;
+
+use super::{environments::merge_imported_environment, preparation::PreparedImportSystem};
+use crate::modules::api::service::{
+    load_environment_settings, save_environment_settings, save_flow,
+    systems_repository::load_systems, systems_route::System, ApiError, AppState,
+    EnvironmentSettings,
+};
+
+/// Persists imported Flows and reconciled Environment settings in one transaction.
+pub(super) fn persist_imported_resources(
+    state: &AppState,
+    prepared: &[(System, PreparedImportSystem)],
+) -> Result<(), ApiError> {
+    let persisted_system_ids = load_systems(state)?
+        .into_iter()
+        .map(|system| system.id)
+        .collect::<HashSet<_>>();
+    state.with_db(|db| {
+        let mut environments = load_environment_settings(db)?
+            .environments
+            .into_iter()
+            .filter(|environment| persisted_system_ids.contains(environment.reference.system_id()))
+            .collect::<Vec<_>>();
+        for (_, system_data) in prepared {
+            for flow in &system_data.flows {
+                save_flow(db, flow)?;
+            }
+            for environment in &system_data.environments {
+                merge_imported_environment(&mut environments, environment)?;
+            }
+        }
+        save_environment_settings(db, &EnvironmentSettings { environments })
+    })?;
+    Ok(())
+}
