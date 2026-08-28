@@ -52,6 +52,21 @@ mod mcp_precondition_hash;
 #[path = "../routes/mcp/mcp.read_tools.rs"]
 /// Provides internal `mcp_read_tools` behavior.
 mod mcp_read_tools;
+#[path = "../routes/mcp/mcp.read_authorization.rs"]
+/// Provides System-membership checks for MCP resource reads.
+mod mcp_read_authorization;
+#[path = "../routes/mcp/mcp.read_evidence.rs"]
+/// Provides MCP evidence-read projections.
+mod mcp_read_evidence;
+#[path = "../routes/mcp/mcp.read_flow_catalog.rs"]
+/// Provides MCP Flow catalog reads.
+mod mcp_read_flow_catalog;
+#[path = "../routes/mcp/mcp.read_flow_detail.rs"]
+/// Provides MCP Flow detail reads.
+mod mcp_read_flow_detail;
+#[path = "../routes/mcp/mcp.read_runs.rs"]
+/// Provides MCP Run and report reads.
+mod mcp_read_runs;
 #[path = "../routes/mcp/mcp.controller.rs"]
 /// Provides internal `mcp_route` behavior.
 mod mcp_route;

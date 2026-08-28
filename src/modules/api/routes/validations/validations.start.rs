@@ -4,11 +4,11 @@ use super::{
     create_stored_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
     CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest, StartValidationRunsResponse,
-    StoredRun, Validation, ValidationStatus,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 pub(crate) use super::validations_start_environment::validate_selected_environment;
+use super::validations_start_response::{validation_for_request, stored_runs_from_runs};
 
 #[path = "validations.start_legacy_alias.rs"]
 /// Documents the legacy grouped-run `OpenAPI` alias.
@@ -105,27 +105,6 @@ const fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions 
     }
 }
 
-/// Performs the `validation_for_request` internal operation.
-fn validation_for_request(
-    change_context: serde_json::Value,
-    environment: super::EnvironmentRef,
-    flows: &[Flow],
-    runs: &[Run],
-) -> Validation {
-    let now = super::now_iso();
-    Validation {
-        id: super::Uuid::new_v4().to_string(),
-        change_context,
-        environment,
-        flow_ids: flows.iter().map(|flow| flow.id.clone()).collect(),
-        run_ids: runs.iter().map(|run| run.id.clone()).collect(),
-        status: ValidationStatus::Running,
-        synthesis: None,
-        created_at: now.clone(),
-        updated_at: now,
-    }
-}
-
 /// Performs the `normalize_ids` internal operation.
 fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::ApiError> {
     let ids = ids
@@ -137,23 +116,6 @@ fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::Ap
         return Err(super::ApiError::BadRequest(error.to_string()));
     }
     Ok(ids)
-}
-
-/// Performs the `stored_runs_from_runs` internal operation.
-fn stored_runs_from_runs(runs: &[Run]) -> Vec<StoredRun> {
-    runs.iter()
-        .cloned()
-        .map(|run| StoredRun {
-            run,
-            manager_current: None,
-            manager_last_result: None,
-            manager_langsmith: None,
-            trace_id: None,
-            traceparent: None,
-            harness_job_id: None,
-            child_results: None,
-        })
-        .collect()
 }
 
 #[cfg(test)]
