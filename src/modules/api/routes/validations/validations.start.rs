@@ -8,6 +8,8 @@ use super::{
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
+pub(crate) use super::validations_start_environment::validate_selected_environment;
+
 /// Starts a grouped manual run through the unified trigger endpoint.
 #[utoipa::path(
     post,
@@ -47,32 +49,6 @@ pub(crate) async fn start_validation_runs(
         runs,
         flows,
     }))
-}
-
-/// Ensures the selected System Environment can supply run context before starting jobs.
-pub(crate) fn validate_selected_environment(
-    settings: &super::EnvironmentSettings,
-    reference: &super::EnvironmentRef,
-) -> Result<super::EnvironmentRef, super::ApiError> {
-    let environment = settings
-        .environments
-        .iter()
-        .find(|environment| environment.reference == *reference)
-        .ok_or_else(|| {
-            super::ApiError::BadRequest(format!(
-                "system environment '{}:{}' is not configured",
-                reference.system_id(),
-                reference.key().as_str()
-            ))
-        })?;
-    if environment.prompt.trim().is_empty() {
-        return Err(super::ApiError::BadRequest(format!(
-            "system environment '{}:{}' is missing prompt",
-            reference.system_id(),
-            reference.key().as_str()
-        )));
-    }
-    Ok(environment.reference.clone())
 }
 
 /// Performs the `validate_environment_ref` internal operation.
