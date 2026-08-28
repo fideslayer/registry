@@ -3,6 +3,23 @@ use serde_json::Value;
 
 use super::EnvironmentRef;
 
+#[path = "validations.types.legacy.rs"]
+/// Contains stable Release Check compatibility aliases.
+mod legacy;
+#[path = "validations.types.start_response.rs"]
+/// Contains the grouped Validation-run response contract.
+mod start_response;
+
+#[expect(
+    unused_imports,
+    reason = "legacy aliases preserve the historical validation module contract"
+)]
+pub(crate) use legacy::{
+    CreateReleaseCheckRequest, ReleaseCheck, ReleaseCheckStatus, ReleaseCheckSynthesis,
+    StartReleaseCheckRunsRequest,
+};
+pub(crate) use start_response::StartValidationRunsResponse;
+
 /// Validation / run set record for one human release report.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, utoipa::ToSchema)]
 #[expect(
@@ -121,50 +138,6 @@ pub(crate) struct StartValidationRunsRequest {
     pub(crate) environment: EnvironmentRef,
     /// Flow ids to trigger as one validation/run set.
     pub(crate) flow_ids: Vec<String>,
-}
-
-/// Transitional compatibility alias for older Release Check callers.
-#[expect(
-    dead_code,
-    reason = "legacy wire clients may still use Release Check names"
-)]
-pub(crate) type ReleaseCheck = Validation;
-/// Transitional compatibility alias for older Release Check callers.
-#[expect(
-    dead_code,
-    reason = "legacy wire clients may still use Release Check names"
-)]
-pub(crate) type ReleaseCheckStatus = ValidationStatus;
-/// Transitional compatibility alias for older Release Check callers.
-#[expect(
-    dead_code,
-    reason = "legacy wire clients may still use Release Check names"
-)]
-pub(crate) type ReleaseCheckSynthesis = ValidationSynthesis;
-/// Transitional compatibility request alias for older Release Check callers.
-#[expect(
-    dead_code,
-    reason = "legacy wire clients may still use Release Check names"
-)]
-pub(crate) type CreateReleaseCheckRequest = CreateValidationRequest;
-/// Transitional compatibility request alias for older Release Check callers.
-#[expect(
-    dead_code,
-    reason = "legacy wire clients may still use Release Check names"
-)]
-pub(crate) type StartReleaseCheckRunsRequest = StartValidationRunsRequest;
-
-/// Response body returned after triggering a grouped manual run.
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub(crate) struct StartValidationRunsResponse {
-    /// Canonical parent Validation record.
-    pub(crate) validation: Validation,
-    /// Transitional compatibility alias for older Release Check clients.
-    pub(crate) release_check: Validation,
-    /// Flow Run records created by this trigger.
-    pub(crate) runs: Vec<super::Run>,
-    /// Flow definitions selected for this grouped run.
-    pub(crate) flows: Vec<super::Flow>,
 }
 
 #[cfg(test)]
