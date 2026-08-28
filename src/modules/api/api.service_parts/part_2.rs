@@ -99,6 +99,9 @@ pub(crate) mod validations_shared;
 #[path = "../routes/validations/validations.start_environment.rs"]
 /// Provides System Environment validation for grouped Validation runs.
 mod validations_start_environment;
+#[path = "../routes/validations/validations.start_response.rs"]
+/// Projects grouped Validation trigger results into persisted and response records.
+mod validations_start_response;
 #[cfg(test)]
 #[path = "../routes/validations/validations.start_openapi_tests.rs"]
 /// Verifies `OpenAPI` response contracts for Validation-start aliases.
