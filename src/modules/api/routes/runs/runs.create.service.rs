@@ -7,6 +7,11 @@ use super::{
     EnvironmentSettings, Flow, Run, RunStatus, RunTrigger, StoredRun, Uuid,
 };
 
+/// Provides selected deployment-environment lookup for run creation.
+#[path = "runs.create.environment.rs"]
+mod create_environment;
+use create_environment::selected_environment;
+
 use crate::modules::api::service::runs_status::{merge_from_manager, status_from_current};
 use crate::modules::api::service::ApiError;
 
@@ -164,24 +169,4 @@ fn manager_start_failed(stored: &mut StoredRun, reason: &str) {
     stored.run.status = RunStatus::Failed;
     stored.run.report = Some(format!("manager start failed: {reason}"));
     stored.run.finished_at = Some(now_iso());
-}
-
-/// Selects the concrete System-scoped Environment for this Run.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
-fn selected_environment<'settings>(
-    settings: &'settings EnvironmentSettings,
-    run: &Run,
-) -> Option<&'settings DeploymentEnvironment> {
-    run.environment.as_ref().and_then(|reference| {
-        settings
-            .environments
-            .iter()
-            .find(|environment| environment.reference == *reference)
-    })
 }

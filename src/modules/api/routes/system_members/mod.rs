@@ -7,6 +7,9 @@ mod service;
 #[path = "system_members.storage.rs"]
 /// Provides internal `storage` behavior.
 mod storage;
+#[path = "system_members.member_query.rs"]
+/// Provides System-member query projections.
+mod member_query;
 #[path = "system_members.types.rs"]
 /// Provides internal `types` behavior.
 mod types;
