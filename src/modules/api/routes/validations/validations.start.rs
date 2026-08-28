@@ -10,6 +10,11 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 
 pub(crate) use super::validations_start_environment::validate_selected_environment;
 
+#[path = "validations.start_legacy_alias.rs"]
+/// Documents the legacy grouped-run `OpenAPI` alias.
+mod legacy_alias;
+pub(crate) use legacy_alias::__path_start_runs_alias;
+
 /// Starts a grouped manual run through the unified trigger endpoint.
 #[utoipa::path(
     post,
@@ -154,16 +159,3 @@ fn stored_runs_from_runs(runs: &[Run]) -> Vec<StoredRun> {
 #[cfg(test)]
 #[path = "validations.start_tests.rs"]
 mod tests;
-
-/// Starts grouped manual runs through the legacy run alias.
-#[expect(
-    dead_code,
-    reason = "legacy alias is documented for OpenAPI generation, not invoked directly"
-)]
-#[utoipa::path(
-    post,
-    path = "/api/v1/runs/start",
-    request_body = StartValidationRunsRequest,
-    responses((status = 200, description = "Started grouped runs", body = StartValidationRunsResponse))
-)]
-pub(crate) const fn start_runs_alias() {}

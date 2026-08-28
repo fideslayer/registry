@@ -17,6 +17,9 @@ mod catalog;
 #[path = "mcp.precondition.discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
+#[path = "mcp.precondition.gateway_context.rs"]
+/// Verifies trusted gateway request context for MCP authoring.
+mod gateway_context;
 #[path = "precondition/validate_slash_references.rs"]
 /// Validates Flow and Report directives during MCP Flow authoring.
 mod validate_slash_references_module;
@@ -30,6 +33,7 @@ pub(crate) use capability_tokens::{encode_token, verify_encoded_token};
 use capability_tokens::{mint_token, verify_token};
 use catalog::selected_flows_are_in_catalog;
 pub(crate) use discovery::discovery_headers;
+use gateway_context::gateway_principal;
 use validate_slash_references_module::validate_slash_references;
 
 /// A Flow ID/name pair selected from discovery.
@@ -147,21 +151,6 @@ pub(crate) async fn create_flow_after_discovery(
     )
     .await?;
     Ok(Json(flow))
-}
-
-/// Verifies the trusted gateway context and returns its principal.
-fn gateway_principal(state: &AppState, headers: &HeaderMap) -> Result<GatewayPrincipal, ApiError> {
-    let secret = state
-        .settings
-        .mcp_gateway_context_secret
-        .as_deref()
-        .ok_or_else(|| {
-            ApiError::Configuration(
-                "MCP_GATEWAY_CONTEXT_SECRET is required for MCP flow authoring".to_string(),
-            )
-        })?;
-    verify_gateway_context(headers, secret, chrono::Utc::now().timestamp())
-        .map_err(|_error| ApiError::Forbidden)
 }
 
 #[cfg(test)]

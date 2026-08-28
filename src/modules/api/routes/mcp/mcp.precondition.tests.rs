@@ -63,3 +63,18 @@ fn signed_capability_rejects_tampering_and_expiry() {
     assert!(verify_encoded_token("secret", &tampered, 120).is_err());
     assert!(verify_encoded_token("secret", &token, 160).is_err());
 }
+
+#[test]
+fn create_after_discovery_retains_typed_success_response() {
+    let document = crate::modules::api::routes::openapi::openapi_document();
+    let response = &document["paths"]["/api/v1/flows/create-after-discovery"]["post"]["responses"]
+        ["200"];
+    assert_eq!(
+        response["description"],
+        "Created flow after MCP read-before-mutation validation"
+    );
+    assert_eq!(
+        response["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/Flow"
+    );
+}
