@@ -67,8 +67,10 @@ fn signed_capability_rejects_tampering_and_expiry() {
 #[test]
 fn create_after_discovery_retains_typed_success_response() {
     let document = crate::modules::api::routes::openapi::openapi_document();
-    let response = &document["paths"]["/api/v1/flows/create-after-discovery"]["post"]["responses"]
-        ["200"];
+    let responses = &document["paths"]["/api/v1/flows/create-after-discovery"]["post"]
+        ["responses"];
+    assert!(responses.get("200").is_some());
+    let response = &responses["200"];
     assert_eq!(
         response["description"],
         "Created flow after MCP read-before-mutation validation"
