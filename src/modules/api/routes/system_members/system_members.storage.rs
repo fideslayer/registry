@@ -1,15 +1,13 @@
 use chrono::Utc;
 use postgres::Client;
-use sea_query::{Alias, Expr, ExprTrait, OnConflict, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, OnConflict, Query};
 
 use crate::modules::api::{
-    query::{execute, query_map, query_optional},
-    service::{
-        flows_route_service::access_policy::SystemAction, normalized_system_id, run_db, ApiError,
-    },
+    query::{execute, query_optional},
+    service::{flows_route_service::access_policy::SystemAction, normalized_system_id, run_db, ApiError},
 };
 
-use super::{member_query::system_id_as_text, SystemMember};
+use super::SystemMember;
 
 /// Defines the `SYSTEM_MEMBERS` internal constant.
 const SYSTEM_MEMBERS: &str = "system_members";
@@ -53,42 +51,7 @@ pub(crate) fn load_system_members(
     db: &mut Client,
     system_id: &str,
 ) -> Result<Vec<SystemMember>, ApiError> {
-    run_db(|| load_system_members_in_worker(db, system_id))
-}
-
-/// Performs the `load_system_members_in_worker` internal operation.
-fn load_system_members_in_worker(
-    db: &mut Client,
-    system_id: &str,
-) -> Result<Vec<SystemMember>, ApiError> {
-    let system_id = parsed_system_id(system_id)?;
-    query_map(
-        db,
-        Query::select()
-            .expr(system_id_as_text())
-            .columns([Alias::new("user_id"), Alias::new("role")])
-            .from(Alias::new(SYSTEM_MEMBERS))
-            .and_where(Expr::col(Alias::new("system_id")).eq(system_id))
-            .order_by(Alias::new("created_at"), Order::Asc)
-            .order_by(Alias::new("user_id"), Order::Asc)
-            .to_owned(),
-        |row| {
-            Ok((
-                row.try_get(0)?,
-                row.try_get(1)?,
-                row.try_get::<_, String>(2)?,
-            ))
-        },
-    )?
-    .into_iter()
-    .map(|(system_id, user_id, role)| {
-        Ok(SystemMember {
-            system_id,
-            user_id,
-            role: serde_json::from_str(&role)?,
-        })
-    })
-    .collect()
+    run_db(|| super::member_query::load_system_members_in_worker(db, system_id))
 }
 
 /// Deletes one System membership row.
@@ -176,7 +139,7 @@ fn authorize_system_member_in_worker(
 }
 
 /// Performs the `parsed_system_id` internal operation.
-fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
+pub(super) fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(&normalized_system_id(value)?)
         .map_err(|_error| ApiError::BadRequest("system_id must be a UUID".to_string()))
 }

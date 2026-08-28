@@ -12,7 +12,7 @@ rules:
     error: 100
   - pattern: "**/*.rs"
     warn: 200
-    error: 182
+    error: 180
 
 exclude:
   - "Cargo.lock"
