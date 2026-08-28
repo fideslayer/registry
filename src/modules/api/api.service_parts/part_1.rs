@@ -68,6 +68,9 @@ include!("../api.service.parallel_modules.rs");
 #[path = "../routes/reports/reports.controller.rs"]
 /// Provides internal `reports_route` behavior.
 mod reports_route;
+#[path = "../routes/reports/reports.contracts.rs"]
+/// Provides typed contracts for report template operations.
+mod reports_contracts;
 #[path = "../routes/reports/reports.service.rs"]
 /// Provides internal `reports_service` behavior.
 mod reports_service;
