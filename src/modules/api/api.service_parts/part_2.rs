@@ -109,6 +109,10 @@ mod validations_start_response;
 #[path = "../routes/validations/validations.start_openapi_tests.rs"]
 /// Verifies `OpenAPI` response contracts for Validation-start aliases.
 mod validations_start_openapi_tests;
+#[cfg(test)]
+#[path = "../routes/runs/runs.lifecycle_openapi_tests.rs"]
+/// Verifies documented response statuses for lifecycle Run operations.
+mod runs_lifecycle_openapi_tests;
 #[path = "../routes/validations/validations.start.rs"]
 /// Provides internal `validations_start` behavior.
 mod validations_start;
