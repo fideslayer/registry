@@ -34,6 +34,9 @@ mod evidence_adapter_status;
 #[path = "routes/evidence/evidence.artifacts.rs"]
 /// Provides internal `evidence_artifacts` behavior.
 mod evidence_artifacts;
+#[path = "routes/evidence/evidence.artifact.contracts.rs"]
+/// Provides durable evidence artifact contract behavior.
+mod evidence_artifact_contracts;
 #[path = "routes/evidence/evidence.langsmith.rs"]
 /// Provides internal `evidence_langsmith` behavior.
 mod evidence_langsmith;
@@ -67,6 +70,9 @@ mod evidence_manager;
 #[path = "routes/evidence/evidence.types.rs"]
 /// Provides internal `evidence_types` behavior.
 mod evidence_types;
+#[path = "routes/reports/reports.validation.rs"]
+/// Provides Report request validation behavior.
+mod reports_validation;
 #[path = "routes/flows/create/controller.rs"]
 /// Provides internal `flows_create_controller` behavior.
 mod flows_create_controller;
