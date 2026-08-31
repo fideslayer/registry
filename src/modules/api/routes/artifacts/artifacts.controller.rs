@@ -29,7 +29,7 @@ pub(crate) async fn artifact(
         let runs = state.with_db(load_runs)?;
         recorded_artifact_file(&runs, &path).ok_or(ApiError::NotFound)?
     };
-    let bytes = tokio::fs::read(&full_path).await?;
+    let bytes: Vec<u8> = tokio::fs::read(&full_path).await?;
     let mut headers = HeaderMap::new();
     if let Some(content_type) = content_type_for(&full_path) {
         headers.insert(

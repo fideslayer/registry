@@ -9,7 +9,7 @@ pub(crate) use super::evidence_adapter_status::adapter_status_snapshot;
 #[cfg(test)]
 pub(crate) use super::mcp_service::mcp_tool_names;
 #[cfg(test)]
-pub(crate) use super::routes_service::{
+pub(crate) use super::routes_settings_environment::{
     database_url, langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
 };
 #[cfg(test)]

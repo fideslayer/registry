@@ -92,9 +92,15 @@ mod reports_service;
 #[path = "../routes/routes.service.rs"]
 /// Provides internal `routes_service` behavior.
 mod routes_service;
+#[path = "../routes/routes.settings_environment.rs"]
+/// Provides environment-backed API settings parsing.
+mod routes_settings_environment;
 #[path = "../routes/routes.state.rs"]
 /// Provides internal `routes_state` behavior.
 mod routes_state;
+#[path = "../routes/routes.state.database.rs"]
+/// Provides `PostgreSQL` connection lifecycle behavior for application state.
+mod routes_state_database;
 #[path = "../routes/runs/runs.adapter.rs"]
 /// Provides internal `run_adapter_types` behavior.
 mod run_adapter_types;
