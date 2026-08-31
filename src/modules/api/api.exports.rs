@@ -22,9 +22,10 @@ pub(crate) use entity_versions_controller::{
 };
 pub(crate) use entity_versions_service::{EntityVersion, VersionedEntityType};
 pub(crate) use evidence_trace::{extract_logs, run_timeline, trace_review_status};
+pub(crate) use evidence_manager::EvidenceManager;
 pub(crate) use evidence_types::{
     ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
-    Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary, EvidenceManager,
+    Evidence, EvidenceArtifactStatus, EvidenceArtifactSummary,
 };
 pub(crate) use flows_create_controller::create_flow;
 pub(crate) use flows_list_controller::list_flows;

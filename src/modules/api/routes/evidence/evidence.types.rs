@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{
-    AdapterStatusSnapshot, ParallelismReview, ParentReviewResult, Run, RunComparison,
-    RunProgressItem, RunTimelineEvent, TraceReviewStatus,
+    AdapterStatusSnapshot, EvidenceManager, ParallelismReview, ParentReviewResult, Run,
+    RunComparison, RunProgressItem, RunTimelineEvent, TraceReviewStatus,
 };
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
@@ -135,15 +135,4 @@ pub struct EvidenceArtifactSummary {
     pub(crate) url: Option<String>,
     /// Reason value for this API data type.
     pub(crate) reason: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
-/// Evidence manager data used by the product API server.
-pub struct EvidenceManager {
-    /// Current value for this API data type.
-    #[schema(value_type = Object)]
-    pub(crate) current: Option<Value>,
-    /// Last result value for this API data type.
-    #[schema(value_type = Object)]
-    pub(crate) last_result: Option<Value>,
 }
