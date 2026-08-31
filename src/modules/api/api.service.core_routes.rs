@@ -25,6 +25,9 @@ mod environment_key;
 #[path = "routes/environments/environment.ref.rs"]
 /// Provides internal `environment_ref` behavior.
 mod environment_ref;
+#[path = "routes/evidence/evidence.adapter_status.fields.rs"]
+/// Provides adapter-status field decoding behavior.
+mod evidence_adapter_status_fields;
 #[path = "routes/evidence/evidence.adapter_status.rs"]
 /// Provides internal `evidence_adapter_status` behavior.
 mod evidence_adapter_status;
