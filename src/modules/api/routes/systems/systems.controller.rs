@@ -5,48 +5,14 @@ use axum::{
     http::{HeaderMap, StatusCode},
     Json,
 };
-use serde::{Deserialize, Serialize};
-
+pub(crate) use super::systems_contracts::{
+    CreateSystemRequest, ListSystemsQuery, System, UpdateSystemRequest,
+};
 use super::systems_service::{
     create_system as create_system_service, delete_system as delete_system_service,
     get_system as get_system_service, list_visible_systems, update_system as update_system_service,
 };
 use crate::modules::api::service::{ApiError, AppState};
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Defines the `CreateSystemRequest` internal type.
-pub(crate) struct CreateSystemRequest {
-    /// Holds the `name` value.
-    pub(crate) name: String,
-    /// Holds the `workspace_id` value.
-    pub(crate) workspace_id: String,
-}
-
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Defines the `UpdateSystemRequest` internal type.
-pub(crate) struct UpdateSystemRequest {
-    /// Holds the `name` value.
-    pub(crate) name: String,
-}
-
-#[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
-/// Defines the `System` internal type.
-pub(crate) struct System {
-    /// Holds the `id` value.
-    pub(crate) id: String,
-    /// Holds the `name` value.
-    pub(crate) name: String,
-    /// Holds the `workspace_id` value.
-    pub(crate) workspace_id: String,
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-/// Defines the `ListSystemsQuery` internal type.
-pub(crate) struct ListSystemsQuery {
-    /// Holds the `workspace_id` value.
-    pub(crate) workspace_id: Option<String>,
-}
 
 /// Lists only persisted Systems that the authenticated principal may view.
 #[utoipa::path(

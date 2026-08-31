@@ -60,6 +60,9 @@ mod systems_create_validation;
 #[path = "../routes/systems/systems.repository.rs"]
 /// Provides internal `systems_repository` behavior.
 pub(crate) mod systems_repository;
+#[path = "../routes/systems/systems.contracts.rs"]
+/// Provides typed contracts for Systems route operations.
+mod systems_contracts;
 #[path = "../routes/systems/systems.controller.rs"]
 /// Provides internal `systems_route` behavior.
 mod systems_route;
