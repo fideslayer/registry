@@ -73,6 +73,9 @@ mod mcp_route;
 #[path = "../routes/mcp/mcp.service.rs"]
 /// Provides internal `mcp_service` behavior.
 mod mcp_service;
+#[path = "../routes/mcp/mcp.tool_catalog.rs"]
+/// Defines MCP tool availability by authorization category.
+mod mcp_tool_catalog;
 #[path = "../routes/mcp/mcp.tools.rs"]
 /// Provides internal `mcp_tools_impl` behavior.
 mod mcp_tools_impl;
