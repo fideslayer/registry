@@ -1,10 +1,11 @@
 use axum::http::HeaderMap;
-use serde_json::Value;
-
 use super::{
     can_view_system, normalized_system_id, now_iso, require_system_action, ApiError, AppState, Uuid,
 };
 pub(crate) use super::reports_contracts::{CreateReportRequest, Report, UpdateReportRequest};
+pub(crate) use super::reports_validation::{
+    report_for_create_request, trimmed_optional, validate_report_update,
+};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
 /// Lists active Reports that the principal can view through their owning System.
@@ -76,48 +77,6 @@ pub(crate) async fn delete_report(
     report.deleted_at = Some(deleted_at);
     state.with_db(|db| super::save_report(db, &report))?;
     Ok(report)
-}
-
-/// Performs the `report_for_create_request` internal operation.
-pub(crate) fn report_for_create_request(
-    request: CreateReportRequest,
-    id: String,
-    now: String,
-) -> Result<Report, ApiError> {
-    validate_report_fields(&request.name, &request.template)?;
-    Ok(Report {
-        id,
-        system_id: normalized_system_id(&request.system_id)?,
-        name: request.name.trim().to_string(),
-        description: trimmed_optional(request.description),
-        template: request.template,
-        created_at: now.clone(),
-        updated_at: now,
-        deleted_at: None,
-    })
-}
-
-/// Performs the `validate_report_update` internal operation.
-pub(crate) fn validate_report_update(request: &UpdateReportRequest) -> Result<(), ApiError> {
-    validate_report_fields(&request.name, &request.template)
-}
-
-/// Performs the `validate_report_fields` internal operation.
-fn validate_report_fields(name: &str, template: &Value) -> Result<(), ApiError> {
-    if name.trim().is_empty()
-        || !template.is_object()
-        || template.as_object().is_some_and(serde_json::Map::is_empty)
-    {
-        return Err(ApiError::BadRequest(
-            "name and template are required".to_string(),
-        ));
-    }
-    Ok(())
-}
-
-/// Performs the `trimmed_optional` internal operation.
-fn trimmed_optional(value: Option<String>) -> Option<String> {
-    value.and_then(|value| (!value.trim().is_empty()).then(|| value.trim().to_string()))
 }
 
 /// Performs the `load_authorized_report` internal operation.
