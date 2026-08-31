@@ -61,6 +61,9 @@ mod evidence_service;
 #[path = "routes/evidence/evidence.trace.rs"]
 /// Provides internal `evidence_trace` behavior.
 mod evidence_trace;
+#[path = "routes/evidence/evidence.manager.rs"]
+/// Provides internal evidence manager response contract behavior.
+mod evidence_manager;
 #[path = "routes/evidence/evidence.types.rs"]
 /// Provides internal `evidence_types` behavior.
 mod evidence_types;
