@@ -1,0 +1,32 @@
+/// Read-only MCP tools enabled by default.
+pub(super) const READONLY_TOOLS: &[(&str, &str, bool)] = &[
+    ("list_flows", "List configured QA flows.", false),
+    ("get_flow", "Read one configured QA flow by flow_id.", false),
+    ("get_run_status", "Read one run status by run_id.", false),
+    ("get_run_report", "Read one run Report by run_id.", false),
+    (
+        "list_run_evidence",
+        "List one run Evidence Bundle artifacts by run_id.",
+        false,
+    ),
+];
+
+/// Mutating MCP tools enabled only with explicit auth configuration.
+pub(super) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
+    (
+        "create_run_for_flow",
+        "Create a Run for a Flow by flow_id.",
+        true,
+    ),
+    (
+        "record_review_decision",
+        "Record a pass, block, or exception review decision for a run.",
+        true,
+    ),
+    ("stop_run", "Stop a running run by run_id.", true),
+    (
+        "retry_run",
+        "Start a retry run for the same flow as an existing run.",
+        true,
+    ),
+];
