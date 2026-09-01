@@ -1,13 +1,12 @@
-use sha2::{Digest, Sha256};
-
 use super::{
     contracts::{
-        WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanBlocker,
-        WorkspaceImportPlanEnvironment, WorkspaceImportPlanFlow, WorkspaceImportPlanSummary,
+        WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanEnvironment,
+        WorkspaceImportPlanFlow, WorkspaceImportPlanSummary,
         WorkspaceImportPlanSystem,
     },
     super::export::WorkspaceImport,
     super::import::{prepare_import, validate_import_version},
+    identity::{environment_blocker, plan_fingerprint},
 };
 use crate::modules::api::service::{
     load_environment_settings, systems_repository::load_system_by_workspace_and_name, ApiError,
@@ -101,25 +100,4 @@ pub(crate) fn build_workspace_import_plan(
     let fingerprint = plan_fingerprint(&plan)?;
     plan.plan_id = String::new();
     Ok((plan, fingerprint))
-}
-
-/// Performs the `environment_blocker` internal operation.
-fn environment_blocker(
-    key: &str,
-    proposed_system: &str,
-    current_system: Option<&str>,
-) -> WorkspaceImportPlanBlocker {
-    let current_system = current_system.unwrap_or("another System");
-    WorkspaceImportPlanBlocker {
-        code: "environment_ownership_conflict".to_string(),
-        message: format!("Environment '{key}' belongs to '{current_system}', not '{proposed_system}'"),
-        resource_type: "environment".to_string(),
-        resource_key: key.to_string(),
-    }
-}
-
-/// Performs the `plan_fingerprint` internal operation.
-fn plan_fingerprint(plan: &WorkspaceImportPlan) -> Result<String, ApiError> {
-    let encoded = serde_json::to_vec(plan)?;
-    Ok(hex::encode(Sha256::digest(encoded)))
 }
