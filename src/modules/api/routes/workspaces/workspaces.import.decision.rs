@@ -5,40 +5,17 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use serde::{Deserialize, Serialize};
-
-use super::export::WorkspaceImportResult;
 use super::import::apply_workspace_import;
 use super::import_plan::{build_workspace_import_plan, load_plan, transition_plan};
 use crate::modules::api::service::{require_workspace_membership, ApiError, AppState};
 
-/// Explicit decision supplied for a persisted Registry import plan.
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum WorkspaceImportDecision {
-    /// Represents the `Approve` case.
-    Approve,
-    /// Represents the `Deny` case.
-    Deny,
-}
+#[path = "workspaces.import.decision.contracts.rs"]
+/// Defines request and response contracts for import-plan decisions.
+mod contracts;
 
-/// Request body for approving or denying a pending import plan.
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-pub(crate) struct WorkspaceImportDecisionRequest {
-    /// Holds the `decision` value.
-    decision: WorkspaceImportDecision,
-}
-
-/// Result of a Registry-owned import-plan decision.
-#[derive(Debug, Serialize, utoipa::ToSchema)]
-pub(crate) struct WorkspaceImportDecisionResult {
-    /// Holds the `plan_id` value.
-    plan_id: String,
-    /// Holds the `status` value.
-    status: String,
-    /// Holds the `result` value.
-    result: Option<WorkspaceImportResult>,
-}
+use contracts::{
+    WorkspaceImportDecision, WorkspaceImportDecisionRequest, WorkspaceImportDecisionResult,
+};
 
 /// Approves or denies a persisted plan; Registry alone applies approved documents.
 #[utoipa::path(
