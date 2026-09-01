@@ -91,31 +91,11 @@ pub enum ReviewDecision {
     Exception,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-/// Stored run data used by the product API server.
-pub struct StoredRun {
-    #[serde(flatten)]
-    /// Run value for this API data type.
-    pub(crate) run: Run,
-    /// Manager current value for this API data type.
-    pub(crate) manager_current: Option<Value>,
-    /// Manager last result value for this API data type.
-    pub(crate) manager_last_result: Option<Value>,
-    /// Manager langsmith value for this API data type.
-    pub(crate) manager_langsmith: Option<Value>,
-    #[serde(default)]
-    /// Adapter-owned trace identifier for the run.
-    pub(crate) trace_id: Option<String>,
-    #[serde(default)]
-    /// W3C traceparent propagated from the adapter into the harness.
-    pub(crate) traceparent: Option<String>,
-    #[serde(default)]
-    /// Harness job identifier correlated by the adapter.
-    pub(crate) harness_job_id: Option<String>,
-    #[serde(default)]
-    /// Merged child-agent results reported by the runtime harness.
-    pub(crate) child_results: Option<Value>,
-}
+#[path = "runs.stored.types.rs"]
+/// Isolates persisted Run records from public Run API contracts.
+mod stored_types;
+
+pub(crate) use stored_types::StoredRun;
 
 #[path = "runs.agent_result_decoding.rs"]
 /// Isolates legacy agent-result decoding from run data contracts.
