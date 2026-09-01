@@ -4,6 +4,9 @@ mod builder;
 #[path = "workspaces.import.plan.contracts.rs"]
 /// Defines workspace-import plan contracts.
 mod contracts;
+#[path = "workspaces.import.plan.identity.rs"]
+/// Produces import-plan conflict and fingerprint identities.
+mod identity;
 #[path = "workspaces.import.plan.persistence.rs"]
 /// Persists workspace-import plan state.
 mod persistence;

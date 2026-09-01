@@ -1,6 +1,6 @@
 use super::{
     ArtifactPurpose, ArtifactReference, ArtifactRequirementLevel, ArtifactRetentionStatus,
-    EvidenceArtifactStatus, StoredRun, Value,
+    EvidenceArtifactStatus, StoredRun, Value, purpose_for, requirement_for,
 };
 
 /// Builds durable object-store references for run evidence artifacts.
@@ -103,23 +103,5 @@ fn missing_conditional(stored: &StoredRun, kind: &str, label: &str) -> ArtifactR
         retention_status: ArtifactRetentionStatus::Missing,
         reason: Some(format!("{label} missing for degraded run")),
         cited_by: Vec::new(),
-    }
-}
-
-/// Classifies requirement level by artifact kind.
-fn requirement_for(kind: &str) -> ArtifactRequirementLevel {
-    match kind {
-        "playwright-trace" => ArtifactRequirementLevel::Required,
-        "log" | "screenshot" => ArtifactRequirementLevel::Conditional,
-        _ => ArtifactRequirementLevel::Optional,
-    }
-}
-
-/// Classifies product purpose by artifact kind.
-fn purpose_for(kind: &str) -> ArtifactPurpose {
-    if kind == "trace" {
-        ArtifactPurpose::Debug
-    } else {
-        ArtifactPurpose::Review
     }
 }
