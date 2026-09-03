@@ -887,8 +887,8 @@
         "tags": [
           "runs_lifecycle"
         ],
-        "summary": "Records how an already-created Run will be handled.",
-        "description": "Local-agent handling leaves the Run ready for the user to execute with their\nown agent. Managed remote execution is reserved and currently unavailable.",
+        "summary": "Starts an already-created Run through its selected execution target.",
+        "description": "Local-agent handling leaves the Run ready for the user to execute with their\nown agent. Remote execution launches the configured Runtime Agent Manager.",
         "operationId": "execute_run",
         "parameters": [
           {
@@ -913,7 +913,7 @@
         },
         "responses": {
           "200": {
-            "description": "Recorded local-agent handoff",
+            "description": "Recorded local-agent handoff or started managed remote execution",
             "content": {
               "application/json": {
                 "schema": {
@@ -923,7 +923,7 @@
             }
           },
           "400": {
-            "description": "Managed remote execution is unavailable"
+            "description": "Run is not ready or execution configuration is invalid"
           }
         }
       }
@@ -3133,7 +3133,7 @@
         "properties": {
           "execution_target": {
             "$ref": "#/components/schemas/RunExecutionTarget",
-            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a `FidesLayer` runtime. `remote` is reserved for `FidesLayer`'s\nmanaged runtime and is currently unavailable."
+            "description": "Handling selected after the deployment environment and Run have already\nbeen chosen. `local_agent` hands the Run to the user's own agent without\nlaunching a `FidesLayer` runtime. `remote` launches the configured\n`FidesLayer` managed runtime."
           }
         }
       },
