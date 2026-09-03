@@ -9,10 +9,6 @@ use crate::modules::api::service::{
 };
 
 /// Calls the runtime manager start endpoint and merges its response.
-#[expect(
-    dead_code,
-    reason = "managed remote execution remains unavailable while the runtime is WIP"
-)]
 pub(crate) async fn start_manager_run(
     state: &AppState,
     flow: &Flow,

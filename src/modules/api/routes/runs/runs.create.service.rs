@@ -16,6 +16,7 @@ use crate::modules::api::service::ApiError;
 #[path = "runs.create.manager_start.rs"]
 /// Contains runtime-manager startup request and failure handling.
 mod manager_start;
+pub(crate) use manager_start::start_manager_run;
 
 /// Options used when creating a run through the shared enqueue path.
 pub(crate) struct CreateRunOptions {
@@ -72,13 +73,6 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
 
 
 /// Builds the runtime manager start payload for a run.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 pub(crate) fn manager_start_payload(
     flow: &Flow,
     run: &Run,

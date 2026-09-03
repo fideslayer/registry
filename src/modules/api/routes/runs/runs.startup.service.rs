@@ -4,13 +4,6 @@ use serde_json::Value;
 use super::{Flow, Run};
 
 /// Adapter trace context operation for the product API server.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 pub(crate) fn adapter_trace_context(flow: &Flow, run: &Run) -> Value {
     serde_json::json!({
         "run_id": run.id,

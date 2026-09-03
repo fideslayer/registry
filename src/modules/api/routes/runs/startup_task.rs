@@ -6,13 +6,6 @@ use super::{
 };
 
 /// Builds the complete runtime startup task from the selected Flow, Run, and Environment.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 pub(crate) fn startup_task(
     flow: &Flow,
     run: &Run,
@@ -48,13 +41,6 @@ pub(crate) fn startup_task(
 }
 
 /// Selects the Run's System-scoped Environment prompt.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
@@ -68,13 +54,6 @@ fn selected_environment<'settings>(
 }
 
 /// Prepends the selected Environment instruction to the Flow skill.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "managed remote execution remains unavailable while the runtime is WIP"
-    )
-)]
 fn task_prompt(environment_prompt: Option<&str>, skill: &str) -> String {
     match environment_prompt {
         Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{skill}", prompt.trim()),

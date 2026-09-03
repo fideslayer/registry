@@ -55,10 +55,6 @@ pub(crate) fn infer_run_status(
 }
 
 /// Status from current operation for the product API server.
-#[expect(
-    dead_code,
-    reason = "managed remote execution remains unavailable while the runtime is WIP"
-)]
 pub(crate) fn status_from_current(current: Option<&Value>) -> Value {
     serde_json::json!({ "ok": true, "current": current, "last_result": null, "agent_report": null, "langsmith": null })
 }
