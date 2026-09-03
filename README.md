@@ -20,8 +20,8 @@ agent. The user then selects how that work item will be handled:
   Code or Codex. Registry records that selection and leaves the Run `ready`.
   It does not call Runtime Agent Manager, launch a process, or manage the
   user's agent.
-- `remote` is reserved for FidesLayer-managed execution. It is intentionally
-  rejected until the managed runtime is ready.
+- `remote` hands the Run to FidesLayer's configured Runtime Agent Manager.
+  Registry records the manager's startup state and continues to track the Run.
 
 An external local agent can read the persisted Flow and Run through the
 authorized product API or MCP surface. Reporting an external agent's result is
