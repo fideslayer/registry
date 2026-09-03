@@ -34,3 +34,24 @@ fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
         .expect("metadata string")
         .contains("fideslayer_system_name"));
 }
+
+#[test]
+fn manager_start_payload_omits_optional_environment_values() {
+    let flow = flow_for_test();
+    let run = run_for_test();
+
+    let payload = manager_start_payload(
+        &flow,
+        &run,
+        &EnvironmentSettings::default(),
+        &[],
+        "https://api.fideslayer.local",
+    )
+    .expect("manager payload");
+    let env = payload["env"].as_object().expect("manager env object");
+
+    assert!(env.values().all(serde_json::Value::is_string));
+    assert!(!env.contains_key("FIDESLAYER_SYSTEM_NAME"));
+    assert!(!env.contains_key("FIDESLAYER_ENVIRONMENT_SYSTEM_ID"));
+    assert!(!env.contains_key("FIDESLAYER_ENVIRONMENT_KEY"));
+}
