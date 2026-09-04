@@ -13,8 +13,12 @@ mod persistence;
 #[path = "workspaces.import.plan.route.rs"]
 /// Handles workspace-import plan requests.
 mod route;
+#[path = "workspaces.import.plan.transition.rs"]
+/// Transitions persisted workspace-import plan decisions.
+mod transition;
 
 pub(super) use builder::build_workspace_import_plan;
 pub(super) use contracts::StoredWorkspaceImportPlan;
-pub(super) use persistence::{load_plan, transition_plan};
+pub(super) use persistence::load_plan;
+pub(super) use transition::transition_plan;
 pub(crate) use route::{__path_plan_workspace_import, plan_workspace_import};

@@ -2,9 +2,10 @@ use serde_json::Value;
 
 use super::{
     create_stored_run_for_flow, load_flow, required_flow_system_id, review_run_state,
-    stop_run_state, ApiError, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal,
-    McpError, ReviewDecision,
+    stop_run_state, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal, McpError,
+    ReviewDecision,
 };
+use super::mcp_arguments::{api_error, arg_str, opt_arg_str};
 
 /// Handles a previously authorized MCP tool call.
 pub(crate) async fn mcp_tool_call(
@@ -87,26 +88,6 @@ fn stop_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     }))
 }
 
-/// Extracts a required string argument from MCP tool args.
-fn arg_str<'json>(args: &'json Value, key: &str) -> Result<&'json str, McpError> {
-    args.get(key)
-        .and_then(Value::as_str)
-        .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| mcp_error(-32602, &format!("{key} is required")))
-}
-
-/// Extracts an optional string argument from MCP tool args.
-fn opt_arg_str(args: &Value, key: &str) -> Option<String> {
-    args.get(key)
-        .and_then(Value::as_str)
-        .filter(|value| !value.trim().is_empty())
-        .map(ToString::to_string)
-}
-
-/// Converts API errors into MCP JSON-RPC errors.
-fn api_error(error: &ApiError) -> McpError {
-    mcp_error(-32099, &error.to_string())
-}
 
 /// Builds a JSON-RPC error response body.
 pub(crate) fn mcp_error(code: i64, message: &str) -> McpError {

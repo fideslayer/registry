@@ -1,14 +1,14 @@
 use axum::http::HeaderMap;
 
 use super::{
-    create_stored_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
-    require_system_action, required_flow_system_id, save_validation, validation_status,
-    ApiError, CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest,
+    load_environment_settings, normalized_system_id, require_system_action, required_flow_system_id,
+    save_validation, validation_status, ApiError, Json, StartValidationRunsRequest,
     StartValidationRunsResponse,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 pub(crate) use super::validations_start_environment::validate_selected_environment;
 use super::validations_start_response::{validation_for_request, stored_runs_from_runs};
+use super::validations_start_execution::{load_requested_flows, start_runs};
 
 #[path = "validations.start_legacy_alias.rs"]
 /// Documents the legacy grouped-run `OpenAPI` alias.
@@ -71,46 +71,6 @@ fn validate_environment_ref(
     let settings = state.with_db(load_environment_settings)?;
     validate_selected_environment(&settings, reference)
 }
-
-/// Performs the `load_requested_flows` internal operation.
-fn load_requested_flows(
-    state: &super::AppState,
-    flow_ids: &[String],
-) -> Result<Vec<Flow>, super::ApiError> {
-    state.with_db(|db| {
-        let mut flows = Vec::new();
-        for flow_id in flow_ids {
-            let flow = load_flow(db, flow_id)?.ok_or_else(|| {
-                super::ApiError::BadRequest(format!("flow '{flow_id}' is not configured"))
-            })?;
-            flows.push(flow);
-        }
-        Ok(flows)
-    })
-}
-
-/// Performs the `start_runs` internal operation.
-async fn start_runs(
-    state: &super::AppState,
-    flows: &[Flow],
-    environment: &super::EnvironmentRef,
-) -> Result<Vec<Run>, super::ApiError> {
-    let mut runs = Vec::new();
-    for flow in flows {
-        let stored =
-            create_stored_run_for_flow(state, flow, create_options(environment.clone())).await?;
-        runs.push(stored.run);
-    }
-    Ok(runs)
-}
-
-/// Performs the `create_options` internal operation.
-const fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions {
-    CreateRunOptions {
-        environment: Some(environment),
-    }
-}
-
 
 #[cfg(test)]
 #[path = "validations.start_tests.rs"]
