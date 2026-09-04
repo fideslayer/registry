@@ -12,6 +12,15 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM run_suites"), 0);
+    assert!(db
+        .query_one("SELECT to_regclass('public.validations') IS NULL", &[])
+        .expect("validation table lookup")
+        .get::<_, bool>(0));
+    assert!(db
+        .query_one("SELECT to_regclass('public.release_checks') IS NULL", &[])
+        .expect("release-check table lookup")
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(
             &mut db,
@@ -25,7 +34,7 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        14
+        15
     );
 }
 
@@ -39,11 +48,25 @@ fn migrations_adopt_existing_initial_postgres_schema() {
         &[&"existing-flow", &"{}", &"2026-01-01T00:00:00Z"],
     )
     .expect("seed legacy data");
+    db.execute(
+        "INSERT INTO release_checks (id, data, created_at) VALUES ($1, $2, $3)",
+        &[&"legacy-run-suite", &"{}", &"2026-01-01T00:00:00Z"],
+    )
+    .expect("seed legacy grouped run");
 
     migrations::run(&mut db).expect("adopt existing initial schema");
 
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM flows"), 1);
     assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM reports"), 0);
+    assert_eq!(scalar_i64(&mut db, "SELECT COUNT(*) FROM run_suites"), 1);
+    assert!(db
+        .query_one("SELECT to_regclass('public.validations') IS NULL", &[])
+        .expect("validation table lookup")
+        .get::<_, bool>(0));
+    assert!(db
+        .query_one("SELECT to_regclass('public.release_checks') IS NULL", &[])
+        .expect("release-check table lookup")
+        .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(
             &mut db,
@@ -57,6 +80,6 @@ fn migrations_adopt_existing_initial_postgres_schema() {
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        14
+        15
     );
 }

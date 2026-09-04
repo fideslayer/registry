@@ -16,10 +16,8 @@ pub(super) const FLOWS: &str = "flows";
 /// Defines the `RUNS` internal constant.
 pub(super) const RUNS: &str = "runs";
 
-/// Defines the `VALIDATIONS` internal constant.
-pub(super) const VALIDATIONS: &str = "validations";
-/// Defines the `RELEASE_CHECKS` internal constant.
-pub(super) const RELEASE_CHECKS: &str = "release_checks";
+/// Defines the `RUN_SUITES` internal constant.
+pub(super) const RUN_SUITES: &str = "run_suites";
 /// Defines the `REPORTS` internal constant.
 pub(super) const REPORTS: &str = "reports";
 /// Defines the `SETTINGS` internal constant.

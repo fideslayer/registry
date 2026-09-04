@@ -36,6 +36,9 @@ mod reports;
 #[path = "runs/router.rs"]
 mod runs;
 
+/// `RunSuite` route composition.
+#[path = "run_suites/router.rs"]
+mod run_suites;
 /// Settings route composition.
 #[path = "settings/router.rs"]
 mod settings;
@@ -45,9 +48,6 @@ mod systems;
 /// Token attribute profile route composition.
 #[path = "token_attribute_profile/router.rs"]
 mod token_attribute_profile;
-/// Validation route composition.
-#[path = "validations/router.rs"]
-mod validations;
 /// Workspace route composition.
 #[path = "workspaces/router.rs"]
 mod workspaces;
@@ -99,5 +99,5 @@ fn product_api_routes() -> Router<Arc<AppState>> {
         .merge(workspaces::router())
         .merge(systems::router())
         .merge(token_attribute_profile::router())
-        .merge(validations::router())
+        .merge(run_suites::router())
 }
