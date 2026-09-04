@@ -3,7 +3,8 @@ use axum::http::HeaderMap;
 use super::{
     create_stored_run_for_flow, load_environment_settings, load_flow, normalized_system_id,
     require_system_action, required_flow_system_id, save_validation, validation_status,
-    CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest, StartValidationRunsResponse,
+    ApiError, CreateRunOptions, Flow, Json, Run, StartValidationRunsRequest,
+    StartValidationRunsResponse,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 pub(crate) use super::validations_start_environment::validate_selected_environment;
@@ -13,6 +14,9 @@ use super::validations_start_response::{validation_for_request, stored_runs_from
 /// Documents the legacy grouped-run `OpenAPI` alias.
 mod legacy_alias;
 pub(crate) use legacy_alias::__path_start_runs_alias;
+#[path = "validations.start_flow_ids.rs"]
+/// Decodes requested Flow identifiers for a grouped Validation run.
+mod flow_ids;
 
 /// Starts a grouped manual run through the unified trigger endpoint.
 #[utoipa::path(
@@ -27,7 +31,10 @@ pub(crate) async fn start_validation_runs(
     Json(request): Json<super::StartValidationRunsRequest>,
 ) -> Result<Json<StartValidationRunsResponse>, super::ApiError> {
     let environment = validate_environment_ref(&state, &request.environment)?;
-    let flow_ids = normalize_ids(request.flow_ids, "run trigger requires at least one flow")?;
+    let flow_ids = flow_ids::normalize_ids(
+        request.flow_ids,
+        "run trigger requires at least one flow",
+    )?;
     let flows = load_requested_flows(&state, &flow_ids)?;
     let environment_system_id = normalized_system_id(environment.system_id())?;
     for flow in &flows {
@@ -104,18 +111,6 @@ const fn create_options(environment: super::EnvironmentRef) -> CreateRunOptions 
     }
 }
 
-/// Performs the `normalize_ids` internal operation.
-fn normalize_ids(ids: Vec<String>, error: &str) -> Result<Vec<String>, super::ApiError> {
-    let ids = ids
-        .into_iter()
-        .map(|id| id.trim().to_string())
-        .filter(|id| !id.is_empty())
-        .collect::<Vec<_>>();
-    if ids.is_empty() {
-        return Err(super::ApiError::BadRequest(error.to_string()));
-    }
-    Ok(ids)
-}
 
 #[cfg(test)]
 #[path = "validations.start_tests.rs"]

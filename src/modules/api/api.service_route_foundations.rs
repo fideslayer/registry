@@ -35,51 +35,10 @@ mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]
 /// Provides internal `health_route` behavior.
 mod health_route;
-#[path = "routes/mcp/mcp.authorization.rs"]
-/// Provides internal `mcp_authorization` behavior.
-mod mcp_authorization;
-#[path = "routes/mcp/mcp.context.rs"]
-/// Provides internal `mcp_context` behavior.
-mod mcp_context;
-#[path = "routes/mcp/mcp.precondition.rs"]
-/// Provides stateless MCP read-before-mutation flow capabilities.
-mod mcp_precondition;
-#[path = "routes/mcp/flow_catalog_hash.rs"]
-/// Provides Flow catalog hashing for stateless MCP capabilities.
-mod mcp_precondition_hash;
-#[path = "routes/mcp/mcp.read_tools.rs"]
-/// Provides internal `mcp_read_tools` behavior.
-mod mcp_read_tools;
-#[path = "routes/mcp/mcp.read_authorization.rs"]
-/// Provides System-membership checks for MCP resource reads.
-mod mcp_read_authorization;
-#[path = "routes/mcp/mcp.read_evidence.rs"]
-/// Provides MCP evidence-read projections.
-mod mcp_read_evidence;
-#[path = "routes/mcp/mcp.read_flow_catalog.rs"]
-/// Provides MCP Flow catalog reads.
-mod mcp_read_flow_catalog;
-#[path = "routes/mcp/mcp.read_flow_detail.rs"]
-/// Provides MCP Flow detail reads.
-mod mcp_read_flow_detail;
-#[path = "routes/mcp/mcp.read_runs.rs"]
-/// Provides MCP Run and report reads.
-mod mcp_read_runs;
-#[path = "routes/mcp/mcp.controller.rs"]
-/// Provides internal `mcp_route` behavior.
-mod mcp_route;
-#[path = "routes/mcp/mcp.service.rs"]
-/// Provides internal `mcp_service` behavior.
-mod mcp_service;
-#[path = "routes/mcp/mcp.tool_catalog.rs"]
-/// Defines MCP tool availability by authorization category.
-mod mcp_tool_catalog;
-#[path = "routes/mcp/mcp.tools.rs"]
-/// Provides internal `mcp_tools_impl` behavior.
-mod mcp_tools_impl;
-#[path = "routes/mcp/mcp.types.rs"]
-/// Provides internal `mcp_types` behavior.
-mod mcp_types;
+#[path = "api.service_mcp_registrations.rs"]
+/// Registers named MCP route responsibilities.
+mod mcp_registrations;
+pub(crate) use mcp_registrations::*;
 include!("api.service.parallel_modules.rs");
 #[path = "routes/reports/reports.controller.rs"]
 /// Provides internal `reports_route` behavior.
