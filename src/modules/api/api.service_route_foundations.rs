@@ -61,6 +61,9 @@ mod routes_state;
 #[path = "routes/routes.state.database.rs"]
 /// Provides `PostgreSQL` connection lifecycle behavior for application state.
 mod routes_state_database;
+#[path = "routes/routes.state.mapped_operation.rs"]
+/// Maps database operation errors for alternate API boundaries.
+mod routes_state_mapped_operation;
 #[path = "routes/runs/runs.adapter.rs"]
 /// Provides internal `run_adapter_types` behavior.
 mod run_adapter_types;

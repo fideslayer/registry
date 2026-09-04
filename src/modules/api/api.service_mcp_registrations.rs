@@ -10,6 +10,9 @@ use super::{
 #[path = "routes/mcp/mcp.authorization.rs"]
 /// Provides internal `mcp_authorization` behavior.
 pub(crate) mod mcp_authorization;
+#[path = "routes/mcp/mcp.arguments.rs"]
+/// Decodes and maps MCP tool arguments.
+pub(crate) mod mcp_arguments;
 #[path = "routes/mcp/mcp.context.rs"]
 /// Provides internal `mcp_context` behavior.
 pub(crate) mod mcp_context;
