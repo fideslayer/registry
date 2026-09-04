@@ -2022,7 +2022,7 @@
         "tags": [
           "artifacts_route"
         ],
-        "summary": "Artifact operation for the product API server.",
+        "summary": "Reads one artifact from the configured root or a recorded runtime location.",
         "operationId": "artifact",
         "parameters": [
           {
