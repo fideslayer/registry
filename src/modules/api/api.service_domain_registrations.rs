@@ -97,26 +97,12 @@ mod validations_requirements;
 #[path = "routes/validations/validations.shared.rs"]
 /// Provides internal `validations_shared` behavior.
 pub(crate) mod validations_shared;
-#[path = "routes/validations/validations.start_environment.rs"]
-/// Provides System Environment validation for grouped Validation runs.
-mod validations_start_environment;
-#[path = "routes/validations/validations.start_response.rs"]
-/// Projects grouped Validation trigger results into persisted and response records.
-mod validations_start_response;
-#[cfg(test)]
-#[path = "routes/validations/validations.start_openapi_tests.rs"]
-/// Verifies `OpenAPI` response contracts for Validation-start aliases.
-mod validations_start_openapi_tests;
+
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
 mod runs_lifecycle_openapi_tests;
-#[path = "routes/validations/validations.start.rs"]
-/// Provides internal `validations_start` behavior.
-mod validations_start;
-#[path = "routes/validations/validations.synthesis.rs"]
-/// Provides internal `validations_synthesis` behavior.
-mod validations_synthesis;
-#[path = "routes/validations/validations.types.rs"]
-/// Provides internal `validations_types` behavior.
-mod validations_types;
+#[path = "api.service_validation_registrations.rs"]
+/// Registers named Validation route responsibilities.
+mod validation_registrations;
+pub(crate) use validation_registrations::*;
