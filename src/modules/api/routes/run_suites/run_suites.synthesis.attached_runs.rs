@@ -8,7 +8,7 @@ pub(crate) fn synthesis_is_waiting(check: &RunSuite, runs: &[StoredRun]) -> bool
     )
 }
 
-/// Selects the persisted Flow Runs attached to a RunSuite.
+/// Selects the persisted Flow Runs attached to a `RunSuite`.
 pub(crate) fn attached_runs<'run>(
     check: &RunSuite,
     runs: &'run [StoredRun],

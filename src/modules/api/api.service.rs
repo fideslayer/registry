@@ -1,4 +1,7 @@
 #![allow(clippy::pub_use, reason = "service module exports API entry types")]
 include!("api.service_route_foundations.rs");
 include!("api.service_domain_registrations.rs");
+#[path = "api.service_evidence_type_registrations.rs"]
+/// Registers named evidence response-contract responsibilities.
+mod evidence_type_registrations;
 include!("api.service_workspace_registrations.rs");
