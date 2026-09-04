@@ -2,11 +2,14 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+/// Semantic Version 2.0.0 currently supported by workspace transfers.
+pub(crate) const WORKSPACE_TRANSFER_VERSION: &str = "2.0.0";
+
 /// Portable Registry-owned data exported from a Workspace.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExport {
-    /// Holds the `version` value.
-    pub(crate) version: u8,
+    /// Semantic Version 2.0.0 of the workspace-transfer document.
+    pub(crate) version: String,
     /// Holds the `systems` value.
     pub(crate) systems: Vec<WorkspaceExportSystem>,
 }

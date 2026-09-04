@@ -5,8 +5,8 @@ use super::WorkspaceExportSystem;
 /// Typed request body accepted by the Registry-owned workspace import endpoint.
 #[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImport {
-    /// Holds the `version` value.
-    pub(crate) version: u8,
+    /// Semantic Version 2.0.0 of the workspace-transfer document.
+    pub(crate) version: String,
     /// Holds the `systems` value.
     pub(crate) systems: Vec<WorkspaceExportSystem>,
 }

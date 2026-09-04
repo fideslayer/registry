@@ -19,7 +19,7 @@ pub(crate) fn build_workspace_import_plan(
     workspace_id: &str,
     request: &WorkspaceImport,
 ) -> Result<(WorkspaceImportPlan, String), ApiError> {
-    validate_import_version(request.version)?;
+    validate_import_version(&request.version)?;
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
     let existing_environments = state.with_db(load_environment_settings)?.environments;
     let mut summary = WorkspaceImportPlanSummary::default();

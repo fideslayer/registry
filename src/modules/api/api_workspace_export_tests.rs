@@ -64,7 +64,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     assert_eq!(
         serde_json::to_value(export).expect("export JSON"),
         serde_json::json!({
-            "version": 2,
+            "version": "2.0.0",
             "systems": [{
                 "name": "Checkout",
                 "flows": [{
