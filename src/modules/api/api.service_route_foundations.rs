@@ -1,5 +1,4 @@
 use std::sync::Arc;
-
 use axum::{
     body::Body,
     extract::{Path as AxumPath, State},
