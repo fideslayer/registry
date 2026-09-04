@@ -49,6 +49,9 @@ mod evidence_progress_presentation;
 #[path = "routes/evidence/evidence.progress.proofs.rs"]
 /// Provides internal Run-progress proof derivation behavior.
 mod evidence_progress_proofs;
+#[path = "routes/evidence/evidence.progress.states.rs"]
+/// Provides Run-progress completion-state projection behavior.
+mod evidence_progress_states;
 #[path = "routes/evidence/evidence.report.rs"]
 /// Provides internal `evidence_report` behavior.
 mod evidence_report;

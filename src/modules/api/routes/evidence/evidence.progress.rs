@@ -4,6 +4,7 @@ use super::{
 };
 use super::evidence_progress_presentation::{report_detail, report_label};
 use super::evidence_progress_proofs::{evidence_proof, latest_timeline_label, runtime_proof};
+use super::evidence_progress_states::decorate_progress;
 
 /// Projects persisted Run state into goal-language review progress.
 pub(crate) fn run_progress(
@@ -92,28 +93,4 @@ fn item(
         },
         done,
     )
-}
-
-/// Converts completion booleans into complete, active, pending, or blocked states.
-fn decorate_progress(items: Vec<(RunProgressItem, bool)>, blocked: bool) -> Vec<RunProgressItem> {
-    let active_index = items
-        .iter()
-        .position(|(_, done)| !done)
-        .unwrap_or_else(|| items.len().saturating_sub(1));
-    items
-        .into_iter()
-        .enumerate()
-        .map(|(index, (mut item, done))| {
-            item.state = if blocked && index == active_index {
-                RunProgressState::Blocked
-            } else if done {
-                RunProgressState::Complete
-            } else if index == active_index {
-                RunProgressState::Active
-            } else {
-                RunProgressState::Pending
-            };
-            item
-        })
-        .collect()
 }
