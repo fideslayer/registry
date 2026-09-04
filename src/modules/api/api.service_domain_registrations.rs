@@ -79,30 +79,30 @@ mod user_management;
 #[path = "user_management.settings.rs"]
 /// Provides internal `user_management_settings` behavior.
 mod user_management_settings;
-#[path = "routes/validations/create/controller.rs"]
-/// Provides internal `validations_create_controller` behavior.
-mod validations_create_controller;
-#[path = "routes/validations/create/service.rs"]
-/// Provides internal `validations_create_service` behavior.
-mod validations_create_service;
-#[path = "routes/validations/list/controller.rs"]
-/// Provides internal `validations_list_controller` behavior.
-mod validations_list_controller;
-#[path = "routes/validations/list/service.rs"]
-/// Provides internal `validations_list_service` behavior.
-mod validations_list_service;
-#[path = "routes/validations/validations.requirements.rs"]
-/// Provides internal `validations_requirements` behavior.
-mod validations_requirements;
-#[path = "routes/validations/validations.shared.rs"]
-/// Provides internal `validations_shared` behavior.
-pub(crate) mod validations_shared;
+#[path = "routes/run_suites/create/controller.rs"]
+/// Provides internal `Run Suites_create_controller` behavior.
+mod run_suites_create_controller;
+#[path = "routes/run_suites/create/service.rs"]
+/// Provides internal `Run Suites_create_service` behavior.
+mod run_suites_create_service;
+#[path = "routes/run_suites/list/controller.rs"]
+/// Provides internal `Run Suites_list_controller` behavior.
+mod run_suites_list_controller;
+#[path = "routes/run_suites/list/service.rs"]
+/// Provides internal `Run Suites_list_service` behavior.
+mod run_suites_list_service;
+#[path = "routes/run_suites/run_suites.requirements.rs"]
+/// Provides internal `Run Suites_requirements` behavior.
+mod run_suites_requirements;
+#[path = "routes/run_suites/run_suites.shared.rs"]
+/// Provides internal `Run Suites_shared` behavior.
+pub(crate) mod run_suites_shared;
 
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
 mod runs_lifecycle_openapi_tests;
-#[path = "api.service_validation_registrations.rs"]
-/// Registers named Validation route responsibilities.
-mod validation_registrations;
-pub(crate) use validation_registrations::*;
+#[path = "api.service_run_suite_registrations.rs"]
+/// Registers named `RunSuite` route responsibilities.
+mod run_suite_registrations;
+pub(crate) use run_suite_registrations::*;

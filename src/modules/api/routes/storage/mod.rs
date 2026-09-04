@@ -9,12 +9,12 @@ mod flows_runs;
 /// Provides internal `reports` behavior.
 mod reports;
 
-/// Provides internal `validations` behavior.
-mod validations;
+/// Provides internal `run_suites` behavior.
+mod run_suites;
 
 use common::{
     json_insert, load_json, load_optional_json, ENTITY_VERSIONS, ENVIRONMENT_SETTINGS_KEY, FLOWS,
-    RELEASE_CHECKS, REPORTS, RUNS, SETTINGS, VALIDATIONS,
+    REPORTS, RUNS, SETTINGS, RUN_SUITES,
 };
 pub(crate) use entity_versions::{load_entity_versions, save_entity_version};
 pub(crate) use environment_settings::{load_environment_settings, save_environment_settings};
@@ -23,4 +23,4 @@ pub(crate) use flows_runs::{
 };
 pub(crate) use reports::{load_report, load_reports, save_report};
 
-pub(crate) use validations::{load_validations, save_validation};
+pub(crate) use run_suites::{load_run_suites, save_run_suite};

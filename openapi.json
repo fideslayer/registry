@@ -3,7 +3,7 @@
   "info": {
     "title": "FidesLayer Product API",
     "version": "0.1.5",
-    "description": "REST API for FidesLayer systems, flows, validations, runs, evidence, and reviews."
+    "description": "REST API for FidesLayer systems, flows, run_suites, runs, evidence, and reviews."
   },
   "paths": {
     "/api-docs/openapi.json": {
@@ -341,59 +341,6 @@
         }
       }
     },
-    "/api/v1/release-checks": {
-      "get": {
-        "tags": [
-          "validations_list_controller"
-        ],
-        "summary": "Lists validations through the legacy release-check alias.",
-        "operationId": "list_release_checks_alias",
-        "responses": {
-          "200": {
-            "description": "Release checks",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Validation"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "validations_create_controller"
-        ],
-        "summary": "Creates a validation through the legacy release-check alias.",
-        "operationId": "create_release_check_alias",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateValidationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Created release check",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Validation"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/reports": {
       "get": {
         "tags": [
@@ -623,6 +570,90 @@
         }
       }
     },
+    "/api/v1/run-suites": {
+      "get": {
+        "tags": [
+          "run_suites_list_controller"
+        ],
+        "summary": "Lists Run Suites with current run-state projections.",
+        "operationId": "list_run_suites",
+        "responses": {
+          "200": {
+            "description": "RunSuites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSuite"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "run_suites_create_controller"
+        ],
+        "summary": "Creates a pending Run Suite.",
+        "operationId": "create_run_suite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRunSuiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created run_suite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunSuite"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/run-suites/start": {
+      "post": {
+        "tags": [
+          "run_suites_start"
+        ],
+        "summary": "Starts a grouped manual run through the unified trigger endpoint.",
+        "operationId": "start_run_suite_runs",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRunSuiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Started Run Suite runs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartRunSuiteResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/runs": {
       "get": {
         "tags": [
@@ -669,37 +700,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Run"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/runs/start": {
-      "post": {
-        "tags": [
-          "validations_start"
-        ],
-        "summary": "Starts grouped manual runs through the legacy run alias.",
-        "operationId": "start_runs_alias",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartValidationRunsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Started grouped runs",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StartValidationRunsResponse"
                 }
               }
             }
@@ -1433,90 +1433,6 @@
               "application/json": {
                 "schema": {
                   "type": "object"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/validations": {
-      "get": {
-        "tags": [
-          "validations_list_controller"
-        ],
-        "summary": "Lists validations with current run-state projections.",
-        "operationId": "list_validations",
-        "responses": {
-          "200": {
-            "description": "Validations",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Validation"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "validations_create_controller"
-        ],
-        "summary": "Creates a pending validation.",
-        "operationId": "create_validation",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateValidationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Created validation",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Validation"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/validations/start": {
-      "post": {
-        "tags": [
-          "validations_start"
-        ],
-        "summary": "Starts a grouped manual run through the unified trigger endpoint.",
-        "operationId": "start_validation_runs",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartValidationRunsRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Started validation runs",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StartValidationRunsResponse"
                 }
               }
             }
@@ -2757,27 +2673,9 @@
           }
         }
       },
-      "CreateSystemRequest": {
+      "CreateRunSuiteRequest": {
         "type": "object",
-        "description": "Defines the `CreateSystemRequest` internal type.",
-        "required": [
-          "name",
-          "workspace_id"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "Holds the `name` value."
-          },
-          "workspace_id": {
-            "type": "string",
-            "description": "Holds the `workspace_id` value."
-          }
-        }
-      },
-      "CreateValidationRequest": {
-        "type": "object",
-        "description": "Request body for creating a validation/run set.",
+        "description": "Request body for creating a Run Suite/run set.",
         "required": [
           "change_context",
           "environment",
@@ -2797,14 +2695,32 @@
             "items": {
               "type": "string"
             },
-            "description": "Flow ids to run/review as one validation."
+            "description": "Flow ids to run/review as one Run Suite."
           },
           "run_ids": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "Optional run ids already started for this validation."
+            "description": "Optional run ids already started for this Run Suite."
+          }
+        }
+      },
+      "CreateSystemRequest": {
+        "type": "object",
+        "description": "Defines the `CreateSystemRequest` internal type.",
+        "required": [
+          "name",
+          "workspace_id"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Holds the `name` value."
+          },
+          "workspace_id": {
+            "type": "string",
+            "description": "Holds the `workspace_id` value."
           }
         }
       },
@@ -3805,6 +3721,146 @@
           "failed"
         ]
       },
+      "RunSuite": {
+        "type": "object",
+        "description": "`RunSuite` / run set record for one human release report.",
+        "required": [
+          "id",
+          "change_context",
+          "environment",
+          "flow_ids",
+          "run_ids",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "change_context": {
+            "type": "object",
+            "description": "Product change context under review: PR, branch, release candidate, or manual note."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Creation timestamp."
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentRef",
+            "description": "Selected system-scoped Environment shared by every run in the set."
+          },
+          "flow_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flow ids selected for this Run Suite."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable Run Suite identifier."
+          },
+          "run_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Run ids created or attached to this Run Suite."
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunSuiteStatus",
+            "description": "Current roll-up status for the check."
+          },
+          "synthesis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunSuiteSynthesis",
+                "description": "Suite-level report synthesis prepared from each Flow Run report."
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Last update timestamp."
+          }
+        }
+      },
+      "RunSuiteStatus": {
+        "type": "string",
+        "description": "`RunSuite` roll-up state used by the human review surface.",
+        "enum": [
+          "pending",
+          "running",
+          "blocked",
+          "failed",
+          "ready"
+        ]
+      },
+      "RunSuiteSynthesis": {
+        "type": "object",
+        "description": "Agent-prepared full report synthesis over all Flow Run reports in the suite.",
+        "required": [
+          "summary",
+          "run_report_count",
+          "flow_count",
+          "conclusions",
+          "blockers",
+          "gaps",
+          "open_questions"
+        ],
+        "properties": {
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Blocking findings that need product/engineering ownership."
+          },
+          "conclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Conclusions extracted across the individual Flow Run reports."
+          },
+          "evidence_matrix": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRequirementRow"
+            },
+            "description": "Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them."
+          },
+          "flow_count": {
+            "type": "integer",
+            "description": "Number of selected flows expected in the run set.",
+            "minimum": 0
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Missing evidence or gaps across the suite."
+          },
+          "open_questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Questions left for the human reviewer."
+          },
+          "run_report_count": {
+            "type": "integer",
+            "description": "Number of Flow Run reports included in the synthesis.",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string",
+            "description": "Human-readable summary for the full release report."
+          }
+        }
+      },
       "RunTimelineEvent": {
         "type": "object",
         "description": "Run timeline event data exposed to QA leads.",
@@ -3856,7 +3912,7 @@
           "manual"
         ]
       },
-      "StartValidationRunsRequest": {
+      "StartRunSuiteRequest": {
         "type": "object",
         "description": "Request body for the unified manual run trigger endpoint.",
         "required": [
@@ -3877,16 +3933,15 @@
             "items": {
               "type": "string"
             },
-            "description": "Flow ids to trigger as one validation/run set."
+            "description": "Flow ids to trigger as one Run Suite/run set."
           }
         }
       },
-      "StartValidationRunsResponse": {
+      "StartRunSuiteResponse": {
         "type": "object",
-        "description": "Response body returned after triggering a grouped manual run.",
+        "description": "Response body returned after starting a Run Suite.",
         "required": [
-          "validation",
-          "release_check",
+          "run_suite",
           "runs",
           "flows"
         ],
@@ -3896,22 +3951,18 @@
             "items": {
               "$ref": "#/components/schemas/Flow"
             },
-            "description": "Flow definitions selected for this grouped run."
+            "description": "Flow definitions selected for this Run Suite."
           },
-          "release_check": {
-            "$ref": "#/components/schemas/Validation",
-            "description": "Transitional compatibility alias for older Release Check clients."
+          "run_suite": {
+            "$ref": "#/components/schemas/RunSuite",
+            "description": "Parent Run Suite record."
           },
           "runs": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Run"
             },
-            "description": "Flow Run records created by this trigger."
-          },
-          "validation": {
-            "$ref": "#/components/schemas/Validation",
-            "description": "Canonical parent Validation record."
+            "description": "Flow Run records created by this start request."
           }
         }
       },
@@ -4166,146 +4217,6 @@
           "role": {
             "$ref": "#/components/schemas/SystemMemberRole",
             "description": "Role to assign to the user for this System."
-          }
-        }
-      },
-      "Validation": {
-        "type": "object",
-        "description": "Validation / run set record for one human release report.",
-        "required": [
-          "id",
-          "change_context",
-          "environment",
-          "flow_ids",
-          "run_ids",
-          "status",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "change_context": {
-            "type": "object",
-            "description": "Product change context under review: PR, branch, release candidate, or manual note."
-          },
-          "created_at": {
-            "type": "string",
-            "description": "Creation timestamp."
-          },
-          "environment": {
-            "$ref": "#/components/schemas/EnvironmentRef",
-            "description": "Selected system-scoped Environment shared by every run in the set."
-          },
-          "flow_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Flow ids selected for this validation."
-          },
-          "id": {
-            "type": "string",
-            "description": "Stable validation identifier."
-          },
-          "run_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Run ids created or attached to this validation."
-          },
-          "status": {
-            "$ref": "#/components/schemas/ValidationStatus",
-            "description": "Current roll-up status for the check."
-          },
-          "synthesis": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/ValidationSynthesis",
-                "description": "Suite-level report synthesis prepared from each Flow Run report."
-              }
-            ]
-          },
-          "updated_at": {
-            "type": "string",
-            "description": "Last update timestamp."
-          }
-        }
-      },
-      "ValidationStatus": {
-        "type": "string",
-        "description": "Validation roll-up state used by the human review surface.",
-        "enum": [
-          "pending",
-          "running",
-          "blocked",
-          "failed",
-          "ready"
-        ]
-      },
-      "ValidationSynthesis": {
-        "type": "object",
-        "description": "Agent-prepared full report synthesis over all Flow Run reports in the suite.",
-        "required": [
-          "summary",
-          "run_report_count",
-          "flow_count",
-          "conclusions",
-          "blockers",
-          "gaps",
-          "open_questions"
-        ],
-        "properties": {
-          "blockers": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Blocking findings that need product/engineering ownership."
-          },
-          "conclusions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Conclusions extracted across the individual Flow Run reports."
-          },
-          "evidence_matrix": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EvidenceRequirementRow"
-            },
-            "description": "Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them."
-          },
-          "flow_count": {
-            "type": "integer",
-            "description": "Number of selected flows expected in the run set.",
-            "minimum": 0
-          },
-          "gaps": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Missing evidence or gaps across the suite."
-          },
-          "open_questions": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Questions left for the human reviewer."
-          },
-          "run_report_count": {
-            "type": "integer",
-            "description": "Number of Flow Run reports included in the synthesis.",
-            "minimum": 0
-          },
-          "summary": {
-            "type": "string",
-            "description": "Human-readable summary for the full release report."
           }
         }
       },

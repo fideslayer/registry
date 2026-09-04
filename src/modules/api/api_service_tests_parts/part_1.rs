@@ -38,10 +38,10 @@ mod systems_tests;
 mod token_attribute_profile_tests;
 #[path = "../api_user_management_tests.rs"]
 mod user_management_tests;
-#[path = "../api_validations_domain_tests.rs"]
-mod validations_domain_tests;
-#[path = "../api_validations_tests.rs"]
-mod validations_tests;
+#[path = "../api_run_suites_domain_tests.rs"]
+mod run_suites_domain_tests;
+#[path = "../api_run_suites_tests.rs"]
+mod run_suites_tests;
 #[path = "../api_versioning_tests.rs"]
 mod versioning_tests;
 #[path = "../api_workspace_detail_tests.rs"]

@@ -2,7 +2,7 @@
 name = "registry"
 version = "0.1.5"
 edition = "2021"
-description = "FidesLayer product API registry for flows, validations, runs, and evidence"
+description = "FidesLayer product API registry for flows, run_suites, runs, and evidence"
 license = "MIT"
 repository = "https://github.com/fideslayer/registry"
 keywords = ["api", "qa", "runs"]
