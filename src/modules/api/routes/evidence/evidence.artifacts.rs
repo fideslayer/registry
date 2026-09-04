@@ -6,6 +6,9 @@ use super::{
 #[path = "evidence.artifact_references.rs"]
 /// Builds durable artifact references from stored run evidence.
 mod artifact_references;
+#[path = "evidence.artifact_virtual.rs"]
+/// Builds references for virtual and conditionally missing evidence artifacts.
+mod artifact_virtual;
 #[path = "evidence.artifact_classification.rs"]
 /// Classifies artifact evidence requirements and review purpose.
 mod artifact_classification;
