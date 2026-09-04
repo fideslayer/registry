@@ -1,5 +1,7 @@
+use super::{runtime_failure, RunStatus, Value};
+
 /// Harness job id operation for the product API server.
-fn harness_job_id(source: &Value) -> Option<String> {
+pub(super) fn harness_job_id(source: &Value) -> Option<String> {
     source
         .get("container_id")
         .or_else(|| source.get("name"))
