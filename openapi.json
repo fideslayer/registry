@@ -4244,10 +4244,8 @@
             "description": "Holds the `systems` value."
           },
           "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Holds the `version` value.",
-            "minimum": 0
+            "type": "string",
+            "description": "Semantic Version 2.0.0 of the workspace-transfer document."
           }
         }
       },
@@ -4337,10 +4335,8 @@
             "description": "Holds the `systems` value."
           },
           "version": {
-            "type": "integer",
-            "format": "int32",
-            "description": "Holds the `version` value.",
-            "minimum": 0
+            "type": "string",
+            "description": "Semantic Version 2.0.0 of the workspace-transfer document."
           }
         }
       },

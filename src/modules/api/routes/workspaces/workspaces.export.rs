@@ -13,6 +13,7 @@ mod projection;
 
 pub(crate) use contracts::{
     WorkspaceExport, WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem,
+    WORKSPACE_TRANSFER_VERSION,
 };
 pub(crate) use handler::{__path_export_workspace, export_workspace};
 pub(crate) use import::{WorkspaceImport, WorkspaceImportResult};
