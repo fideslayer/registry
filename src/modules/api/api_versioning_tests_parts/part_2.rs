@@ -49,6 +49,10 @@ fn mutating_openapi_operations_match_request_body_requirements() {
         );
     }
 
+    let mcp_response = &document["paths"]["/mcp"]["post"]["responses"]["200"];
+    assert_eq!(mcp_response["description"], "MCP JSON-RPC response");
+    assert!(mcp_response["content"].is_object(), "missing MCP 200 response body");
+
     for (method, path) in optional_body_operations {
         let operation = &document["paths"][path][method.to_lowercase()];
         let request_body = &operation["requestBody"];
