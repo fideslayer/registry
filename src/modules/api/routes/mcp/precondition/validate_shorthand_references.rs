@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use super::super::ApiError;
 
 /// Validates shorthand `/flow-name` composition references.
-pub(super) fn validate(skill: &str, names: &HashSet<&str>) -> Result<(), ApiError> {
-    for word in skill.split_whitespace().filter(|word| {
+pub(super) fn validate(instructions: &str, names: &HashSet<&str>) -> Result<(), ApiError> {
+    for word in instructions.split_whitespace().filter(|word| {
         word.starts_with('/') && !word.starts_with("/flow:") && !word.starts_with("/report:")
     }) {
         let reference = word.trim_matches(|character: char| {

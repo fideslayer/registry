@@ -16,7 +16,7 @@ pub(crate) fn startup_task(
     let environment_prompt = environment.map(|item| item.prompt.as_str());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
     serde_json::json!({
-        "prompt": task_prompt(environment_prompt, &flow.skill),
+        "prompt": task_prompt(environment_prompt, &flow.instructions),
         "environment": run.environment,
         "environment_system_id": run.environment.as_ref().map(super::environment_ref::EnvironmentRef::system_id),
         "environment_key": run.environment.as_ref().map(|reference| reference.key().as_str()),
@@ -53,10 +53,10 @@ fn selected_environment<'settings>(
     })
 }
 
-/// Prepends the selected Environment instruction to the Flow skill.
-fn task_prompt(environment_prompt: Option<&str>, skill: &str) -> String {
+/// Prepends the selected Environment instruction to the Flow instructions.
+fn task_prompt(environment_prompt: Option<&str>, instructions: &str) -> String {
     match environment_prompt {
-        Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{skill}", prompt.trim()),
-        _ => skill.to_string(),
+        Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{instructions}", prompt.trim()),
+        _ => instructions.to_string(),
     }
 }

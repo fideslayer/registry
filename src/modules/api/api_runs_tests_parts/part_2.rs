@@ -29,7 +29,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         system_id: Some("marketing".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        skill: "Verify checkout".to_string(),
+        instructions: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: vec!["report-checkout".to_string()],
         created_at: now_iso(),
@@ -90,6 +90,6 @@ fn startup_task_never_uses_a_flow_owned_target_url() {
     let task = startup_task(&flow, &run, &settings, &[]);
 
     assert_eq!(task["site_url"], serde_json::Value::Null);
-    assert_eq!(task["prompt"], flow.skill);
+    assert_eq!(task["prompt"], flow.instructions);
     assert!(task.get("target_url").is_none());
 }

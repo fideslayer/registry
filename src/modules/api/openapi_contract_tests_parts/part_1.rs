@@ -18,8 +18,8 @@ fn flow_openapi_publishes_a_client_usable_response_contract() {
         ["content"]["application/json"]["schema"]["items"];
 
     assert!(
-        required.iter().any(|value| value == "skill"),
-        "Flow responses always serialize skill, so the OpenAPI contract must require it"
+        required.iter().any(|value| value == "instructions"),
+        "Flow responses always serialize instructions, so the OpenAPI contract must require it"
     );
     assert_eq!(list_items["$ref"], "#/components/schemas/Flow");
 }
@@ -29,10 +29,10 @@ fn flow_openapi_documents_environment_and_composition_contracts() {
     let document = openapi_document();
     let create_operation = &document["paths"]["/api/v1/flows"]["post"];
     let update_operation = &document["paths"]["/api/v1/flows/{flow_id}"]["put"];
-    let create_skill =
-        &document["components"]["schemas"]["CreateFlowRequest"]["properties"]["skill"];
-    let update_skill =
-        &document["components"]["schemas"]["UpdateFlowRequest"]["properties"]["skill"];
+    let create_instructions =
+        &document["components"]["schemas"]["CreateFlowRequest"]["properties"]["instructions"];
+    let update_instructions =
+        &document["components"]["schemas"]["UpdateFlowRequest"]["properties"]["instructions"];
 
     assert!(create_operation["summary"]
         .as_str()
@@ -58,19 +58,19 @@ fn flow_openapi_documents_environment_and_composition_contracts() {
         .as_str()
         .expect("update-flow description")
         .contains("`registry__list_flows`"));
-    for skill in [create_skill, update_skill] {
-        assert!(skill["description"]
+    for instructions in [create_instructions, update_instructions] {
+        assert!(instructions["description"]
             .as_str()
-            .expect("flow skill description")
+            .expect("flow instructions description")
             .contains("Flow-composition token"));
-        assert!(skill["description"]
+        assert!(instructions["description"]
             .as_str()
-            .expect("flow skill description")
+            .expect("flow instructions description")
             .contains("/login-email-otp"));
     }
-    assert!(create_skill["description"]
+    assert!(create_instructions["description"]
         .as_str()
-        .expect("create-flow skill description")
+        .expect("create-flow instructions description")
         .contains("Do not include target URLs"));
 }
 

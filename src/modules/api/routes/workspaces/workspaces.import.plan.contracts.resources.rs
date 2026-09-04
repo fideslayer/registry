@@ -18,8 +18,8 @@ pub(crate) struct WorkspaceImportPlanFlow {
     pub(in super::super) system: String,
     /// Holds the `name` value.
     pub(in super::super) name: String,
-    /// Holds the `skill` value.
-    pub(in super::super) skill: String,
+    /// Holds the `instructions` value.
+    pub(in super::super) instructions: String,
     /// Holds the `action` value.
     pub(in super::super) action: WorkspaceImportPlanAction,
 }

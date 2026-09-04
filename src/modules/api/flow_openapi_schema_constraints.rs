@@ -10,7 +10,7 @@ fn flow_openapi_schemas_preserve_field_constraints() {
         request_schema["properties"]["report_ids"]["type"],
         serde_json::json!(["array", "null"])
     );
-    for field in ["name", "skill"] {
+    for field in ["name", "instructions"] {
         assert_eq!(
             request_schema["properties"][field]["type"],
             serde_json::json!(["string", "null"])

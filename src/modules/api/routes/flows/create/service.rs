@@ -41,8 +41,8 @@ fn flow_for_create_request(
     id: String,
     created_at: String,
 ) -> Result<Flow, ApiError> {
-    if request.skill.trim().is_empty() {
-        return Err(ApiError::BadRequest("skill is required".to_string()));
+    if request.instructions.trim().is_empty() {
+        return Err(ApiError::BadRequest("instructions is required".to_string()));
     }
 
     Ok(Flow {
@@ -51,8 +51,8 @@ fn flow_for_create_request(
         name: request
             .name
             .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| truncate(&request.skill, 40)),
-        skill: request.skill,
+            .unwrap_or_else(|| truncate(&request.instructions, 40)),
+        instructions: request.instructions,
         mermaid_flowchart: request
             .mermaid_flowchart
             .as_deref()

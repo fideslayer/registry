@@ -4,12 +4,12 @@ use validify::Validify;
 fn rejects_whitespace_only_supplied_strings_with_validify() {
     for (payload, expected_field) in [
         (
-            serde_json::json!({ "name": "   ", "skill": "Verify checkout" }),
+            serde_json::json!({ "name": "   ", "instructions": "Verify checkout" }),
             "name",
         ),
         (
-            serde_json::json!({ "name": "Checkout", "skill": "   " }),
-            "skill",
+            serde_json::json!({ "name": "Checkout", "instructions": "   " }),
+            "instructions",
         ),
     ] {
         let mut request = serde_json::from_value::<super::UpdateFlowRequest>(payload)

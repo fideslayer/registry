@@ -4,7 +4,7 @@ fn run_suite_synthesis_projects_evidence_requirements_matrix() {
         system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         id: "flow-checkout".to_string(),
         name: "Checkout smoke".to_string(),
-        skill: "Complete checkout".to_string(),
+        instructions: "Complete checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: Vec::new(),
         created_at: now_iso(),

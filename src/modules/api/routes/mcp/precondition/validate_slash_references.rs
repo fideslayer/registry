@@ -9,10 +9,10 @@ mod validate_shorthand_references;
 
 /// Validates reusable Flow references and explicit Flow directives.
 pub(super) fn validate_slash_references(
-    skill: &str,
+    instructions: &str,
     selected: &[McpFlowSelection],
 ) -> Result<(), ApiError> {
     let names = selected.iter().map(|flow| flow.name.as_str()).collect();
-    validate_flow_directives::validate(skill, &names)?;
-    validate_shorthand_references::validate(skill, &names)
+    validate_flow_directives::validate(instructions, &names)?;
+    validate_shorthand_references::validate(instructions, &names)
 }

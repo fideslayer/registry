@@ -6,10 +6,10 @@ use crate::modules::api::service::flows_update_service::update_flow as update_fl
 
 /// Updates one persisted standalone or composite Flow after authorization for its owning System.
 ///
-/// Before authoring `skill`, list the authorized workspace's existing Flows. In an MCP client, call
+/// Before authoring `instructions`, list the authorized workspace's existing Flows. In an MCP client, call
 /// `registry__list_flows`; when a requested prerequisite (such as sign-in, email OTP, setup, or
 /// navigation) has an existing Flow, compose it with its exact `/flow-name` token rather than
-/// replacing it with generic prose. A `/flow-name` string in `skill` calls the Flow named
+/// replacing it with generic prose. A `/flow-name` string in `instructions` calls the Flow named
 /// `flow-name` in textual order before the next instruction. The reference is a Flow-composition
 /// token, not a URL; target-specific access instructions belong to the selected Registry-owned
 /// Environment.

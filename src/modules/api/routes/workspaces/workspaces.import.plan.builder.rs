@@ -33,7 +33,7 @@ pub(crate) fn build_workspace_import_plan(
         flows.extend(system_data.flows.into_iter().map(|flow| WorkspaceImportPlanFlow {
             system: system.name.clone(),
             name: flow.name,
-            skill: flow.skill,
+            instructions: flow.instructions,
             action: WorkspaceImportPlanAction::Create,
         }));
 
