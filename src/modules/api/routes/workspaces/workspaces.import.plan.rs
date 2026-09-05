@@ -4,6 +4,9 @@ mod builder;
 #[path = "workspaces.import.plan.contracts.rs"]
 /// Defines workspace-import plan contracts.
 mod contracts;
+#[path = "workspaces.import.plan.environment_projection.rs"]
+/// Projects imported Environments into import-plan actions and blockers.
+mod environment_projection;
 #[path = "workspaces.import.plan.identity.rs"]
 /// Produces import-plan conflict and fingerprint identities.
 mod identity;

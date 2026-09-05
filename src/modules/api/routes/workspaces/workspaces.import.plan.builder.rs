@@ -1,11 +1,12 @@
 use super::{
     contracts::{
-        WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanEnvironment,
-        WorkspaceImportPlanFlow, WorkspaceImportPlanSummary,
+        WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanFlow,
+        WorkspaceImportPlanSummary,
     },
     super::export::WorkspaceImport,
     super::import::{prepare_import, validate_import_version},
-    identity::{environment_blocker, plan_fingerprint},
+    environment_projection::project_environment,
+    identity::plan_fingerprint,
     system_projection::project_system,
 };
 use crate::modules::api::service::{
@@ -37,43 +38,9 @@ pub(crate) fn build_workspace_import_plan(
             action: WorkspaceImportPlanAction::Create,
         }));
 
-        for proposed in system_data.environments {
-            let key = proposed.reference.key().as_str().to_string();
-            let current = existing_environments
-                .iter()
-                .find(|environment| environment.reference.key() == proposed.reference.key());
-            let action = match current {
-                None => {
-                    summary.environments_create += 1;
-                    WorkspaceImportPlanAction::Create
-                }
-                Some(existing) if existing.reference.system_id() != proposed.reference.system_id() => {
-                    summary.conflicts += 1;
-                    blockers.push(environment_blocker(
-                        &key,
-                        &system.name,
-                        existing.system_name.as_deref(),
-                    ));
-                    WorkspaceImportPlanAction::Conflict
-                }
-                Some(existing) if existing.prompt == proposed.prompt => {
-                    summary.environments_unchanged += 1;
-                    WorkspaceImportPlanAction::Unchanged
-                }
-                Some(_) => {
-                    summary.environments_update += 1;
-                    WorkspaceImportPlanAction::Update
-                }
-            };
-            environments.push(WorkspaceImportPlanEnvironment {
-                system: system.name.clone(),
-                key,
-                current_system: current.and_then(|value| value.system_name.clone()),
-                current_prompt: current.map(|value| value.prompt.clone()),
-                proposed_prompt: proposed.prompt,
-                action,
-            });
-        }
+        environments.extend(system_data.environments.into_iter().map(|proposed| {
+            project_environment(proposed, &system.name, &existing_environments, &mut summary, &mut blockers)
+        }));
     }
 
     let mut plan = WorkspaceImportPlan {
