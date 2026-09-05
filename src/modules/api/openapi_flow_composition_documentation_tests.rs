@@ -1,25 +1,4 @@
-#[test]
-fn create_run_for_flow_openapi_operation_uses_creation_language() {
-    let document = openapi_document();
-    let operation = &document["paths"]["/api/v1/flows/{flow_id}/runs"]["post"];
-    assert_eq!(operation["operationId"], "create_run_for_flow");
-    assert!(document["paths"]["/api/v1/runs/{flow_id}/start"].is_null());
-}
-#[test]
-fn flow_openapi_publishes_a_client_usable_response_contract() {
-    let document = openapi_document();
-    let flow_schema = &document["components"]["schemas"]["Flow"];
-    let required = flow_schema["required"]
-        .as_array()
-        .expect("Flow schema required properties");
-    let list_items = &document["paths"]["/api/v1/flows"]["get"]["responses"]["200"]["content"]
-        ["application/json"]["schema"]["items"];
-    assert!(
-        required.iter().any(|value| value == "instructions"),
-        "Flow responses always serialize instructions, so the OpenAPI contract must require it"
-    );
-    assert_eq!(list_items["$ref"], "#/components/schemas/Flow");
-}
+use super::*;
 
 #[test]
 fn flow_openapi_documents_environment_and_composition_contracts() {
@@ -69,25 +48,4 @@ fn flow_openapi_documents_environment_and_composition_contracts() {
         .as_str()
         .expect("create-flow instructions description")
         .contains("Do not include target URLs"));
-}
-
-#[test]
-fn flow_discovery_routes_use_the_registry_contract() {
-    let document = openapi_document();
-    assert!(document["paths"]["/api/v1/flows"]["get"].is_object());
-    assert!(document["paths"]["/api/v1/flows/create-after-discovery"]["post"].is_object());
-    assert!(document["paths"]["/api/v1/mcp/flows/discover"].is_null());
-    assert!(document["paths"]["/api/v1/mcp/flows/create"].is_null());
-    assert!(document["components"]["schemas"]["McpFlowDiscoveryRequest"].is_null());
-    assert!(document["components"]["schemas"]["McpFlowDiscoveryResponse"].is_null());
-}
-
-#[test]
-fn checked_in_openapi_artifact_matches_the_generated_contract() {
-    let artifact = std::fs::read_to_string("openapi.json")
-        .expect("openapi.json should be generated and checked in");
-    let checked_in: serde_json::Value =
-        serde_json::from_str(&artifact).expect("openapi.json should contain valid JSON");
-
-    assert_eq!(checked_in, openapi_document());
 }

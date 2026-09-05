@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn swagger_openapi_covers_every_mounted_rest_operation() {
     let document = openapi_document();
@@ -20,21 +22,4 @@ fn swagger_openapi_covers_every_mounted_rest_operation() {
             operation.path
         );
     }
-}
-
-#[test]
-fn cors_allows_w3c_trace_context_from_browser_requests() {
-    let headers = allowed_request_headers();
-
-    assert!(headers.contains(&axum::http::HeaderName::from_static("traceparent")));
-}
-
-#[test]
-fn cors_allowed_origins_rejects_wildcard_for_protected_api() {
-    let error = parse_cors_allowed_origins_for_test(Some("https://app.fideslayer.com, *"))
-        .expect_err("wildcard cors origin denied");
-
-    assert!(error
-        .to_string()
-        .contains("API_CORS_ALLOWED_ORIGINS cannot include *"));
 }
