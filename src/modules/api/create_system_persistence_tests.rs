@@ -1,39 +1,12 @@
+#[path = "create_system_persistence_auth_server.rs"]
+/// Starts the authorization fixture used by this persistence test.
+mod auth_server;
+
 #[tokio::test(flavor = "multi_thread")]
 async fn create_system_persists_product_data_after_workspace_authorization() {
-    use axum::{
-        http::HeaderMap,
-        routing::{get, post},
-        Json, Router,
-    };
     use std::sync::Arc;
 
-    async fn verify(_: HeaderMap) -> Json<serde_json::Value> {
-        Json(serde_json::json!({
-            "user_id": "internal-ofek", "auth0_sub": "auth0|ofek", "email": null,
-            "email_verified": true, "workspace_ids": []
-        }))
-    }
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("listener");
-    let address = listener.local_addr().expect("address");
-    let server = tokio::spawn(async move {
-        axum::serve(
-            listener,
-            Router::new()
-                .route("/v1/verify", post(verify))
-                .route(
-                    "/v1/workspaces/workspace-main",
-                    get(|| async { Json(serde_json::json!({"id":"workspace-main"})) }),
-                )
-                .route(
-                    "/v1/workspaces/workspace-secondary",
-                    get(|| async { Json(serde_json::json!({"id":"workspace-secondary"})) }),
-                )
-        )
-        .await
-        .expect("auth service");
-    });
+    let (address, server) = auth_server::spawn().await;
     let root = std::env::temp_dir().join(format!("fideslayer-systems-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),

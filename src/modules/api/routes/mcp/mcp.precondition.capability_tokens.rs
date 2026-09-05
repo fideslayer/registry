@@ -2,7 +2,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
-use super::{mcp_error, ApiError, AppState, McpError};
+use super::{mcp_error, AppState, McpError};
 
 /// Version marker for stateless MCP capability tokens.
 pub(crate) const TOKEN_VERSION: &str = "mcp-precondition-v1";
@@ -10,6 +10,11 @@ pub(crate) const TOKEN_VERSION: &str = "mcp-precondition-v1";
 pub(crate) const TOKEN_TTL_SECONDS: i64 = 60;
 /// HMAC implementation used to sign capability tokens.
 type HmacSha256 = Hmac<Sha256>;
+
+#[path = "mcp.precondition.capability_token_minting.rs"]
+/// Mints signed capabilities using the configured gateway secret.
+mod capability_token_minting;
+pub(crate) use capability_token_minting::mint_token;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 /// Claims carried by a signed stateless precondition capability.
@@ -32,21 +37,6 @@ pub(crate) struct Claims {
     pub(crate) target: String,
     /// SHA-256 hash of the Flow IDs and names returned by discovery.
     pub(crate) flows: String,
-}
-
-/// Mints a signed stateless capability using the configured gateway secret.
-pub(crate) fn mint_token(state: &AppState, claims: &Claims) -> Result<String, ApiError> {
-    let secret = state
-        .settings
-        .mcp_gateway_context_secret
-        .as_deref()
-        .ok_or_else(|| {
-            ApiError::Configuration(
-                "MCP_GATEWAY_CONTEXT_SECRET is required for MCP flow authoring".to_string(),
-            )
-        })?;
-    encode_token(secret, claims)
-        .map_err(|_error| ApiError::Configuration("failed to encode MCP capability".to_string()))
 }
 
 /// Encodes and signs capability claims without persisting them.

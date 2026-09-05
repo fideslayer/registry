@@ -5,3 +5,7 @@ include!("api.service_domain_registrations.rs");
 /// Registers named evidence response-contract responsibilities.
 mod evidence_type_registrations;
 include!("api.service_workspace_registrations.rs");
+#[cfg(test)]
+#[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
+/// Verifies documented response statuses for lifecycle Run operations.
+mod runs_lifecycle_openapi_tests;
