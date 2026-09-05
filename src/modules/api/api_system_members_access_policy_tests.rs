@@ -1,3 +1,37 @@
+use super::*;
+use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
+
+#[test]
+fn system_member_roles_are_deny_by_default_for_actions() {
+    let viewer = SystemMemberRole::Viewer;
+    let manager = SystemMemberRole::Manager;
+    let owner = SystemMemberRole::Owner;
+
+    assert!(owner.allows(SystemAction::ManageAccess));
+    assert!(manager.allows(SystemAction::ManageEnvironments));
+    assert!(manager.allows(SystemAction::TriggerRun));
+    assert!(viewer.allows(SystemAction::ViewSystem));
+    assert!(!viewer.allows(SystemAction::TriggerRun));
+    assert!(!viewer.allows(SystemAction::EditFlow));
+    assert!(!manager.allows(SystemAction::ManageAccess));
+}
+
+#[test]
+fn system_member_ownership_guards_require_initial_owner_and_keep_final_owner() {
+    assert!(validate_initial_owner("owner", "owner", &SystemMemberRole::Owner).is_ok());
+    assert!(matches!(
+        validate_initial_owner("owner", "member", &SystemMemberRole::Owner),
+        Err(ApiError::Forbidden)
+    ));
+    assert!(matches!(
+        validate_initial_owner("owner", "owner", &SystemMemberRole::Manager),
+        Err(ApiError::Forbidden)
+    ));
+    assert!(is_final_owner_removal("owner", "owner", 1));
+    assert!(!is_final_owner_removal("owner", "member", 1));
+    assert!(!is_final_owner_removal("owner", "owner", 2));
+}
+
 #[test]
 fn stored_members_authorize_system_actions_by_user_and_system() {
     let mut db = test_database();
@@ -52,42 +86,3 @@ fn stored_members_authorize_system_actions_by_user_and_system() {
     )
     .expect("stranger denied"));
 }
-
-fn seed_system(db: &mut postgres::Client, system_id: &str, name: &str) {
-    let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");
-    db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-        &[
-            &system_id,
-            &name,
-            &"workspace-main",
-            &"2026-01-01T00:00:00Z",
-        ],
-    )
-    .expect("seed system");
-}
-
-fn member_test_settings(artifacts_dir: PathBuf, auth_service_url: String) -> Settings {
-    Settings {
-        bind_addr: "127.0.0.1:0".to_string(),
-        database_url: test_database_url(),
-        artifacts_dir,
-        manager_base_url: "http://127.0.0.1:5790".to_string(),
-        api_base_url: "http://127.0.0.1:8787".to_string(),
-        langsmith_api_key: Some("test".to_string()),
-        langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
-        mcp_readonly_tools_enabled: true,
-        mcp_mutating_tools_enabled: false,
-        mcp_require_auth: false,
-        mcp_api_key: None,
-        mcp_gateway_context_secret: None,
-        user_management: UserManagementSettings {
-            auth_service_url,
-            auth_service_api_key: "registry-secret".to_string(),
-        },
-        cors_allowed_origins: Vec::new(),
-    }
-}
-
-#[path = "../api_system_members_endpoint_tests.rs"]
-mod endpoint_tests;

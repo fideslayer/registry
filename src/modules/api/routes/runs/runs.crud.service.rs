@@ -1,11 +1,15 @@
 use axum::http::HeaderMap;
 use super::{
-    create_stored_run_for_flow, empty_to_none, load_flow, normalized_system_id, now_iso,
+    create_stored_run_for_flow, load_flow, normalized_system_id, now_iso,
     require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
     CreateRunRequest, Run, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_crud_authorized_access::load_authorized_run;
+#[path = "runs.review_update_projection.rs"]
+/// Applies user-authored review changes to Run projections.
+mod review_update_projection;
+pub(crate) use review_update_projection::apply_review_update as apply_update;
 
 #[cfg(test)]
 #[path = "runs.crud.service_tests.rs"]
@@ -80,15 +84,4 @@ pub(crate) async fn delete_run(
     stored.run.deleted_at = Some(now_iso());
     state.with_db(|db| save_run(db, &stored))?;
     Ok(stored.run)
-}
-
-/// Applies an editable human review update to a Run.
-pub(crate) fn apply_update(run: &mut Run, request: UpdateRunRequest) {
-    if let Some(decision) = request.review_decision {
-        run.review_decision = Some(decision);
-        run.reviewed_at = Some(now_iso());
-    }
-    if let Some(note) = request.review_note {
-        run.review_note = empty_to_none(Some(note));
-    }
 }

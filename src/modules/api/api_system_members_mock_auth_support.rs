@@ -1,9 +1,3 @@
-const SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
-
-fn member_test_root() -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("fideslayer-system-members-{}", std::process::id()))
-}
-
 async fn mock_member_auth_verify(
     headers: axum::http::HeaderMap,
 ) -> Result<axum::Json<serde_json::Value>, axum::http::StatusCode> {
@@ -31,4 +25,19 @@ async fn mock_member_auth_verify(
         "email_verified": false,
         "workspace_ids": ["workspace-main"]
     })))
+}
+
+async fn start_member_auth_service() -> (String, tokio::task::JoinHandle<()>) {
+    use axum::{routing::post, Router};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("mock Auth Service listener");
+    let address = listener.local_addr().expect("mock Auth Service address");
+    let server = tokio::spawn(async move {
+        axum::serve(listener, Router::new().route("/v1/verify", post(mock_member_auth_verify)))
+            .await
+            .expect("mock Auth Service serves");
+    });
+    (format!("http://{address}"), server)
 }
