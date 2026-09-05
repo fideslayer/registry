@@ -3,7 +3,15 @@ use postgres::Client;
 use super::migrations;
 use super::service_tests::test_database;
 
-include!("migration_schema_tests.rs");
+#[path = "migration_schema/clean_database.rs"]
+/// Verifies clean-database migration application and idempotency.
+mod migration_clean_database;
+#[path = "migration_schema/flow_instructions.rs"]
+/// Verifies the Flow instructions data migration.
+mod migration_flow_instructions;
+#[path = "migration_schema/legacy_initial_schema.rs"]
+/// Verifies adoption of the prior initial `PostgreSQL` schema.
+mod migration_legacy_initial_schema;
 include!("system_name_uniqueness_tests.rs");
 include!("system_uuid_migration_tests.rs");
 
