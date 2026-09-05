@@ -9,7 +9,6 @@ fn environment(key: &str, system_name: Option<&str>, prompt: &str) -> Deployment
         prompt: prompt.to_string(),
     }
 }
-
 #[test]
 fn environment_settings_allow_same_key_for_distinct_systems() {
     let settings = EnvironmentSettings {
