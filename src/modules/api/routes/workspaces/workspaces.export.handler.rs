@@ -35,7 +35,7 @@ pub(crate) async fn export_workspace(
     let (flows, environments) =
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
     Ok(Json(WorkspaceExport {
-        version: WORKSPACE_TRANSFER_VERSION.to_string(),
+        version: WORKSPACE_TRANSFER_VERSION,
         systems: visible_systems
             .into_iter()
             .map(|system| export_system(system, &flows, &environments))

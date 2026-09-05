@@ -4245,6 +4245,7 @@
           },
           "version": {
             "type": "string",
+            "format": "semver",
             "description": "Semantic Version 2.0.0 of the workspace-transfer document."
           }
         }
@@ -4336,6 +4337,7 @@
           },
           "version": {
             "type": "string",
+            "format": "semver",
             "description": "Semantic Version 2.0.0 of the workspace-transfer document."
           }
         }
