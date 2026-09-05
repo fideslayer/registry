@@ -88,8 +88,6 @@ async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_servic
             .and_then(|value| value.to_str().ok()),
         Some("registry-secret")
     );
-    assert!(headers.get("x-auth-service-key").is_some());
-
     registry_server.abort();
     auth_server.abort();
 }

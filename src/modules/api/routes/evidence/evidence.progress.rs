@@ -33,7 +33,6 @@ pub(crate) fn run_progress(
     let has_evidence = artifact_summary
         .iter()
         .any(|item| item.status == EvidenceArtifactStatus::Ready);
-
     let items = vec![
         item(
             RunProgressPhase::Queued,
@@ -73,7 +72,6 @@ pub(crate) fn run_progress(
     ];
     decorate_progress(items, blocked)
 }
-
 /// Builds a progress item with its completion flag.
 fn item(
     phase: RunProgressPhase,

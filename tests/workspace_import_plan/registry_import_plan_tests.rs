@@ -44,7 +44,7 @@ fn registry_plans_then_applies_or_denies_the_import() {
         );
 
         let blocked_document = json!({
-            "version": 2,
+            "version": "2.0.0",
             "systems": [{
                 "name": "Back office",
                 "flows": [],

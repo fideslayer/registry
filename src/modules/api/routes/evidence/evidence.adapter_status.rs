@@ -5,7 +5,6 @@ use crate::modules::api::service::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot, StoredRun,
 };
 use serde_json::Value;
-
 /// Performs the `adapter_status_snapshot` internal operation.
 pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapshot {
     if is_legacy_container_snapshot(stored) {
@@ -61,7 +60,6 @@ pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapsh
         diagnostic_refs: string_array_field(kubernetes, "diagnostic_refs"),
     }
 }
-
 /// Returns whether manager state represents a legacy container runtime snapshot.
 fn is_legacy_container_snapshot(stored: &StoredRun) -> bool {
     runtime_status(stored).is_some_and(|status| {

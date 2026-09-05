@@ -1,7 +1,5 @@
 use super::*;
-
 const SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
-
 fn environment(key: &str, system_name: Option<&str>, prompt: &str) -> DeploymentEnvironment {
     DeploymentEnvironment {
         reference: EnvironmentRef::parse(SYSTEM_ID, key).expect("environment reference"),

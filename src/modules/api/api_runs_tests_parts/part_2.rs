@@ -19,10 +19,8 @@ fn stored_run_deserializes_block_review_decision() {
         "manager_langsmith": null
     }))
     .unwrap();
-
     assert_eq!(stored.run.review_decision, Some(ReviewDecision::Block));
 }
-
 #[test]
 fn startup_task_includes_report_template_for_agent_answers() {
     let flow = Flow {
