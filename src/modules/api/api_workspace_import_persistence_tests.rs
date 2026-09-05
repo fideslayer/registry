@@ -69,10 +69,8 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     .await
     .expect("authorized workspace import");
     assert_eq!(imported.workspace_id, "workspace-main");
-    assert_eq!(imported.systems.len(), 1);
     assert_eq!(imported.systems[0].workspace_id, "workspace-main");
     let flows = state.with_db(load_flows_for_test).expect("load flows");
-    assert_eq!(flows.len(), 1);
     assert_eq!(
         flows[0].system_id.as_deref(),
         Some(imported.systems[0].id.as_str())

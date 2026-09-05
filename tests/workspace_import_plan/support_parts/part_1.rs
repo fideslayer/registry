@@ -59,7 +59,7 @@ async fn spawn_registry(
 
 fn import_document() -> Value {
     json!({
-        "version": 2,
+        "version": "2.0.0",
         "systems": [{
             "name": "Storefront",
             "flows": [{"name": "Checkout", "instructions": "Complete payment"}],

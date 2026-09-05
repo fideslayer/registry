@@ -45,7 +45,6 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
         ],
     )
     .expect("legacy flow");
-
     db.execute(
         "INSERT INTO settings (key, data) VALUES ($1, $2)",
         &[

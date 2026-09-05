@@ -1,5 +1,4 @@
 use super::*;
-
 #[test]
 fn merge_from_manager_persists_structured_report_answers() {
     let mut stored = stored_run_for_test();

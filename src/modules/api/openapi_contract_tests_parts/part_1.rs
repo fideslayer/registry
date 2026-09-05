@@ -5,7 +5,6 @@ fn create_run_for_flow_openapi_operation_uses_creation_language() {
     assert_eq!(operation["operationId"], "create_run_for_flow");
     assert!(document["paths"]["/api/v1/runs/{flow_id}/start"].is_null());
 }
-
 #[test]
 fn flow_openapi_publishes_a_client_usable_response_contract() {
     let document = openapi_document();
@@ -13,9 +12,8 @@ fn flow_openapi_publishes_a_client_usable_response_contract() {
     let required = flow_schema["required"]
         .as_array()
         .expect("Flow schema required properties");
-    let list_items = &document["paths"]["/api/v1/flows"]["get"]["responses"]["200"]
-        ["content"]["application/json"]["schema"]["items"];
-
+    let list_items = &document["paths"]["/api/v1/flows"]["get"]["responses"]["200"]["content"]
+        ["application/json"]["schema"]["items"];
     assert!(
         required.iter().any(|value| value == "instructions"),
         "Flow responses always serialize instructions, so the OpenAPI contract must require it"

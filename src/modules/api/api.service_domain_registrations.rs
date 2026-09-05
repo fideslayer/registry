@@ -88,8 +88,6 @@ mod run_suites_requirements;
 #[path = "routes/run_suites/run_suites.shared.rs"]
 /// Provides internal `Run Suites_shared` behavior.
 pub(crate) mod run_suites_shared;
-
 #[path = "api.service_run_suite_registrations.rs"]
-/// Registers named `RunSuite` route responsibilities.
-mod run_suite_registrations;
+#[doc = "Registers named `RunSuite` route responsibilities."] mod run_suite_registrations;
 pub(crate) use run_suite_registrations::*;

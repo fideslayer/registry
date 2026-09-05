@@ -1,5 +1,4 @@
 use super::workspace_proxy_test_support::{spawn_auth_service, spawn_registry};
-
 use axum::{
     extract::Path,
     routing::{patch, post},
