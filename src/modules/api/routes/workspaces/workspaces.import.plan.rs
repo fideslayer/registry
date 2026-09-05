@@ -10,6 +10,9 @@ mod identity;
 #[path = "workspaces.import.plan.persistence.rs"]
 /// Persists workspace-import plan state.
 mod persistence;
+#[path = "workspaces.import.plan.system_projection.rs"]
+/// Projects imported Systems into an import plan.
+mod system_projection;
 #[path = "workspaces.import.plan.route.rs"]
 /// Handles workspace-import plan requests.
 mod route;

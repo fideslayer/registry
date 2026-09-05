@@ -36,6 +36,9 @@ mod reports;
 #[path = "runs/router.rs"]
 mod runs;
 
+/// Versioned product API route composition.
+#[path = "router.product_api.rs"]
+mod product_api;
 /// `RunSuite` route composition.
 #[path = "run_suites/router.rs"]
 mod run_suites;
@@ -54,7 +57,7 @@ mod workspaces;
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    let product_router = Router::new().nest("/api/v1", product_api_routes());
+    let product_router = Router::new().nest("/api/v1", product_api::routes());
 
     let cors = cors_layer(&state.settings.cors_allowed_origins);
     product_router
@@ -86,18 +89,4 @@ pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
         header::CONTENT_TYPE,
         header::HeaderName::from_static("traceparent"),
     ]
-}
-
-/// Builds the canonical versioned product API routes.
-fn product_api_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .merge(client_auth_diagnostics::router().with_state::<Arc<AppState>>(()))
-        .merge(flows::router())
-        .merge(reports::router())
-        .merge(runs::router())
-        .merge(settings::router())
-        .merge(workspaces::router())
-        .merge(systems::router())
-        .merge(token_attribute_profile::router())
-        .merge(run_suites::router())
 }

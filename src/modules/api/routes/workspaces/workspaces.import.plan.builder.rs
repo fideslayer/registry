@@ -2,15 +2,14 @@ use super::{
     contracts::{
         WorkspaceImportPlan, WorkspaceImportPlanAction, WorkspaceImportPlanEnvironment,
         WorkspaceImportPlanFlow, WorkspaceImportPlanSummary,
-        WorkspaceImportPlanSystem,
     },
     super::export::WorkspaceImport,
     super::import::{prepare_import, validate_import_version},
     identity::{environment_blocker, plan_fingerprint},
+    system_projection::project_system,
 };
 use crate::modules::api::service::{
-    load_environment_settings, systems_repository::load_system_by_workspace_and_name, ApiError,
-    AppState,
+    load_environment_settings, ApiError, AppState,
 };
 
 /// Builds the authoritative diff and a stable fingerprint without persistence.
@@ -29,16 +28,7 @@ pub(crate) fn build_workspace_import_plan(
     let mut blockers = Vec::new();
 
     for (system, system_data) in prepared {
-        let exists =
-            load_system_by_workspace_and_name(state, workspace_id, &system.name)?.is_some();
-        let system_action = if exists {
-            summary.systems_reuse += 1;
-            WorkspaceImportPlanAction::Reuse
-        } else {
-            summary.systems_create += 1;
-            WorkspaceImportPlanAction::Create
-        };
-        systems.push(WorkspaceImportPlanSystem { name: system.name.clone(), action: system_action });
+        systems.push(project_system(state, workspace_id, &system, &mut summary)?);
         summary.flows_create += system_data.flows.len();
         flows.extend(system_data.flows.into_iter().map(|flow| WorkspaceImportPlanFlow {
             system: system.name.clone(),
