@@ -16,8 +16,8 @@ pub(crate) struct Flow {
     pub(crate) name: String,
     /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
     ///
-    /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
-    /// textual order before the next instruction. Before authoring `skill`, list the authorized
+    /// A `/flow-name` string in `instructions` calls the Flow named `flow-name`; referenced Flows run in
+    /// textual order before the next instruction. Before authoring `instructions`, list the authorized
     /// workspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested
     /// prerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose
     /// it with its exact `/flow-name` token rather than replacing it with generic prose. For example,
@@ -25,11 +25,11 @@ pub(crate) struct Flow {
     /// Flow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment
     /// names, credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
-    // Responses always serialize `skill`, even when legacy input defaulted it.
+    // Responses always serialize `instructions`, even when legacy input defaulted it.
     // Keep that server guarantee explicit in the generated client contract.
     #[serde(default, alias = "goal")]
     #[schema(required = true)]
-    pub(crate) skill: String,
+    pub(crate) instructions: String,
     /// Optional safe Mermaid flowchart source that documents this Flow.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     #[schema(min_length = 1, max_length = 20480)]

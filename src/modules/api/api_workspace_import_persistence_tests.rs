@@ -55,7 +55,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                 name: "Checkout".to_string(),
                 flows: vec![WorkspaceExportFlow {
                     name: "Checkout flow".to_string(),
-                    skill: "Complete checkout.".to_string(),
+                    instructions: "Complete checkout.".to_string(),
                     mermaid_flowchart: Some("flowchart TD\nStart --> Complete".to_string()),
                 }],
                 environments: std::collections::BTreeMap::from([(

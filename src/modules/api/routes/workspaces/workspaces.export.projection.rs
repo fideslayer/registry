@@ -16,7 +16,7 @@ pub(super) fn export_system(
             .filter(|flow| flow.system_id.as_deref() == Some(id.as_str()))
             .map(|flow| WorkspaceExportFlow {
                 name: flow.name.clone(),
-                skill: flow.skill.clone(),
+                instructions: flow.instructions.clone(),
                 mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
                     .then(|| flow.mermaid_flowchart.clone()),
             })

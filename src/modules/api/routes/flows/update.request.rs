@@ -16,8 +16,8 @@ pub(crate) struct UpdateFlowRequest {
     pub(crate) name: Option<String>,
     /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
     ///
-    /// A `/flow-name` string in `skill` calls the Flow named `flow-name`; referenced Flows run in
-    /// textual order before the next instruction. Before authoring `skill`, list the authorized
+    /// A `/flow-name` string in `instructions` calls the Flow named `flow-name`; referenced Flows run in
+    /// textual order before the next instruction. Before authoring `instructions`, list the authorized
     /// workspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested
     /// prerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose
     /// it with its exact `/flow-name` token rather than replacing it with generic prose. For example,
@@ -29,7 +29,7 @@ pub(crate) struct UpdateFlowRequest {
     #[modify(trim)]
     #[validate(length(min = 1))]
     #[schema(min_length = 1)]
-    pub(crate) skill: Option<String>,
+    pub(crate) instructions: Option<String>,
     /// Optional Mermaid Flowchart source supplied by an authorized MCP client.
     #[serde(default)]
     pub(crate) mermaid_flowchart: Option<String>,

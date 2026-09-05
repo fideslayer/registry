@@ -62,7 +62,7 @@ fn import_document() -> Value {
         "version": 2,
         "systems": [{
             "name": "Storefront",
-            "flows": [{"name": "Checkout", "skill": "Complete payment"}],
+            "flows": [{"name": "Checkout", "instructions": "Complete payment"}],
             "environments": {"import-preview": {"prompt": "Use staging"}}
         }]
     })

@@ -1,5 +1,5 @@
 #[test]
-fn legacy_flow_goal_deserializes_as_the_flow_skill() {
+fn legacy_flow_goal_deserializes_as_the_flow_instructions() {
     let flow: super::Flow = serde_json::from_value(serde_json::json!({
         "id": "flow-1",
         "name": "Checkout",
@@ -9,6 +9,6 @@ fn legacy_flow_goal_deserializes_as_the_flow_skill() {
     }))
     .expect("legacy flow remains readable");
 
-    assert_eq!(flow.skill, "Complete a purchase.");
+    assert_eq!(flow.instructions, "Complete a purchase.");
     assert_eq!(flow.mermaid_flowchart, "flowchart TD\nStart --> Complete");
 }

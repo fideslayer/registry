@@ -7,7 +7,7 @@ fn explicit_entity_versions_serialize_the_current_entity_snapshot() {
         entity_type: VersionedEntityType::Flow,
         entity_id: "flow-1".to_string(),
         version: 1,
-        data: serde_json::json!({"id": "flow-1", "skill": "Verify checkout."}),
+        data: serde_json::json!({"id": "flow-1", "instructions": "Verify checkout."}),
         created_at: "2026-08-26T00:00:00Z".to_string(),
     };
 
@@ -18,7 +18,7 @@ fn explicit_entity_versions_serialize_the_current_entity_snapshot() {
             "entity_type": "flow",
             "entity_id": "flow-1",
             "version": 1,
-            "data": {"id": "flow-1", "skill": "Verify checkout."},
+            "data": {"id": "flow-1", "instructions": "Verify checkout."},
             "created_at": "2026-08-26T00:00:00Z"
         })
     );

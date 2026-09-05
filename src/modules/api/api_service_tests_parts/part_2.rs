@@ -36,7 +36,7 @@ fn flow_for_test() -> Flow {
         system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         id: "flow-1".to_string(),
         name: "Checkout".to_string(),
-        skill: "Verify checkout".to_string(),
+        instructions: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: Vec::new(),
         created_at: now_iso(),

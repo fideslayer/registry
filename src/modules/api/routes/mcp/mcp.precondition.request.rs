@@ -18,7 +18,7 @@ pub(crate) struct McpFlowCreateRequest {
     /// Optional explicit name for the new Flow.
     pub(crate) name: Option<String>,
     /// New Flow instructions and ordered slash references.
-    pub(crate) skill: String,
+    pub(crate) instructions: String,
     /// Optional Mermaid documentation for the new Flow.
     pub(crate) mermaid_flowchart: Option<String>,
     #[serde(default)]

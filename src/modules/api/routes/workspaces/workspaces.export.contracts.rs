@@ -27,8 +27,8 @@ pub(crate) struct WorkspaceExportSystem {
 pub(crate) struct WorkspaceExportFlow {
     /// Holds the `name` value.
     pub(crate) name: String,
-    /// Holds the `skill` value.
-    pub(crate) skill: String,
+    /// Holds the `instructions` value.
+    pub(crate) instructions: String,
     /// Optional validated Mermaid source for rendering the Flow's composition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) mermaid_flowchart: Option<String>,

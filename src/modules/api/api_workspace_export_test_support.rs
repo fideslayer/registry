@@ -51,7 +51,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
                     id: "flow-checkout".to_string(),
                     system_id: Some(system_id.to_string()),
                     name: "Checkout flow".to_string(),
-                    skill: "Complete checkout.".to_string(),
+                    instructions: "Complete checkout.".to_string(),
                     mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
                     report_ids: Vec::new(),
                     created_at: "2026-01-02T00:00:00Z".to_string(),

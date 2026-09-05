@@ -8,14 +8,14 @@ pub(super) fn imported_flow(
     flow: &WorkspaceExportFlow,
     system_id: &str,
 ) -> Result<Flow, ApiError> {
-    if flow.skill.trim().is_empty() {
-        return Err(ApiError::BadRequest("flow skill is required".to_string()));
+    if flow.instructions.trim().is_empty() {
+        return Err(ApiError::BadRequest("flow instructions is required".to_string()));
     }
     Ok(Flow {
         id: uuid::Uuid::new_v4().to_string(),
         system_id: Some(system_id.to_string()),
         name: flow.name.trim().to_string(),
-        skill: flow.skill.trim().to_string(),
+        instructions: flow.instructions.trim().to_string(),
         mermaid_flowchart: flow
             .mermaid_flowchart
             .as_deref()

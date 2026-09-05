@@ -74,14 +74,14 @@ pub(crate) async fn create_flow_after_discovery(
             "selected_flows no longer match the authorized flow catalog".to_string(),
         ));
     }
-    validate_slash_references(&request.skill, &request.selected_flows)?;
+    validate_slash_references(&request.instructions, &request.selected_flows)?;
     let flow = create_flow_service(
         &state,
         &headers,
         CreateFlowRequest {
             system_id: Some(system_id),
             name: request.name,
-            skill: request.skill,
+            instructions: request.instructions,
             mermaid_flowchart: request.mermaid_flowchart,
             report_ids: request.report_ids,
         },
