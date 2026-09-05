@@ -25,7 +25,7 @@ use super::{mcp_error, ApiError, AppState, Flow, GatewayPrincipal, McpError};
 pub(crate) use capability_tokens::{Claims, TOKEN_TTL_SECONDS, TOKEN_VERSION};
 #[cfg(test)]
 pub(crate) use capability_tokens::{encode_token, verify_encoded_token};
-use capability_tokens::{mint_token, verify_token};
+pub(crate) use capability_tokens::{mint_token, verify_token};
 #[cfg(test)]
 use catalog::selected_flows_are_in_catalog;
 pub(crate) use discovery::discovery_headers;

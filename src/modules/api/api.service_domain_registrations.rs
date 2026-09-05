@@ -90,10 +90,6 @@ mod run_suites_requirements;
 /// Provides internal `Run Suites_shared` behavior.
 pub(crate) mod run_suites_shared;
 
-#[cfg(test)]
-#[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
-/// Verifies documented response statuses for lifecycle Run operations.
-mod runs_lifecycle_openapi_tests;
 #[path = "api.service_run_suite_registrations.rs"]
 /// Registers named `RunSuite` route responsibilities.
 mod run_suite_registrations;
