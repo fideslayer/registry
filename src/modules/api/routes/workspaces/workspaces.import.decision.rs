@@ -5,14 +5,17 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use super::import::apply_workspace_import;
-use super::import_plan::{build_workspace_import_plan, load_plan, transition_plan};
+use super::import_plan::{load_plan, transition_plan};
 use crate::modules::api::service::{require_workspace_membership, ApiError, AppState};
 
+#[path = "workspaces.import.decision.approval.rs"]
+/// Applies approved workspace-import plans.
+mod approval;
 #[path = "workspaces.import.decision.contracts.rs"]
 /// Defines request and response contracts for import-plan decisions.
 mod contracts;
 
+use approval::approve_plan;
 use contracts::{
     WorkspaceImportDecision, WorkspaceImportDecisionRequest, WorkspaceImportDecisionResult,
 };
@@ -56,46 +59,4 @@ pub(crate) async fn decide_workspace_import(
             approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
         }
     }
-}
-
-/// Performs the `approve_plan` internal operation.
-fn approve_plan(
-    state: &AppState,
-    workspace_id: &str,
-    plan_id: &str,
-    stored: &super::import_plan::StoredWorkspaceImportPlan,
-) -> Result<WorkspaceImportDecisionResult, ApiError> {
-    let (current, fingerprint) =
-        build_workspace_import_plan(state, workspace_id, &stored.document)?;
-    if !current.valid {
-        return Err(ApiError::Conflict(
-            "import plan is blocked by current Registry state".to_string(),
-        ));
-    }
-    if fingerprint != stored.fingerprint {
-        return Err(ApiError::Conflict(
-            "import plan is stale; create a new plan before approving".to_string(),
-        ));
-    }
-
-    transition_plan(state, plan_id, workspace_id, "pending", "applying")?;
-    let result = match apply_workspace_import(state, workspace_id, &stored.document) {
-        Ok(result) => result,
-        Err(error) => {
-            drop(transition_plan(
-                state,
-                plan_id,
-                workspace_id,
-                "applying",
-                "pending",
-            ));
-            return Err(error);
-        }
-    };
-    transition_plan(state, plan_id, workspace_id, "applying", "applied")?;
-    Ok(WorkspaceImportDecisionResult {
-        plan_id: plan_id.to_string(),
-        status: "applied".to_string(),
-        result: Some(result),
-    })
 }
