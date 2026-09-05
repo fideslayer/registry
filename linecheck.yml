@@ -3,16 +3,16 @@
 rules:
   - pattern: "tests/**/*.rs"
     warn: 100
-    error: 97
+    error: 96
   - pattern: "src/**/*test*.rs"
     warn: 100
-    error: 97
+    error: 96
   - pattern: "src/**/*test*/**/*.rs"
     warn: 100
-    error: 97
+    error: 96
   - pattern: "**/*.rs"
     warn: 200
-    error: 97
+    error: 96
 
 exclude:
   - "Cargo.lock"

@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn merge_from_manager_persists_structured_report_answers() {
     let mut stored = stored_run_for_test();
@@ -19,9 +21,7 @@ fn merge_from_manager_persists_structured_report_answers() {
         },
         "langsmith": null
     });
-
     merge_from_manager(&mut stored, &status);
-
     assert_eq!(stored.run.agent_result, Some(0.91));
     assert_eq!(stored.run.confidence, Some(0.91));
     assert_eq!(
@@ -61,9 +61,7 @@ fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
         },
         "langsmith": null
     });
-
     merge_from_manager(&mut stored, &status);
-
     assert_eq!(
         stored.run.report.as_deref(),
         Some("Checkout reached payment with screenshot evidence.")
@@ -86,7 +84,6 @@ fn merge_from_manager_persists_langsmith_info_from_server_status() {
             "langsmith": { "enabled": true, "project": "fideslayer-e2e", "url": "https://smith.langchain.com/" }
     });
     merge_from_manager(&mut stored, &status);
-
     assert_eq!(
         stored.manager_langsmith.as_ref().unwrap()["project"],
         "fideslayer-e2e"

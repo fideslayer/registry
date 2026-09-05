@@ -9,6 +9,12 @@ mod execution_target;
 
 pub use execution_target::RunExecutionTarget;
 
+#[path = "runs.review.rs"]
+/// Defines review and trigger states for Run contracts.
+mod review;
+
+pub use review::{ReviewDecision, RunTrigger};
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -63,26 +69,6 @@ pub struct Run {
     pub(crate) execution_target: Option<RunExecutionTarget>,
 }
 
-#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-/// Run trigger sources used by the product API server.
-pub enum RunTrigger {
-    /// User-started run.
-    #[default]
-    Manual,
-}
-
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-/// Review decision states used by the product API server.
-pub enum ReviewDecision {
-    /// Pass state for this API enum.
-    Pass,
-    /// Block state for this API enum.
-    Block,
-    /// Exception state for this API enum.
-    Exception,
-}
 
 #[path = "runs.stored.types.rs"]
 /// Isolates persisted Run records from public Run API contracts.
