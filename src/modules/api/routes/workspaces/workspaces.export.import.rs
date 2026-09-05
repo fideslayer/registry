@@ -1,3 +1,4 @@
+use semver::Version;
 use serde::{Deserialize, Serialize};
 
 use super::WorkspaceExportSystem;
@@ -5,8 +6,9 @@ use super::WorkspaceExportSystem;
 /// Typed request body accepted by the Registry-owned workspace import endpoint.
 #[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceImport {
-    /// Holds the `version` value.
-    pub(crate) version: u8,
+    /// Semantic Version 2.0.0 of the workspace-transfer document.
+    #[schema(value_type = String, format = "semver")]
+    pub(crate) version: Version,
     /// Holds the `systems` value.
     pub(crate) systems: Vec<WorkspaceExportSystem>,
 }
@@ -18,4 +20,26 @@ pub(crate) struct WorkspaceImportResult {
     pub(crate) workspace_id: String,
     /// Holds the `systems` value.
     pub(crate) systems: Vec<crate::modules::api::service::systems_route::System>,
+}
+
+#[cfg(test)]
+mod tests {
+    use semver::Version;
+
+    use super::WorkspaceImport;
+
+    #[test]
+    fn deserializes_a_semantic_version_with_the_semver_crate() {
+        let document = serde_json::from_str::<WorkspaceImport>(
+            r#"{"version":"2.0.0","systems":[]}"#,
+        )
+        .expect("valid Semantic Version document");
+
+        assert_eq!(document.version, Version::new(2, 0, 0));
+    }
+
+    #[test]
+    fn rejects_a_non_semantic_version_during_deserialization() {
+        assert!(serde_json::from_str::<WorkspaceImport>(r#"{"version":"2","systems":[]}"#).is_err());
+    }
 }

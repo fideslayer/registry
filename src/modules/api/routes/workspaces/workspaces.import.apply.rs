@@ -11,7 +11,7 @@ pub(crate) fn apply_workspace_import(
     workspace_id: &str,
     request: &WorkspaceImport,
 ) -> Result<WorkspaceImportResult, ApiError> {
-    validate_import_version(request.version)?;
+    validate_import_version(&request.version)?;
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
     let systems = persist_imported_systems(state, workspace_id, &prepared)?;
     persist_imported_resources(state, &prepared)?;

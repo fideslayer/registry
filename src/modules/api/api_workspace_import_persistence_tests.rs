@@ -49,7 +49,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         Path("workspace-main".to_string()),
         auth_test_support::auth_headers("caller-token"),
         Json(WorkspaceImport {
-            version: 2,
+            version: semver::Version::new(2, 0, 0),
             systems: vec![WorkspaceExportSystem {
                 name: "Checkout".to_string(),
                 flows: vec![WorkspaceExportFlow {

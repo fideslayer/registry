@@ -112,11 +112,13 @@ Registry owns the workspace transfer boundary. Authorized callers can export
 portable Registry-owned project data and import it into an authorized
 destination Workspace:
 
-- `GET /api/v1/workspaces/{workspace_id}/export` returns a version `2` document
-  containing the Workspace identifier and its Systems with their Flows and
-  system-scoped Environments.
-- `POST /api/v1/workspaces/{workspace_id}/import` accepts that version `2`
-  document. Registry resolves or creates destination Systems by name, allocates
+- `GET /api/v1/workspaces/{workspace_id}/export` returns a document whose
+  version is the Registry-owned `semver::Version` `2.0.0`, serialized as a
+  Semantic Version string, containing the Workspace identifier and its Systems
+  with their Flows and system-scoped Environments.
+- `POST /api/v1/workspaces/{workspace_id}/import` accepts that exact typed
+  Semantic Version document. Registry resolves or creates destination Systems by name,
+  allocates
   server-owned identifiers for imported Flows, and validates Environment
   ownership.
 
