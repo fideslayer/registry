@@ -1,10 +1,5 @@
 use super::*;
 
-#[path = "../api_evidence_report_tests.rs"]
-mod report_tests;
-#[path = "../api_evidence_trace_tests.rs"]
-mod trace_tests;
-
 #[test]
 fn langsmith_api_url_uses_versioned_api_base() {
     assert_eq!(
@@ -39,9 +34,7 @@ fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
             "diagnostic_refs": ["k8s:event/fideslayer-run-run-done"]
         }
     }));
-
     let snapshot = adapter_status_snapshot(&stored);
-
     assert_eq!(snapshot.adapter_status, AdapterHealth::Available);
     assert_eq!(snapshot.namespace.as_deref(), Some("staging"));
     assert_eq!(
@@ -59,9 +52,7 @@ fn adapter_status_snapshot_normalizes_kubernetes_manager_status() {
 #[test]
 fn adapter_status_snapshot_makes_unknown_kubernetes_state_explicit() {
     let stored = stored_run_for_test();
-
     let snapshot = adapter_status_snapshot(&stored);
-
     assert_eq!(snapshot.adapter_status, AdapterHealth::Unavailable);
     assert_eq!(snapshot.job_status, AdapterJobStatus::Unknown);
     assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Missing);
@@ -81,9 +72,7 @@ fn adapter_status_snapshot_marks_legacy_container_snapshot_not_applicable() {
             "artifacts": [{"name": "checkout.png"}]
         }
     }));
-
     let snapshot = adapter_status_snapshot(&stored);
-
     assert_eq!(snapshot.adapter_status, AdapterHealth::NotApplicable);
     assert_eq!(snapshot.job_status, AdapterJobStatus::NotApplicable);
     assert_eq!(snapshot.artifact_status, AdapterArtifactStatus::Available);

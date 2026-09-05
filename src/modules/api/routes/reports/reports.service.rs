@@ -8,20 +8,11 @@ pub(crate) use super::reports_validation::{
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
-/// Lists active Reports that the principal can view through their owning System.
-pub(crate) async fn list_reports(
-    state: &AppState,
-    headers: &HeaderMap,
-) -> Result<Vec<Report>, ApiError> {
-    let reports = state.with_db(super::load_reports)?;
-    let mut visible = Vec::new();
-    for report in reports {
-        if can_view_system(state, headers, &report.system_id).await? {
-            visible.push(report);
-        }
-    }
-    Ok(visible)
-}
+#[path = "reports.reads.rs"]
+/// Handles report collection and record read operations.
+mod reads;
+
+pub(crate) use reads::list_reports;
 
 /// Creates a report template after authorizing edits to its owning System.
 pub(crate) async fn create_report(
