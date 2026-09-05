@@ -9,7 +9,9 @@ use axum::{
 use serde_json::Value;
 use uuid::Uuid;
 
-include!("api.service.core_routes.rs");
+include!("api.service_foundation_route_registrations.rs");
+include!("api.service_evidence_route_registrations.rs");
+include!("api.service_report_and_flow_registrations.rs");
 include!("typed_endpoints_openapi.rs");
 #[path = "routes/entity_versions/controller.rs"]
 /// Provides explicit entity-version API actions.
