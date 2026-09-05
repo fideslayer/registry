@@ -1,0 +1,11 @@
+use super::*;
+
+#[test]
+fn cors_allowed_origins_rejects_wildcard_for_protected_api() {
+    let error = parse_cors_allowed_origins_for_test(Some("https://app.fideslayer.com, *"))
+        .expect_err("wildcard cors origin denied");
+
+    assert!(error
+        .to_string()
+        .contains("API_CORS_ALLOWED_ORIGINS cannot include *"));
+}
