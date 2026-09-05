@@ -3,6 +3,12 @@ use serde_json::Value;
 
 use super::{EnvironmentRef, RunStatus};
 
+#[path = "runs.execution_target.rs"]
+/// Defines the Run execution-target contract.
+mod execution_target;
+
+pub use execution_target::RunExecutionTarget;
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -64,18 +70,6 @@ pub enum RunTrigger {
     /// User-started run.
     #[default]
     Manual,
-}
-
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-/// Agent execution layers for a Run. These are independent of the deployment
-/// environment that identifies the application target under test.
-pub enum RunExecutionTarget {
-    /// Hand the Run to the user's own local agent, such as Claude Code or Codex.
-    /// Registry records this selection but never launches or manages that agent.
-    LocalAgent,
-    /// Run through `FidesLayer`'s configured managed runtime.
-    Remote,
 }
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
