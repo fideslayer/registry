@@ -5,7 +5,6 @@ use super::{
 use super::evidence_progress_presentation::{report_detail, report_label};
 use super::evidence_progress_proofs::{evidence_proof, latest_timeline_label, runtime_proof};
 use super::evidence_progress_states::decorate_progress;
-
 /// Projects persisted Run state into goal-language review progress.
 pub(crate) fn run_progress(
     stored: &StoredRun,

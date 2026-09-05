@@ -1,12 +1,13 @@
-use super::{
-    BaselineSelection, ComparisonKey, ComparisonStatus, ComparisonVerdict, MeaningfulChange,
-    RecommendedAction, RunComparison, StoredRun,
-};
-
+use super::{BaselineSelection, ComparisonKey, ComparisonStatus, MeaningfulChange, RunComparison, StoredRun};
 use crate::modules::api::service::comparison_helpers::{
     comparison_key, comparison_run_summary, comparison_verdict, compatible_baseline,
     evidence_links, meaningful_changes, missing_evidence, recommended_action, report_question_keys,
 };
+
+#[path = "comparison/inconclusive.rs"]
+/// Builds comparisons with no compatible baseline.
+mod inconclusive;
+pub(crate) use inconclusive::inconclusive_comparison;
 
 /// Run comparison operation for the product API server.
 pub(crate) fn run_comparison(current: &StoredRun, all_runs: &[StoredRun]) -> RunComparison {
@@ -66,31 +67,5 @@ pub(crate) fn run_comparison(current: &StoredRun, all_runs: &[StoredRun]) -> Run
         recommended_action,
         comparison_status,
         reason,
-    }
-}
-
-/// Inconclusive comparison operation for the product API server.
-pub(crate) fn inconclusive_comparison(
-    current: &StoredRun,
-    comparison_key: ComparisonKey,
-    reason: &str,
-) -> RunComparison {
-    RunComparison {
-        verdict: ComparisonVerdict::Inconclusive,
-        current_run_id: current.run.id.clone(),
-        baseline_run_id: None,
-        comparison_key,
-        baseline_selection: BaselineSelection {
-            strategy: "latest_completed_prior_same_comparison_key".to_string(),
-            selected_completed_at: None,
-            reason: Some(reason.to_string()),
-        },
-        baseline_run: None,
-        current_run: comparison_run_summary(current),
-        meaningful_changes: Vec::new(),
-        evidence_links: evidence_links(current, None),
-        recommended_action: RecommendedAction::ManualReview,
-        comparison_status: ComparisonStatus::Inconclusive,
-        reason: Some(reason.to_string()),
     }
 }

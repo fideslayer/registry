@@ -9,7 +9,6 @@ fn environment(key: &str, system_name: &str, prompt: &str) -> DeploymentEnvironm
         prompt: prompt.to_string(),
     }
 }
-
 fn run_with_environment(key: &str) -> Run {
     Run {
         environment: Some(EnvironmentRef::parse(SYSTEM_ID, key).expect("environment reference")),

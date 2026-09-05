@@ -82,7 +82,6 @@ mod user_management;
 #[path = "user_management.settings.rs"]
 /// Provides internal `user_management_settings` behavior.
 mod user_management_settings;
-
 #[path = "routes/run_suites/run_suites.requirements.rs"]
 /// Provides internal `Run Suites_requirements` behavior.
 mod run_suites_requirements;

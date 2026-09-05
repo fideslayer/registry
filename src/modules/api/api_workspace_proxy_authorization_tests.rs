@@ -1,5 +1,4 @@
 use super::*;
-
 #[tokio::test(flavor = "multi_thread")]
 #[expect(clippy::items_after_statements, reason = "test-local handlers share captured state")]
 async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_service_key() {
