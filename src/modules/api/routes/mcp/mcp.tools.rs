@@ -6,6 +6,7 @@ use super::{
     ReviewDecision,
 };
 use super::mcp_arguments::{api_error, arg_str, opt_arg_str};
+pub(crate) use super::mcp_errors::mcp_error;
 
 /// Handles a previously authorized MCP tool call.
 pub(crate) async fn mcp_tool_call(
@@ -86,13 +87,4 @@ fn stop_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     Ok(serde_json::json!({
         "run": stop_run_state(state, run_id).map_err(|error| api_error(&error))?
     }))
-}
-
-
-/// Builds a JSON-RPC error response body.
-pub(crate) fn mcp_error(code: i64, message: &str) -> McpError {
-    McpError {
-        code,
-        message: message.to_string(),
-    }
 }

@@ -16,6 +16,9 @@ pub(crate) mod mcp_arguments;
 #[path = "routes/mcp/mcp.context.rs"]
 /// Provides internal `mcp_context` behavior.
 pub(crate) mod mcp_context;
+#[path = "routes/mcp/mcp.errors.rs"]
+/// Builds MCP JSON-RPC error responses.
+mod mcp_errors;
 #[path = "routes/mcp/mcp.precondition.rs"]
 /// Provides stateless MCP read-before-mutation flow capabilities.
 pub(crate) mod mcp_precondition;
