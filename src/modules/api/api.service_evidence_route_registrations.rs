@@ -16,6 +16,9 @@ mod evidence_langsmith;
 #[path = "routes/evidence/evidence.progress.rs"]
 /// Provides Run-progress behavior.
 mod evidence_progress;
+#[path = "routes/evidence/evidence.progress.item.rs"]
+/// Builds completed and pending Run-progress items.
+mod evidence_progress_item;
 #[path = "routes/evidence/evidence.progress.presentation.rs"]
 /// Provides Run-progress presentation behavior.
 mod evidence_progress_presentation;

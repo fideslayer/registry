@@ -4,8 +4,16 @@ use super::*;
 fn workspace_membership_openapi_operations_preserve_documented_success_responses() {
     let document = openapi_document();
     let operations = [
-        ("get", "/api/v1/workspaces/{workspace_id}/memberships", "Workspace memberships"),
-        ("post", "/api/v1/workspaces/{workspace_id}/memberships", "Created workspace membership"),
+        (
+            "get",
+            "/api/v1/workspaces/{workspace_id}/memberships",
+            "Workspace memberships",
+        ),
+        (
+            "post",
+            "/api/v1/workspaces/{workspace_id}/memberships",
+            "Created workspace membership",
+        ),
         (
             "patch",
             "/api/v1/workspaces/{workspace_id}/memberships/{user_id}",

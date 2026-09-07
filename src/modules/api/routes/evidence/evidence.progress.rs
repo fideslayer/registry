@@ -1,6 +1,7 @@
+use super::evidence_progress_item::progress_item;
 use super::{
-    EvidenceArtifactStatus, EvidenceArtifactSummary, RunProgressItem, RunProgressPhase,
-    RunProgressState, RunStatus, RunTimelineEvent, StoredRun,
+    EvidenceArtifactStatus, EvidenceArtifactSummary, RunProgressItem, RunProgressPhase, RunStatus,
+    RunTimelineEvent, StoredRun,
 };
 use super::evidence_progress_presentation::{report_detail, report_label};
 use super::evidence_progress_proofs::{evidence_proof, latest_timeline_label, runtime_proof};
@@ -34,35 +35,35 @@ pub(crate) fn run_progress(
         .iter()
         .any(|item| item.status == EvidenceArtifactStatus::Ready);
     let items = vec![
-        item(
+        progress_item(
             RunProgressPhase::Queued,
             "Queued",
             "Run created from the selected Flow.",
             true,
             Some(stored.run.created_at.clone()),
         ),
-        item(
+        progress_item(
             RunProgressPhase::StartingAgent,
             "Starting agent",
             "Runtime manager is preparing the agent container.",
             has_runtime,
             runtime_proof(stored),
         ),
-        item(
+        progress_item(
             RunProgressPhase::RunningChecks,
             "Running checks",
             "Agent is executing the Flow goal against the site URL.",
             has_checks,
             latest_timeline_label(timeline),
         ),
-        item(
+        progress_item(
             RunProgressPhase::CollectingEvidence,
             "Collecting evidence",
             "Screenshots, traces, logs, and Report answers are being gathered.",
             has_evidence,
             evidence_proof(artifact_summary),
         ),
-        item(
+        progress_item(
             RunProgressPhase::ReportReady,
             report_label(stored.run.status),
             report_detail(stored.run.status, has_report),
@@ -71,23 +72,4 @@ pub(crate) fn run_progress(
         ),
     ];
     decorate_progress(items, blocked)
-}
-/// Builds a progress item with its completion flag.
-fn item(
-    phase: RunProgressPhase,
-    label: &str,
-    detail: &str,
-    done: bool,
-    proof: Option<String>,
-) -> (RunProgressItem, bool) {
-    (
-        RunProgressItem {
-            phase,
-            label: label.to_string(),
-            detail: detail.to_string(),
-            state: RunProgressState::Pending,
-            proof,
-        },
-        done,
-    )
 }

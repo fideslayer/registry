@@ -21,7 +21,6 @@ pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapsh
             diagnostic_refs: Vec::new(),
         };
     }
-
     let kubernetes = stored
         .manager_current
         .as_ref()

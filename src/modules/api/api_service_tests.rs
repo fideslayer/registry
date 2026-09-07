@@ -1,2 +1,60 @@
-include!("api_service_tests_parts/part_1.rs");
-include!("api_service_tests_parts/part_2.rs");
+use super::service::*;
+use serde_json::Value;
+use std::path::PathBuf;
+
+#[path = "api_test_database_support.rs"]
+mod api_test_database_support;
+use api_test_database_support::test_database_url;
+pub(super) fn test_database() -> postgres::Client {
+    api_test_database_support::test_database()
+}
+#[path = "api_test_fixtures.rs"]
+mod api_test_fixtures;
+use api_test_fixtures::*;
+
+#[path = "api_artifacts_tests.rs"]
+mod artifacts_tests;
+#[path = "api_auth_test_support_tests.rs"]
+mod auth_test_support;
+#[path = "api_environment_tests.rs"]
+mod environment_tests;
+#[path = "api_evidence_tests.rs"]
+mod evidence_tests;
+#[path = "api_mcp_tests.rs"]
+mod mcp_tests;
+#[path = "api_parallel_tests.rs"]
+mod parallel_tests;
+#[path = "api_run_suites_domain_tests.rs"]
+mod run_suites_domain_tests;
+#[path = "api_run_suites_tests.rs"]
+mod run_suites_tests;
+#[path = "api_runs_list_service_tests.rs"]
+mod runs_list_service_tests;
+#[path = "api_runs_tests.rs"]
+mod runs_tests;
+#[path = "api_settings_tests.rs"]
+mod settings_tests;
+#[path = "api_system_members_tests.rs"]
+mod system_members_tests;
+#[path = "api_systems_service_tests.rs"]
+mod systems_service_tests;
+#[path = "api_systems_tests.rs"]
+mod systems_tests;
+#[path = "api_token_attribute_profile_tests.rs"]
+mod token_attribute_profile_tests;
+#[path = "api_user_management_tests.rs"]
+mod user_management_tests;
+#[path = "api_versioning_tests.rs"]
+mod versioning_tests;
+#[path = "api_workspace_detail_tests.rs"]
+mod workspace_detail_tests;
+#[path = "api_workspace_export_tests.rs"]
+mod workspace_export_tests;
+#[path = "api_workspace_import_tests.rs"]
+mod workspace_import_tests;
+#[path = "api_workspace_proxy_test_support.rs"]
+mod workspace_proxy_test_support;
+#[path = "api_workspace_writes_tests.rs"]
+mod workspace_writes_tests;
+#[path = "api_workspaces_tests.rs"]
+mod workspaces_tests;

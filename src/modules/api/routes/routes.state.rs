@@ -1,5 +1,4 @@
 use std::{fs, sync::{Mutex, MutexGuard}};
-
 use postgres::{Client, NoTls};
 use reqwest::Client as HttpClient;
 

@@ -61,22 +61,11 @@ fn infer_status_treats_runtime_failure_as_failed_even_with_zero_exit() {
 #[test]
 fn stored_run_deserializes_existing_rows_without_archive_field() {
     let stored: StoredRun = serde_json::from_value(serde_json::json!({
-        "id": "run-1",
-        "flow_id": "flow-1",
-        "status": "done",
-        "confidence": null,
-        "agent_result": "pass",
-        "agent_summary": null,
-        "report": null,
-        "blocked_bucket": null,
-        "review_decision": null,
-        "review_note": null,
-        "created_at": "2026-07-26T00:00:00Z",
-        "finished_at": null,
-        "reviewed_at": null,
-        "manager_current": null,
-        "manager_last_result": null,
-        "manager_langsmith": null
+        "id": "run-1", "flow_id": "flow-1", "status": "done", "confidence": null,
+        "agent_result": "pass", "agent_summary": null, "report": null, "blocked_bucket": null,
+        "review_decision": null, "review_note": null, "created_at": "2026-07-26T00:00:00Z",
+        "finished_at": null, "reviewed_at": null, "manager_current": null,
+        "manager_last_result": null, "manager_langsmith": null
     }))
     .unwrap();
 

@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn startup_task_propagates_adapter_owned_trace_context() {
     let flow = flow_for_test();

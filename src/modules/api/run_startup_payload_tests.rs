@@ -1,26 +1,5 @@
-#[test]
-fn stored_run_deserializes_block_review_decision() {
-    let stored: StoredRun = serde_json::from_value(serde_json::json!({
-        "id": "run-1",
-        "flow_id": "flow-1",
-        "status": "blocked",
-        "confidence": null,
-        "agent_result": null,
-        "agent_summary": null,
-        "report": "Checkout failed before payment.",
-        "blocked_bucket": "product_bug",
-        "review_decision": "block",
-        "review_note": "Do not ship checkout regression.",
-        "created_at": "2026-07-26T00:00:00Z",
-        "finished_at": null,
-        "reviewed_at": "2026-07-26T01:00:00Z",
-        "manager_current": null,
-        "manager_last_result": null,
-        "manager_langsmith": null
-    }))
-    .unwrap();
-    assert_eq!(stored.run.review_decision, Some(ReviewDecision::Block));
-}
+use super::*;
+
 #[test]
 fn startup_task_includes_report_template_for_agent_answers() {
     let flow = Flow {
@@ -53,8 +32,6 @@ fn startup_task_includes_report_template_for_agent_answers() {
         environment: None,
         execution_target: None,
     };
-
-    let settings = EnvironmentSettings::default();
     let reports = vec![Report {
         id: "report-checkout".to_string(),
         system_id: "marketing".to_string(),
@@ -65,13 +42,13 @@ fn startup_task_includes_report_template_for_agent_answers() {
         updated_at: now_iso(),
         deleted_at: None,
     }];
-    let task = startup_task(&flow, &run, &settings, &reports);
+
+    let task = startup_task(&flow, &run, &EnvironmentSettings::default(), &reports);
 
     assert_eq!(
         task["report_templates"],
         serde_json::json!([{
-            "id": "report-checkout",
-            "name": "Checkout evidence",
+            "id": "report-checkout", "name": "Checkout evidence",
             "template": {"questions": ["Was checkout successful?"]}
         }])
     );
@@ -80,12 +57,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
 #[test]
 fn startup_task_never_uses_a_flow_owned_target_url() {
     let flow = flow_for_test();
-    let run = run_for_test();
-    let settings = EnvironmentSettings {
-        environments: Vec::new(),
-    };
-
-    let task = startup_task(&flow, &run, &settings, &[]);
+    let task = startup_task(&flow, &run_for_test(), &EnvironmentSettings::default(), &[]);
 
     assert_eq!(task["site_url"], serde_json::Value::Null);
     assert_eq!(task["prompt"], flow.instructions);

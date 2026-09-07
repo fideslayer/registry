@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn manager_start_payload_leaves_execution_runtime_to_platform_configuration() {
     let settings = EnvironmentSettings {
