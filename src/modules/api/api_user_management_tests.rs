@@ -1,17 +1,13 @@
 use super::*;
-
 use axum::http::HeaderMap;
-
 #[test]
 fn bearer_token_extraction_requires_authorization_header() {
     let headers = HeaderMap::new();
-
     assert!(matches!(
         bearer_token_for_test(&headers).expect_err("missing bearer denied"),
         ApiError::Unauthorized
     ));
 }
-
 #[test]
 fn user_management_settings_require_auth_service_configuration() {
     let missing_url = UserManagementSettings {
@@ -24,7 +20,6 @@ fn user_management_settings_require_auth_service_configuration() {
             .expect_err("missing Auth Service URL fails fast"),
         ApiError::Configuration(message) if message == "AUTH_SERVICE_URL is required"
     ));
-
     let missing_key = UserManagementSettings {
         auth_service_url: "http://auth-service:8788".to_string(),
         auth_service_api_key: String::new(),
@@ -36,7 +31,6 @@ fn user_management_settings_require_auth_service_configuration() {
         ApiError::Configuration(message) if message == "AUTH_SERVICE_API_KEY is required"
     ));
 }
-
 #[tokio::test]
 async fn auth_service_verification_forwards_bearer_and_service_key_and_returns_trusted_principal() {
     use axum::{
@@ -44,7 +38,6 @@ async fn auth_service_verification_forwards_bearer_and_service_key_and_returns_t
         routing::post,
         Json, Router,
     };
-
     async fn verify(headers: HeaderMap) -> Result<Json<serde_json::Value>, StatusCode> {
         if headers
             .get(header::AUTHORIZATION)
@@ -65,7 +58,6 @@ async fn auth_service_verification_forwards_bearer_and_service_key_and_returns_t
             "workspace_ids": ["workspace-main"]
         })))
     }
-
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("mock Auth Service listener");
@@ -79,11 +71,9 @@ async fn auth_service_verification_forwards_bearer_and_service_key_and_returns_t
     settings.auth_service_url = format!("http://{address}");
     let headers = auth_test_support::auth_headers("access-token");
     let client = reqwest::Client::new();
-
     let principal = authenticated_principal_for_test(&headers, &client, &settings)
         .await
         .expect("Auth Service verified principal");
-
     server.abort();
     assert_eq!(principal.user_id, "user-123");
     assert_eq!(principal.auth0_sub, "auth0|ofek");

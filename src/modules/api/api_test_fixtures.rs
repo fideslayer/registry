@@ -1,4 +1,6 @@
-fn stored_run_for_test() -> StoredRun {
+use super::*;
+
+pub(super) fn stored_run_for_test() -> StoredRun {
     StoredRun {
         run: Run {
             id: "run-1".to_string(),
@@ -31,7 +33,7 @@ fn stored_run_for_test() -> StoredRun {
     }
 }
 
-fn flow_for_test() -> Flow {
+pub(super) fn flow_for_test() -> Flow {
     Flow {
         system_id: Some("00000000-0000-0000-0000-000000000001".to_string()),
         id: "flow-1".to_string(),
@@ -43,7 +45,7 @@ fn flow_for_test() -> Flow {
     }
 }
 
-fn run_for_test() -> Run {
+pub(super) fn run_for_test() -> Run {
     Run {
         id: "run-1".to_string(),
         flow_id: "flow-1".to_string(),
@@ -67,7 +69,7 @@ fn run_for_test() -> Run {
     }
 }
 
-fn comparison_result_for_test() -> Value {
+pub(super) fn comparison_result_for_test() -> Value {
     serde_json::json!({
         "final_reason": "completed",
         "container": {

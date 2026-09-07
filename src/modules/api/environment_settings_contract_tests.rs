@@ -1,12 +1,5 @@
 use super::*;
-const SYSTEM_ID: &str = "00000000-0000-0000-0000-000000000001";
-fn environment(key: &str, system_name: Option<&str>, prompt: &str) -> DeploymentEnvironment {
-    DeploymentEnvironment {
-        reference: EnvironmentRef::parse(SYSTEM_ID, key).expect("environment reference"),
-        system_name: system_name.map(ToString::to_string),
-        prompt: prompt.to_string(),
-    }
-}
+
 #[test]
 fn environment_settings_allow_same_key_for_distinct_systems() {
     let settings = EnvironmentSettings {
@@ -36,8 +29,7 @@ fn database_url_defaults_to_the_registry_postgres_service() {
 fn environment_contract_keeps_system_identity_separate_from_display_name() {
     let environment: DeploymentEnvironment = serde_json::from_value(serde_json::json!({
         "reference": { "system_id": SYSTEM_ID, "key": "staging" },
-        "system_name": "Checkout website",
-        "prompt": "Run checkout staging.",
+        "system_name": "Checkout website", "prompt": "Run checkout staging.",
         "access_policy": { "workspace_id": "legacy" }
     }))
     .expect("environment contract");

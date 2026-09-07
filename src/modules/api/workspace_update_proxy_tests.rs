@@ -1,9 +1,5 @@
 use super::super::workspace_proxy_test_support::{spawn_auth_service, spawn_registry};
-use axum::{
-    extract::Path,
-    routing::patch,
-    Json, Router,
-};
+use axum::{extract::Path, routing::patch, Json, Router};
 use std::sync::{Arc, Mutex};
 #[tokio::test(flavor = "multi_thread")]
 async fn update_workspace_proxies_a_patch_with_the_encoded_identifier() {

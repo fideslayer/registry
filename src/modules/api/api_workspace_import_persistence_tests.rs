@@ -16,10 +16,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         .await
         .expect("auth service");
     });
-    let root = std::env::temp_dir().join(format!(
-        "fideslayer-workspace-import-{}",
-        std::process::id()
-    ));
+    let root = std::env::temp_dir().join(format!("fides-import-{}", std::process::id()));
     let state = Arc::new(
         tokio::task::block_in_place(|| {
             AppState::new(Settings {

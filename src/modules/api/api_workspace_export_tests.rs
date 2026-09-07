@@ -52,7 +52,6 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     let system_id = "00000000-0000-0000-0000-000000000001";
     seed_workspace_export_data(&state, system_id);
 
-
     let Json(export) = export_workspace(
         axum::extract::State(Arc::clone(&state)),
         Path("workspace-main".to_string()),

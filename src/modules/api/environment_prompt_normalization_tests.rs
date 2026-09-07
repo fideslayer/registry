@@ -1,3 +1,5 @@
+use super::*;
+
 #[test]
 fn environment_settings_normalize_run_prompt() {
     let settings = EnvironmentSettings {

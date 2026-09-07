@@ -28,7 +28,6 @@ fn merge_from_manager_persists_structured_report_answers() {
         true
     );
 }
-
 #[test]
 fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
     let mut stored = stored_run_for_test();
@@ -71,7 +70,6 @@ fn merge_from_manager_prefers_agent_summary_over_runtime_container_report() {
         .unwrap()
         .contains("container fideslayer-run-1"));
 }
-
 #[test]
 fn merge_from_manager_persists_langsmith_info_from_server_status() {
     let mut stored = stored_run_for_test();

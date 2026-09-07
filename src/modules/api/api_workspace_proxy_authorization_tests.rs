@@ -1,18 +1,15 @@
 use super::*;
+#[path = "workspace_proxy_auth_principal.rs"]
+/// Provides the trusted Auth Service principal used by workspace proxy tests.
+mod workspace_proxy_auth_principal;
+use workspace_proxy_auth_principal::verified_workspace_principal;
+
 #[tokio::test(flavor = "multi_thread")]
-#[expect(clippy::items_after_statements, reason = "test-local handlers share captured state")]
 async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_service_key() {
     use axum::{http::HeaderMap, routing::get, Json, Router};
     use std::sync::{Arc, Mutex};
-
     let forwarded_headers = Arc::new(Mutex::new(None));
     let recorded_headers = Arc::clone(&forwarded_headers);
-    async fn verify(_: HeaderMap) -> Json<serde_json::Value> {
-        Json(serde_json::json!({
-            "user_id": "internal-ofek", "auth0_sub": "auth0|ofek", "email": null,
-            "email_verified": true, "workspace_ids": []
-        }))
-    }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("auth listener");
@@ -21,7 +18,10 @@ async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_servic
         axum::serve(
             listener,
             Router::new()
-                .route("/v1/verify", axum::routing::post(verify))
+                .route(
+                    "/v1/verify",
+                    axum::routing::post(verified_workspace_principal),
+                )
                 .route(
                     "/v1/workspaces",
                     get(move |headers: HeaderMap| {
@@ -39,7 +39,8 @@ async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_servic
         .expect("auth service");
     });
     let root = std::env::temp_dir().join(format!("fideslayer-workspaces-{}", std::process::id()));
-    let settings = workspaces_proxy_test_settings(root.join("artifacts"), format!("http://{address}"));
+    let settings =
+        workspaces_proxy_test_settings(root.join("artifacts"), format!("http://{address}"));
     let state =
         Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("registry state"));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -54,14 +55,12 @@ async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_servic
         .await
         .expect("registry service");
     });
-
     let response = reqwest::Client::new()
         .get(format!("http://{registry_address}/api/v1/workspaces"))
         .bearer_auth("caller-token")
         .send()
         .await
         .expect("workspace response");
-
     assert_eq!(response.status(), reqwest::StatusCode::OK);
     assert!(response.headers().get("x-auth-service-key").is_none());
     assert_eq!(

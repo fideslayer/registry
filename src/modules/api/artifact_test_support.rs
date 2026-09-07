@@ -1,14 +1,6 @@
-#[test]
-fn recorded_artifact_file_requires_exact_recorded_url() {
-    let mut stored = stored_run_for_test();
-    stored.manager_last_result = Some(manager_artifact_snapshot("/tmp/secret.png"));
+use super::*;
 
-    let resolved = recorded_artifact_file(&[stored], "fideslayer-run-1/screenshots/other.png");
-
-    assert!(resolved.is_none());
-}
-
-fn manager_artifact_snapshot(path: &str) -> Value {
+pub(super) fn manager_artifact_snapshot(path: &str) -> Value {
     serde_json::json!({
         "container": {
             "artifacts": [{
@@ -21,14 +13,14 @@ fn manager_artifact_snapshot(path: &str) -> Value {
     })
 }
 
-fn artifact_fixture(label: &str) -> PathBuf {
+pub(super) fn artifact_fixture(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
         "fideslayer-artifact-serving-{}-{label}.png",
         std::process::id()
     ))
 }
 
-fn test_settings(artifacts_dir: PathBuf) -> Settings {
+pub(super) fn test_settings(artifacts_dir: PathBuf) -> Settings {
     Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: test_database_url(),

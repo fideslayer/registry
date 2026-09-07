@@ -1,3 +1,6 @@
+use super::*;
+use axum::{routing::get, Router};
+
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_detail_maps_auth_service_not_found_to_not_found() {
     let auth_address = spawn_auth_service(Router::new().route(

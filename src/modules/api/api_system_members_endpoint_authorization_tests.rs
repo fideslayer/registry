@@ -6,8 +6,11 @@ async fn system_members_api_requires_owner_for_member_management() {
     let (auth_service_url, server) = start_member_auth_service().await;
     let root = member_test_root();
     let state = std::sync::Arc::new(tokio::task::block_in_place(|| {
-        AppState::new(member_test_settings(root.join("artifacts"), auth_service_url))
-            .expect("app state created")
+        AppState::new(member_test_settings(
+            root.join("artifacts"),
+            auth_service_url,
+        ))
+        .expect("app state created")
     }));
     state
         .with_db(|db| {

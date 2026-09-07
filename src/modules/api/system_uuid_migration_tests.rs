@@ -53,7 +53,6 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
         ],
     )
     .expect("legacy environment projection");
-
     db.batch_execute(include_str!(
         "../../../migrations/V6__systems_native_uuid.sql"
     ))
