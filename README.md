@@ -91,7 +91,7 @@ Required Auth Service production configuration:
 - `AUTH_SERVICE_URL=http://auth-service:8788`
 - `AUTH_SERVICE_API_KEY=<shared Auth Service key>`
 
-Registry delegates bearer-token validation to `POST ${AUTH_SERVICE_URL}/v1/verify`, forwarding the request's `Authorization: Bearer ***` header and its service key as `X-Auth-Service-Key`. Auth Service is the only component in this boundary that validates Auth0 JWTs/JWKS. Registry consumes the trusted principal response and still applies its local System membership and product ABAC authorization.
+Registry delegates bearer-token validation to `POST ${AUTH_SERVICE_URL}/v1/verify`, forwarding a redacted `Authorization` bearer header and its service key as `X-Auth-Service-Key`. Auth Service is the only component in this boundary that validates Auth0 JWTs/JWKS. Registry consumes the trusted principal response and still applies its local System membership and product ABAC authorization.
 
 ### System workspace boundary
 
@@ -102,7 +102,7 @@ Auth Service owns canonical persisted Workspace metadata and resolves Workspace 
 - Registry persists the System only after Auth Service authorizes the caller for the requested Workspace. Product-owned System data remains in Registry; Auth Service is not asked to create a generic resource-owner relationship.
 - `GET`, `PUT`, and `DELETE /api/v1/systems/{system_id}`, and each candidate in `GET /api/v1/systems`, call `POST ${AUTH_SERVICE_URL}/v1/authorize` using the System's persisted `workspace_id`. Auth Service denials are enforced as Registry denials; workspace IDs received from the browser are never used for existing Systems.
 
-The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the authorization route. All are private calls requiring both `Authorization: Bearer ***` and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
+The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the authorization route. All are private calls requiring a redacted `Authorization` bearer header and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
