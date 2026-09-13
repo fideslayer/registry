@@ -1,3 +1,18 @@
+//! Signed REST mode is selected only when Authorization is absent; malformed
+//! bearer headers never downgrade. Both MCP_API_KEY and the HMAC context secret
+//! are required. Signed workspace must match the destination resource.
+//!
+//! Auth Service remains authoritative: verify the key/assertion here, then send
+//! its projected user_id, workspace and action using the internal service key.
+//! Current persisted membership, role and active workspace determine access;
+//! members read/write, owners delete/manage access. Gateway also gates mutations
+//! by external scopes and capabilities, never forwarding a bearer to Registry.
+//!
+//! The v1 verifier accepts now minus 60 seconds through now. Nonces are signed
+//! but not single-use: there is no replay store. Controller/database regression
+//! tests live in api_gateway_signed_rest_auth_*; Gateway scripts/signed_rest_e2e.py
+//! exercises real services with disposable credentials and PostgreSQL databases.
+
 /// Applies system-level action policies.
 #[path = "system_access/system_action_policy.rs"]
 mod system_action_policy;
