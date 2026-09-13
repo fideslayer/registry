@@ -46,13 +46,8 @@ struct WorkspaceActionDecision {
     allow: bool,
 }
 
-/// Confirms a workspace action for a subject already cryptographically verified from the
-/// signed gateway context, using Auth Service's persisted membership record. The gateway
-/// never holds or forwards a bearer token, so this authenticates service-to-service with
-/// the internal `X-Auth-Service-Key` and an explicit subject instead.
-///
-/// Auth Service remains the authorization authority: it independently re-checks the
-/// workspace membership and role from its own store rather than trusting the caller.
+/// Requests an authoritative persisted workspace-action decision for a verified subject.
+/// Authenticates with the internal service key, never a forwarded user bearer.
 pub(super) async fn gateway_authorized_workspace_action(
     state: &AppState,
     subject_id: &str,
