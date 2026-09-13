@@ -18,7 +18,7 @@ pub(super) fn system_action(
 }
 
 /// Maps a Registry action to its Auth Service permission name.
-const fn action_name(action: SystemAction) -> &'static str {
+pub(super) const fn action_name(action: SystemAction) -> &'static str {
     match action {
         SystemAction::ViewSystem | SystemAction::ViewReport => "view",
         SystemAction::EditSystem

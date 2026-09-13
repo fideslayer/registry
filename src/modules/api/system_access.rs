@@ -13,6 +13,9 @@ mod authorization_request;
 /// Checks trusted gateway workspace scope.
 #[path = "system_access/gateway_workspace_scope.rs"]
 mod gateway_workspace_scope;
+/// Confirms signed gateway identities against Auth Service without forwarding a bearer.
+#[path = "system_access/gateway_service_authorization.rs"]
+mod gateway_service_authorization;
 /// Checks Auth Service workspace membership.
 #[path = "system_access/workspace_membership.rs"]
 mod workspace_membership;
