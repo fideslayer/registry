@@ -12,6 +12,7 @@ use crate::modules::api::service::AppState;
 pub(super) fn routes() -> Router<Arc<AppState>> {
     Router::new()
         .merge(client_auth_diagnostics::router().with_state::<Arc<AppState>>(()))
+        .merge(client_auth_diagnostics::attributed_router())
         .merge(flows::router())
         .merge(reports::router())
         .merge(runs::router())

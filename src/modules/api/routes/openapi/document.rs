@@ -22,7 +22,10 @@ pub fn openapi_document() -> Value {
             "description": "REST API for FidesLayer systems, flows, run_suites, runs, evidence, and reviews."
         },
         "paths": openapi_paths(),
-        "components": { "schemas": { "JsonObject": { "type": "object", "additionalProperties": true } } }
+        "components": {
+            "schemas": { "JsonObject": { "type": "object", "additionalProperties": true } },
+            "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer" } }
+        }
     });
     merge_typed_endpoint_openapi(&mut document, TypedEndpointsOpenApi::openapi());
     document

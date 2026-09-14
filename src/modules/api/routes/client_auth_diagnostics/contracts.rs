@@ -1,4 +1,10 @@
 use serde::Deserialize;
+use uuid::Uuid;
+
+#[path = "purpose.rs"]
+/// Defines the bounded token-purpose classification.
+mod purpose;
+pub(super) use purpose::TokenPurpose;
 
 use crate::modules::api::service::ApiError;
 
@@ -16,6 +22,13 @@ pub(crate) struct ClientAuthDiagnostic {
     /// HTTP response status when Auth0 returned a response; omitted for browser/network failures.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) http_status: Option<u16>,
+    /// Client-reported token purpose; absent for older clients.
+    #[serde(default)]
+    pub(crate) token_purpose: Option<TokenPurpose>,
+    /// Client-generated correlation only, never proof of identity or provider transaction.
+    #[serde(default)]
+    #[schema(value_type = Option<String>, format = "uuid")]
+    pub(crate) correlation_id: Option<Uuid>,
 }
 
 impl ClientAuthDiagnostic {
