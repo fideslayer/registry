@@ -78,6 +78,8 @@ fn allows_network_failure_without_an_http_status() {
         failure: ClientAuthFailure::NetworkError,
         auth0_domain: "login.example.com".to_string(),
         http_status: None,
+        token_purpose: None,
+        correlation_id: None,
     };
 
     diagnostic.validate().expect("network failure accepted");

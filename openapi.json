@@ -57,6 +57,44 @@
         }
       }
     },
+    "/api/v1/client-auth/diagnostics/attributed": {
+      "post": {
+        "tags": [
+          "client_auth_diagnostics::attribution"
+        ],
+        "summary": "Attributes an untrusted browser report only to an Auth Service verified principal.",
+        "operationId": "ingest_attributed_client_auth_diagnostic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientAuthDiagnostic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Attributed diagnostic accepted"
+          },
+          "400": {
+            "description": "Invalid diagnostic or cookie-bearing request"
+          },
+          "401": {
+            "description": "Bearer authentication failed"
+          },
+          "413": {
+            "description": "Diagnostic body exceeds 1 KiB"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/flows": {
       "get": {
         "tags": [
@@ -2421,6 +2459,14 @@
             "type": "string",
             "description": "Auth0 tenant/custom domain hostname only; URLs, ports, and query strings are rejected."
           },
+          "correlationId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Client-generated correlation only, never proof of identity or provider transaction."
+          },
           "failure": {
             "$ref": "#/components/schemas/ClientAuthFailure",
             "description": "Auth0 OAuth failure category, mapped by the browser rather than copied from an error message."
@@ -2433,6 +2479,17 @@
             "format": "int32",
             "description": "HTTP response status when Auth0 returned a response; omitted for browser/network failures.",
             "minimum": 0
+          },
+          "tokenPurpose": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TokenPurpose",
+                "description": "Client-reported token purpose; absent for older clients."
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -4025,6 +4082,14 @@
           "viewer"
         ]
       },
+      "TokenPurpose": {
+        "type": "string",
+        "description": "Token audiences classified by their application role, without arbitrary client text.",
+        "enum": [
+          "api",
+          "assistant"
+        ]
+      },
       "TraceCorrelationStatus": {
         "type": "string",
         "description": "Trace correlation status states used by the product API server.",
@@ -4654,6 +4719,12 @@
             "description": "Holds the `workspace_id` value."
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }
