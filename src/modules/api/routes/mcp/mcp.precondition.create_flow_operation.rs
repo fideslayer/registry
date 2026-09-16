@@ -1,15 +1,15 @@
-use std::sync::Arc;
 use axum::{extract::State, http::HeaderMap, Json};
+use std::sync::Arc;
 
 use super::super::flows_create_service::create_flow as create_flow_service;
 use super::super::mcp_precondition_hash::flow_catalog_hash;
+use super::super::{
+    load_flows, normalized_system_id, visible_flows, ApiError, AppState, CreateFlowRequest, Flow,
+};
 use super::{
     catalog::selected_flows_are_in_catalog, gateway_context::gateway_principal,
     request::McpFlowCreateRequest, validate_slash_references_module::validate_slash_references,
     McpFlowSelection,
-};
-use super::super::{
-    load_flows, normalized_system_id, visible_flows, ApiError, AppState, CreateFlowRequest, Flow,
 };
 
 #[utoipa::path(
@@ -20,8 +20,6 @@ use super::super::{
     responses((status = 200, description = "Created flow after MCP read-before-mutation validation", body = Flow))
 )]
 /// Creates a Flow after validating the discovery capability and composition.
-///
-/// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
 pub(crate) async fn create_flow_after_discovery(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

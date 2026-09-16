@@ -1,6 +1,3 @@
-#[path = "routes/reports/reports.validation.rs"]
-/// Provides report request validation behavior.
-mod reports_validation;
 #[path = "routes/flows/create/controller.rs"]
 /// Provides Flow-creation route behavior.
 mod flows_create_controller;
@@ -22,3 +19,9 @@ mod flows_list_controller;
 #[path = "routes/flows/list/service.rs"]
 /// Provides Flow-list service behavior.
 mod flows_list_service;
+#[path = "routes/flows/mermaid_flowchart.rs"]
+/// Provides the shared Mermaid authoring schema.
+pub(crate) mod mermaid_flowchart;
+#[path = "routes/reports/reports.validation.rs"]
+/// Provides report request validation behavior.
+mod reports_validation;

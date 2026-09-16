@@ -1,3 +1,4 @@
+use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use serde::Deserialize;
 
 #[cfg(test)]
@@ -23,13 +24,35 @@ pub(crate) struct CreateFlowRequest {
     /// names, credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
     pub(crate) instructions: String,
-    /// Optional safe Mermaid flowchart source that documents this Flow.
-    ///
-    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
-    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
-    #[schema(min_length = 1, max_length = 20480)]
-    pub(crate) mermaid_flowchart: Option<String>,
+    #[cfg_attr(
+        not(test),
+        expect(
+            clippy::missing_docs_in_private_items,
+            reason = "The shared type owns the schema description; field docs override it."
+        )
+    )]
+    #[schema(schema_with = optional_mermaid_schema)]
+    pub(crate) mermaid_flowchart: Option<MermaidFlowchart>,
     /// Active Report identifiers owned by the same System as this Flow.
     #[serde(default)]
     pub(crate) report_ids: Vec<String>,
+}
+
+/// Preserves create-request length annotations while referencing the shared source schema.
+fn optional_mermaid_schema() -> utoipa::openapi::schema::OneOfBuilder {
+    use utoipa::openapi::schema::{AllOfBuilder, ObjectBuilder, OneOfBuilder, Type};
+    use utoipa::openapi::Ref;
+
+    OneOfBuilder::new()
+        .item(ObjectBuilder::new().schema_type(Type::Null))
+        .item(
+            AllOfBuilder::new()
+                .item(Ref::from_schema_name("MermaidFlowchart"))
+                .item(
+                    ObjectBuilder::new()
+                        .schema_type(Type::String)
+                        .min_length(Some(1))
+                        .max_length(Some(20480)),
+                ),
+        )
 }
