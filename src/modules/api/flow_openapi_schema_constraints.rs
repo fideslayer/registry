@@ -9,15 +9,8 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
     ] {
         let description = document["paths"][path][method]["description"]
             .as_str()
-            .unwrap();
-        for expected in [
-            "Prefer horizontal Mermaid flowcharts",
-            "flowchart LR",
-            "flowchart RL",
-            "rather than TD/TB/BT",
-        ] {
-            assert!(description.contains(expected), "{path}: {expected}");
-        }
+            .unwrap_or_default();
+        assert!(!description.contains("Prefer horizontal"));
     }
     for name in [
         "CreateFlowRequest",
@@ -26,7 +19,16 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
     ] {
         let schema = &document["components"]["schemas"][name];
         let field = &schema["properties"]["mermaid_flowchart"];
-        let description = field["description"].as_str().unwrap();
+        assert_eq!(field["oneOf"][0]["type"], "null");
+        let reference = if name == "CreateFlowRequest" {
+            &field["oneOf"][1]["allOf"][0]
+        } else {
+            &field["oneOf"][1]
+        };
+        assert_eq!(reference["$ref"], "#/components/schemas/MermaidFlowchart");
+        assert!(field["oneOf"][1].get("description").is_none());
+        let shared = &document["components"]["schemas"]["MermaidFlowchart"];
+        let description = shared["description"].as_str().unwrap();
         for expected in [
             "Prefer horizontal Mermaid flowcharts",
             "flowchart LR",
@@ -35,8 +37,10 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
         ] {
             assert!(description.contains(expected), "{name}: {expected}");
         }
-        assert!(field.get("pattern").is_none());
-        assert!(field.get("enum").is_none());
+        assert!(shared.get("pattern").is_none());
+        assert!(shared.get("minLength").is_none());
+        assert!(shared.get("maxLength").is_none());
+        assert!(shared.get("enum").is_none());
         assert!(schema["required"]
             .as_array()
             .is_none_or(|required| !required.contains(&serde_json::json!("mermaid_flowchart"))));
@@ -60,16 +64,26 @@ fn flow_openapi_schemas_preserve_field_constraints() {
         );
         assert_eq!(request_schema["properties"][field]["minLength"], 1);
     }
-    for schema_name in ["Flow", "CreateFlowRequest", "UpdateFlowRequest"] {
+    for schema_name in [
+        "Flow",
+        "CreateFlowRequest",
+        "UpdateFlowRequest",
+        "McpFlowCreateRequest",
+    ] {
         let schema = &document["components"]["schemas"][schema_name];
-        let type_schema = &schema["properties"]["mermaid_flowchart"]["type"];
-        assert!(type_schema == "string" || type_schema.as_array().is_some());
-        if schema_name != "UpdateFlowRequest" {
-            assert_eq!(schema["properties"]["mermaid_flowchart"]["minLength"], 1);
-            assert_eq!(
-                schema["properties"]["mermaid_flowchart"]["maxLength"],
-                20480
-            );
+        let source = if schema_name == "Flow" {
+            &schema["properties"]["mermaid_flowchart"]
+        } else {
+            &document["components"]["schemas"]["MermaidFlowchart"]
+        };
+        assert_eq!(source["type"], "string");
+        if schema_name == "Flow" {
+            assert_eq!(source["minLength"], 1);
+            assert_eq!(source["maxLength"], 20480);
+        } else if schema_name == "CreateFlowRequest" {
+            let constraints = &schema["properties"]["mermaid_flowchart"]["oneOf"][1]["allOf"][1];
+            assert_eq!(constraints["minLength"], 1);
+            assert_eq!(constraints["maxLength"], 20480);
         }
         assert!(schema["required"]
             .as_array()

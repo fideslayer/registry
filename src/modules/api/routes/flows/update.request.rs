@@ -1,3 +1,4 @@
+use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use serde::Deserialize;
 use validify::Validify;
 
@@ -30,12 +31,15 @@ pub(crate) struct UpdateFlowRequest {
     #[validate(length(min = 1))]
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
-    /// Optional Mermaid Flowchart source supplied by an authorized MCP client.
-    ///
-    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
-    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
+    #[cfg_attr(
+        not(test),
+        expect(
+            clippy::missing_docs_in_private_items,
+            reason = "The shared type owns the schema description; field docs override it."
+        )
+    )]
     #[serde(default)]
-    pub(crate) mermaid_flowchart: Option<String>,
+    pub(crate) mermaid_flowchart: Option<MermaidFlowchart>,
     /// Optional replacement active Report identifiers owned by the Flow System.
     #[serde(default)]
     pub(crate) report_ids: Option<Vec<String>>,

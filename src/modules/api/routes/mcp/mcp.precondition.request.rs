@@ -1,3 +1,4 @@
+use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -19,11 +20,14 @@ pub(crate) struct McpFlowCreateRequest {
     pub(crate) name: Option<String>,
     /// New Flow instructions and ordered slash references.
     pub(crate) instructions: String,
-    /// Optional Mermaid documentation for the new Flow.
-    ///
-    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
-    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
-    pub(crate) mermaid_flowchart: Option<String>,
+    #[cfg_attr(
+        not(test),
+        expect(
+            clippy::missing_docs_in_private_items,
+            reason = "The shared type owns the schema description; field docs override it."
+        )
+    )]
+    pub(crate) mermaid_flowchart: Option<MermaidFlowchart>,
     #[serde(default)]
     /// Reports attached to the new Flow.
     pub(crate) report_ids: Vec<String>,
@@ -36,3 +40,7 @@ pub(crate) struct McpFlowCreateRequest {
 fn default_catalog() -> String {
     "flows".to_string()
 }
+
+#[cfg(test)]
+#[path = "mcp.precondition.request_tests.rs"]
+mod tests;

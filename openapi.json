@@ -156,7 +156,6 @@
           "mcp_precondition"
         ],
         "summary": "Creates a Flow after validating the discovery capability and composition.",
-        "description": "Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.",
         "operationId": "create_flow_after_discovery",
         "requestBody": {
           "content": {
@@ -221,7 +220,7 @@
           "flows_update_controller"
         ],
         "summary": "Updates one persisted standalone or composite Flow after authorization for its owning System.",
-        "description": "Before authoring `instructions`, list the authorized workspace's existing Flows. In an MCP client, call\n`registry__list_flows`; when a requested prerequisite (such as sign-in, email OTP, setup, or\nnavigation) has an existing Flow, compose it with its exact `/flow-name` token rather than\nreplacing it with generic prose. A `/flow-name` string in `instructions` calls the Flow named\n`flow-name` in textual order before the next instruction. The reference is a Flow-composition\ntoken, not a URL; target-specific access instructions belong to the selected Registry-owned\nEnvironment.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.",
+        "description": "Before authoring `instructions`, list the authorized workspace's existing Flows. In an MCP client, call\n`registry__list_flows`; when a requested prerequisite (such as sign-in, email OTP, setup, or\nnavigation) has an existing Flow, compose it with its exact `/flow-name` token rather than\nreplacing it with generic prose. A `/flow-name` string in `instructions` calls the Flow named\n`flow-name` in textual order before the next instruction. The reference is a Flow-composition\ntoken, not a URL; target-specific access instructions belong to the selected Registry-owned\nEnvironment.",
         "operationId": "update_flow",
         "parameters": [
           {
@@ -2630,13 +2629,23 @@
             "description": "Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.\n\nA `/flow-name` string in `instructions` calls the Flow named `flow-name`; referenced Flows run in\ntextual order before the next instruction. Before authoring `instructions`, list the authorized\nworkspace's existing Flows. In an MCP client, call `registry__list_flows`; when a requested\nprerequisite (such as sign-in, email OTP, setup, or navigation) has an existing Flow, compose\nit with its exact `/flow-name` token rather than replacing it with generic prose. For example,\nstart a Flow with `/login-email-otp` before its follow-on instructions. The reference is a\nFlow-composition token, not a URL. Do not include target URLs, hostnames, ports, deployment\nnames, credentials, or execution location. The selected Registry-owned Environment supplies\ntarget-specific access instructions when a Run is created."
           },
           "mermaid_flowchart": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional safe Mermaid flowchart source that documents this Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.",
-            "maxLength": 20480,
-            "minLength": 1
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/MermaidFlowchart"
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 20480,
+                    "minLength": 1
+                  }
+                ]
+              }
+            ]
           },
           "name": {
             "type": [
@@ -3200,11 +3209,14 @@
             "description": "New Flow instructions and ordered slash references."
           },
           "mermaid_flowchart": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional Mermaid documentation for the new Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MermaidFlowchart"
+              }
+            ]
           },
           "name": {
             "type": [
@@ -3285,6 +3297,10 @@
             "description": "Human-readable label for this change."
           }
         }
+      },
+      "MermaidFlowchart": {
+        "type": "string",
+        "description": "Safe Mermaid flowchart source that documents a Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
       },
       "ParallelismReview": {
         "type": "object",
@@ -4186,11 +4202,14 @@
             "minLength": 1
           },
           "mermaid_flowchart": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Optional Mermaid Flowchart source supplied by an authorized MCP client.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MermaidFlowchart"
+              }
+            ]
           },
           "name": {
             "type": [
