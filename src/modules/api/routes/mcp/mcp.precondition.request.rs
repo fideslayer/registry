@@ -20,6 +20,9 @@ pub(crate) struct McpFlowCreateRequest {
     /// New Flow instructions and ordered slash references.
     pub(crate) instructions: String,
     /// Optional Mermaid documentation for the new Flow.
+    ///
+    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
+    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
     pub(crate) mermaid_flowchart: Option<String>,
     #[serde(default)]
     /// Reports attached to the new Flow.

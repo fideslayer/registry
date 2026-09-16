@@ -1,5 +1,4 @@
 use std::sync::Arc;
-
 use axum::{extract::State, http::HeaderMap, Json};
 
 use super::super::flows_create_service::create_flow as create_flow_service;
@@ -21,6 +20,8 @@ use super::super::{
     responses((status = 200, description = "Created flow after MCP read-before-mutation validation", body = Flow))
 )]
 /// Creates a Flow after validating the discovery capability and composition.
+///
+/// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
 pub(crate) async fn create_flow_after_discovery(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

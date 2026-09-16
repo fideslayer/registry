@@ -31,6 +31,9 @@ pub(crate) struct UpdateFlowRequest {
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
     /// Optional Mermaid Flowchart source supplied by an authorized MCP client.
+    ///
+    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
+    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
     #[serde(default)]
     pub(crate) mermaid_flowchart: Option<String>,
     /// Optional replacement active Report identifiers owned by the Flow System.
