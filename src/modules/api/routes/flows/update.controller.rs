@@ -13,6 +13,9 @@ use crate::modules::api::service::flows_update_service::update_flow as update_fl
 /// `flow-name` in textual order before the next instruction. The reference is a Flow-composition
 /// token, not a URL; target-specific access instructions belong to the selected Registry-owned
 /// Environment.
+///
+/// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
+/// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
 #[utoipa::path(
     put,
     path = "/api/v1/flows/{flow_id}",

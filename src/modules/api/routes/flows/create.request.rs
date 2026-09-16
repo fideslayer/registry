@@ -24,6 +24,9 @@ pub(crate) struct CreateFlowRequest {
     /// target-specific access instructions when a Run is created.
     pub(crate) instructions: String,
     /// Optional safe Mermaid flowchart source that documents this Flow.
+    ///
+    /// Prefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or
+    /// `flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams.
     #[schema(min_length = 1, max_length = 20480)]
     pub(crate) mermaid_flowchart: Option<String>,
     /// Active Report identifiers owned by the same System as this Flow.
