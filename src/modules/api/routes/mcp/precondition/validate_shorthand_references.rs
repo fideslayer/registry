@@ -2,6 +2,10 @@ use std::collections::HashSet;
 
 use super::super::ApiError;
 
+#[cfg(test)]
+#[path = "validate_shorthand_references_tests.rs"]
+mod tests;
+
 /// Validates shorthand `/flow-name` composition references.
 pub(super) fn validate(instructions: &str, names: &HashSet<&str>) -> Result<(), ApiError> {
     for word in instructions.split_whitespace().filter(|word| {
@@ -10,6 +14,10 @@ pub(super) fn validate(instructions: &str, names: &HashSet<&str>) -> Result<(), 
         let reference = word.trim_matches(|character: char| {
             !character.is_ascii_alphanumeric() && !matches!(character, '/' | '-' | '_' | '.')
         });
+        // DSR requests a starting State; it is not a reusable Flow selection.
+        if reference == "/dsr" {
+            continue;
+        }
         let Some(reference_name) = reference.strip_prefix('/') else {
             return Err(invalid_reference());
         };
