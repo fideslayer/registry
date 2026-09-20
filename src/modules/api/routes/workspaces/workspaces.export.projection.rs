@@ -11,16 +11,27 @@ pub(super) fn export_system(
     let id = system.id;
     WorkspaceExportSystem {
         name: system.name,
-        flows: flows
-            .iter()
-            .filter(|flow| flow.system_id.as_deref() == Some(id.as_str()))
-            .map(|flow| WorkspaceExportFlow {
-                name: flow.name.clone(),
-                instructions: flow.instructions.clone(),
-                mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
-                    .then(|| flow.mermaid_flowchart.clone()),
-            })
-            .collect(),
+        flows: {
+            let mut owned_flows = flows
+                .iter()
+                .filter(|flow| flow.system_id.as_deref() == Some(id.as_str()))
+                .collect::<Vec<_>>();
+            owned_flows.sort_by(|left, right| {
+                left.name
+                    .to_lowercase()
+                    .cmp(&right.name.to_lowercase())
+                    .then_with(|| left.id.cmp(&right.id))
+            });
+            owned_flows
+                .into_iter()
+                .map(|flow| WorkspaceExportFlow {
+                    name: flow.name.clone(),
+                    instructions: flow.instructions.clone(),
+                    mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
+                        .then(|| flow.mermaid_flowchart.clone()),
+                })
+                .collect()
+        },
         environments: environments
             .iter()
             .filter(|environment| environment.reference.system_id() == id.as_str())

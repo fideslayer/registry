@@ -57,6 +57,18 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
                     created_at: "2026-01-02T00:00:00Z".to_string(),
                 },
             )?;
+            save_flow_for_test(
+                db,
+                &Flow {
+                    id: "flow-account".to_string(),
+                    system_id: Some(system_id.to_string()),
+                    name: "Account flow".to_string(),
+                    instructions: "Create an account.".to_string(),
+                    mermaid_flowchart: String::new(),
+                    report_ids: Vec::new(),
+                    created_at: "2026-01-01T00:00:00Z".to_string(),
+                },
+            )?;
             save_environment_settings_for_test(
                 db,
                 &EnvironmentSettings {

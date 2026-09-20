@@ -32,6 +32,12 @@ pub(crate) async fn export_workspace(
             visible_systems.push(system);
         }
     }
+    visible_systems.sort_by(|left, right| {
+        left.name
+            .to_lowercase()
+            .cmp(&right.name.to_lowercase())
+            .then_with(|| left.id.cmp(&right.id))
+    });
     let (flows, environments) =
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
     Ok(Json(WorkspaceExport {
