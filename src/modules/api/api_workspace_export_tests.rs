@@ -8,7 +8,6 @@ use axum::{
 use std::sync::Arc;
 
 include!("api_workspace_export_test_support.rs");
-
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environments() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -66,11 +65,17 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
             "version": "2.0.0",
             "systems": [{
                 "name": "Checkout",
-                "flows": [{
-                    "name": "Checkout flow",
-                    "instructions": "Complete checkout.",
-                    "mermaid_flowchart": "flowchart TD\nStart --> Complete"
-                }],
+                "flows": [
+                    {
+                        "name": "Account flow",
+                        "instructions": "Create an account."
+                    },
+                    {
+                        "name": "Checkout flow",
+                        "instructions": "Complete checkout.",
+                        "mermaid_flowchart": "flowchart TD\nStart --> Complete"
+                    }
+                ],
                 "environments": {
                     "staging": {
                         "prompt": "Use staging checkout."
