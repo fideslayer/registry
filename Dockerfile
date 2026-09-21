@@ -14,7 +14,6 @@ RUN apt-get update \
 COPY --from=builder /src/target/release/registry /usr/local/bin/registry
 
 ENV API_BIND_ADDR=0.0.0.0:8787 \
-    API_DATABASE_PATH=/data/api.sqlite3 \
     API_ARTIFACTS_DIR=/artifacts \
     API_MANAGER_BASE_URL=http://manager:5790 \
     API_BASE_URL=http://api:8787
