@@ -28,7 +28,9 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
         assert_eq!(reference["$ref"], "#/components/schemas/MermaidFlowchart");
         assert!(field["oneOf"][1].get("description").is_none());
         let shared = &document["components"]["schemas"]["MermaidFlowchart"];
-        let description = shared["description"].as_str().unwrap();
+        let description = shared["description"]
+            .as_str()
+            .expect("MermaidFlowchart schema is missing its description");
         for expected in [
             "Prefer horizontal Mermaid flowcharts",
             "flowchart LR",
