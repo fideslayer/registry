@@ -17,7 +17,9 @@ pub(crate) struct WorkspaceExport {
 }
 
 /// One System and its portable children in a workspace transfer document.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
@@ -28,7 +30,9 @@ pub(crate) struct WorkspaceExportSystem {
 }
 
 /// Portable Flow data which excludes server-owned identifiers and timestamps.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportFlow {
     /// Holds the `name` value.
     pub(crate) name: String,
@@ -40,7 +44,9 @@ pub(crate) struct WorkspaceExportFlow {
 }
 
 /// Portable Environment data which is scoped by its containing System.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportEnvironment {
     /// Holds the `prompt` value.
     pub(crate) prompt: String,

@@ -11,7 +11,7 @@ use crate::modules::api::service::{
     systems_repository::load_systems_for_workspace, ApiError, AppState,
 };
 
-use super::{projection::export_system, WorkspaceExport, WORKSPACE_TRANSFER_VERSION};
+use super::{projection::export_systems, WorkspaceExport, WORKSPACE_TRANSFER_VERSION};
 
 /// Exports Registry-owned data for one Workspace after Auth Service authorizes access.
 #[utoipa::path(
@@ -32,19 +32,10 @@ pub(crate) async fn export_workspace(
             visible_systems.push(system);
         }
     }
-    visible_systems.sort_by(|left, right| {
-        left.name
-            .to_lowercase()
-            .cmp(&right.name.to_lowercase())
-            .then_with(|| left.id.cmp(&right.id))
-    });
     let (flows, environments) =
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
     Ok(Json(WorkspaceExport {
         version: WORKSPACE_TRANSFER_VERSION,
-        systems: visible_systems
-            .into_iter()
-            .map(|system| export_system(system, &flows, &environments))
-            .collect(),
+        systems: export_systems(visible_systems, &flows, &environments),
     }))
 }

@@ -1,5 +1,4 @@
 use crate::modules::api::routes::openapi::openapi_document;
-
 #[test]
 fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction() {
     let document = openapi_document();
@@ -48,7 +47,6 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
             .is_none_or(|required| !required.contains(&serde_json::json!("mermaid_flowchart"))));
     }
 }
-
 #[test]
 fn flow_openapi_schemas_preserve_field_constraints() {
     let document = openapi_document();

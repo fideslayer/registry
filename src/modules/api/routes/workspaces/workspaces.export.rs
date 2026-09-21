@@ -11,6 +11,14 @@ mod import;
 /// Provides Workspace export projection behavior.
 mod projection;
 
+#[cfg(test)]
+#[path = "workspaces.export.projection_tests.rs"]
+mod projection_tests;
+
+#[cfg(test)]
+#[path = "workspaces.export.ordering_tests.rs"]
+mod ordering_tests;
+
 pub(crate) use contracts::{
     WorkspaceExport, WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem,
     WORKSPACE_TRANSFER_VERSION,
