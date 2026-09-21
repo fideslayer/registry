@@ -116,23 +116,6 @@ destination Workspace:
   version is the Registry-owned `semver::Version` `2.0.0`, serialized as a
   Semantic Version string, containing Systems with their Flows and system-scoped
   Environments.
-  The document has no source IDs or timestamps. Systems and Flows are ordered
-  by lowercase name, then exact name and all exported content (Flows compare
-  instructions then optional Mermaid; Systems compare Environments then
-  canonical Flows). Environment keys are lexical. Equal exported content is
-  interchangeable; internal IDs and source iteration order never break ties.
-  The document root emits `version` then `systems`. Nested JSON schema
-  properties are emitted with `name` first when present, `environments` second
-  when present, then all remaining properties in lexical A-Z order: System `name`, `environments`, `flows`;
-  Flow `name`, `instructions`, optional `mermaid_flowchart`; Environment `prompt`.
-  Environment map entries always remain lexical, even entries named `name` or
-  `environments`. This order applies to compact and pretty serialization of the
-  typed REST export; clients reserializing through unordered objects must preserve it.
-  MCP relays must preserve the owning Registry's property and collection order;
-  this is a serialization contract, not a gateway-owned sorting policy.
-  Instructions, Mermaid source, and Environment prompts are preserved verbatim.
-  With unchanged portable content and visibility, serialized exports are byte-stable,
-  including after internal identifiers are regenerated. Export is read-only.
 - `POST /api/v1/workspaces/{workspace_id}/import` accepts that exact typed
   Semantic Version document. Registry resolves or creates destination Systems by name,
   allocates
