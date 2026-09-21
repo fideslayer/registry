@@ -15,12 +15,23 @@ mod migration_legacy_initial_schema;
 #[path = "migration_schema/system_delete.rs"]
 mod migration_system_delete;
 include!("system_name_uniqueness_tests.rs");
-include!("system_uuid_migration_tests.rs");
 include!("action_origin_tests.rs");
 include!("action_origin_store_tests.rs");
 include!("action_origin_run_actor_tests.rs");
 include!("action_origin_upsert_tests.rs");
 include!("action_origin_principal_tests.rs");
+#[path = "system_uuid_legacy_records_setup.rs"]
+/// Inserts legacy system records used by UUID migration tests.
+mod system_uuid_legacy_records_setup;
+#[path = "system_uuid_legacy_schema_setup.rs"]
+/// Applies the legacy schema used before the UUID migration.
+mod system_uuid_legacy_schema_setup;
+#[path = "system_uuid_migration_contracts.rs"]
+/// Verifies UUID migration schema and projection contracts.
+mod system_uuid_migration_contracts;
+#[path = "system_uuid_migration_setup.rs"]
+/// Creates legacy system records before applying the UUID migration.
+mod system_uuid_migration_setup;
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {
     db.query_one(query, &[])
