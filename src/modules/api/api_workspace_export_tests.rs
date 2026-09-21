@@ -1,5 +1,4 @@
 use super::*;
-
 use axum::{
     extract::Path,
     routing::{get, post},
@@ -8,6 +7,7 @@ use axum::{
 use std::sync::Arc;
 
 include!("api_workspace_export_test_support.rs");
+include!("api_workspace_export_assertions_tests.rs");
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environments() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -50,7 +50,6 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     );
     let system_id = "00000000-0000-0000-0000-000000000001";
     seed_workspace_export_data(&state, system_id);
-
     let Json(export) = export_workspace(
         axum::extract::State(Arc::clone(&state)),
         Path("workspace-main".to_string()),
@@ -59,6 +58,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     .await
     .expect("authorized workspace export");
 
+    assert_repeated_export_is_read_only(&state, &serde_json::to_vec(&export).unwrap()).await;
     assert_eq!(
         serde_json::to_value(export).expect("export JSON"),
         serde_json::json!({

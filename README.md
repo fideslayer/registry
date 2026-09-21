@@ -114,8 +114,16 @@ destination Workspace:
 
 - `GET /api/v1/workspaces/{workspace_id}/export` returns a document whose
   version is the Registry-owned `semver::Version` `2.0.0`, serialized as a
-  Semantic Version string, containing the Workspace identifier and its Systems
-  with their Flows and system-scoped Environments.
+  Semantic Version string, containing Systems with their Flows and system-scoped
+  Environments.
+  The document has no source IDs or timestamps. Systems and Flows are ordered
+  by lowercase name, then exact name and all exported content (Flows compare
+  instructions then optional Mermaid; Systems compare canonical Flows then
+  Environments). Environment keys are lexical. Equal exported content is
+  interchangeable; internal IDs and source iteration order never break ties.
+  Instructions, Mermaid source, and Environment prompts are preserved verbatim.
+  With unchanged portable content and visibility, serialized exports are byte-stable,
+  including after internal identifiers are regenerated. Export is read-only.
 - `POST /api/v1/workspaces/{workspace_id}/import` accepts that exact typed
   Semantic Version document. Registry resolves or creates destination Systems by name,
   allocates
