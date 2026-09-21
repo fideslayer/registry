@@ -19,6 +19,10 @@ mod projection_tests;
 #[path = "workspaces.export.ordering_tests.rs"]
 mod ordering_tests;
 
+#[cfg(test)]
+#[path = "workspaces.export.property_tests.rs"]
+mod property_tests;
+
 pub(crate) use contracts::{
     WorkspaceExport, WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem,
     WORKSPACE_TRANSFER_VERSION,
