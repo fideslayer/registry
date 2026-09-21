@@ -118,9 +118,19 @@ destination Workspace:
   Environments.
   The document has no source IDs or timestamps. Systems and Flows are ordered
   by lowercase name, then exact name and all exported content (Flows compare
-  instructions then optional Mermaid; Systems compare canonical Flows then
-  Environments). Environment keys are lexical. Equal exported content is
+  instructions then optional Mermaid; Systems compare Environments then
+  canonical Flows). Environment keys are lexical. Equal exported content is
   interchangeable; internal IDs and source iteration order never break ties.
+  JSON schema properties are emitted with `name` first when present,
+  `environments` second when present, then all remaining properties in lexical
+  A-Z order: root `systems`, `version`; System `name`, `environments`, `flows`;
+  Flow `name`, `instructions`, optional `mermaid_flowchart`; Environment `prompt`.
+  Environment map entries always remain lexical, even entries named `name` or
+  `environments`. This order applies to compact and pretty serialization of the
+  typed REST export; clients reserializing through unordered objects must preserve it.
+  The separately deployed MCP Gateway currently parses responses into sorted
+  JSON maps and reserializes them, so its tool-result text does not yet preserve
+  this priority property order. Use the REST export for canonical file bytes.
   Instructions, Mermaid source, and Environment prompts are preserved verbatim.
   With unchanged portable content and visibility, serialized exports are byte-stable,
   including after internal identifiers are regenerated. Export is read-only.

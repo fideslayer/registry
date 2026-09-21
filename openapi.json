@@ -4315,10 +4315,10 @@
       },
       "WorkspaceExport": {
         "type": "object",
-        "description": "Portable Registry-owned data exported from a Workspace.",
+        "description": "Portable Registry-owned data exported from a Workspace.\n\nDeclaration order defines JSON property order for all transfer structs:\n`name`, then `environments` when present, then remaining properties lexically.\nEnvironment map entries are domain keys, not schema properties.",
         "required": [
-          "version",
-          "systems"
+          "systems",
+          "version"
         ],
         "properties": {
           "systems": {
@@ -4378,8 +4378,8 @@
         "description": "One System and its portable children in a workspace transfer document.",
         "required": [
           "name",
-          "flows",
-          "environments"
+          "environments",
+          "flows"
         ],
         "properties": {
           "environments": {

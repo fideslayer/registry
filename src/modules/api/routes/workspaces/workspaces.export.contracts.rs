@@ -7,13 +7,17 @@ use serde::{Deserialize, Serialize};
 pub(crate) const WORKSPACE_TRANSFER_VERSION: Version = Version::new(2, 0, 0);
 
 /// Portable Registry-owned data exported from a Workspace.
+///
+/// Declaration order defines JSON property order for all transfer structs:
+/// `name`, then `environments` when present, then remaining properties lexically.
+/// Environment map entries are domain keys, not schema properties.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExport {
+    /// Holds the `systems` value.
+    pub(crate) systems: Vec<WorkspaceExportSystem>,
     /// Semantic Version 2.0.0 of the workspace-transfer document.
     #[schema(value_type = String, format = "semver")]
     pub(crate) version: Version,
-    /// Holds the `systems` value.
-    pub(crate) systems: Vec<WorkspaceExportSystem>,
 }
 
 /// One System and its portable children in a workspace transfer document.
@@ -23,10 +27,10 @@ pub(crate) struct WorkspaceExport {
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
-    /// Holds the `flows` value.
-    pub(crate) flows: Vec<WorkspaceExportFlow>,
     /// Holds the `environments` value.
     pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
+    /// Holds the `flows` value.
+    pub(crate) flows: Vec<WorkspaceExportFlow>,
 }
 
 /// Portable Flow data which excludes server-owned identifiers and timestamps.
