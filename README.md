@@ -128,9 +128,8 @@ destination Workspace:
   Environment map entries always remain lexical, even entries named `name` or
   `environments`. This order applies to compact and pretty serialization of the
   typed REST export; clients reserializing through unordered objects must preserve it.
-  The separately deployed MCP Gateway currently parses responses into sorted
-  JSON maps and reserializes them, so its tool-result text does not yet preserve
-  this priority property order. Use the REST export for canonical file bytes.
+  MCP relays must preserve the owning Registry's property and collection order;
+  this is a serialization contract, not a gateway-owned sorting policy.
   Instructions, Mermaid source, and Environment prompts are preserved verbatim.
   With unchanged portable content and visibility, serialized exports are byte-stable,
   including after internal identifiers are regenerated. Export is read-only.
