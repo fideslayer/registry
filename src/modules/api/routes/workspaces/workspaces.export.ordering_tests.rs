@@ -42,9 +42,9 @@ fn workspace_bytes_ignore_system_ids_and_environment_insertion_order() {
     assert_eq!(
         String::from_utf8(bytes(false)).unwrap(),
         concat!(
-            r#"{"systems":[{"name":"Same","environments":{"alpha":{"prompt":"x"},"zulu":{"prompt":"x"}},"flows":[]},"#,
+            r#"{"version":"2.0.0","systems":[{"name":"Same","environments":{"alpha":{"prompt":"x"},"zulu":{"prompt":"x"}},"flows":[]},"#,
             r#"{"name":"same","environments":{"alpha":{"prompt":"a"},"zulu":{"prompt":"a"}},"flows":[]},"#,
-            r#"{"name":"same","environments":{"alpha":{"prompt":"z"},"zulu":{"prompt":"z"}},"flows":[]}],"version":"2.0.0"}"#,
+            r#"{"name":"same","environments":{"alpha":{"prompt":"z"},"zulu":{"prompt":"z"}},"flows":[]}]}"#,
         )
     );
 }
@@ -57,6 +57,6 @@ fn empty_workspace_has_stable_exact_bytes() {
             systems: export_systems(Vec::new(), &[], &[]),
         })
         .unwrap(),
-        br#"{"systems":[],"version":"2.0.0"}"#
+        br#"{"version":"2.0.0","systems":[]}"#
     );
 }

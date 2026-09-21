@@ -121,9 +121,9 @@ destination Workspace:
   instructions then optional Mermaid; Systems compare Environments then
   canonical Flows). Environment keys are lexical. Equal exported content is
   interchangeable; internal IDs and source iteration order never break ties.
-  JSON schema properties are emitted with `name` first when present,
-  `environments` second when present, then all remaining properties in lexical
-  A-Z order: root `systems`, `version`; System `name`, `environments`, `flows`;
+  The document root emits `version` then `systems`. Nested JSON schema
+  properties are emitted with `name` first when present, `environments` second
+  when present, then all remaining properties in lexical A-Z order: System `name`, `environments`, `flows`;
   Flow `name`, `instructions`, optional `mermaid_flowchart`; Environment `prompt`.
   Environment map entries always remain lexical, even entries named `name` or
   `environments`. This order applies to compact and pretty serialization of the

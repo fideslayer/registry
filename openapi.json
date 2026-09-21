@@ -4315,10 +4315,10 @@
       },
       "WorkspaceExport": {
         "type": "object",
-        "description": "Portable Registry-owned data exported from a Workspace.\n\nDeclaration order defines JSON property order for all transfer structs:\n`name`, then `environments` when present, then remaining properties lexically.\nEnvironment map entries are domain keys, not schema properties.",
+        "description": "Portable Registry-owned data exported from a Workspace.\n\nDeclaration order defines JSON property order. The root is the explicit\nexception: `version`, then `systems`. Nested transfer structs use `name`,\nthen `environments` when present, then remaining properties lexically.\nEnvironment map entries are domain keys, not schema properties.",
         "required": [
-          "systems",
-          "version"
+          "version",
+          "systems"
         ],
         "properties": {
           "systems": {
