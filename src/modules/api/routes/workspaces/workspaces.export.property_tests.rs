@@ -24,14 +24,15 @@ fn equal_system_names_compare_environments_before_flows() {
 #[test]
 fn compact_export_properties_follow_priority_then_lexical_order() {
     assert_eq!(serde_json::to_vec(&document()).unwrap(), concat!(
-        r#"{"systems":[{"name":"System","environments":{"alpha":{"prompt":"a"},"environments":{"prompt":"e"},"name":{"prompt":"n"},"zulu":{"prompt":"z"}},"flows":["#,
-        r#"{"name":"Flow","instructions":" keep\n ","mermaid_flowchart":"flowchart LR\n A-->B"},{"name":"Empty","instructions":""}]}],"version":"2.0.0"}"#,
+        r#"{"version":"2.0.0","systems":[{"name":"System","environments":{"alpha":{"prompt":"a"},"environments":{"prompt":"e"},"name":{"prompt":"n"},"zulu":{"prompt":"z"}},"flows":["#,
+        r#"{"name":"Flow","instructions":" keep\n ","mermaid_flowchart":"flowchart LR\n A-->B"},{"name":"Empty","instructions":""}]}]}"#,
     ).as_bytes());
 }
 
 #[test]
 fn pretty_export_properties_follow_priority_then_lexical_order() {
     assert_eq!(serde_json::to_vec_pretty(&document()).unwrap(), br#"{
+  "version": "2.0.0",
   "systems": [
     {
       "name": "System",
@@ -61,7 +62,6 @@ fn pretty_export_properties_follow_priority_then_lexical_order() {
         }
       ]
     }
-  ],
-  "version": "2.0.0"
+  ]
 }"#);
 }
