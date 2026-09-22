@@ -26,7 +26,7 @@ pub(crate) use operations::{
     apply_workspace_import, apply_workspace_import_in_transaction, import_transaction, prepare_import, validate_import_version,
 };
 
-/// Imports Registry-owned data into one authorized Workspace using fresh server-owned identifiers.
+/// Reconciles Registry-owned data in an authorized Workspace while preserving existing identities.
 #[utoipa::path(
     post,
     path = "/api/v1/workspaces/{workspace_id}/import",

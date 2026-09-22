@@ -3,7 +3,7 @@ use crate::modules::api::service::{
     flows_route_service::flowchart::validate_mermaid_flowchart, now_iso, ApiError, Flow,
 };
 
-/// Materializes one imported Flow with a fresh server-owned identifier.
+/// Materializes portable Flow content while preserving an unambiguous destination identity.
 pub(super) fn imported_flow(
     flow: &WorkspaceExportFlow,
     system_id: &str,

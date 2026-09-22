@@ -1696,7 +1696,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Imports Registry-owned data into one authorized Workspace using fresh server-owned identifiers.",
+        "summary": "Reconciles Registry-owned data in an authorized Workspace while preserving existing identities.",
         "operationId": "import_workspace",
         "parameters": [
           {

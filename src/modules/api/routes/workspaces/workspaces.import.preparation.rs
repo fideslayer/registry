@@ -8,7 +8,7 @@ use crate::modules::api::service::{
 
 /// Validated resources prepared for one imported System without persistence.
 pub(crate) struct PreparedImportSystem {
-    /// Fresh Flow records that applying the import would create.
+    /// Reconciled Flow records that applying the import would create or update.
     pub(crate) flows: Vec<Flow>,
     /// Environment records that applying the import would create or reuse.
     pub(crate) environments: Vec<DeploymentEnvironment>,
