@@ -15,7 +15,7 @@ pub(super) fn imported_flow(
         id: uuid::Uuid::new_v4().to_string(),
         system_id: Some(system_id.to_string()),
         name: flow.name.trim().to_string(),
-        instructions: flow.instructions.trim().to_string(),
+        instructions: flow.instructions.clone(),
         mermaid_flowchart: flow
             .mermaid_flowchart
             .as_deref()

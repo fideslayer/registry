@@ -29,6 +29,7 @@ pub(crate) async fn plan_workspace_import(
     Json(request): Json<WorkspaceImport>,
 ) -> Result<Json<WorkspaceImportPlan>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
+    super::super::import::validate_flow_budgets(&request).await?;
     let (mut plan, fingerprint) = build_workspace_import_plan(&state, &workspace_id, &request)?;
     let plan_id = uuid::Uuid::new_v4().to_string();
     plan.plan_id.clone_from(&plan_id);

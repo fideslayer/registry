@@ -56,6 +56,7 @@ pub(crate) async fn decide_workspace_import(
             }))
         }
         WorkspaceImportDecision::Approve => {
+            super::import::validate_flow_budgets(&stored.document).await?;
             approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
         }
     }

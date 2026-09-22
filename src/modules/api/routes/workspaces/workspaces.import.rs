@@ -12,6 +12,16 @@ use axum::{
 /// Provides named workspace import operations.
 mod operations;
 
+/// Validates every imported Flow before any resources or plans are persisted.
+pub(crate) async fn validate_flow_budgets(request: &WorkspaceImport) -> Result<(), ApiError> {
+    for system in &request.systems {
+        for flow in &system.flows {
+            crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
+        }
+    }
+    Ok(())
+}
+
 pub(crate) use operations::{
     apply_workspace_import, prepare_import, validate_import_version,
 };
@@ -31,5 +41,6 @@ pub(crate) async fn import_workspace(
     Json(request): Json<WorkspaceImport>,
 ) -> Result<Json<WorkspaceImportResult>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
+    validate_flow_budgets(&request).await?;
     Ok(Json(apply_workspace_import(&state, &workspace_id, &request)?))
 }
