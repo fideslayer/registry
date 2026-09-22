@@ -1,6 +1,12 @@
 #[path = "workspaces.import.plan.builder.rs"]
 /// Builds workspace-import plan projections.
 mod builder;
+#[path = "workspaces.import.plan.document_conflicts.rs"]
+/// Rejects ambiguous document identities.
+mod document_conflicts;
+#[path = "workspaces.import.plan.flow_projection.rs"]
+/// Projects destination Flow identities and portable content.
+mod flow_projection;
 #[path = "workspaces.import.plan.contracts.rs"]
 /// Defines workspace-import plan contracts.
 mod contracts;

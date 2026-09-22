@@ -20,5 +20,6 @@ pub(super) fn project_system(
         summary.systems_create += 1;
         WorkspaceImportPlanAction::Create
     };
-    Ok(WorkspaceImportPlanSystem { name: system.name.clone(), action })
+    let id = load_system_by_workspace_and_name(state, workspace_id, &system.name)?.map(|entry| entry.id);
+    Ok(WorkspaceImportPlanSystem { id, name: system.name.clone(), action })
 }

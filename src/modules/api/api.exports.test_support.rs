@@ -48,6 +48,7 @@ pub(crate) use super::run_suites_start::validate_selected_environment as validat
 #[cfg(test)]
 pub(crate) use super::workspaces_route::{
     WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
+    apply_import_for_test, import_plan_for_test,
 };
 #[cfg(test)]
 pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;

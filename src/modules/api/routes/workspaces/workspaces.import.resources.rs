@@ -7,7 +7,7 @@ use crate::modules::api::service::{
     EnvironmentSettings,
 };
 
-/// Persists imported Flows and reconciled Environment settings in one transaction.
+/// Persists reconciled children on the caller-owned import transaction.
 pub(super) fn persist_imported_resources(
     state: &AppState,
     prepared: &[(System, PreparedImportSystem)],

@@ -118,9 +118,11 @@ destination Workspace:
   Environments.
 - `POST /api/v1/workspaces/{workspace_id}/import` accepts that exact typed
   Semantic Version document. Registry resolves or creates destination Systems by name,
-  allocates
-  server-owned identifiers for imported Flows, and validates Environment
-  ownership.
+  resolves Flows by their unique name within that System, updating changed portable
+  content in place and preserving identifiers, creation times, and Report links.
+  New Flows receive server-owned identifiers. Ambiguous names and Environment
+  ownership conflicts block the entire import. Plan approvals are revalidated
+  and applied in one serializable transaction; repeating an import is idempotent.
 
 FidesLayer recommends that each project keep its own version-controlled
 `handbook` repository as the GitOps review and history layer for its export.

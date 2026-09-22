@@ -11,7 +11,20 @@ pub(crate) fn apply_workspace_import(
     workspace_id: &str,
     request: &WorkspaceImport,
 ) -> Result<WorkspaceImportResult, ApiError> {
+    super::transaction::import_transaction(state, |transaction| {
+        apply_workspace_import_in_transaction(transaction, workspace_id, request)
+    })
+}
+
+/// Applies resources on an already isolated import transaction.
+pub(crate) fn apply_workspace_import_in_transaction(
+    state: &AppState, workspace_id: &str, request: &WorkspaceImport,
+) -> Result<WorkspaceImportResult, ApiError> {
     validate_import_version(&request.version)?;
+    let (plan, _) = super::super::super::import_plan::build_workspace_import_plan(state, workspace_id, request)?;
+    if !plan.valid {
+        return Err(ApiError::Conflict("import is blocked by ambiguous identities or ownership".to_string()));
+    }
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
     let systems = persist_imported_systems(state, workspace_id, &prepared)?;
     persist_imported_resources(state, &prepared)?;
