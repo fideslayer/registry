@@ -699,6 +699,26 @@
         ],
         "summary": "List runs operation for the product API server.",
         "operationId": "list_runs",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "query",
+            "description": "Restricts results to Runs whose Flow belongs to this System id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flow_id",
+            "in": "query",
+            "description": "Restricts results to Runs created from this Flow id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Visible runs",

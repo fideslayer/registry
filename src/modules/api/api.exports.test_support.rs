@@ -15,6 +15,8 @@ pub(crate) use super::routes_settings_environment::{
 #[cfg(test)]
 pub(crate) use super::run_create_service::manager_start_payload;
 #[cfg(test)]
+pub(crate) use super::runs_route::ListRunsQuery;
+#[cfg(test)]
 pub(crate) use super::runs_status::{agent_report_score, infer_run_status, merge_from_manager};
 #[cfg(test)]
 pub(crate) use super::settings_service::validate_environment_settings as validate_environment_settings_for_test;
