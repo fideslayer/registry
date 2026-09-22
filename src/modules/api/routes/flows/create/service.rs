@@ -22,6 +22,7 @@ pub(crate) async fn create_flow(
         access_policy::SystemAction::EditFlow,
     )
     .await?;
+    crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&request.instructions).await?;
     let reports = state.with_db(load_reports)?;
     let flow = flow_for_create_request(request, system_id, Uuid::new_v4().to_string(), now_iso())?;
     validate_report_ids(
