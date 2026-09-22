@@ -58,6 +58,7 @@ fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String
         Query::select()
             .column(Alias::new("workspace_id"))
             .from(Alias::new("systems"))
+            .and_where(Expr::col(Alias::new("deleted_at")).is_null())
             .and_where(Expr::col(Alias::new("id")).eq(system_id))
             .to_owned(),
         |row| row.try_get(0),

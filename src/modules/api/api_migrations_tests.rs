@@ -12,6 +12,8 @@ mod migration_flow_instructions;
 #[path = "migration_schema/legacy_initial_schema.rs"]
 /// Verifies adoption of the prior initial `PostgreSQL` schema.
 mod migration_legacy_initial_schema;
+#[path = "migration_schema/system_delete.rs"]
+mod migration_system_delete;
 include!("system_name_uniqueness_tests.rs");
 include!("system_uuid_migration_tests.rs");
 

@@ -20,7 +20,7 @@ fn load_environment_settings_in_worker(
     if !environments.is_empty() {
         return Ok(EnvironmentSettings { environments });
     }
-    load_optional_json(
+    let mut settings: EnvironmentSettings = load_optional_json(
         db,
         Query::select()
             .column(Alias::new("data"))
@@ -28,5 +28,18 @@ fn load_environment_settings_in_worker(
             .and_where(Expr::col(Alias::new("key")).eq(ENVIRONMENT_SETTINGS_KEY))
             .to_owned(),
     )
-    .map(Option::unwrap_or_default)
+    .map(Option::unwrap_or_default)?;
+    let deleted_ids: Vec<String> = crate::modules::api::query::query_map(
+        db,
+        Query::select()
+            .expr(Expr::col(Alias::new("id")).cast_as(Alias::new("text")))
+            .from(Alias::new("systems"))
+            .and_where(Expr::col(Alias::new("deleted_at")).is_not_null())
+            .to_owned(),
+        |row| row.try_get(0),
+    )?;
+    settings.environments.retain(|environment| {
+        !deleted_ids.iter().any(|id| id == environment.reference.system_id())
+    });
+    Ok(settings)
 }

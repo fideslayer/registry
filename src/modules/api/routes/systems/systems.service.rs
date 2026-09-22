@@ -67,7 +67,7 @@ pub(crate) async fn update_system(
     update_system_name(state, &system_id, &name)?.ok_or(ApiError::NotFound)
 }
 
-/// Authorizes and removes one persisted System, returning whether it existed.
+/// Authorizes and soft-deletes an active System, retaining dependent audit records.
 pub(crate) async fn delete_system(
     state: &AppState,
     headers: &HeaderMap,

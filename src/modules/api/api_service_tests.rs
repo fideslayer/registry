@@ -38,6 +38,14 @@ mod runs_tests;
 mod runs_visibility_tests;
 #[path = "api_settings_tests.rs"]
 mod settings_tests;
+#[path = "api_system_delete_access_tests.rs"]
+mod system_delete_access_tests;
+#[path = "api_system_delete_assertions.rs"]
+mod system_delete_assertions;
+#[path = "api_system_delete_test_support.rs"]
+mod system_delete_test_support;
+#[path = "api_system_delete_tests.rs"]
+mod system_delete_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
 #[path = "api_systems_service_tests.rs"]
