@@ -58,7 +58,8 @@ pub(super) fn seed_visibility_fixture(state: &AppState) {
                 &r#"{"id":"run-billing","flow_id":"flow-billing","status":"running","created_at":"2026-08-10T00:00:00Z"}"#,
                 &"2026-08-10T00:00:00Z",
                 &"run-orphan",
-                &"flow-missing",
+                // Preserve a legacy orphaned JSON reference without violating the relational FK.
+                &"flow-checkout",
                 &r#"{"id":"run-orphan","flow_id":"flow-missing","status":"running","created_at":"2026-08-10T00:00:00Z"}"#,
                 &"2026-08-10T00:00:00Z",
             ],

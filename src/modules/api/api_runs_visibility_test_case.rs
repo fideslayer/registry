@@ -35,6 +35,19 @@ async fn list_runs_applies_filters_without_bypassing_authorization() {
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
     seed_visibility_fixture(&state);
+    state
+        .with_db(|db| {
+            let data: String = db
+                .query_one("SELECT data FROM runs WHERE id = 'run-orphan'", &[])?
+                .get(0);
+            let orphan: serde_json::Value = serde_json::from_str(&data)?;
+            assert_eq!(
+                orphan["flow_id"], "flow-missing",
+                "fixture must retain the orphaned payload"
+            );
+            Ok(())
+        })
+        .expect("orphan fixture readback");
 
     assert_eq!(run_ids(&state, None, None).await, vec!["run-checkout"]);
     assert_eq!(
