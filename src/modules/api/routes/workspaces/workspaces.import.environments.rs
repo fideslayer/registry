@@ -1,23 +1,16 @@
 use crate::modules::api::service::{ApiError, DeploymentEnvironment};
 
-/// Adds an import Environment or rejects a conflicting prompt for the same reference.
+/// Reconciles an Environment without transferring ownership between Systems.
 pub(super) fn merge_imported_environment(
     environments: &mut Vec<DeploymentEnvironment>,
     environment: &DeploymentEnvironment,
 ) -> Result<(), ApiError> {
-    if environments.iter().any(|existing| {
-        existing.reference == environment.reference && existing.prompt != environment.prompt
-    }) {
-        return Err(ApiError::BadRequest(format!(
-            "environment '{}:{}' already exists with different prompt",
-            environment.reference.system_id(),
-            environment.reference.key().as_str()
-        )));
-    }
-    if environments
-        .iter()
-        .all(|existing| existing.reference != environment.reference)
-    {
+    if let Some(existing) = environments.iter_mut().find(|entry| entry.reference.key() == environment.reference.key()) {
+        if existing.reference != environment.reference {
+            return Err(ApiError::Conflict("environment belongs to another System".to_string()));
+        }
+        existing.clone_from(environment);
+    } else {
         environments.push(environment.clone());
     }
     Ok(())

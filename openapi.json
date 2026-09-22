@@ -4657,9 +4657,27 @@
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
           },
+          "current_revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Digest of the current destination, used to detect stale approvals."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Existing destination identifier, absent for new resources."
+          },
           "instructions": {
             "type": "string",
             "description": "Holds the `instructions` value."
+          },
+          "mermaid_flowchart": {
+            "type": "string",
+            "description": "Proposed diagram, included in approval identity."
           },
           "name": {
             "type": "string",
@@ -4709,6 +4727,16 @@
             "description": "Holds the `flows_create` value.",
             "minimum": 0
           },
+          "flows_unchanged": {
+            "type": "integer",
+            "description": "Existing Flows with identical portable content.",
+            "minimum": 0
+          },
+          "flows_update": {
+            "type": "integer",
+            "description": "Existing Flows whose portable content changes.",
+            "minimum": 0
+          },
           "systems_create": {
             "type": "integer",
             "description": "Holds the `systems_create` value.",
@@ -4732,6 +4760,13 @@
           "action": {
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Existing destination identity for stale-plan detection."
           },
           "name": {
             "type": "string",

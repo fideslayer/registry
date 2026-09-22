@@ -33,10 +33,11 @@ fn prepare_system(
     imported: &WorkspaceExportSystem,
 ) -> Result<(System, PreparedImportSystem), ApiError> {
     let system = imported_system(state, workspace_id, imported)?;
+    let existing = state.with_db(crate::modules::api::service::load_flows)?;
     let flows = imported
         .flows
         .iter()
-        .map(|flow| imported_flow(flow, &system.id))
+        .map(|flow| imported_flow(flow, &system.id, &existing))
         .collect::<Result<Vec<_>, _>>()?;
     let environments = imported
         .environments
