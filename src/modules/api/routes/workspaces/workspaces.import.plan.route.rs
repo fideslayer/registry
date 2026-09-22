@@ -29,10 +29,13 @@ pub(crate) async fn plan_workspace_import(
     Json(request): Json<WorkspaceImport>,
 ) -> Result<Json<WorkspaceImportPlan>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
-    super::super::import::validate_flow_budgets(&request).await?;
     let (mut plan, fingerprint) = build_workspace_import_plan(&state, &workspace_id, &request)?;
+    plan.validate_flow_budgets().await?;
     let plan_id = uuid::Uuid::new_v4().to_string();
     plan.plan_id.clone_from(&plan_id);
-    persist_plan(&state, &plan_id, &workspace_id, &request, &fingerprint)?;
+    super::super::import::import_transaction(&state, |transaction| {
+        super::require_fingerprint(transaction, &workspace_id, &request, &fingerprint)?;
+        persist_plan(transaction, &plan_id, &workspace_id, &request, &fingerprint)
+    })?;
     Ok(Json(plan))
 }

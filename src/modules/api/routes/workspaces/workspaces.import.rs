@@ -12,18 +12,11 @@ use axum::{
 /// Provides named workspace import operations.
 mod operations;
 
-/// Validates every imported Flow before any resources or plans are persisted.
-pub(crate) async fn validate_flow_budgets(request: &WorkspaceImport) -> Result<(), ApiError> {
-    for system in &request.systems {
-        for flow in &system.flows {
-            crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
-        }
-    }
-    Ok(())
-}
+#[cfg(test)]
+pub(crate) use operations::apply_workspace_import;
 
 pub(crate) use operations::{
-    apply_workspace_import, apply_workspace_import_in_transaction, import_transaction, prepare_import, validate_import_version,
+    apply_workspace_import_in_transaction, import_transaction, prepare_import, validate_import_version,
 };
 
 /// Reconciles Registry-owned data in an authorized Workspace while preserving existing identities.
@@ -41,6 +34,11 @@ pub(crate) async fn import_workspace(
     Json(request): Json<WorkspaceImport>,
 ) -> Result<Json<WorkspaceImportResult>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
-    validate_flow_budgets(&request).await?;
-    Ok(Json(apply_workspace_import(&state, &workspace_id, &request)?))
+    let (plan, fingerprint) = super::import_plan::build_workspace_import_plan(&state, &workspace_id, &request)?;
+    plan.validate_flow_budgets().await?;
+    let result = import_transaction(&state, |transaction| {
+        super::import_plan::require_fingerprint(transaction, &workspace_id, &request, &fingerprint)?;
+        apply_workspace_import_in_transaction(transaction, &workspace_id, &request)
+    })?;
+    Ok(Json(result))
 }

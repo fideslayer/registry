@@ -5,6 +5,7 @@ use super::{
 use super::super::super::export::{WorkspaceImport, WorkspaceImportResult};
 use crate::modules::api::service::{ApiError, AppState};
 
+#[cfg(test)]
 /// Validates and applies one Registry-owned workspace import.
 pub(crate) fn apply_workspace_import(
     state: &AppState,
@@ -27,7 +28,7 @@ pub(crate) fn apply_workspace_import_in_transaction(
     }
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
     let systems = persist_imported_systems(state, workspace_id, &prepared)?;
-    persist_imported_resources(state, &prepared)?;
+    persist_imported_resources(state, &prepared, &plan.unchanged_flow_ids())?;
     Ok(WorkspaceImportResult {
         workspace_id: workspace_id.to_string(),
         systems,

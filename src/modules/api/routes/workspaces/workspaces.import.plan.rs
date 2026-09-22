@@ -29,6 +29,10 @@ mod route;
 /// Transitions persisted workspace-import plan decisions.
 mod transition;
 
+#[path = "workspaces.import.plan.budget.rs"]
+/// Validates only authoritative writes and binds validation to the applied snapshot.
+mod budget;
+pub(super) use budget::require_fingerprint;
 pub(super) use builder::build_workspace_import_plan;
 pub(super) use contracts::StoredWorkspaceImportPlan;
 pub(super) use persistence::load_plan;
