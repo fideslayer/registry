@@ -11,6 +11,7 @@ use crate::modules::api::service::{
 pub(super) fn persist_imported_resources(
     state: &AppState,
     prepared: &[(System, PreparedImportSystem)],
+    unchanged_flow_ids: &HashSet<String>,
 ) -> Result<(), ApiError> {
     let persisted_system_ids = load_systems(state)?
         .into_iter()
@@ -24,7 +25,9 @@ pub(super) fn persist_imported_resources(
             .collect::<Vec<_>>();
         for (_, system_data) in prepared {
             for flow in &system_data.flows {
-                save_flow(db, flow)?;
+                if !unchanged_flow_ids.contains(&flow.id) {
+                    save_flow(db, flow)?;
+                }
             }
             for environment in &system_data.environments {
                 merge_imported_environment(&mut environments, environment)?;

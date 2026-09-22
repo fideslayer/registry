@@ -56,7 +56,11 @@ pub(crate) async fn decide_workspace_import(
             }))
         }
         WorkspaceImportDecision::Approve => {
-            super::import::validate_flow_budgets(&stored.document).await?;
+            let (plan, fingerprint) = super::import_plan::build_workspace_import_plan(&state, &workspace_id, &stored.document)?;
+            if fingerprint != stored.fingerprint {
+                return Err(ApiError::Conflict("import plan is stale; create a new plan before approving".to_string()));
+            }
+            plan.validate_flow_budgets().await?;
             approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
         }
     }

@@ -26,7 +26,6 @@ pub(crate) async fn update_flow(
     request: UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
     let persisted = load_persisted_flow(state, flow_id)?;
-    let instructions_changed = request.instructions.as_deref().is_some_and(|value| value != persisted.instructions);
     let flow = flow_for_update_request(persisted, &request)?;
     let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
     require_system_action(
@@ -36,9 +35,7 @@ pub(crate) async fn update_flow(
         access_policy::SystemAction::EditFlow,
     )
     .await?;
-    if instructions_changed {
-        crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
-    }
+    crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
     let reports = state.with_db(load_reports)?;
     validate_report_ids(&flow.report_ids, system_id, &reports)?;
     state.with_db(|db| save_flow(db, &flow))?;

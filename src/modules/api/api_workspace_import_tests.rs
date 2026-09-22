@@ -1,4 +1,6 @@
 use super::*;
+#[path = "api_workspace_import_budget_tests.rs"]
+mod budget_tests;
 use axum::{extract::Path, routing::get, Json, Router};
 use std::sync::Arc;
 

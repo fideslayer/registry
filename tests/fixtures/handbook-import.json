@@ -1,0 +1,141 @@
+{
+  "version": "2.0.0",
+  "systems": [
+    {
+      "name": "fideslayer",
+      "environments": {
+        "local": {
+          "prompt": "Go to http://host.docker.internal:5173. Use the FidesLayer homepage there as the target."
+        }
+      },
+      "flows": [
+        {
+          "name": "Assistant answers an authorized workspace question after login and reload",
+          "instructions": "/flow:Assistant is ready after first login without reconnect\n\nAfter that Flow completes, identify the Systems visible in the selected workspace through its authenticated Systems list. Ask the assistant to list the Systems in that workspace using its tools, and verify a completed, non-empty answer agrees with that list, including an explicitly empty workspace when appropriate. Require sanitized runtime or trace evidence that an authenticated read tool succeeded; a greeting or ungrounded answer alone is insufficient. Reload the same page in the same browser context, verify the assistant returns to Ready without reconnect or another login, and repeat the read-only question with the same grounding and tool-success checks. If tool evidence is unavailable, report that verification as blocked, not passed. Do not require the previous conversation to persist. Do not create, edit, delete, or run product resources."
+        },
+        {
+          "name": "Assistant is ready after first login without reconnect",
+          "instructions": "/flow:login-email-otp\n\nRun the prerequisite in a fresh isolated browser context using the selected Environment and an authorized test account with no pre-existing assistant MCP grant. Establish that grant precondition through authorized test setup; do not revoke a real user grant. If it cannot be established, report this first-authorization scenario as blocked rather than substituting an already-consented account. After login completes, verify the selected workspace loads and the FidesLayer agent reaches Ready with an enabled chat input without a second authentication or consent journey. If Assistant permission needed, a reauthentication state, or Reconnect assistant appears, capture sanitized evidence and fail this Flow immediately. Do not activate reconnect to turn this result into a pass. Do not modify product resources or start Runs."
+        },
+        {
+          "name": "Authenticate and open FidesLayer",
+          "instructions": "/login-email-otp\n\nAfter that Flow completes, open the workspace named `My workspace`.\n\nOpen the System named `fideslayer`.\n\nVerify that the System detail page is displayed and identifies the `fideslayer` System."
+        },
+        {
+          "name": "authenticated-run-history",
+          "instructions": "Use the FidesLayer login flow to sign in through the passwordless email OTP journey. Once authentication completes, navigate to /ws_fb1245ea-830b-48eb-bb24-714e5ec0f2f7/a465e540-f2ea-ed65-bae7-21040ece53f0/runs/history. Verify that the Run History page is visible and that the user can see all available run-history records. Do not modify, delete, or start any runs."
+        },
+        {
+          "name": "Compose cross-System Flows using system-qualified references",
+          "instructions": "/flow:login-email-otp\n\nAfter login completes, verify that a Flow can reference an authorized Flow belonging to another System in the same workspace using the exact syntax `/flow:<system>:<flow-name>`, where <system> is the referenced System name and <flow-name> is the referenced Flow name. The syntax examples below are test inputs to author, not prerequisites of this verification Flow.\n\nUse two authorized test Systems with a harmless reusable Flow in the source System. In the destination System, create a test Flow whose instructions include the source Flow's system-qualified reference. Verify that Flow autocomplete identifies both the source System and Flow and inserts the qualified reference. Save the destination Flow and reload it; verify the reference is preserved and resolves to the intended source Flow without copying or moving that Flow into the destination System.\n\nVerify the same cross-System composition can be created through authenticated MCP discovery and Flow creation, without rejection solely because the selected Flow belongs to another System. Execute only the harmless test composition and verify the referenced source Flow runs in the declared order, followed by the destination Flow's remaining steps. Use run evidence to confirm the actual source System and Flow, not merely that the reference text was saved.\n\nVerify that identically named Flows in different Systems resolve according to the explicit System qualifier, while existing unqualified local references remain compatible. Verify that nonexistent, ambiguous, or unauthorized references produce actionable errors rather than selecting a different Flow or exposing inaccessible Flow contents. Use approved test fixtures for authorization checks; do not alter real-user permissions. Do not modify unrelated resources or execute destructive Flows. If the required test fixtures or permissions are unavailable, report the affected checks as blocked."
+        },
+        {
+          "name": "Correlate assistant authorization failures with safe diagnostics",
+          "instructions": "Observe a real assistant authorization failure in an isolated browser using an authorized test account and approved setup in the selected Environment. Do not revoke a real-user grant or weaken authentication to induce it. Record the UTC time window, the failed operation, and a safe opaque correlation identifier if available; never record OTPs, tokens, cookies, authorization codes, or raw mailbox content. Using authorized Grafana access, locate telemetry for that exact transaction. Verify it distinguishes assistant MCP token acquisition from Registry API token acquisition and identifies the failure category and intended audience or token purpose. Require safe transaction correlation and trusted opaque principal attribution from an authenticated boundary where identity is available; anonymous diagnostic payloads must not be treated as proof of user identity. A domain-level consent_required event matched only by time is insufficient. Verify credential material and unnecessary personal data are absent from the correlated diagnostic fields. Missing attribution or token-purpose context fails this coverage and must be reported as an observability gap. Missing access or inability to establish the failure precondition is blocked, never passed. Do not change logging configuration, grants, or product resources during this verification."
+        },
+        {
+          "name": "Create a Report from a System page",
+          "instructions": "/flow:Authenticate and open FidesLayer\n\nAfter that Flow completes, use the System page's Create button to open its menu and select Create report. On the report form, enter the intended report name, optional description, and report template content, then submit with the visible Save report action. Verify the report is created successfully. Navigate to the selected System's Reports page and verify that the new report appears there with its exact name. Do not create, edit, delete, or run any other System resources."
+        },
+        {
+          "name": "create-system",
+          "instructions": "/login-email-otp\n\nAfter that Flow completes, use the authenticated FidesLayer home page. Locate the plus button in the top-right corner and activate it. In its menu, select Create System. Enter the intended System name supplied for this Flow, submit the create action, and verify that the newly created System appears in the selected workspace's Systems list with that exact name. Record that newly created System as the selected System for any subsequent composed Flow."
+        },
+        {
+          "name": "Delete a System from its Settings page",
+          "instructions": "/create-system\n\nAfter that Flow completes, use the newly created System's three-dot actions menu from the selected workspace's Systems list and select Settings. Verify that the browser navigates to that new System's Settings page at `/<workspace>/systems/<system>/settings`. Scroll to the absolute bottom of the page. Verify that a Delete System button is visible. Activate it and verify that a confirmation modal opens. Verify that the modal requires the exact displayed name of the newly created System before its final Delete button is enabled. Enter that exact System name, verify the final Delete button becomes enabled, then activate it. Verify the System is deleted: the Settings route no longer resolves for that System and the deleted System no longer appears in the selected workspace's Systems list. This Flow intentionally performs a destructive deletion; do not delete any System other than the newly created System confirmed in the modal."
+        },
+        {
+          "name": "Expand the agent sidebar to full width",
+          "instructions": "/dsr Open FidesLayer and have a short chat with the user-facing agent. Resize the agent sidebar beyond 70% of the screen width. Verify that it transitions to a full-width agent view that looks exactly like the FidesLayer sidebar, occupying the full width."
+        },
+        {
+          "name": "export-workspace-json",
+          "instructions": "Export the selected FidesLayer workspace as JSON. Open the workspace settings or management area, choose the workspace export action, select JSON if a format choice is presented, and download the export. Verify that a JSON file was produced for the current workspace. Do not modify, delete, or import any workspace data."
+        },
+        {
+          "name": "Generate and view a Mermaid diagram for an existing Flow",
+          "instructions": "/flow:Authenticate and open FidesLayer\n/flow:Navigate to System flows from a System page\n\nAfter those Flows complete, choose an existing Flow from the selected System's scoped Flows view and open its Flow detail page. Verify the page identifies the selected Flow. Locate the visible Generate Mermaid control and activate it. Verify generation completes successfully, then verify the Flow detail page displays the generated Mermaid diagram. Reload the Flow detail page and verify the same diagram remains visible for the selected Flow. Do not edit the Flow's name or reusable instruction, delete any Flow, or run any Flow.",
+          "mermaid_flowchart": "graph TD; A[Authenticate and open FidesLayer] --> B[Navigate to System flows from a System page]; B --> C[Choose an existing Flow from scoped Flows view]; C --> D[Open Flow detail page]; D --> E[Verify Flow identification]; E --> F[Locate Generate Mermaid control]; F --> G[Activate Generate Mermaid]; G --> H[Verify generation completes]; H --> I[Verify Mermaid diagram displays]; I --> J[Reload Flow detail page]; J --> K[Verify same diagram visible];"
+        },
+        {
+          "name": "Hide question suggestions immediately when a user sends a message",
+          "instructions": "/flow:login-email-otp\n\nAfter login completes, open the user-facing agent in the web in a fresh conversation. Verify that question suggestions are visible. Send a harmless message such as \"hi\". The moment the message is submitted, verify that all question suggestions disappear, without waiting for the assistant response. Verify that the submitted user message is visible and that the suggestions remain hidden during and after the response and when sending follow-up messages.\n\nCover the Send button and supported keyboard submission, and selecting a suggestion if it directly sends a message, using a fresh conversation for each initial submission. If selecting a suggestion only populates the input, submit the populated message before expecting the suggestions to disappear. Capture evidence before submission and immediately after submission; checking only after the response is insufficient. Do not modify unrelated product resources or start Runs."
+        },
+        {
+          "name": "Homepage agent replies to greeting",
+          "instructions": "First call /login-email-otp. After that Flow completes, navigate to the FidesLayer homepage using the target-specific access instructions supplied by the selected Registry-owned Environment. Verify the FidesLayer agent is visible and available. Send the exact message \"hi\" using the agent's chat input. Verify that the agent produces a non-empty assistant response to that message. Success criteria: the homepage renders the agent UI; the user message \"hi\" is visible in the conversation; and a subsequent assistant message with non-empty text is visible. Capture a screenshot after the response and report the observed assistant response text plus pass/fail evidence. Do not modify product data, create flows, delete flows, or start runs."
+        },
+        {
+          "name": "login-email-otp",
+          "instructions": "Open the home page. Expect an email-entry sign-in surface. Sign in using any authorized mailbox available to the agent. Submit that mailbox address through the passwordless email OTP flow, retrieve only the newly issued OTP from the selected mailbox, enter it in the same authentication transaction, and verify that the authenticated home page opens. Do not reuse an OTP from an earlier transaction."
+        },
+        {
+          "name": "Manage existing flows from the Flows page",
+          "instructions": "Navigate to the System's Flows page. Verify the page lists the existing flows for that System. Open an existing Flow, edit both its name and reusable instruction, save the changes, and confirm the updated values are displayed after returning to the Flows page or reloading. Do not create, delete, or run any flows."
+        },
+        {
+          "name": "Navigate to System flows from a System page",
+          "instructions": "From a System page, locate and activate the Flows button. Verify it navigates to the flows view scoped to the same System."
+        },
+        {
+          "name": "Navigate to System reports from a System page",
+          "instructions": "From the System page, locate the button or navigation option for Reports. Verify it is visible and available. Activate it, then verify the Reports page opens scoped to the same System. Do not create, edit, delete, or run any flows or reports."
+        },
+        {
+          "name": "Open System settings from a workspace home System card",
+          "instructions": "/login-email-otp\n\nAfter that Flow completes, use the authenticated FidesLayer home page. Verify that the selected workspace's Systems are displayed as System cards. On one System card, open its three-dot actions menu and verify that Settings is an available option. Select Settings. Verify that the browser navigates to `/<workspace>/systems/<system>/settings`, where `<workspace>` and `<system>` are the selected card's actual route identifiers, and that the Settings page is scoped to the same System. Do not create, edit, delete, export, or import any workspace or System data."
+        },
+        {
+          "name": "Preview and apply a Handbook import from Workspace Settings",
+          "instructions": "/flow:login-email-otp\n\nAfter that Flow completes, open the selected workspace's Settings or management area and start the Handbook import action. Select the supplied valid `main.json` document. Before any mutation, verify that the review page shows summary counts for creates, updates, and unchanged resources; displays blockers and conflicts prominently; and groups proposed changes by System with verbose Flow content collapsed by default and expandable for exact inspection.\n\nIf the plan has blockers or conflicts, verify that applying the import is unavailable and do not mutate the workspace. Otherwise, explicitly approve the clean import. Verify a successful applied result is displayed with links to every created or updated System. Export the selected workspace as JSON and verify it semantically matches the imported document: collection ordering and omitted null optional fields may differ, but Systems, Flows, Environments, names, instructions, relationships, and declared configuration must match. Do not create, edit, delete, or run unrelated resources."
+        },
+        {
+          "name": "Reconnect the assistant after an authorization failure",
+          "instructions": "Use an isolated browser and an authorized test account in the selected Environment, with a signed-in workspace and an assistant-specific authorization failure established by approved test setup. The workspace must remain usable while the assistant displays Assistant permission needed or its reauthentication state and a Reconnect assistant control. If this precondition is absent, report the recovery scenario as blocked; never revoke real-user grants or fabricate successful network responses to induce it. Record the original failure separately from recovery. Activate Reconnect assistant and complete any required provider authorization using only the current transaction and an authorized mailbox. Verify return to the same workspace, agent Ready, an enabled chat input, and a completed read-only tool-backed answer about the workspace Systems that agrees with the authenticated Systems list. Reload and verify the agent remains Ready. A recovered session does not change the first-login regression result to passed. Do not modify product resources, expose credentials, or start Runs."
+        },
+        {
+          "name": "Return to the workspace page from System Settings with the FidesLayer logo",
+          "instructions": "/flow:Open System settings from a workspace home System card\n\nAfter that Flow completes, activate the FidesLayer website logo in the System Settings page header. Verify that the browser navigates back to the selected workspace page at `/<workspace>` and that the workspace's Systems list is displayed. Do not create, edit, delete, export, or import any workspace or System data."
+        },
+        {
+          "name": "use the /create-new-flow-page to go to a",
+          "instructions": "use the /create-new-flow-page to go to a new flow page, when starting to write a flow and writing the char '/' there should be a autocomplicaiton that will suggest link to flows, when pressing one of the flow its will write it and mark is e.g. if starting to write \"/ot\" it will suggest to complet to the \"/otp-login\" flow"
+        },
+        {
+          "name": "Use the FidesLayer login flow to sign in",
+          "instructions": "Use the FidesLayer login flow to sign in, then verify that the authenticated workspace dashboard is displayed."
+        },
+        {
+          "name": "Use the user-facing agent to generate and render Mermaid for a Flow without one",
+          "instructions": "/dsr A selected System has an existing Flow with no persisted Mermaid diagram, and that Flow is available in the user-facing agent's authorized context.\n\nAsk the user-facing agent to generate a Mermaid diagram for the selected Flow. Wait for the agent to report completion, then confirm that the selected Flow has a persisted, non-empty Mermaid diagram. Do not edit the Flow's name or instructions, create a replacement Flow, delete any Flow, or start a Run.\n\n/dsr The selected Flow's detail page is open.\n\nVerify that the page identifies the selected Flow and renders its persisted Mermaid diagram. Reload the same Flow detail page and verify that the same rendered diagram remains visible.",
+          "mermaid_flowchart": "flowchart TD\n  discover[\"DSR: select a Flow without Mermaid\"] --> select[\"Select the existing Flow\"]\n  select --> request[\"Ask the user-facing agent to generate Mermaid\"]\n  request --> wait[\"Wait for agent completion\"]\n  wait --> persist[\"Confirm the diagram is persisted\"]\n  persist --> detail[\"DSR: open the selected Flow detail page\"]\n  detail --> render[\"Verify the Mermaid diagram renders\"]\n  render --> reload[\"Reload and verify it remains visible\"]"
+        },
+        {
+          "name": "View an existing Flow Mermaid diagram",
+          "instructions": "/flow:Authenticate and open FidesLayer\n/flow:Navigate to System flows from a System page\n\nAfter those Flows complete, choose an existing Flow from the selected System's scoped Flows view and open its Flow detail page. Verify the page identifies the selected Flow. If the Flow has an existing Mermaid diagram, locate its Mermaid diagram section and verify the rendered diagram is visible and corresponds to that Flow's persisted Mermaid content. If no Mermaid diagram exists, verify the page clearly indicates that no Mermaid diagram is available. Do not generate, edit, delete, or run any Flow."
+        },
+        {
+          "name": "when getting to the system page we shoul",
+          "instructions": "when getting to the system page we should have the option to get to the runs page of the system in url /&lt;workspace&gt;/systems/&lt;systemid&gt;/runs and in this page we have an option to navigate to /&lt;workspace&gt;/systems/&lt;systemid&gt;/runs/history to see all the runs of this system with advanced filtering and sorting options"
+        }
+      ]
+    },
+    {
+      "name": "gateway-mcp",
+      "environments": {},
+      "flows": [
+        {
+          "name": "Authenticated list runs filters by system and flow",
+          "instructions": "Authenticate to Gateway MCP, call list_runs, validate filtering by system_id and flow_id.",
+          "mermaid_flowchart": "flowchart TD\n  A[Authenticate to Gateway MCP] --> B[Invoke list_runs]\n  B --> C[Run unfiltered query]\n  C --> D[Filter by system_id]\n  D --> E[Filter by flow_id]\n  E --> F[Filter by system_id and flow_id]\n  F --> G[Verify filtered results are authorized subsets]\n  G --> H[Report pass or fail]"
+        }
+      ]
+    },
+    {
+      "name": "user facing agent in the web",
+      "environments": {},
+      "flows": []
+    }
+  ]
+}
