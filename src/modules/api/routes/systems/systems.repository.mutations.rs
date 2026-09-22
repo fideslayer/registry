@@ -49,6 +49,7 @@ pub(crate) fn update_system_name(
             Query::update()
                 .table(Alias::new(SYSTEMS))
                 .value(Alias::new("name"), name)
+                .and_where(Expr::col(Alias::new("deleted_at")).is_null())
                 .and_where(Expr::col(Alias::new("id")).eq(system_id))
                 .returning(Query::returning().exprs([
                     system_id_as_text(),
@@ -61,14 +62,16 @@ pub(crate) fn update_system_name(
     })
 }
 
-/// Removes one persisted System.
+/// Tombstones a System while retaining its identity and dependent audit records.
 pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         Ok(execute(
             db,
-            Query::delete()
-                .from_table(Alias::new(SYSTEMS))
+            Query::update()
+                .table(Alias::new(SYSTEMS))
+                .value(Alias::new("deleted_at"), Utc::now().to_rfc3339())
+                .and_where(Expr::col(Alias::new("deleted_at")).is_null())
                 .and_where(Expr::col(Alias::new("id")).eq(system_id))
                 .to_owned(),
         )? > 0)

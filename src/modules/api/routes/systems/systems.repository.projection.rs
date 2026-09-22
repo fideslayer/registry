@@ -11,6 +11,7 @@ pub(super) fn system_select() -> sea_query::SelectStatement {
         .expr(system_id_as_text())
         .columns([Alias::new("name"), Alias::new("workspace_id")])
         .from(Alias::new(SYSTEMS))
+        .and_where(Expr::col(Alias::new("deleted_at")).is_null())
         .to_owned()
 }
 
