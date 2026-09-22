@@ -2,6 +2,14 @@ use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use serde::Deserialize;
 use validify::Validify;
 
+/// Rejects blank instructions without normalizing meaningful source whitespace.
+fn non_blank_instructions(value: &str) -> Result<(), validify::ValidationError> {
+    if value.trim().is_empty() {
+        return Err(validify::ValidationError::new_field("required"));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 #[path = "update.request_tests.rs"]
 mod tests;
@@ -27,8 +35,7 @@ pub(crate) struct UpdateFlowRequest {
     /// credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
     #[serde(default)]
-    #[modify(trim)]
-    #[validate(length(min = 1))]
+    #[validate(length(min = 1), custom(non_blank_instructions))]
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
     #[cfg_attr(
