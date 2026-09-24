@@ -11,7 +11,7 @@ fn flow(id: &str, name: &str, instructions: &str, mermaid: &str) -> Flow {
         instructions: instructions.to_string(),
         mermaid_flowchart: mermaid.to_string(),
         report_ids: Vec::new(),
-        tags: Vec::new(),
+        tags: crate::modules::api::tags::Tags::default(),
         created_at: "ignored".to_string(),
     }
 }

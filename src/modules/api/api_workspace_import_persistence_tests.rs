@@ -53,7 +53,11 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                     name: "Checkout flow".to_string(),
                     instructions: "Complete checkout.".to_string(),
                     mermaid_flowchart: Some("flowchart TD\nStart --> Complete".to_string()),
-                    tags: vec!["checkout".to_string(), "smoke".to_string()],
+                    tags: crate::modules::api::tags::Tags::try_from(vec![
+                        "checkout".to_string(),
+                        "smoke".to_string(),
+                    ])
+                    .expect("import tags"),
                 }],
                 environments: std::collections::BTreeMap::from([(
                     "staging".to_string(),
@@ -77,7 +81,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         flows[0].mermaid_flowchart,
         "flowchart TD\nStart --> Complete"
     );
-    assert_eq!(flows[0].tags, ["checkout", "smoke"]);
+    assert_eq!(flows[0].tags.as_ref(), ["checkout", "smoke"]);
     let environments = state
         .with_db(load_environment_settings_for_test)
         .expect("load environments");

@@ -2689,13 +2689,8 @@
             "description": "Owning System id for this Flow."
           },
           "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "User-assigned labels for finding and grouping reusable Flows.",
-            "maxItems": 20,
-            "minItems": 0
+            "$ref": "#/components/schemas/Tags",
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },
@@ -3196,13 +3191,8 @@
             "description": "Owning System id. Product authorization is scoped to this shared System resource."
           },
           "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "User-assigned labels for finding and grouping reusable Flows.",
-            "maxItems": 20,
-            "minItems": 0
+            "$ref": "#/components/schemas/Tags",
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },
@@ -4137,6 +4127,13 @@
           "viewer"
         ]
       },
+      "Tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Validated, deduplicated collection of user-assigned labels for finding and grouping resources.\n\nConstruction trims whitespace, drops blank entries, rejects at most 20 raw entries and\ntags longer than 64 Unicode scalars, and deduplicates case-insensitively while retaining\nthe first display spelling and input order."
+      },
       "TokenPurpose": {
         "type": "string",
         "description": "Token audiences classified by their application role, without arbitrary client text.",
@@ -4268,16 +4265,15 @@
             "description": "Optional replacement active Report identifiers owned by the Flow System."
           },
           "tags": {
-            "type": [
-              "array",
-              "null"
-            ],
-            "items": {
-              "type": "string"
-            },
-            "description": "Optional replacement user-assigned Flow labels.",
-            "maxItems": 20,
-            "minItems": 0
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Tags",
+                "description": "Optional replacement user-assigned Flow labels."
+              }
+            ]
           }
         }
       },
@@ -4422,10 +4418,7 @@
             "description": "Holds the `name` value."
           },
           "tags": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
+            "$ref": "#/components/schemas/Tags",
             "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }

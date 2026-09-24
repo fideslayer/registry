@@ -1,4 +1,5 @@
 use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
+use crate::modules::api::tags::Tags;
 use serde::Deserialize;
 use validify::Validify;
 
@@ -52,6 +53,5 @@ pub(crate) struct UpdateFlowRequest {
     pub(crate) report_ids: Option<Vec<String>>,
     /// Optional replacement user-assigned Flow labels.
     #[serde(default)]
-    #[schema(max_items = 20, min_items = 0)]
-    pub(crate) tags: Option<Vec<String>>,
+    pub(crate) tags: Option<Tags>,
 }

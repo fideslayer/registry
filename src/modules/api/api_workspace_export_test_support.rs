@@ -54,7 +54,11 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
                     instructions: "Complete checkout.".to_string(),
                     mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
                     report_ids: Vec::new(),
-                    tags: vec!["checkout".to_string(), "smoke".to_string()],
+                    tags: crate::modules::api::tags::Tags::try_from(vec![
+                        "checkout".to_string(),
+                        "smoke".to_string(),
+                    ])
+                    .expect("export tags"),
                     created_at: "2026-01-02T00:00:00Z".to_string(),
                 },
             )?;
@@ -67,7 +71,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
                     instructions: "Create an account.".to_string(),
                     mermaid_flowchart: String::new(),
                     report_ids: Vec::new(),
-                    tags: Vec::new(),
+                    tags: crate::modules::api::tags::Tags::default(),
                     created_at: "2026-01-01T00:00:00Z".to_string(),
                 },
             )?;

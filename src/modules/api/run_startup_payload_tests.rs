@@ -9,7 +9,7 @@ fn startup_task_includes_report_template_for_agent_answers() {
         instructions: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: vec!["report-checkout".to_string()],
-        tags: Vec::new(),
+        tags: crate::modules::api::tags::Tags::default(),
         created_at: now_iso(),
     };
     let run = Run {
