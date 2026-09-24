@@ -1,6 +1,13 @@
 use crate::modules::api::service::{DeploymentEnvironment, Report};
 
 #[test]
+fn require_flow_instructions_rejects_blank_and_whitespace_only_content() {
+    assert!(super::require_flow_instructions("").is_err());
+    assert!(super::require_flow_instructions("   \n\t").is_err());
+    assert!(super::require_flow_instructions("Verify checkout").is_ok());
+}
+
+#[test]
 fn flow_report_links_reject_missing_and_cross_system_reports() {
     let reports = vec![Report {
         id: "report-system-a".to_string(),

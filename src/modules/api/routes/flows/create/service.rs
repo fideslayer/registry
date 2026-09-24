@@ -5,9 +5,10 @@ use super::{
     ApiError, AppState, CreateFlowRequest, Flow, Uuid,
 };
 use crate::modules::api::service::flows_route_service::{
-    access_policy, flowchart::validate_mermaid_flowchart, validate_report_ids,
+    access_policy,
+    content::{new_flow, FlowIdentity, RequiredFlowContent},
+    validate_report_ids,
 };
-
 
 /// Validates, authorizes, and persists a newly created flow.
 pub(crate) async fn create_flow(
@@ -36,38 +37,39 @@ pub(crate) async fn create_flow(
     Ok(flow)
 }
 
-/// Performs the `flow_for_create_request` internal operation.
-fn flow_for_create_request(
+/// Builds a new Flow from a create request, falling back to a goal-based name when blank.
+pub(crate) fn flow_for_create_request(
     request: CreateFlowRequest,
     system_id: String,
     id: String,
     created_at: String,
 ) -> Result<Flow, ApiError> {
-    if request.instructions.trim().is_empty() {
-        return Err(ApiError::BadRequest("instructions is required".to_string()));
-    }
+    let name = request
+        .name
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| truncate(&request.instructions, 40));
+    let mermaid_flowchart = request.mermaid_flowchart.as_deref().map(str::to_string);
 
-    Ok(Flow {
-        id,
-        system_id: Some(system_id),
-        name: request
-            .name
-            .filter(|value| !value.trim().is_empty())
-            .unwrap_or_else(|| truncate(&request.instructions, 40)),
-        instructions: request.instructions,
-        mermaid_flowchart: request
-            .mermaid_flowchart
-            .as_deref()
-            .map(validate_mermaid_flowchart)
-            .transpose()?
-            .unwrap_or_default(),
-        report_ids: request.report_ids,
-        tags: request.tags,
-        created_at,
-    })
+    new_flow(
+        FlowIdentity {
+            id,
+            system_id,
+            report_ids: request.report_ids,
+            created_at,
+        },
+        RequiredFlowContent {
+            name,
+            instructions: request.instructions,
+            mermaid_flowchart,
+            tags: request.tags,
+        },
+    )
 }
-
 
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_update_tests.rs"]
+mod update_tests;

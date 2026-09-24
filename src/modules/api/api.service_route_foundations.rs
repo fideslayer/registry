@@ -33,7 +33,7 @@ mod flows_update_controller;
 mod flows_update_request;
 #[path = "routes/flows/update.service.rs"]
 /// Provides internal `flows_update_service` behavior.
-mod flows_update_service;
+pub(crate) mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]
 /// Provides internal `health_route` behavior.
 mod health_route;

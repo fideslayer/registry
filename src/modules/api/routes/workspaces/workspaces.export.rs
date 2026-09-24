@@ -29,3 +29,7 @@ pub(crate) use contracts::{
 };
 pub(crate) use handler::{__path_export_workspace, export_workspace};
 pub(crate) use import::{WorkspaceImport, WorkspaceImportResult};
+
+/// Exposes the production export projection to the import module's roundtrip tests.
+#[cfg(test)]
+pub(in crate::modules::api::service::workspaces_route) use projection::export_systems;

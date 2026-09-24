@@ -6,7 +6,7 @@ use super::{WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSyst
 ///
 /// Lowercase names retain human-friendly grouping. Derived ordering breaks ties
 /// with exact names and every exported child field in declaration order.
-pub(super) fn export_systems(
+pub(in crate::modules::api::service::workspaces_route) fn export_systems(
     systems: Vec<System>,
     flows: &[Flow],
     environments: &[DeploymentEnvironment],
