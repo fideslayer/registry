@@ -46,6 +46,9 @@ pub(crate) struct WorkspaceExportFlow {
     /// Optional validated Mermaid source for rendering the Flow's composition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) mermaid_flowchart: Option<String>,
+    /// User-assigned labels for finding and grouping reusable Flows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) tags: Vec<String>,
 }
 
 /// Portable Environment data which is scoped by its containing System.

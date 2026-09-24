@@ -36,6 +36,10 @@ pub(crate) struct CreateFlowRequest {
     /// Active Report identifiers owned by the same System as this Flow.
     #[serde(default)]
     pub(crate) report_ids: Vec<String>,
+    /// User-assigned labels for finding and grouping reusable Flows.
+    #[serde(default)]
+    #[schema(max_items = 20, min_items = 0)]
+    pub(crate) tags: Vec<String>,
 }
 
 /// Preserves create-request length annotations while referencing the shared source schema.

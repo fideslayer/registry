@@ -37,6 +37,10 @@ pub(crate) struct Flow {
     /// Stable identifiers for active System-owned Reports evaluated during each Run.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) report_ids: Vec<String>,
+    /// User-assigned labels for finding and grouping reusable Flows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schema(max_items = 20, min_items = 0)]
+    pub(crate) tags: Vec<String>,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
 }
