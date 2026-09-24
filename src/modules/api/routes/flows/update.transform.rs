@@ -1,5 +1,8 @@
 use super::{ApiError, Flow, UpdateFlowRequest};
-use crate::modules::api::service::flows_route_service::flowchart::validate_mermaid_flowchart;
+use crate::modules::api::service::{
+    flows_create_service::normalized_flow_tags,
+    flows_route_service::flowchart::validate_mermaid_flowchart,
+};
 
 /// Applies fields supplied by an authorized Flow update request.
 pub(crate) fn flow_for_update_request(
@@ -17,6 +20,9 @@ pub(crate) fn flow_for_update_request(
     }
     if let Some(report_ids) = &request.report_ids {
         flow.report_ids.clone_from(report_ids);
+    }
+    if let Some(tags) = &request.tags {
+        flow.tags = normalized_flow_tags(tags.clone())?;
     }
     Ok(flow)
 }

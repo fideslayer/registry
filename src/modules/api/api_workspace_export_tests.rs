@@ -73,7 +73,8 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                     {
                         "name": "Checkout flow",
                         "instructions": "Complete checkout.",
-                        "mermaid_flowchart": "flowchart TD\nStart --> Complete"
+                        "mermaid_flowchart": "flowchart TD\nStart --> Complete",
+                        "tags": ["checkout", "smoke"]
                     }
                 ],
                 "environments": {

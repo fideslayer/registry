@@ -2687,6 +2687,15 @@
               "null"
             ],
             "description": "Owning System id for this Flow."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "User-assigned labels for finding and grouping reusable Flows.",
+            "maxItems": 20,
+            "minItems": 0
           }
         }
       },
@@ -3185,6 +3194,15 @@
               "null"
             ],
             "description": "Owning System id. Product authorization is scoped to this shared System resource."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "User-assigned labels for finding and grouping reusable Flows.",
+            "maxItems": 20,
+            "minItems": 0
           }
         }
       },
@@ -4248,6 +4266,18 @@
               "type": "string"
             },
             "description": "Optional replacement active Report identifiers owned by the Flow System."
+          },
+          "tags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional replacement user-assigned Flow labels.",
+            "maxItems": 20,
+            "minItems": 0
           }
         }
       },
@@ -4390,6 +4420,13 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },

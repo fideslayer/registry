@@ -50,4 +50,8 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional replacement active Report identifiers owned by the Flow System.
     #[serde(default)]
     pub(crate) report_ids: Option<Vec<String>>,
+    /// Optional replacement user-assigned Flow labels.
+    #[serde(default)]
+    #[schema(max_items = 20, min_items = 0)]
+    pub(crate) tags: Option<Vec<String>>,
 }

@@ -42,6 +42,7 @@ pub(super) fn export_system(
                     instructions: flow.instructions.clone(),
                     mermaid_flowchart: (!flow.mermaid_flowchart.is_empty())
                         .then(|| flow.mermaid_flowchart.clone()),
+                    tags: flow.tags.clone(),
                 })
                 .collect::<Vec<_>>();
             owned_flows.sort_by(|left, right| {

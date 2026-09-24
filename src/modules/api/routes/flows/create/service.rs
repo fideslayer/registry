@@ -8,6 +8,9 @@ use crate::modules::api::service::flows_route_service::{
     access_policy, flowchart::validate_mermaid_flowchart, validate_report_ids,
 };
 
+const MAX_FLOW_TAGS: usize = 20;
+const MAX_FLOW_TAG_LENGTH: usize = 64;
+
 /// Validates, authorizes, and persists a newly created flow.
 pub(crate) async fn create_flow(
     state: &AppState,
@@ -61,8 +64,32 @@ fn flow_for_create_request(
             .transpose()?
             .unwrap_or_default(),
         report_ids: request.report_ids,
+        tags: normalized_flow_tags(request.tags)?,
         created_at,
     })
+}
+
+/// Normalizes user-assigned labels while retaining the first display spelling.
+pub(crate) fn normalized_flow_tags(tags: Vec<String>) -> Result<Vec<String>, ApiError> {
+    if tags.len() > MAX_FLOW_TAGS {
+        return Err(ApiError::BadRequest("at most 20 tags are allowed".to_string()));
+    }
+    let mut normalized = Vec::with_capacity(tags.len());
+    for tag in tags {
+        let trimmed = tag.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if trimmed.chars().count() > MAX_FLOW_TAG_LENGTH {
+            return Err(ApiError::BadRequest(
+                "each tag must contain between 1 and 64 characters".to_string(),
+            ));
+        }
+        if !normalized.iter().any(|saved: &String| saved.eq_ignore_ascii_case(trimmed)) {
+            normalized.push(trimmed.to_string());
+        }
+    }
+    Ok(normalized)
 }
 
 #[cfg(test)]
