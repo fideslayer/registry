@@ -6,7 +6,7 @@ mod flows_create_controller;
 mod flows_create_request;
 #[path = "routes/flows/create/service.rs"]
 /// Provides Flow-creation service behavior.
-mod flows_create_service;
+pub(crate) mod flows_create_service;
 #[path = "routes/flows/get/controller.rs"]
 /// Provides Flow-read route behavior.
 mod flows_get_controller;

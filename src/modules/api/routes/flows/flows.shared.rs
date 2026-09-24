@@ -4,6 +4,27 @@ use crate::modules::api::service::{ApiError, Report};
 #[path = "flows.shared_tests.rs"]
 mod tests;
 
+/// Rejects blank Flow instructions shared by create, update, and import content paths.
+pub(crate) fn require_flow_instructions(instructions: &str) -> Result<(), ApiError> {
+    if instructions.trim().is_empty() {
+        return Err(ApiError::BadRequest("instructions is required".to_string()));
+    }
+    Ok(())
+}
+
+/// Trims and rejects a blank Flow name shared by create, update, and import content paths.
+pub(crate) fn normalized_flow_name(name: &str) -> Result<String, ApiError> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err(ApiError::BadRequest("name is required".to_string()));
+    }
+    Ok(trimmed.to_string())
+}
+
+#[path = "flows.content.rs"]
+/// Provides the shared Flow content constructor/application layer.
+pub(crate) mod content;
+
 #[path = "flows.access.rs"]
 /// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
