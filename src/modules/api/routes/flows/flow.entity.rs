@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use crate::modules::api::tags::Tags;
 
 #[cfg(test)]
 #[path = "flow.entity_tests.rs"]
@@ -38,9 +39,8 @@ pub(crate) struct Flow {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) report_ids: Vec<String>,
     /// User-assigned labels for finding and grouping reusable Flows.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[schema(max_items = 20, min_items = 0)]
-    pub(crate) tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Tags::is_empty")]
+    pub(crate) tags: Tags,
     /// Created at value for this API data type.
     pub(crate) created_at: String,
 }

@@ -10,7 +10,7 @@ fn flow_for_update_request_preserves_identity_and_system() {
             instructions: "Verify checkout".to_string(),
             mermaid_flowchart: String::new(),
             report_ids: Vec::new(),
-            tags: Vec::new(),
+            tags: crate::modules::api::tags::Tags::default(),
             created_at: "2026-08-12T00:00:00Z".to_string(),
         },
         &UpdateFlowRequest {

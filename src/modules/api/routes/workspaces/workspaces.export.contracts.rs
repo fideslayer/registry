@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use crate::modules::api::tags::Tags;
 
 /// Semantic Version 2.0.0 currently supported by workspace transfers.
 pub(crate) const WORKSPACE_TRANSFER_VERSION: Version = Version::new(2, 0, 0);
@@ -47,8 +48,8 @@ pub(crate) struct WorkspaceExportFlow {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) mermaid_flowchart: Option<String>,
     /// User-assigned labels for finding and grouping reusable Flows.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Tags::is_empty")]
+    pub(crate) tags: Tags,
 }
 
 /// Portable Environment data which is scoped by its containing System.

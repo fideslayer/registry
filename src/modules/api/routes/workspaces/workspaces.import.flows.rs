@@ -1,6 +1,5 @@
 use super::super::super::export::WorkspaceExportFlow;
 use crate::modules::api::service::{
-    flows_create_service::normalized_flow_tags,
     flows_route_service::flowchart::validate_mermaid_flowchart, now_iso, ApiError, Flow,
 };
 
@@ -32,7 +31,7 @@ pub(super) fn imported_flow(
             .transpose()?
             .unwrap_or_default(),
         report_ids: current.map_or_else(Vec::new, |value| value.report_ids.clone()),
-        tags: normalized_flow_tags(flow.tags.clone())?,
+        tags: flow.tags.clone(),
         created_at: current.map_or_else(now_iso, |value| value.created_at.clone()),
     })
 }
