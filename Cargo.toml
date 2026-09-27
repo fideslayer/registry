@@ -94,7 +94,7 @@ hex = "0.4.3"
 hmac = "0.13.0"
 opentelemetry = "0.32"
 opentelemetry-http = "0.32"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
+opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
 opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"] }
 percent-encoding = "2"
 postgres = { version = "0.19", features = ["with-uuid-1"] }
