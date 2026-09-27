@@ -2,6 +2,10 @@
 
 /// Propagates W3C trace context across Registry HTTP boundaries.
 mod context;
+/// Owns the telemetry providers and flushes them on shutdown.
+pub mod guard;
+/// Builds OTLP log export bridged from `tracing` events.
+mod logs;
 /// Configures optional OTLP export and provider lifecycle.
 pub mod otlp;
 
