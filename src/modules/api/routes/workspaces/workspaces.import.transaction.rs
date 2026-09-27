@@ -1,6 +1,5 @@
 use std::sync::Mutex;
-use postgres::{Client, NoTls};
-use crate::modules::api::service::{ApiError, AppState, routes_state_database::DatabaseConnection};
+use crate::modules::api::service::{ApiError, AppState, routes_state_database::{self, DatabaseConnection}};
 
 /// Runs the complete import on an isolated serializable connection, rolling back on error.
 /// A separate state keeps other requests from borrowing the transaction connection.
@@ -10,7 +9,7 @@ pub(crate) fn import_transaction<T>(
 ) -> Result<T, ApiError> where T: Send {
     std::thread::scope(|scope| {
         scope.spawn(|| {
-            let mut db = Client::connect(&state.settings.database_url, NoTls)?;
+            let mut db = routes_state_database::connect(&state.settings.database_url)?;
             db.batch_execute("BEGIN ISOLATION LEVEL SERIALIZABLE")?;
             let transaction = AppState {
                 db: Mutex::new(DatabaseConnection::new(db)),
