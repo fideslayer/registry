@@ -31,5 +31,5 @@ fn run_suite_synthesis_projects_evidence_requirements_matrix() {
 
     let synthesis = run_suite_synthesis(&check, &[run], &[flow]).unwrap();
 
-    assert!(synthesis.evidence_matrix.is_empty());
+    assert_eq!(synthesis.evidence_matrix.len(), 0);
 }

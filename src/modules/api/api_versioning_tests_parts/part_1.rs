@@ -8,7 +8,7 @@ use crate::modules::api::{
 
 #[test]
 fn every_rest_operation_is_utoipa_derived() {
-    assert!(documented_rest_operations().is_empty());
+    assert_eq!(documented_rest_operations().len(), 0);
 }
 
 #[test]

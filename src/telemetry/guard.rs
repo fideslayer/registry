@@ -8,10 +8,6 @@ pub struct TelemetryGuard {
     pub(super) logger: Option<SdkLoggerProvider>,
 }
 
-#[expect(
-    clippy::missing_trait_methods,
-    reason = "Drop is intentionally implemented only to flush the telemetry providers."
-)]
 impl Drop for TelemetryGuard {
     fn drop(&mut self) {
         if let Some(Err(error)) = self.provider.take().map(|provider| provider.shutdown()) {
