@@ -54,13 +54,19 @@ async fn list_runs_applies_filters_without_bypassing_authorization() {
         run_ids(&state, Some(ALLOWED_SYSTEM), Some("flow-checkout")).await,
         vec!["run-checkout"]
     );
-    assert!(run_ids(&state, Some(DENIED_SYSTEM), Some("flow-billing"))
-        .await
-        .is_empty());
-    assert!(run_ids(&state, None, Some("flow-missing")).await.is_empty());
-    assert!(run_ids(&state, Some(ALLOWED_SYSTEM), Some("flow-billing"))
-        .await
-        .is_empty());
+    assert_eq!(
+        run_ids(&state, Some(DENIED_SYSTEM), Some("flow-billing"))
+            .await
+            .len(),
+        0
+    );
+    assert_eq!(run_ids(&state, None, Some("flow-missing")).await.len(), 0);
+    assert_eq!(
+        run_ids(&state, Some(ALLOWED_SYSTEM), Some("flow-billing"))
+            .await
+            .len(),
+        0
+    );
 
     server.abort();
 }

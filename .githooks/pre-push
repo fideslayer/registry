@@ -12,6 +12,13 @@ cargo fmt -- --check
 echo "== cargo clippy =="
 cargo clippy --all-targets -- -D warnings
 
+echo "== cargo deny advisories =="
+if ! command -v cargo-deny >/dev/null 2>&1; then
+  echo "cargo-deny is not installed. Install it with: cargo install cargo-deny --locked" >&2
+  exit 1
+fi
+cargo deny check advisories
+
 echo "== cargo doc =="
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
