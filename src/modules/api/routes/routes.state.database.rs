@@ -29,10 +29,6 @@ impl DerefMut for DatabaseConnection {
     }
 }
 
-#[expect(
-    clippy::missing_trait_methods,
-    reason = "DatabaseConnection has no pinned state"
-)]
 impl Drop for DatabaseConnection {
     fn drop(&mut self) {
         if let Some(client) = self.0.take() {
