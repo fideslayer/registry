@@ -4539,7 +4539,8 @@
           "systems",
           "flows",
           "environments",
-          "blockers"
+          "blockers",
+          "warnings"
         ],
         "properties": {
           "blockers": {
@@ -4585,6 +4586,13 @@
           "valid": {
             "type": "boolean",
             "description": "Holds the `valid` value."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanWarning"
+            },
+            "description": "Non-blocking notices, such as over-budget Flows; empty when none."
           },
           "workspace_id": {
             "type": "string",
@@ -4801,6 +4809,46 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          }
+        }
+      },
+      "WorkspaceImportPlanWarning": {
+        "type": "object",
+        "description": "A non-blocking import-plan notice for one proposed Flow.",
+        "required": [
+          "code",
+          "system",
+          "flow",
+          "rows",
+          "limit",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable warning identifier, such as `flow_instructions_budget`."
+          },
+          "flow": {
+            "type": "string",
+            "description": "Name of the Flow the warning describes."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Visible-line limit the Flow exceeds.",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Author-facing explanation of the warning."
+          },
+          "rows": {
+            "type": "integer",
+            "description": "Measured visible lines for the Flow instructions.",
+            "minimum": 0
+          },
+          "system": {
+            "type": "string",
+            "description": "Name of the System that owns the Flow."
           }
         }
       },

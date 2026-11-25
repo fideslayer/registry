@@ -3,12 +3,14 @@ include!("api_workspace_import_budget_test_support.rs");
 mod approval_tests;
 #[path = "api_workspace_import_budget_handbook_tests.rs"]
 mod handbook_tests;
-#[path = "api_workspace_import_budget_rejection_tests.rs"]
-mod rejection_tests;
 #[path = "api_workspace_import_budget_stale_tests.rs"]
 mod stale_tests;
 #[path = "api_workspace_import_budget_update_tests.rs"]
 mod update_tests;
+#[path = "api_workspace_import_budget_variant_tests.rs"]
+mod variant_tests;
+#[path = "api_workspace_import_budget_warning_tests.rs"]
+mod warning_tests;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn oversized_unchanged_flow_succeeds_over_http_without_saving() {

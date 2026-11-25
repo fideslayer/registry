@@ -16,7 +16,8 @@ mod operations;
 pub(crate) use operations::apply_workspace_import;
 
 pub(crate) use operations::{
-    apply_workspace_import_in_transaction, import_transaction, prepare_import, validate_import_version,
+    apply_workspace_import_in_transaction, import_transaction, prepare_import,
+    validate_import_version,
 };
 
 /// Reconciles Registry-owned data in an authorized Workspace while preserving existing identities.
@@ -34,10 +35,16 @@ pub(crate) async fn import_workspace(
     Json(request): Json<WorkspaceImport>,
 ) -> Result<Json<WorkspaceImportResult>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
-    let (plan, fingerprint) = super::import_plan::build_workspace_import_plan(&state, &workspace_id, &request)?;
-    plan.validate_flow_budgets().await?;
+    let (mut plan, fingerprint) =
+        super::import_plan::build_workspace_import_plan(&state, &workspace_id, &request)?;
+    plan.measure_flow_budgets().await?;
     let result = import_transaction(&state, |transaction| {
-        super::import_plan::require_fingerprint(transaction, &workspace_id, &request, &fingerprint)?;
+        super::import_plan::require_fingerprint(
+            transaction,
+            &workspace_id,
+            &request,
+            &fingerprint,
+        )?;
         apply_workspace_import_in_transaction(transaction, &workspace_id, &request)
     })?;
     Ok(Json(result))
