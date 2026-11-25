@@ -1,11 +1,10 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn legacy_pending_writes_cannot_bypass_budgets_at_approval() {
-    let (state, url, tasks) = setup().await;
-    let original = oversized(&state);
+async fn legacy_pending_over_budget_writes_approve_with_warning() {
     for create in [true, false] {
-        let mut document = original.clone();
+        let (state, url, tasks) = setup().await;
+        let mut document = oversized(&state);
         if create {
             document["systems"][0]["flows"][0]["name"] = "New oversized Flow".into();
         } else {
@@ -19,7 +18,7 @@ async fn legacy_pending_writes_cannot_bypass_budgets_at_approval() {
                 0,
                 serde_json::json!({"name": "Valid sibling", "instructions": "One action."}),
             );
-        let request = serde_json::from_value(document).expect("request");
+        let request = serde_json::from_value(document.clone()).expect("request");
         let (id, _) = legacy_import_plan_for_test(&state, &request).expect("legacy plan");
         let (status, body) = post(
             &url,
@@ -27,26 +26,27 @@ async fn legacy_pending_writes_cannot_bypass_budgets_at_approval() {
             &serde_json::json!({"decision": "approve"}),
         )
         .await;
-        assert_eq!(status, reqwest::StatusCode::BAD_REQUEST, "{body}");
-        assert!(body["error"]
+        assert_eq!(status, reqwest::StatusCode::OK, "{body}");
+        assert_eq!(body["status"], "applied");
+        let warnings = body["result"]["warnings"].as_array().expect("warnings");
+        assert_eq!(warnings.len(), 1, "{body}");
+        assert_eq!(warnings[0]["code"], "flow_instructions_budget");
+        let flows = state.with_db(load_flows_for_test).expect("flows");
+        let name = document["systems"][0]["flows"][1]["name"]
             .as_str()
-            .expect("error")
-            .contains("flow_instructions_budget"));
-        state
-            .with_db(|db| {
-                let status: String = db
-                    .query_one(
-                        "SELECT status FROM workspace_import_plans WHERE id::text = $1",
-                        &[&id],
-                    )?
-                    .get(0);
-                assert_eq!(status, "pending");
-                Ok(())
-            })
-            .expect("pending");
+            .expect("name");
+        let saved = flows
+            .iter()
+            .find(|flow| flow.name == name)
+            .expect("saved Flow");
+        assert_eq!(
+            saved.instructions,
+            document["systems"][0]["flows"][1]["instructions"]
+                .as_str()
+                .expect("instructions")
+        );
+        finish(state, tasks);
     }
-    assert_eq!(state.with_db(load_flows_for_test).expect("flows").len(), 2);
-    finish(state, tasks);
 }
 
 #[tokio::test(flavor = "multi_thread")]

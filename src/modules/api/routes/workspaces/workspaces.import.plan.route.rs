@@ -7,10 +7,8 @@ use axum::{
 };
 
 use super::{
-    builder::build_workspace_import_plan,
-    contracts::WorkspaceImportPlan,
-    super::export::WorkspaceImport,
-    persistence::persist_plan,
+    super::export::WorkspaceImport, builder::build_workspace_import_plan,
+    contracts::WorkspaceImportPlan, persistence::persist_plan,
 };
 use crate::modules::api::service::{require_workspace_membership, ApiError, AppState};
 
@@ -30,7 +28,7 @@ pub(crate) async fn plan_workspace_import(
 ) -> Result<Json<WorkspaceImportPlan>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
     let (mut plan, fingerprint) = build_workspace_import_plan(&state, &workspace_id, &request)?;
-    plan.validate_flow_budgets().await?;
+    plan.measure_flow_budgets().await?;
     let plan_id = uuid::Uuid::new_v4().to_string();
     plan.plan_id.clone_from(&plan_id);
     super::super::import::import_transaction(&state, |transaction| {
