@@ -1,7 +1,7 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn legacy_pending_over_budget_writes_approve_with_warnings() {
+async fn legacy_pending_over_budget_writes_approve_with_warning() {
     for create in [true, false] {
         let (state, url, tasks) = setup().await;
         let mut document = oversized(&state);
@@ -28,6 +28,9 @@ async fn legacy_pending_over_budget_writes_approve_with_warnings() {
         .await;
         assert_eq!(status, reqwest::StatusCode::OK, "{body}");
         assert_eq!(body["status"], "applied");
+        let warnings = body["result"]["warnings"].as_array().expect("warnings");
+        assert_eq!(warnings.len(), 1, "{body}");
+        assert_eq!(warnings[0]["code"], "flow_instructions_budget");
         let flows = state.with_db(load_flows_for_test).expect("flows");
         let name = document["systems"][0]["flows"][1]["name"]
             .as_str()

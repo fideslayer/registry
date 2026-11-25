@@ -67,7 +67,13 @@ pub(crate) async fn decide_workspace_import(
                 ));
             }
             plan.measure_flow_budgets().await?;
-            approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
+            let warnings = plan.warnings;
+            approve_plan(&state, &workspace_id, &plan_id, &stored).map(|mut decision| {
+                if let Some(result) = decision.result.as_mut() {
+                    result.warnings = warnings;
+                }
+                Json(decision)
+            })
         }
     }
 }

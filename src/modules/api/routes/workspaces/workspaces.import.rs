@@ -38,7 +38,7 @@ pub(crate) async fn import_workspace(
     let (mut plan, fingerprint) =
         super::import_plan::build_workspace_import_plan(&state, &workspace_id, &request)?;
     plan.measure_flow_budgets().await?;
-    let result = import_transaction(&state, |transaction| {
+    let mut result = import_transaction(&state, |transaction| {
         super::import_plan::require_fingerprint(
             transaction,
             &workspace_id,
@@ -47,5 +47,6 @@ pub(crate) async fn import_workspace(
         )?;
         apply_workspace_import_in_transaction(transaction, &workspace_id, &request)
     })?;
+    result.warnings = plan.warnings;
     Ok(Json(result))
 }

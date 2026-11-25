@@ -32,3 +32,19 @@ async fn over_budget_new_flow_plans_one_warning_and_approves_unchanged() {
     assert_eq!(saved.instructions, instructions);
     finish(state, tasks);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn direct_import_of_over_budget_flow_returns_one_warning() {
+    let (state, url, tasks) = setup().await;
+    let document = serde_json::json!({"version": "2.0.0", "systems": [{"name": "Checkout", "flows": [
+        {"name": "Direct flow", "instructions": "line\n".repeat(21)}], "environments": {}}]});
+    let (status, body) = post(&url, "", &document).await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{body}");
+    let warnings = body["warnings"].as_array().expect("warnings");
+    assert_eq!(warnings.len(), 1, "{body}");
+    assert_eq!(warnings[0]["code"], "flow_instructions_budget");
+    assert_eq!(warnings[0]["flow"], "Direct flow");
+    let flows = state.with_db(load_flows_for_test).expect("flows");
+    assert!(flows.iter().any(|flow| flow.name == "Direct flow"));
+    finish(state, tasks);
+}

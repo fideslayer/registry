@@ -4857,7 +4857,8 @@
         "description": "Server-owned resources created or reused by a workspace import.",
         "required": [
           "workspace_id",
-          "systems"
+          "systems",
+          "warnings"
         ],
         "properties": {
           "systems": {
@@ -4866,6 +4867,13 @@
               "$ref": "#/components/schemas/System"
             },
             "description": "Holds the `systems` value."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanWarning"
+            },
+            "description": "Non-blocking Flow notices from the same measurement as the plan; empty when none."
           },
           "workspace_id": {
             "type": "string",

@@ -30,5 +30,5 @@ pub(crate) struct WorkspaceImportPlan {
     /// Holds the `blockers` value.
     pub(in super::super) blockers: Vec<WorkspaceImportPlanBlocker>,
     /// Non-blocking notices, such as over-budget Flows; empty when none.
-    pub(in super::super) warnings: Vec<WorkspaceImportPlanWarning>,
+    pub(crate) warnings: Vec<WorkspaceImportPlanWarning>,
 }

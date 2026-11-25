@@ -30,4 +30,4 @@ pub(super) use plan::WorkspaceImportPlan;
 pub(super) use resources::{WorkspaceImportPlanFlow, WorkspaceImportPlanSystem};
 pub(crate) use stored::StoredWorkspaceImportPlan;
 pub(super) use summary::WorkspaceImportPlanSummary;
-pub(super) use warning::WorkspaceImportPlanWarning;
+pub(crate) use warning::WorkspaceImportPlanWarning;
