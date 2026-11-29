@@ -41,6 +41,7 @@ pub(super) fn flow_for_test() -> Flow {
         instructions: "Verify checkout".to_string(),
         mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
         report_ids: Vec::new(),
+        tags: crate::modules::api::tags::Tags::default(),
         created_at: now_iso(),
     }
 }

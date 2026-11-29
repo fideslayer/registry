@@ -2,11 +2,17 @@ use std::collections::BTreeMap;
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
+use crate::modules::api::tags::Tags;
 
 /// Semantic Version 2.0.0 currently supported by workspace transfers.
 pub(crate) const WORKSPACE_TRANSFER_VERSION: Version = Version::new(2, 0, 0);
 
 /// Portable Registry-owned data exported from a Workspace.
+///
+/// Declaration order defines JSON property order. The root is the explicit
+/// exception: `version`, then `systems`. Nested transfer structs use `name`,
+/// then `environments` when present, then remaining properties lexically.
+/// Environment map entries are domain keys, not schema properties.
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 pub(crate) struct WorkspaceExport {
     /// Semantic Version 2.0.0 of the workspace-transfer document.
@@ -17,18 +23,22 @@ pub(crate) struct WorkspaceExport {
 }
 
 /// One System and its portable children in a workspace transfer document.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
-    /// Holds the `flows` value.
-    pub(crate) flows: Vec<WorkspaceExportFlow>,
     /// Holds the `environments` value.
     pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
+    /// Holds the `flows` value.
+    pub(crate) flows: Vec<WorkspaceExportFlow>,
 }
 
 /// Portable Flow data which excludes server-owned identifiers and timestamps.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportFlow {
     /// Holds the `name` value.
     pub(crate) name: String,
@@ -37,10 +47,15 @@ pub(crate) struct WorkspaceExportFlow {
     /// Optional validated Mermaid source for rendering the Flow's composition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) mermaid_flowchart: Option<String>,
+    /// User-assigned labels for finding and grouping reusable Flows.
+    #[serde(default, skip_serializing_if = "Tags::is_empty")]
+    pub(crate) tags: Tags,
 }
 
 /// Portable Environment data which is scoped by its containing System.
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize, utoipa::ToSchema,
+)]
 pub(crate) struct WorkspaceExportEnvironment {
     /// Holds the `prompt` value.
     pub(crate) prompt: String,

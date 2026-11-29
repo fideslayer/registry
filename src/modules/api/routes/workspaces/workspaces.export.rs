@@ -11,9 +11,25 @@ mod import;
 /// Provides Workspace export projection behavior.
 mod projection;
 
+#[cfg(test)]
+#[path = "workspaces.export.projection_tests.rs"]
+mod projection_tests;
+
+#[cfg(test)]
+#[path = "workspaces.export.ordering_tests.rs"]
+mod ordering_tests;
+
+#[cfg(test)]
+#[path = "workspaces.export.property_tests.rs"]
+mod property_tests;
+
 pub(crate) use contracts::{
     WorkspaceExport, WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem,
     WORKSPACE_TRANSFER_VERSION,
 };
 pub(crate) use handler::{__path_export_workspace, export_workspace};
 pub(crate) use import::{WorkspaceImport, WorkspaceImportResult};
+
+/// Exposes the production export projection to the import module's roundtrip tests.
+#[cfg(test)]
+pub(in crate::modules::api::service::workspaces_route) use projection::export_systems;

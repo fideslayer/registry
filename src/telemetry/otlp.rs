@@ -1,29 +1,16 @@
 use std::time::Duration;
 
 use opentelemetry::{global, trace::TracerProvider as _};
+use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_otlp::{Protocol, WithExportConfig};
 use opentelemetry_sdk::{trace::SdkTracerProvider, Resource};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer as _};
 
-/// Owns the process-wide provider and flushes pending spans on drop.
-pub struct TelemetryGuard {
-    /// Provider retained until shutdown so queued spans can flush.
-    provider: Option<SdkTracerProvider>,
-}
+use super::logs;
 
-#[expect(
-    clippy::missing_trait_methods,
-    reason = "Drop is intentionally implemented only to flush the telemetry provider."
-)]
-impl Drop for TelemetryGuard {
-    fn drop(&mut self) {
-        if let Some(Err(error)) = self.provider.take().map(|provider| provider.shutdown()) {
-            eprintln!("OpenTelemetry shutdown failed: {error}");
-        }
-    }
-}
+use super::guard::TelemetryGuard;
 
-/// Initializes structured logs and optional OTLP tracing.
+/// Initializes structured logs and optional OTLP trace and log export.
 ///
 /// # Errors
 ///
@@ -38,7 +25,10 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
             .with(filter)
             .with(tracing_subscriber::fmt::layer().with_target(false))
             .try_init()?;
-        Ok(TelemetryGuard { provider: None })
+        Ok(TelemetryGuard {
+            provider: None,
+            logger: None,
+        })
     }
 }
 
@@ -53,6 +43,7 @@ fn init_otlp_subscriber(
         .with_protocol(Protocol::HttpBinary)
         .with_timeout(Duration::from_secs(5))
         .build()?;
+    let logger = logs::logger_provider(resource.clone())?;
     let provider = SdkTracerProvider::builder()
         .with_resource(resource)
         .with_batch_exporter(exporter)
@@ -63,9 +54,11 @@ fn init_otlp_subscriber(
         .with(filter)
         .with(tracing_subscriber::fmt::layer().with_target(false))
         .with(tracing_opentelemetry::layer().with_tracer(tracer))
+        .with(OpenTelemetryTracingBridge::new(&logger).with_filter(logs::bridge_filter()))
         .try_init()?;
     Ok(TelemetryGuard {
         provider: Some(provider),
+        logger: Some(logger),
     })
 }
 

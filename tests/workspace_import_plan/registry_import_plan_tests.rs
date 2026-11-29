@@ -1,4 +1,5 @@
 include!("registry_import_plan_denial.rs");
+include!("registry_import_plan_reimport.rs");
 
 #[test]
 #[expect(
@@ -43,6 +44,7 @@ fn registry_plans_then_applies_or_denies_the_import() {
             baseline_environments + 1
         );
 
+        assert_reimport_and_update(&client, &api_url, &database_url, baseline_flows).await;
         let blocked_document = json!({
             "version": "2.0.0",
             "systems": [{

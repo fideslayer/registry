@@ -102,6 +102,11 @@ Auth Service owns canonical persisted Workspace metadata and resolves Workspace 
 - Registry persists the System only after Auth Service authorizes the caller for the requested Workspace. Product-owned System data remains in Registry; Auth Service is not asked to create a generic resource-owner relationship.
 - `GET`, `PUT`, and `DELETE /api/v1/systems/{system_id}`, and each candidate in `GET /api/v1/systems`, call `POST ${AUTH_SERVICE_URL}/v1/authorize` using the System's persisted `workspace_id`. Auth Service denials are enforced as Registry denials; workspace IDs received from the browser are never used for existing Systems.
 
+Deleting a System soft-deletes its identity instead of cascading through audit
+records. Deleted Systems and their children are excluded from authorized product
+reads, exports, and import identity matching; Report payloads, timestamps, and
+ownership remain intact. An active System may reuse the name with a new ID.
+
 The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the authorization route. All are private calls requiring a redacted `Authorization` bearer header and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
@@ -114,13 +119,15 @@ destination Workspace:
 
 - `GET /api/v1/workspaces/{workspace_id}/export` returns a document whose
   version is the Registry-owned `semver::Version` `2.0.0`, serialized as a
-  Semantic Version string, containing the Workspace identifier and its Systems
-  with their Flows and system-scoped Environments.
+  Semantic Version string, containing Systems with their Flows and system-scoped
+  Environments.
 - `POST /api/v1/workspaces/{workspace_id}/import` accepts that exact typed
   Semantic Version document. Registry resolves or creates destination Systems by name,
-  allocates
-  server-owned identifiers for imported Flows, and validates Environment
-  ownership.
+  resolves Flows by their unique name within that System, updating changed portable
+  content in place and preserving identifiers, creation times, and Report links.
+  New Flows receive server-owned identifiers. Ambiguous names and Environment
+  ownership conflicts block the entire import. Plan approvals are revalidated
+  and applied in one serializable transaction; repeating an import is idempotent.
 
 FidesLayer recommends that each project keep its own version-controlled
 `handbook` repository as the GitOps review and history layer for its export.

@@ -1,6 +1,15 @@
 use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
+use crate::modules::api::tags::Tags;
 use serde::Deserialize;
 use validify::Validify;
+
+/// Rejects blank instructions without normalizing meaningful source whitespace.
+fn non_blank_instructions(value: &str) -> Result<(), validify::ValidationError> {
+    if value.trim().is_empty() {
+        return Err(validify::ValidationError::new_field("required"));
+    }
+    Ok(())
+}
 
 #[cfg(test)]
 #[path = "update.request_tests.rs"]
@@ -27,8 +36,7 @@ pub(crate) struct UpdateFlowRequest {
     /// credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
     #[serde(default)]
-    #[modify(trim)]
-    #[validate(length(min = 1))]
+    #[validate(length(min = 1), custom(non_blank_instructions))]
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
     #[cfg_attr(
@@ -43,4 +51,7 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional replacement active Report identifiers owned by the Flow System.
     #[serde(default)]
     pub(crate) report_ids: Option<Vec<String>>,
+    /// Optional replacement user-assigned Flow labels.
+    #[serde(default)]
+    pub(crate) tags: Option<Tags>,
 }

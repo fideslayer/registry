@@ -8,7 +8,7 @@ use crate::modules::api::service::{
 
 /// Validated resources prepared for one imported System without persistence.
 pub(crate) struct PreparedImportSystem {
-    /// Fresh Flow records that applying the import would create.
+    /// Reconciled Flow records that applying the import would create or update.
     pub(crate) flows: Vec<Flow>,
     /// Environment records that applying the import would create or reuse.
     pub(crate) environments: Vec<DeploymentEnvironment>,
@@ -33,10 +33,11 @@ fn prepare_system(
     imported: &WorkspaceExportSystem,
 ) -> Result<(System, PreparedImportSystem), ApiError> {
     let system = imported_system(state, workspace_id, imported)?;
+    let existing = state.with_db(crate::modules::api::service::load_flows)?;
     let flows = imported
         .flows
         .iter()
-        .map(|flow| imported_flow(flow, &system.id))
+        .map(|flow| imported_flow(flow, &system.id, &existing))
         .collect::<Result<Vec<_>, _>>()?;
     let environments = imported
         .environments

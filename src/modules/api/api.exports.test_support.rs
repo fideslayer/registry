@@ -15,6 +15,8 @@ pub(crate) use super::routes_settings_environment::{
 #[cfg(test)]
 pub(crate) use super::run_create_service::manager_start_payload;
 #[cfg(test)]
+pub(crate) use super::runs_route::ListRunsQuery;
+#[cfg(test)]
 pub(crate) use super::runs_status::{agent_report_score, infer_run_status, merge_from_manager};
 #[cfg(test)]
 pub(crate) use super::settings_service::validate_environment_settings as validate_environment_settings_for_test;
@@ -46,6 +48,7 @@ pub(crate) use super::run_suites_start::validate_selected_environment as validat
 #[cfg(test)]
 pub(crate) use super::workspaces_route::{
     WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
+    apply_import_for_test, import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test,
 };
 #[cfg(test)]
 pub(crate) use crate::modules::api::migrations::run as run_migrations_for_test;

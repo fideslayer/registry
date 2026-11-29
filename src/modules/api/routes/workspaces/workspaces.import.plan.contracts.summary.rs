@@ -9,6 +9,12 @@ pub(crate) struct WorkspaceImportPlanSummary {
     pub(in super::super) systems_reuse: usize,
     /// Holds the `flows_create` value.
     pub(in super::super) flows_create: usize,
+    /// Existing Flows whose portable content changes.
+    #[serde(default)]
+    pub(in super::super) flows_update: usize,
+    /// Existing Flows with identical portable content.
+    #[serde(default)]
+    pub(in super::super) flows_unchanged: usize,
     /// Holds the `environments_create` value.
     pub(in super::super) environments_create: usize,
     /// Holds the `environments_update` value.

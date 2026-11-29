@@ -10,6 +10,13 @@ mod import_decision;
 #[path = "workspaces.import.plan.rs"]
 /// Provides internal `import_plan` behavior.
 mod import_plan;
+#[cfg(test)]
+#[path = "workspaces.import.test_support.rs"]
+mod import_test_support;
+#[cfg(test)]
+pub(crate) use import_test_support::{import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test};
+#[cfg(test)]
+pub(crate) use import::apply_workspace_import as apply_import_for_test;
 #[path = "workspaces.memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;

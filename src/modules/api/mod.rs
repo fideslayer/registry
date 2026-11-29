@@ -10,6 +10,10 @@ pub mod migrations;
 /// Module containing the application query-builder boundary.
 pub mod query;
 
+#[path = "tags.rs"]
+/// Provides reusable validated user-assigned labels.
+pub(crate) mod tags;
+
 /// Module containing route behavior for the product API server.
 pub mod routes;
 

@@ -1,4 +1,5 @@
 use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
+use crate::modules::api::tags::Tags;
 use serde::Deserialize;
 
 #[cfg(test)]
@@ -36,6 +37,9 @@ pub(crate) struct CreateFlowRequest {
     /// Active Report identifiers owned by the same System as this Flow.
     #[serde(default)]
     pub(crate) report_ids: Vec<String>,
+    /// User-assigned labels for finding and grouping reusable Flows.
+    #[serde(default)]
+    pub(crate) tags: Tags,
 }
 
 /// Preserves create-request length annotations while referencing the shared source schema.

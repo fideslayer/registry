@@ -699,6 +699,26 @@
         ],
         "summary": "List runs operation for the product API server.",
         "operationId": "list_runs",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "query",
+            "description": "Restricts results to Runs whose Flow belongs to this System id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "flow_id",
+            "in": "query",
+            "description": "Restricts results to Runs created from this Flow id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Visible runs",
@@ -1676,7 +1696,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Imports Registry-owned data into one authorized Workspace using fresh server-owned identifiers.",
+        "summary": "Reconciles Registry-owned data in an authorized Workspace while preserving existing identities.",
         "operationId": "import_workspace",
         "parameters": [
           {
@@ -2667,6 +2687,10 @@
               "null"
             ],
             "description": "Owning System id for this Flow."
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },
@@ -3165,6 +3189,10 @@
               "null"
             ],
             "description": "Owning System id. Product authorization is scoped to this shared System resource."
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },
@@ -4099,6 +4127,13 @@
           "viewer"
         ]
       },
+      "Tags": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Validated, deduplicated collection of user-assigned labels for finding and grouping resources.\n\nConstruction trims whitespace, drops blank entries, rejects at most 20 raw entries and\ntags longer than 64 Unicode scalars, and deduplicates case-insensitively while retaining\nthe first display spelling and input order."
+      },
       "TokenPurpose": {
         "type": "string",
         "description": "Token audiences classified by their application role, without arbitrary client text.",
@@ -4228,6 +4263,17 @@
               "type": "string"
             },
             "description": "Optional replacement active Report identifiers owned by the Flow System."
+          },
+          "tags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Tags",
+                "description": "Optional replacement user-assigned Flow labels."
+              }
+            ]
           }
         }
       },
@@ -4315,7 +4361,7 @@
       },
       "WorkspaceExport": {
         "type": "object",
-        "description": "Portable Registry-owned data exported from a Workspace.",
+        "description": "Portable Registry-owned data exported from a Workspace.\n\nDeclaration order defines JSON property order. The root is the explicit\nexception: `version`, then `systems`. Nested transfer structs use `name`,\nthen `environments` when present, then remaining properties lexically.\nEnvironment map entries are domain keys, not schema properties.",
         "required": [
           "version",
           "systems"
@@ -4370,6 +4416,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "tags": {
+            "$ref": "#/components/schemas/Tags",
+            "description": "User-assigned labels for finding and grouping reusable Flows."
           }
         }
       },
@@ -4378,8 +4428,8 @@
         "description": "One System and its portable children in a workspace transfer document.",
         "required": [
           "name",
-          "flows",
-          "environments"
+          "environments",
+          "flows"
         ],
         "properties": {
           "environments": {
@@ -4489,7 +4539,8 @@
           "systems",
           "flows",
           "environments",
-          "blockers"
+          "blockers",
+          "warnings"
         ],
         "properties": {
           "blockers": {
@@ -4535,6 +4586,13 @@
           "valid": {
             "type": "boolean",
             "description": "Holds the `valid` value."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanWarning"
+            },
+            "description": "Non-blocking notices, such as over-budget Flows; empty when none."
           },
           "workspace_id": {
             "type": "string",
@@ -4637,9 +4695,27 @@
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
           },
+          "current_revision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Digest of the current destination, used to detect stale approvals."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Existing destination identifier, absent for new resources."
+          },
           "instructions": {
             "type": "string",
             "description": "Holds the `instructions` value."
+          },
+          "mermaid_flowchart": {
+            "type": "string",
+            "description": "Proposed diagram, included in approval identity."
           },
           "name": {
             "type": "string",
@@ -4689,6 +4765,16 @@
             "description": "Holds the `flows_create` value.",
             "minimum": 0
           },
+          "flows_unchanged": {
+            "type": "integer",
+            "description": "Existing Flows with identical portable content.",
+            "minimum": 0
+          },
+          "flows_update": {
+            "type": "integer",
+            "description": "Existing Flows whose portable content changes.",
+            "minimum": 0
+          },
           "systems_create": {
             "type": "integer",
             "description": "Holds the `systems_create` value.",
@@ -4713,9 +4799,56 @@
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
           },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Existing destination identity for stale-plan detection."
+          },
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          }
+        }
+      },
+      "WorkspaceImportPlanWarning": {
+        "type": "object",
+        "description": "A non-blocking import-plan notice for one proposed Flow.",
+        "required": [
+          "code",
+          "system",
+          "flow",
+          "rows",
+          "limit",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable warning identifier, such as `flow_instructions_budget`."
+          },
+          "flow": {
+            "type": "string",
+            "description": "Name of the Flow the warning describes."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Visible-line limit the Flow exceeds.",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "Author-facing explanation of the warning."
+          },
+          "rows": {
+            "type": "integer",
+            "description": "Measured visible lines for the Flow instructions.",
+            "minimum": 0
+          },
+          "system": {
+            "type": "string",
+            "description": "Name of the System that owns the Flow."
           }
         }
       },
@@ -4724,7 +4857,8 @@
         "description": "Server-owned resources created or reused by a workspace import.",
         "required": [
           "workspace_id",
-          "systems"
+          "systems",
+          "warnings"
         ],
         "properties": {
           "systems": {
@@ -4733,6 +4867,13 @@
               "$ref": "#/components/schemas/System"
             },
             "description": "Holds the `systems` value."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceImportPlanWarning"
+            },
+            "description": "Non-blocking Flow notices from the same measurement as the plan; empty when none."
           },
           "workspace_id": {
             "type": "string",

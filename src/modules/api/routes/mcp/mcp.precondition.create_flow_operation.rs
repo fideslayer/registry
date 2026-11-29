@@ -83,6 +83,7 @@ pub(crate) async fn create_flow_after_discovery(
             instructions: request.instructions,
             mermaid_flowchart: request.mermaid_flowchart,
             report_ids: request.report_ids,
+            tags: crate::modules::api::tags::Tags::default(),
         },
     )
     .await?;

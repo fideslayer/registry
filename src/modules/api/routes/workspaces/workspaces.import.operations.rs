@@ -26,6 +26,12 @@ mod system;
 /// Materializes imported Environment records.
 mod environment;
 
+#[path = "workspaces.import.transaction.rs"]
+/// Provides an atomic serializable import boundary.
+mod transaction;
+pub(crate) use transaction::import_transaction;
+#[cfg(test)]
 pub(crate) use apply::apply_workspace_import;
+pub(crate) use apply::apply_workspace_import_in_transaction;
 pub(crate) use preparation::prepare_import;
 pub(crate) use validation::validate_import_version;

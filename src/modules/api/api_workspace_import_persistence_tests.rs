@@ -1,3 +1,4 @@
+use super::persistence_test_support::import_persistence_settings;
 use super::*;
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_import_authorizes_and_persists_system_flows_and_environments() {
@@ -19,25 +20,10 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     let root = std::env::temp_dir().join(format!("fides-import-{}", std::process::id()));
     let state = Arc::new(
         tokio::task::block_in_place(|| {
-            AppState::new(Settings {
-                bind_addr: "127.0.0.1:0".to_string(),
-                database_url: test_database_url(),
-                artifacts_dir: root.join("artifacts"),
-                manager_base_url: "http://127.0.0.1:5790".to_string(),
-                api_base_url: "http://127.0.0.1:8787".to_string(),
-                langsmith_api_key: None,
-                langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
-                mcp_readonly_tools_enabled: true,
-                mcp_mutating_tools_enabled: false,
-                mcp_require_auth: false,
-                mcp_api_key: None,
-                mcp_gateway_context_secret: None,
-                user_management: UserManagementSettings {
-                    auth_service_url: format!("http://{auth_address}"),
-                    auth_service_api_key: "registry-secret".to_string(),
-                },
-                cors_allowed_origins: Vec::new(),
-            })
+            AppState::new(import_persistence_settings(
+                &root,
+                &format!("http://{auth_address}"),
+            ))
         })
         .expect("registry state"),
     );
@@ -53,6 +39,11 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                     name: "Checkout flow".to_string(),
                     instructions: "Complete checkout.".to_string(),
                     mermaid_flowchart: Some("flowchart TD\nStart --> Complete".to_string()),
+                    tags: crate::modules::api::tags::Tags::try_from(vec![
+                        "checkout".to_string(),
+                        "smoke".to_string(),
+                    ])
+                    .expect("import tags"),
                 }],
                 environments: std::collections::BTreeMap::from([(
                     "staging".to_string(),
@@ -76,6 +67,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         flows[0].mermaid_flowchart,
         "flowchart TD\nStart --> Complete"
     );
+    assert_eq!(flows[0].tags.as_ref(), ["checkout", "smoke"]);
     let environments = state
         .with_db(load_environment_settings_for_test)
         .expect("load environments");
