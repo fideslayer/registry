@@ -17,6 +17,7 @@ pub(crate) use controller::{
     __path_unlink_system_github_repository, get_system_github_repository,
     link_system_github_repository, unlink_system_github_repository,
 };
+pub(crate) use storage::load_link;
 
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
 /// GitHub repository linked to one Registry System.

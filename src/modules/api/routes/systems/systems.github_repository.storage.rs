@@ -20,7 +20,7 @@ const COLUMNS: [&str; 4] = [
 const UPDATED: [&str; 3] = ["github_repository_id", "repository", "created_at"];
 
 /// Loads the GitHub repository linked to one System.
-pub(super) fn load_link(
+pub(crate) fn load_link(
     state: &AppState,
     system_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {

@@ -1,0 +1,43 @@
+use std::sync::Arc;
+
+use axum::{
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde_json::json;
+
+use super::{service, service::Lookup, PrValidation, PrValidationQuery};
+use crate::modules::api::service::{ApiError, AppState};
+
+/// Reads the gate verdict of the System's latest Run for one commit of the verified repository.
+#[utoipa::path(
+    get,
+    path = "/api/v1/systems/{system_id}/pr-validations",
+    params(
+        ("system_id" = String, Path, description = "Persisted System identifier"),
+        PrValidationQuery
+    ),
+    responses(
+        (status = 200, description = "Gate verdict", body = PrValidation),
+        (status = 400, description = "Invalid System identifier or commit"),
+        (status = 401, description = "GitHub Actions token rejected"),
+        (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`.")
+    )
+)]
+pub(crate) async fn get_pr_validation(
+    State(state): State<Arc<AppState>>,
+    Path(system_id): Path<String>,
+    Query(query): Query<PrValidationQuery>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref()).await? {
+        Lookup::Found(validation) => return Ok(Json(validation).into_response()),
+        Lookup::NotLinked { repository } => {
+            json!({"reason": "repository_not_linked", "repository": repository})
+        }
+        Lookup::NoRun => json!({"reason": "no_run"}),
+    };
+    Ok((StatusCode::NOT_FOUND, Json(body)).into_response())
+}
