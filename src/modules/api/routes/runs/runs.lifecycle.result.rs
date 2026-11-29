@@ -20,7 +20,7 @@ pub(crate) async fn submit_run_result(
     Ok(stored.run)
 }
 
-/// Validates a submitted result and applies it to a ready local_agent Run.
+/// Validates a submitted result and applies it to a ready `local_agent` Run.
 pub(crate) fn apply_run_result(
     run: &mut Run,
     request: SubmitRunResultRequest,
