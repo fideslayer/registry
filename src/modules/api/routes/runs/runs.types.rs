@@ -15,6 +15,11 @@ mod review;
 
 pub use review::{ReviewDecision, RunTrigger};
 
+#[path = "runs.result_step.rs"]
+/// Defines step results that local agents submit for a Run.
+mod result_step;
+pub use result_step::{RunStepResult, StepStatus};
+
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -67,8 +72,11 @@ pub struct Run {
     /// has been chosen. This controls where the agent runs, not what deployment
     /// or prompt context it tests.
     pub(crate) execution_target: Option<RunExecutionTarget>,
+    /// Verification steps reported by a local agent; set once.
+    #[serde(default)] pub(crate) steps: Option<Vec<RunStepResult>>,
+    /// Evidence strength derived from the submitted steps.
+    #[serde(default)] pub(crate) evidence_strength: Option<String>,
 }
-
 
 #[path = "runs.stored.types.rs"]
 /// Isolates persisted Run records from public Run API contracts.

@@ -32,6 +32,8 @@ fn startup_task_includes_report_template_for_agent_answers() {
         trigger: RunTrigger::Manual,
         environment: None,
         execution_target: None,
+        steps: None,
+        evidence_strength: None,
     };
     let reports = vec![Report {
         id: "report-checkout".to_string(),

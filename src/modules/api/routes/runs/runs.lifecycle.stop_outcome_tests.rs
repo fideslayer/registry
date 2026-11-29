@@ -23,6 +23,8 @@ fn stored_run() -> StoredRun {
             trigger: RunTrigger::Manual,
             environment: None,
             execution_target: None,
+            steps: None,
+            evidence_strength: None,
         },
         manager_current: Some(serde_json::json!({ "running": true })),
         manager_last_result: None,

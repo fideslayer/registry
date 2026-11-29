@@ -22,6 +22,8 @@ pub(super) fn stored_run_for_test() -> StoredRun {
             trigger: RunTrigger::Manual,
             environment: None,
             execution_target: None,
+            steps: None,
+            evidence_strength: None,
         },
         manager_current: None,
         manager_last_result: None,
@@ -67,6 +69,8 @@ pub(super) fn run_for_test() -> Run {
         trigger: RunTrigger::Manual,
         environment: None,
         execution_target: None,
+        steps: None,
+        evidence_strength: None,
     }
 }
 
