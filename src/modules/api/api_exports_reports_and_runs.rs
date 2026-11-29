@@ -16,7 +16,7 @@ pub(crate) use super::run_request_types::{
     CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, StopRequest,
     SubmitRunResultRequest, UpdateRunRequest,
 };
-pub(crate) use super::run_state_service::{review_run_state, stop_run_state};
+pub(crate) use super::run_state_service::{review_run_state, stop_run_state, submit_run_result_state};
 pub(crate) use super::run_status::RunStatus;
 pub(crate) use super::run_types::{
     ReviewDecision, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus, StoredRun,
@@ -26,7 +26,6 @@ pub(crate) use super::runs_lifecycle::{
     archive_run, create_run_for_flow, execute_run, review_run, stop_run, submit_run_result,
     unarchive_run,
 };
-#[cfg(test)]
 pub(crate) use super::runs_lifecycle_service::apply_run_result;
 pub(crate) use super::runs_route::list_runs;
 pub(crate) use super::runs_startup::{

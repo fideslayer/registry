@@ -37,7 +37,7 @@ pub(crate) async fn mcp(
 }
 
 /// Authorizes MCP tool access based on mutability and API key state.
-pub(super) fn authorize_tool(
+pub(crate) fn authorize_tool(
     state: &AppState,
     headers: &HeaderMap,
     name: &str,
