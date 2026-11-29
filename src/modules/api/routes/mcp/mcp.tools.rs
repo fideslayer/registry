@@ -21,7 +21,7 @@ pub(crate) async fn mcp_tool_call(
         }
         "create_run_for_flow" => create_run_for_flow_tool(state, args).await?,
         "record_review_decision" => review_tool(state, args)?,
-        "submit_run_result" => super::mcp_submit_result::submit_result_tool(state, args)?,
+        "submit_run_result" => super::mcp_submit_result::submit_result_tool(state, args, principal)?,
         "stop_run" => stop_tool(state, args)?,
         "retry_run" => retry_run_tool(state, args).await?,
         _ => return Err(mcp_error(-32601, "unknown or disabled MCP tool")),
