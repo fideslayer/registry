@@ -8,7 +8,12 @@ use super::{
 #[path = "runs.create.environment.rs"]
 mod create_environment;
 
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{ApiError, RunGithubContext};
+
+#[path = "runs.create.github_context.rs"]
+/// Persists GitHub pull request context on a created Run.
+mod github_context;
+use github_context::save_github_context;
 
 #[path = "runs.create.manager_start.rs"]
 /// Contains runtime-manager startup request and failure handling.
@@ -24,6 +29,8 @@ pub(crate) use manager_payload::manager_start_payload;
 pub(crate) struct CreateRunOptions {
     /// Canonical System-scoped deployment Environment selected for this Run.
     pub(crate) environment: Option<EnvironmentRef>,
+    /// GitHub pull request context recorded for PR validation lookups.
+    pub(crate) github: Option<RunGithubContext>,
 }
 
 /// Creates and persists a Ready flow Run before any manager startup.
@@ -32,10 +39,14 @@ pub(crate) async fn create_stored_run_for_flow(
     flow: &Flow,
     options: CreateRunOptions,
 ) -> Result<StoredRun, ApiError> {
+    let github = options.github.clone();
     let mut stored = stored_run(flow, options);
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
     state.with_db(|db| save_run(db, &stored))?;
+    if let Some(github) = github {
+        save_github_context(state, &stored.run.id, &github)?;
+    }
     Ok(stored)
 }
 

@@ -52,3 +52,28 @@ fn parsed_id(value: &str) -> Result<uuid::Uuid, ApiError> {
     uuid::Uuid::parse_str(value)
         .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
 }
+
+/// Accepts a positive decimal GitHub repository id without leading zeros.
+pub(crate) fn valid_repository_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 20
+        && !value.starts_with('0')
+        && value.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Accepts `owner/name` where owner is alphanumeric or hyphen and name uses GitHub's characters.
+pub(crate) fn valid_repository_name(value: &str) -> bool {
+    let Some((owner, name)) = value.split_once('/') else {
+        return false;
+    };
+    (1..=39).contains(&owner.len())
+        && owner
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        && (1..=100).contains(&name.len())
+        && name != "."
+        && name != ".."
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+}
