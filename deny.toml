@@ -9,4 +9,5 @@ ignore = [
   { id = "RUSTSEC-2025-0080", reason = "Blocked by validify v2.0.0: unic-common via unic-ucd-version. No successor. Re-check when validify releases." },
   { id = "RUSTSEC-2025-0101", reason = "Blocked by validify v2.0.0: unic-ucd-common. No successor. Re-check when validify releases." },
   { id = "RUSTSEC-2025-0098", reason = "Blocked by validify v2.0.0: unic-ucd-version via unic-ucd-common. No successor. Re-check when validify releases." },
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained and has no safe upgrade or successor. It is a direct dependency. Re-check when chrono is maintained again or we move to the time crate." },
 ]
