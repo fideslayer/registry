@@ -25,6 +25,11 @@ pub(super) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ),
     ("stop_run", "Stop a running run by run_id.", true),
     (
+        "submit_run_result",
+        "Submit the per-step result of a local_agent Run by run_id.",
+        true,
+    ),
+    (
         "retry_run",
         "Start a retry run for the same flow as an existing run.",
         true,

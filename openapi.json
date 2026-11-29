@@ -986,6 +986,54 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/result": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records the one-time local-agent result for a Run.",
+        "operationId": "submit_run_result",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRunResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded local-agent result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Run is not a ready local_agent Run"
+          },
+          "409": {
+            "description": "Run already has a result"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/review": {
       "post": {
         "tags": [
@@ -3590,6 +3638,13 @@
               }
             ]
           },
+          "evidence_strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Evidence strength derived from the submitted steps."
+          },
           "execution_target": {
             "oneOf": [
               {
@@ -3655,6 +3710,16 @@
           "status": {
             "$ref": "#/components/schemas/RunStatus",
             "description": "Status value for this API data type."
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Verification steps reported by a local agent; set once."
           },
           "trigger": {
             "$ref": "#/components/schemas/RunTrigger",
@@ -3822,6 +3887,47 @@
           "stopped",
           "failed"
         ]
+      },
+      "RunStepResult": {
+        "type": "object",
+        "description": "One verification step result submitted by a local agent for a Run.",
+        "required": [
+          "key",
+          "status"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Wall-clock duration of the step in milliseconds.",
+            "minimum": 0
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence references that support the step outcome."
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable identifier of the step."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text note about the step."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus",
+            "description": "Outcome of the step."
+          }
+        }
       },
       "RunSuite": {
         "type": "object",
@@ -4068,9 +4174,54 @@
           }
         }
       },
+      "StepStatus": {
+        "type": "string",
+        "description": "Outcome of one verification step that a local agent reports.",
+        "enum": [
+          "passed",
+          "failed",
+          "skipped"
+        ]
+      },
       "StopRequest": {
         "type": "object",
         "description": "Stop request data used by the product API server."
+      },
+      "SubmitRunResultRequest": {
+        "type": "object",
+        "description": "Request body for submitting the one-time local-agent result of a Run.",
+        "required": [
+          "steps",
+          "report_answers"
+        ],
+        "properties": {
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Optional confidence score reported by the local agent."
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional human-readable report text."
+          },
+          "report_answers": {
+            "type": "object",
+            "description": "Optional structured report answers."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Step results produced by the local agent."
+          }
+        }
       },
       "System": {
         "type": "object",
