@@ -1320,6 +1320,110 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/github-repository": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Reads the GitHub repository linked to one System.",
+        "operationId": "get_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No GitHub repository is linked"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Links one System to a GitHub repository, replacing its previous link.",
+        "operationId": "link_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkSystemGithubRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Removes the GitHub repository link from one System.",
+        "operationId": "unlink_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "GitHub repository link removed"
+          },
+          "404": {
+            "description": "No GitHub repository is linked"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/members": {
       "get": {
         "tags": [
@@ -3214,6 +3318,24 @@
           }
         }
       },
+      "LinkSystemGithubRepositoryRequest": {
+        "type": "object",
+        "description": "Request body that links a System to a GitHub repository.",
+        "required": [
+          "repository_id",
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier as a string, for example `\"123456\"`."
+          }
+        }
+      },
       "McpFlowCreateRequest": {
         "type": "object",
         "description": "Creates a Flow after validating a prior discovery capability.",
@@ -4092,6 +4214,29 @@
           "workspace_id": {
             "type": "string",
             "description": "Holds the `workspace_id` value."
+          }
+        }
+      },
+      "SystemGithubRepository": {
+        "type": "object",
+        "description": "GitHub repository linked to one Registry System.",
+        "required": [
+          "system_id",
+          "repository_id",
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier, stable across renames."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "Registry System identifier."
           }
         }
       },

@@ -48,6 +48,10 @@ mod system_delete_test_support;
 mod system_delete_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
+#[path = "routes/systems/systems.github_repository_test_support.rs"]
+mod system_github_repository_test_support;
+#[path = "routes/systems/systems.github_repository_tests.rs"]
+mod system_github_repository_tests;
 #[path = "api_systems_service_tests.rs"]
 mod systems_service_tests;
 #[path = "api_systems_tests.rs"]

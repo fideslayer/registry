@@ -1,5 +1,8 @@
 use axum::http::HeaderMap;
 
+/// Provides System-to-GitHub repository links.
+#[path = "systems.github_repository.rs"]
+pub(crate) mod system_github_repository;
 use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
     can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
