@@ -26,6 +26,8 @@ pub(crate) use super::runs_lifecycle::{
     archive_run, create_run_for_flow, execute_run, review_run, stop_run, submit_run_result,
     unarchive_run,
 };
+#[cfg(test)]
+pub(crate) use super::runs_lifecycle_service::apply_run_result;
 pub(crate) use super::runs_route::list_runs;
 pub(crate) use super::runs_startup::{
     adapter_trace_context, adapter_trace_id, adapter_traceparent, empty_to_none, now_iso, truncate,

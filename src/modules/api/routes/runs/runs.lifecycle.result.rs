@@ -15,13 +15,23 @@ pub(crate) async fn submit_run_result(
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
     let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
-    if stored.run.steps.is_some() {
+    apply_run_result(&mut stored.run, request)?;
+    super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
+    Ok(stored.run)
+}
+
+/// Validates a submitted result and applies it to a ready local_agent Run.
+pub(crate) fn apply_run_result(
+    run: &mut Run,
+    request: SubmitRunResultRequest,
+) -> Result<(), ApiError> {
+    if run.steps.is_some() {
         return Err(ApiError::Conflict(
             "this Run already has a result".to_string(),
         ));
     }
-    if stored.run.execution_target != Some(RunExecutionTarget::LocalAgent)
-        || stored.run.status != RunStatus::Ready
+    if run.execution_target != Some(RunExecutionTarget::LocalAgent)
+        || run.status != RunStatus::Ready
     {
         return Err(ApiError::BadRequest(
             "only a ready local_agent Run accepts a submitted result".to_string(),
@@ -29,13 +39,12 @@ pub(crate) async fn submit_run_result(
     }
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);
     let has_evidence = request.steps.iter().any(|step| !step.evidence.is_empty());
-    stored.run.status = if any_failed { RunStatus::Failed } else { RunStatus::Done };
-    stored.run.finished_at = Some(now_iso());
-    stored.run.report = request.report;
-    stored.run.report_answers = request.report_answers;
-    stored.run.confidence = request.confidence;
-    stored.run.evidence_strength = Some(if has_evidence { "standard" } else { "weaker" }.to_string());
-    stored.run.steps = Some(request.steps);
-    super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
-    Ok(stored.run)
+    run.status = if any_failed { RunStatus::Failed } else { RunStatus::Done };
+    run.finished_at = Some(now_iso());
+    run.report = request.report;
+    run.report_answers = request.report_answers;
+    run.confidence = request.confidence;
+    run.evidence_strength = Some(if has_evidence { "standard" } else { "weaker" }.to_string());
+    run.steps = Some(request.steps);
+    Ok(())
 }

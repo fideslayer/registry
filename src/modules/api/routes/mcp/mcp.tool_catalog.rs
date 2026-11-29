@@ -12,7 +12,7 @@ pub(super) const READONLY_TOOLS: &[(&str, &str, bool)] = &[
 ];
 
 /// Mutating MCP tools enabled only with explicit auth configuration.
-pub(super) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
+pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     (
         "create_run_for_flow",
         "Create a Run for a Flow by flow_id.",

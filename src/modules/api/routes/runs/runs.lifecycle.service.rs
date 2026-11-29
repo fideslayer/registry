@@ -34,5 +34,7 @@ pub(crate) use runs_lifecycle_archival::{archive_run, unarchive_run};
 pub(crate) use runs_lifecycle_creation::create_manual_run_for_flow;
 pub(crate) use runs_lifecycle_execution::execute_run;
 pub(crate) use runs_lifecycle_result::submit_run_result;
+#[cfg(test)]
+pub(crate) use runs_lifecycle_result::apply_run_result;
 pub(crate) use runs_lifecycle_review::review_run;
 pub(crate) use runs_lifecycle_stop::stop_run;
