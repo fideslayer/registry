@@ -23,7 +23,7 @@ async fn verify(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
         .get("x-auth-service-key")
         .and_then(|value| value.to_str().ok());
     if key != Some("registry-secret") {
-        return Err(StatusCode::FORBIDDEN);
+        return Err(StatusCode::UNAUTHORIZED);
     }
     let bearer = headers
         .get("authorization")

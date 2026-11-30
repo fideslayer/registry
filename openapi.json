@@ -1557,7 +1557,7 @@
         "tags": [
           "systems_service::pr_validations"
         ],
-        "summary": "Reads the gate verdict of the System's latest Run for one commit of the verified repository.",
+        "summary": "Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.",
         "operationId": "get_pr_validation",
         "parameters": [
           {

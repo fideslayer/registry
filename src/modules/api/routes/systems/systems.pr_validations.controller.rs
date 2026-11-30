@@ -11,7 +11,7 @@ use serde_json::json;
 use super::{service, service::Lookup, PrValidation, PrValidationQuery};
 use crate::modules::api::service::{ApiError, AppState};
 
-/// Reads the gate verdict of the System's latest Run for one commit of the verified repository.
+/// Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.
 #[utoipa::path(
     get,
     path = "/api/v1/systems/{system_id}/pr-validations",

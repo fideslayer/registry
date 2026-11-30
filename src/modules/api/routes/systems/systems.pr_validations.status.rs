@@ -14,6 +14,16 @@ pub(crate) enum Verdict {
     Rejected,
 }
 
+/// Orders verdicts from least to most severe. Failed is the worst.
+pub(super) const fn severity(verdict: Verdict) -> u8 {
+    match verdict {
+        Verdict::Approved => 0,
+        Verdict::Pending => 1,
+        Verdict::Rejected => 2,
+        Verdict::Failed => 3,
+    }
+}
+
 /// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate.
 pub(super) const fn verdict(run: &Run) -> Verdict {
     match run.status {

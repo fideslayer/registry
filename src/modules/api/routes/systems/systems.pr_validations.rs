@@ -1,4 +1,4 @@
-//! Serves the GitHub Action gate: the verdict of a System's latest Run for one commit.
+//! Serves the GitHub Action gate: the verdict of a System's newest Runs for one commit.
 //! The System comes from the path. The repository comes only from the verified token.
 
 #[path = "systems.pr_validations.auth.rs"]

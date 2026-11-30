@@ -33,9 +33,23 @@ pub(super) async fn verify(
         )
         .headers(trace_headers)
         .send()
-        .await?;
-    if response.status() == StatusCode::UNAUTHORIZED {
+        .await
+        .map_err(|error| {
+            tracing::warn!(%error, "Auth Service token verification request failed");
+            unavailable()
+        })?;
+    let status = response.status();
+    if status == StatusCode::UNAUTHORIZED {
         return Err(ApiError::Unauthorized);
     }
-    Ok(response.error_for_status()?.json().await?)
+    if !status.is_success() {
+        tracing::warn!(%status, "Auth Service token verification returned an error status");
+        return Err(unavailable());
+    }
+    Ok(response.json().await?)
+}
+
+/// Hides Auth Service failure details from the caller.
+fn unavailable() -> ApiError {
+    ApiError::Configuration("GitHub Actions token verification is unavailable".to_string())
 }

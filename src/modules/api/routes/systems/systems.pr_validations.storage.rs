@@ -18,6 +18,7 @@ pub(super) fn runs_for_commit(
         .and_where(Expr::col(Alias::new("github_head_sha")).eq(head_sha))
         .and_where(Expr::col(Alias::new("deleted_at")).is_null())
         .order_by(Alias::new("created_at"), Order::Desc)
+        .order_by(Alias::new("id"), Order::Desc)
         .to_owned();
     state
         .with_db(|db| query_map(db, select, |row| row.try_get::<_, String>(0)))?

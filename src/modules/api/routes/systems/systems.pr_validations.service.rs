@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::http::HeaderMap;
 
 use super::{auth, status, storage, PrValidation};
@@ -8,7 +10,7 @@ use crate::modules::api::service::{
 
 /// Result of one verdict lookup, before HTTP mapping.
 pub(super) enum Lookup {
-    /// The System's latest Run for the commit.
+    /// The worst verdict among the newest Run of each Flow of the System for the commit.
     Found(PrValidation),
     /// The verified repository is not linked to the System.
     NotLinked {
@@ -38,17 +40,31 @@ pub(super) async fn lookup(
         });
     }
     // Never look a System up by repository id alone: another account may link the same repository.
+    // Only the newest Run of each Flow counts; the worst of those verdicts decides.
+    let mut seen_flows = HashSet::new();
+    let mut worst: Option<PrValidation> = None;
     for stored in storage::runs_for_commit(state, &identity.repository_id, sha)? {
+        if !seen_flows.insert(stored.run.flow_id.clone()) {
+            continue;
+        }
         let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id))?;
-        if flow.and_then(|flow| flow.system_id).as_deref() == Some(system_id.as_str()) {
-            return Ok(Lookup::Found(PrValidation {
-                status: status::verdict(&stored.run),
+        if flow.and_then(|flow| flow.system_id).as_deref() != Some(system_id.as_str()) {
+            continue;
+        }
+        let verdict = status::verdict(&stored.run);
+        // Strictly worse only: on a tie the newest Run keeps the answer.
+        if worst
+            .as_ref()
+            .is_none_or(|current| status::severity(verdict) > status::severity(current.status))
+        {
+            worst = Some(PrValidation {
+                status: verdict,
                 run_id: stored.run.id,
                 report_url: None,
-            }));
+            });
         }
     }
-    Ok(Lookup::NoRun)
+    Ok(worst.map_or(Lookup::NoRun, Lookup::Found))
 }
 
 /// Accepts a 40-character lowercase hexadecimal commit id.
