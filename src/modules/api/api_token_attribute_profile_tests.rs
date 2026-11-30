@@ -1,6 +1,8 @@
 use super::*;
 
 include!("api_token_attribute_profile_test_settings.rs");
+#[path = "api_database_reconnect_tests.rs"]
+mod database_reconnect_tests;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn token_attribute_profile_proxies_only_the_callers_bearer_token() {
