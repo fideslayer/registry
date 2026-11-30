@@ -26,6 +26,10 @@ mod gateway_signed_rest_auth_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
+#[path = "routes/runs/runs.github_context_persistence_tests.rs"]
+mod run_github_context_persistence_tests;
+#[path = "routes/runs/runs.github_context_tests.rs"]
+mod run_github_context_tests;
 #[path = "api_run_suites_domain_tests.rs"]
 mod run_suites_domain_tests;
 #[path = "api_run_suites_tests.rs"]

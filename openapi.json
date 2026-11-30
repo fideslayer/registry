@@ -2841,6 +2841,17 @@
                 "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
               }
             ]
+          },
+          "github": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunGithubContext",
+                "description": "Optional GitHub pull request context recorded on the Run for PR validation."
+              }
+            ]
           }
         }
       },
@@ -3875,6 +3886,36 @@
           "local_agent",
           "remote"
         ]
+      },
+      "RunGithubContext": {
+        "type": "object",
+        "description": "GitHub pull request context that a Run records for PR validation lookups.",
+        "required": [
+          "repository_id",
+          "repository",
+          "pr_number",
+          "head_sha"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number. Must be positive.",
+            "minimum": 1
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier as a string."
+          }
+        }
       },
       "RunProgressItem": {
         "type": "object",

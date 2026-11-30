@@ -1,6 +1,9 @@
 use axum::http::HeaderMap;
 
-use super::{storage, LinkSystemGithubRepositoryRequest, SystemGithubRepository};
+use super::{
+    storage, valid_repository_id, valid_repository_name, LinkSystemGithubRepositoryRequest,
+    SystemGithubRepository,
+};
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
     ApiError, AppState,
@@ -54,29 +57,4 @@ pub(super) async fn unlink(
     } else {
         Err(ApiError::NotFound)
     }
-}
-
-/// Accepts a positive decimal GitHub repository id without leading zeros.
-fn valid_repository_id(value: &str) -> bool {
-    !value.is_empty()
-        && value.len() <= 20
-        && !value.starts_with('0')
-        && value.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-/// Accepts `owner/name` where owner is alphanumeric or hyphen and name uses GitHub's characters.
-fn valid_repository_name(value: &str) -> bool {
-    let Some((owner, name)) = value.split_once('/') else {
-        return false;
-    };
-    (1..=39).contains(&owner.len())
-        && owner
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-        && (1..=100).contains(&name.len())
-        && name != "."
-        && name != ".."
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
 }
