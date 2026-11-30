@@ -12,7 +12,7 @@ pub(crate) fn import_transaction<T>(
             let mut db = routes_state_database::connect(&state.settings.database_url)?;
             db.batch_execute("BEGIN ISOLATION LEVEL SERIALIZABLE")?;
             let transaction = AppState {
-                db: Mutex::new(DatabaseConnection::new(db)),
+                db: Mutex::new(DatabaseConnection::pinned(db)),
                 settings: state.settings.clone(), client: state.client.clone(),
             };
             let result = operation(&transaction)?;
