@@ -80,11 +80,7 @@ pub struct Run {
     pub(crate) evidence_strength: Option<String>,
 }
 
-#[path = "runs.stored.types.rs"]
-/// Isolates persisted Run records from public Run API contracts.
-mod stored_types;
-
-pub(crate) use stored_types::StoredRun;
+pub(crate) use super::stored_types::StoredRun;
 
 #[path = "runs.agent_result_decoding.rs"]
 /// Isolates legacy agent-result decoding from run data contracts.
