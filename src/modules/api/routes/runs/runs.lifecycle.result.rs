@@ -6,6 +6,7 @@ use super::{
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run;
+use crate::modules::api::service::submit_run_result_state;
 
 /// Records the one-time result that a local agent submits for its Run.
 pub(crate) async fn submit_run_result(
@@ -14,10 +15,8 @@ pub(crate) async fn submit_run_result(
     run_id: String,
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
-    apply_run_result(&mut stored.run, request)?;
-    super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
-    Ok(stored.run)
+    load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
+    submit_run_result_state(state, &run_id, request)
 }
 
 /// Validates a submitted result and applies it to a ready `local_agent` Run.
@@ -35,6 +34,16 @@ pub(crate) fn apply_run_result(
     {
         return Err(ApiError::BadRequest(
             "only a ready local_agent Run accepts a submitted result".to_string(),
+        ));
+    }
+    if request.steps.is_empty() {
+        return Err(ApiError::BadRequest(
+            "a result needs at least one step".to_string(),
+        ));
+    }
+    if !request.confidence.is_none_or(|value| (0.0..=1.0).contains(&value)) {
+        return Err(ApiError::BadRequest(
+            "confidence must be between 0 and 1".to_string(),
         ));
     }
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);

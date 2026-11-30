@@ -50,7 +50,7 @@ fn mcp_submit_run_result_requires_owning_workspace() {
         save_run_for_test(&mut db, &stored).expect("run saved");
         drop(db);
     }
-    let args = serde_json::json!({ "run_id": "run-1", "steps": [] });
+    let args = serde_json::json!({ "run_id": "run-1", "steps": [{ "key": "open", "status": "passed", "evidence": [] }] });
     let rt = tokio::runtime::Runtime::new().expect("runtime");
     let call = |workspace: &str| {
         let headers = signed_headers(workspace);

@@ -73,9 +73,11 @@ pub struct Run {
     /// or prompt context it tests.
     pub(crate) execution_target: Option<RunExecutionTarget>,
     /// Verification steps reported by a local agent; set once.
-    #[serde(default)] pub(crate) steps: Option<Vec<RunStepResult>>,
+    #[serde(default)]
+    pub(crate) steps: Option<Vec<RunStepResult>>,
     /// Evidence strength derived from the submitted steps.
-    #[serde(default)] pub(crate) evidence_strength: Option<String>,
+    #[serde(default)]
+    pub(crate) evidence_strength: Option<String>,
 }
 
 #[path = "runs.stored.types.rs"]
