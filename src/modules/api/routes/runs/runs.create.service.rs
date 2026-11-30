@@ -13,7 +13,12 @@ use crate::modules::api::service::{ApiError, RunGithubContext};
 #[path = "runs.create.github_context.rs"]
 /// Persists GitHub pull request context on a created Run.
 mod github_context;
-use github_context::save_github_context;
+use github_context::github_pr_number;
+
+#[path = "runs.create.transaction.rs"]
+/// Saves a Run and its GitHub context in one database transaction.
+mod transaction;
+use transaction::save_run_atomically;
 
 #[path = "runs.create.manager_start.rs"]
 /// Contains runtime-manager startup request and failure handling.
@@ -40,13 +45,11 @@ pub(crate) async fn create_stored_run_for_flow(
     options: CreateRunOptions,
 ) -> Result<StoredRun, ApiError> {
     let github = options.github.clone();
+    let pr_number = github.as_ref().map(github_pr_number).transpose()?;
     let mut stored = stored_run(flow, options);
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
-    state.with_db(|db| save_run(db, &stored))?;
-    if let Some(github) = github {
-        save_github_context(state, &stored.run.id, &github)?;
-    }
+    state.with_db(|db| save_run_atomically(db, &stored, github.as_ref().zip(pr_number)))?;
     Ok(stored)
 }
 

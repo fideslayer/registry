@@ -23,6 +23,7 @@ pub struct RunGithubContext {
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
     /// Pull request number. Must be positive.
+    #[schema(minimum = 1)]
     pub(crate) pr_number: u64,
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) head_sha: String,
