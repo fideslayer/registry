@@ -22,7 +22,7 @@ mod update;
 
 pub use creation::CreateRunRequest;
 pub use execution::ExecuteRunRequest;
-pub use flow_creation::CreateRunForFlowRequest;
+pub use flow_creation::{CreateRunForFlowRequest, RunGithubContext};
 pub use result::SubmitRunResultRequest;
 pub use review::ReviewRequest;
 pub use stop::StopRequest;

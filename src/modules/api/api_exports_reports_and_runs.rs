@@ -13,8 +13,8 @@ pub(crate) use super::run_adapter_types::{
 };
 pub(crate) use super::run_create_service::{create_stored_run_for_flow, CreateRunOptions};
 pub(crate) use super::run_request_types::{
-    CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, StopRequest,
-    SubmitRunResultRequest, UpdateRunRequest,
+    CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, RunGithubContext,
+    StopRequest, SubmitRunResultRequest, UpdateRunRequest,
 };
 pub(crate) use super::run_state_service::{review_run_state, stop_run_state, submit_run_result_state};
 pub(crate) use super::run_status::RunStatus;

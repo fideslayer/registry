@@ -36,7 +36,10 @@ pub(crate) async fn create_run(
             Ok(reference)
         })
         .transpose()?;
-    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
+    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions {
+        environment,
+        github: None,
+    }).await?;
     Ok(stored.run)
 }
 

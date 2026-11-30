@@ -1,5 +1,11 @@
 use axum::http::HeaderMap;
 
+#[path = "systems.pr_validations.rs"]
+/// Provides the GitHub Action pull request validation verdict.
+pub(crate) mod pr_validations;
+/// Provides System-to-GitHub repository links.
+#[path = "systems.github_repository.rs"]
+pub(crate) mod system_github_repository;
 use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
     can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
@@ -75,5 +81,10 @@ pub(crate) async fn delete_system(
 ) -> Result<bool, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::DeleteSystem).await?;
-    delete_system_by_id(state, &system_id)
+    let deleted = delete_system_by_id(state, &system_id)?;
+    if deleted {
+        // A deleted System must not stay linked: the PR gate reads links directly.
+        system_github_repository::delete_link(state, &system_id)?;
+    }
+    Ok(deleted)
 }

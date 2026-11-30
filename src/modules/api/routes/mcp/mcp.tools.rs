@@ -45,7 +45,8 @@ async fn create_run_for_flow_tool(state: &AppState, args: &Value) -> Result<Valu
             .map_err(|error: String| mcp_error(-32602, &error))
         })
         .transpose()?;
-    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment })
+    let options = CreateRunOptions { environment, github: None };
+    let stored = create_stored_run_for_flow(state, &flow, options)
         .await
         .map_err(|error| api_error(&error))?;
     Ok(serde_json::json!({ "run": stored.run }))
