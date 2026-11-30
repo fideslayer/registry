@@ -1,5 +1,8 @@
 use axum::http::HeaderMap;
 
+#[path = "systems.pr_validations.rs"]
+/// Provides the GitHub Action pull request validation verdict.
+pub(crate) mod pr_validations;
 /// Provides System-to-GitHub repository links.
 #[path = "systems.github_repository.rs"]
 pub(crate) mod system_github_repository;

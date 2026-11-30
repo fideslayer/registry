@@ -1,0 +1,43 @@
+use super::pr_validations_test_support::SHA;
+use axum::{http::HeaderMap, http::StatusCode, routing::post, Json, Router};
+use serde_json::{json, Value};
+
+/// Answers the Auth Service routes that Registry calls during these tests.
+pub(super) fn auth_routes() -> Router {
+    Router::new()
+        .route(
+            "/v1/authorize",
+            post(|headers: HeaderMap| async move {
+                let allow = headers
+                    .get("authorization")
+                    .is_some_and(|value| value == "Bearer allowed");
+                Json(json!({"allow": allow}))
+            }),
+        )
+        .route("/v1/github-actions/verify", post(verify))
+}
+
+/// Verifies GitHub Actions tokens the way Auth Service does, and requires the service key.
+async fn verify(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
+    let key = headers
+        .get("x-auth-service-key")
+        .and_then(|value| value.to_str().ok());
+    if key != Some("registry-secret") {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    let bearer = headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok());
+    let (repository, repository_id) = match bearer {
+        Some("Bearer gha-main") => ("owner/name", "123"),
+        Some("Bearer gha-other") => ("owner/other", "456"),
+        _ => return Err(StatusCode::UNAUTHORIZED),
+    };
+    Ok(Json(json!({
+        "repository": repository, "repository_id": repository_id,
+        "repository_owner": "owner", "repository_owner_id": "1", "sha": SHA,
+        "ref": "refs/pull/7/merge", "event_name": "pull_request",
+        "workflow_ref": "owner/name/.github/workflows/gate.yml@refs/heads/main",
+        "run_id": "1"
+    })))
+}

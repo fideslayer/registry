@@ -26,6 +26,18 @@ mod gateway_signed_rest_auth_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
+#[path = "routes/systems/systems.pr_validations_auth_mock.rs"]
+mod pr_validations_auth_mock;
+#[path = "routes/systems/systems.pr_validations_seed.rs"]
+mod pr_validations_seed;
+#[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
+mod pr_validations_selection_tests;
+#[path = "routes/systems/systems.pr_validations_test_support.rs"]
+mod pr_validations_test_support;
+#[path = "routes/systems/systems.pr_validations_tests.rs"]
+mod pr_validations_tests;
+#[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]
+mod pr_validations_verdict_tests;
 #[path = "routes/runs/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/runs.github_context_tests.rs"]

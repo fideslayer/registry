@@ -1552,6 +1552,56 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/pr-validations": {
+      "get": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.",
+        "operationId": "get_pr_validation",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gate verdict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "401": {
+            "description": "GitHub Actions token rejected"
+          },
+          "404": {
+            "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
+          }
+        }
+      }
+    },
     "/api/v1/token-attribute-profile": {
       "get": {
         "tags": [
@@ -3555,6 +3605,31 @@
           "needs_human_review"
         ]
       },
+      "PrValidation": {
+        "type": "object",
+        "description": "Gate verdict for one System and commit.",
+        "required": [
+          "status",
+          "run_id"
+        ],
+        "properties": {
+          "report_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Report location. Null until Registry has a web base URL setting."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "Run that produced the verdict."
+          },
+          "status": {
+            "$ref": "#/components/schemas/Verdict",
+            "description": "Gate verdict. Only `approved` passes the gate."
+          }
+        }
+      },
       "RecommendedAction": {
         "type": "string",
         "description": "Reviewer action recommended by the canonical comparison.",
@@ -4536,6 +4611,16 @@
             "description": "Role to assign to the user for this System."
           }
         }
+      },
+      "Verdict": {
+        "type": "string",
+        "description": "Gate verdict. Only `approved` lets the pull request pass.",
+        "enum": [
+          "pending",
+          "approved",
+          "failed",
+          "rejected"
+        ]
       },
       "VersionedEntityType": {
         "type": "string",
