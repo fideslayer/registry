@@ -20,6 +20,7 @@ async fn link_reads_replaces_and_removes_repository() {
     assert_eq!(body["repository"], "owner/renamed");
     bare(Method::DELETE, &url, "allowed", StatusCode::NO_CONTENT).await;
     bare(Method::GET, &url, "allowed", StatusCode::NOT_FOUND).await;
+    bare(Method::DELETE, &url, "allowed", StatusCode::NOT_FOUND).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -50,4 +51,17 @@ async fn link_requires_permission_and_valid_identity() {
     put(&url, "allowed", leading_zero, StatusCode::BAD_REQUEST).await;
     let extra_segment = json!({"repository_id": "789", "repository": "owner/a/b"});
     put(&url, "allowed", extra_segment, StatusCode::BAD_REQUEST).await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn deleting_the_system_removes_its_link() {
+    let (state, base) = fixture().await;
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repository");
+    let body = json!({"repository_id": "321", "repository": "owner/name"});
+    put(&url, "allowed", body.clone(), StatusCode::OK).await;
+    let system = format!("{base}/systems/{SYSTEM_ID}");
+    bare(Method::DELETE, &system, "allowed", StatusCode::NO_CONTENT).await;
+    let link = systems_service::system_github_repository::load_link(&state, SYSTEM_ID);
+    assert!(link.expect("link query").is_none());
+    put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }

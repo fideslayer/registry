@@ -16,11 +16,11 @@ const COLUMNS: [&str; 4] = [
     "repository",
     "created_at",
 ];
-/// Columns replaced when a System already has a link.
-const UPDATED: [&str; 3] = ["github_repository_id", "repository", "created_at"];
+/// Columns replaced when a System already has a link; `created_at` keeps the first link time.
+const UPDATED: [&str; 2] = ["github_repository_id", "repository"];
 
 /// Loads the GitHub repository linked to one System.
-pub(super) fn load_link(
+pub(crate) fn load_link(
     state: &AppState,
     system_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {
@@ -67,7 +67,7 @@ pub(super) fn save_link(
 }
 
 /// Deletes the System link and reports whether one existed.
-pub(super) fn delete_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
+pub(crate) fn delete_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     let delete = Query::delete()
         .from_table(Alias::new(TABLE))
         .and_where(Expr::col(Alias::new("system_id")).eq(parsed_id(system_id)?))
