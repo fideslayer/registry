@@ -3980,7 +3980,7 @@
             "type": "integer",
             "format": "int64",
             "description": "Pull request number. Must be positive.",
-            "minimum": 0
+            "minimum": 1
           },
           "repository": {
             "type": "string",

@@ -2,18 +2,23 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use crate::modules::api::{
     query::execute,
-    service::{ApiError, AppState, RunGithubContext},
+    service::{ApiError, RunGithubContext},
 };
+
+/// Converts the pull request number for storage, rejecting values out of range.
+pub(super) fn github_pr_number(github: &RunGithubContext) -> Result<i64, ApiError> {
+    i64::try_from(github.pr_number).map_err(|error| {
+        ApiError::BadRequest(format!("github.pr_number is out of range: {error}"))
+    })
+}
 
 /// Records GitHub pull request context on a freshly saved Run's lookup columns.
 pub(super) fn save_github_context(
-    state: &AppState,
+    db: &mut postgres::Client,
     run_id: &str,
     github: &RunGithubContext,
+    pr_number: i64,
 ) -> Result<(), ApiError> {
-    let pr_number = i64::try_from(github.pr_number).map_err(|error| {
-        ApiError::BadRequest(format!("github.pr_number is out of range: {error}"))
-    })?;
     let update = Query::update()
         .table(Alias::new("runs"))
         .values([
@@ -33,5 +38,5 @@ pub(super) fn save_github_context(
         ])
         .and_where(Expr::col(Alias::new("id")).eq(run_id))
         .to_owned();
-    state.with_db(|db| execute(db, update).map(|_| ()))
+    execute(db, update).map(|_| ())
 }
