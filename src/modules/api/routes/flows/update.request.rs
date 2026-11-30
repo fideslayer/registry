@@ -1,27 +1,16 @@
 use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use crate::modules::api::tags::Tags;
 use serde::Deserialize;
-use validify::Validify;
-
-/// Rejects blank instructions without normalizing meaningful source whitespace.
-fn non_blank_instructions(value: &str) -> Result<(), validify::ValidationError> {
-    if value.trim().is_empty() {
-        return Err(validify::ValidationError::new_field("required"));
-    }
-    Ok(())
-}
 
 #[cfg(test)]
 #[path = "update.request_tests.rs"]
 mod tests;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema, Validify)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Partial update request for one persisted Flow.
 pub(crate) struct UpdateFlowRequest {
     /// Optional replacement human-readable Flow name.
     #[serde(default)]
-    #[modify(trim)]
-    #[validate(length(min = 1))]
     #[schema(min_length = 1)]
     pub(crate) name: Option<String>,
     /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
@@ -36,7 +25,6 @@ pub(crate) struct UpdateFlowRequest {
     /// credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
     #[serde(default)]
-    #[validate(length(min = 1), custom(non_blank_instructions))]
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
     #[cfg_attr(
@@ -54,4 +42,20 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional replacement user-assigned Flow labels.
     #[serde(default)]
     pub(crate) tags: Option<Tags>,
+}
+
+impl UpdateFlowRequest {
+    /// Trims the name and rejects supplied blank names or instructions; source whitespace is kept.
+    pub(crate) fn validate(&mut self) -> Result<(), String> {
+        if let Some(name) = &mut self.name {
+            *name = name.trim().to_string();
+            if name.is_empty() {
+                return Err("name: required".to_string());
+            }
+        }
+        match &self.instructions {
+            Some(source) if source.trim().is_empty() => Err("instructions: required".to_string()),
+            _ => Ok(()),
+        }
+    }
 }

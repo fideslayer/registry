@@ -1,12 +1,10 @@
-use validify::Validify;
-
 #[test]
 fn preserves_source_whitespace_but_normalizes_name() {
     let source = "\n  Verify checkout  \n\n";
     let mut request: super::UpdateFlowRequest = serde_json::from_value(
         serde_json::json!({ "name": " Checkout ", "instructions": source }),
     ).expect("request");
-    request.validify().expect("nonblank source");
+    request.validate().expect("nonblank source");
     assert_eq!(request.name.as_deref(), Some("Checkout"));
     assert_eq!(request.instructions.as_deref(), Some(source));
 }
@@ -19,7 +17,7 @@ async fn request_validation_preserves_trailing_blank_for_browser_budget() {
         let mut request: super::UpdateFlowRequest = serde_json::from_value(
             serde_json::json!({ "instructions": source }),
         ).expect("request");
-        request.validify().expect("nonblank source");
+        request.validate().expect("nonblank source");
         let original = request.instructions.expect("instructions");
         assert_eq!(original, source);
         let result = validate_instructions(&original).await;
@@ -32,7 +30,7 @@ async fn request_validation_preserves_trailing_blank_for_browser_budget() {
 }
 
 #[test]
-fn rejects_whitespace_only_supplied_strings_with_validify() {
+fn rejects_whitespace_only_supplied_strings_() {
     for (payload, expected_field) in [
         (
             serde_json::json!({ "name": "   ", "instructions": "Verify checkout" }),
@@ -46,9 +44,9 @@ fn rejects_whitespace_only_supplied_strings_with_validify() {
         let mut request = serde_json::from_value::<super::UpdateFlowRequest>(payload)
             .expect("update request deserialization");
         let error = request
-            .validify()
+            .validate()
             .expect_err("blank supplied values must be rejected");
 
-        assert!(error.to_string().contains(expected_field));
+        assert!(error.contains(expected_field));
     }
 }
