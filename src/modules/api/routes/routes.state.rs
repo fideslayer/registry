@@ -68,7 +68,7 @@ impl AppState {
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
-                    let mut db = self.lock_db()?;
+                    let mut db = self.lock_live_db()?;
                     operation(&mut db)
                 })
                 .join()
@@ -77,7 +77,6 @@ impl AppState {
                 })?
         })
     }
-
 
     /// Locks the database connection for synchronous setup and test code.
     ///

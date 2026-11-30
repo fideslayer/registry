@@ -13,6 +13,22 @@ impl DatabaseConnection {
     pub(crate) const fn new(client: Client) -> Self {
         Self(Some(client))
     }
+
+    /// Replaces the client with a new connection when the server has closed it.
+    ///
+    /// Managed `PostgreSQL` closes idle connections; without this, every later query fails.
+    /// The sync client only learns of a close when a query fails, so ping it first.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the new connection fails.
+    pub(crate) fn reconnect_if_closed(&mut self, database_url: &str) -> Result<(), ApiError> {
+        if self.is_closed() || self.is_valid(std::time::Duration::from_secs(5)).is_err() {
+            eprintln!("database connection closed; reconnecting");
+            *self = Self::new(connect(database_url)?);
+        }
+        Ok(())
+    }
 }
 
 impl Deref for DatabaseConnection {

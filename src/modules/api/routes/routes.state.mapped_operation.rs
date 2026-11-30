@@ -4,6 +4,17 @@ use super::AppState;
 use crate::modules::api::service::{ApiError, routes_state_database::DatabaseConnection};
 
 impl AppState {
+    /// Locks the database connection and reconnects first if the server closed it.
+    ///
+    /// Call it only off Tokio runtime threads: the liveness check runs a query.
+    pub(crate) fn lock_live_db(
+        &self,
+    ) -> Result<std::sync::MutexGuard<'_, DatabaseConnection>, ApiError> {
+        let mut db = self.lock_db()?;
+        db.reconnect_if_closed(&self.settings.database_url)?;
+        Ok(db)
+    }
+
     /// Runs a synchronous database operation with a caller-supplied error type.
     pub(crate) fn with_db_mapped<T, E>(
         &self,
@@ -18,7 +29,7 @@ impl AppState {
             scope
                 .spawn(|| {
                     let mut db: std::sync::MutexGuard<'_, DatabaseConnection> =
-                        self.lock_db().map_err(&map_lock_error)?;
+                        self.lock_live_db().map_err(&map_lock_error)?;
                     operation(&mut db)
                 })
                 .join()
