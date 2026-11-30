@@ -25,3 +25,16 @@ fn format_rfc3339_matches_chrono_fraction_rules() {
         "2023-11-14T22:13:20.123456789+00:00"
     );
 }
+
+#[test]
+fn format_rfc3339_keeps_fraction_positive_before_epoch() {
+    let at = |secs, nanos| jiff::Timestamp::new(secs, nanos).expect("valid timestamp");
+    assert_eq!(
+        format_rfc3339(at(-2, -500_000_000)),
+        "1969-12-31T23:59:57.500+00:00"
+    );
+    assert_eq!(
+        format_rfc3339(at(-1, -500_000_000)),
+        "1969-12-31T23:59:58.500+00:00"
+    );
+}

@@ -16,7 +16,7 @@ fn format_rfc3339(ts: jiff::Timestamp) -> String {
         .to_zoned(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%dT%H:%M:%S")
         .to_string();
-    let digits = format!("{:09}", ts.subsec_nanosecond());
+    let digits = format!("{:09}", ts.subsec_nanosecond().rem_euclid(1_000_000_000));
     let significant = digits.trim_end_matches('0').len();
     let width = match significant {
         0 => 0,
