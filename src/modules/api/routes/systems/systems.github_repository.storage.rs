@@ -1,4 +1,3 @@
-use chrono::Utc;
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Query};
 
 use super::{link_from_row, parsed_id, SystemGithubRepository};
@@ -56,7 +55,7 @@ pub(super) fn save_link(
             id.into(),
             repository_id.into(),
             repository.into(),
-            Utc::now().to_rfc3339().into(),
+            crate::modules::api::clock::now_rfc3339().into(),
         ])
         .on_conflict(
             OnConflict::column(Alias::new("system_id"))
