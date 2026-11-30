@@ -1,0 +1,58 @@
+//! Links a Registry System to one GitHub repository. Customers never paste a token here.
+
+use crate::modules::api::service::ApiError;
+
+#[path = "systems.github_repository.controller.rs"]
+/// HTTP handlers for the System GitHub repository link.
+mod controller;
+#[path = "systems.github_repository.service.rs"]
+/// Authorization and validation for the link.
+mod service;
+#[path = "systems.github_repository.storage.rs"]
+/// Persistence for the link.
+mod storage;
+
+pub(crate) use controller::{
+    __path_get_system_github_repository, __path_link_system_github_repository,
+    __path_unlink_system_github_repository, get_system_github_repository,
+    link_system_github_repository, unlink_system_github_repository,
+};
+
+pub(crate) use storage::delete_link;
+#[cfg(test)]
+pub(crate) use storage::load_link;
+
+#[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
+/// GitHub repository linked to one Registry System.
+pub(crate) struct SystemGithubRepository {
+    /// Registry System identifier.
+    pub(crate) system_id: String,
+    /// GitHub numeric repository identifier, stable across renames.
+    pub(crate) repository_id: String,
+    /// GitHub full repository name in `owner/name` form.
+    pub(crate) repository: String,
+}
+
+#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
+/// Request body that links a System to a GitHub repository.
+pub(crate) struct LinkSystemGithubRepositoryRequest {
+    /// GitHub numeric repository identifier as a string, for example `"123456"`.
+    pub(crate) repository_id: String,
+    /// GitHub full repository name in `owner/name` form.
+    pub(crate) repository: String,
+}
+
+/// Maps a link row whose System identifier is already text.
+fn link_from_row(row: &postgres::Row) -> Result<SystemGithubRepository, postgres::Error> {
+    Ok(SystemGithubRepository {
+        system_id: row.try_get(0)?,
+        repository_id: row.try_get(1)?,
+        repository: row.try_get(2)?,
+    })
+}
+
+/// Parses a canonical System UUID for database predicates.
+fn parsed_id(value: &str) -> Result<uuid::Uuid, ApiError> {
+    uuid::Uuid::parse_str(value)
+        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
+}
