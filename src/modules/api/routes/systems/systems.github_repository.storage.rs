@@ -19,16 +19,24 @@ const COLUMNS: [&str; 4] = [
 /// Columns replaced when a System already has a link; `created_at` keeps the first link time.
 const UPDATED: [&str; 2] = ["github_repository_id", "repository"];
 
-/// Loads the GitHub repository linked to one System.
+/// Loads the GitHub repository linked to one active System; a deleted System has no readable link.
 pub(crate) fn load_link(
     state: &AppState,
     system_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {
+    let (link, systems) = (Alias::new(TABLE), Alias::new("systems"));
+    let column = |name: &str| Expr::col((link.clone(), Alias::new(name)));
     let select = Query::select()
-        .expr(Expr::col(Alias::new("system_id")).cast_as(Alias::new("text")))
-        .columns(["github_repository_id", "repository"].map(Alias::new))
-        .from(Alias::new(TABLE))
-        .and_where(Expr::col(Alias::new("system_id")).eq(parsed_id(system_id)?))
+        .expr(column("system_id").cast_as(Alias::new("text")))
+        .expr(column("github_repository_id"))
+        .expr(column("repository"))
+        .from(link.clone())
+        .inner_join(
+            systems.clone(),
+            Expr::col((systems.clone(), Alias::new("id"))).equals((link.clone(), Alias::new("system_id"))),
+        )
+        .and_where(column("system_id").eq(parsed_id(system_id)?))
+        .and_where(Expr::col((systems, Alias::new("deleted_at"))).is_null())
         .to_owned();
     state.with_db(|db| query_optional(db, select, link_from_row))
 }
