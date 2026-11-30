@@ -15,6 +15,8 @@ fn with_db_reconnects_after_the_server_closes_the_connection() {
         })
         .expect("terminate");
 
+    state.lock_db().expect("lock").mark_idle();
+
     state
         .with_db(|db| Ok(db.batch_execute("SELECT 1")?))
         .expect("query after reconnect");
