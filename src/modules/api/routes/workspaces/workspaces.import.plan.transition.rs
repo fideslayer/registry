@@ -1,4 +1,3 @@
-use chrono::Utc;
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use crate::modules::api::service::{ApiError, AppState};
@@ -12,7 +11,7 @@ pub(crate) fn transition_plan(
     to: &str,
 ) -> Result<(), ApiError> {
     let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NotFound)?;
-    let decided_at = matches!(to, "applied" | "denied").then(|| Utc::now().to_rfc3339());
+    let decided_at = matches!(to, "applied" | "denied").then(crate::modules::api::clock::now_rfc3339);
     let updated = state.with_db(move |db| {
         let mut statement = Query::update();
         statement

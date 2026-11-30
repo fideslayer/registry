@@ -54,7 +54,7 @@ pub(super) fn authorize_tool(
             .mcp_gateway_context_secret
             .as_deref()
             .ok_or_else(|| mcp_error(-32001, "MCP gateway context is not configured"))?;
-        return verify_gateway_context(headers, secret, chrono::Utc::now().timestamp()).map(Some);
+        return verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix()).map(Some);
     }
     let expected = state
         .settings
