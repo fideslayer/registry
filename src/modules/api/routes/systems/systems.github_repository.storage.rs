@@ -16,19 +16,27 @@ const COLUMNS: [&str; 4] = [
     "repository",
     "created_at",
 ];
-/// Columns replaced when a System already has a link.
-const UPDATED: [&str; 3] = ["github_repository_id", "repository", "created_at"];
+/// Columns replaced when a System already has a link; `created_at` keeps the first link time.
+const UPDATED: [&str; 2] = ["github_repository_id", "repository"];
 
-/// Loads the GitHub repository linked to one System.
-pub(super) fn load_link(
+/// Loads the GitHub repository linked to one active System; a deleted System has no readable link.
+pub(crate) fn load_link(
     state: &AppState,
     system_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {
+    let (link, systems) = (Alias::new(TABLE), Alias::new("systems"));
+    let column = |name: &str| Expr::col((link.clone(), Alias::new(name)));
     let select = Query::select()
-        .expr(Expr::col(Alias::new("system_id")).cast_as(Alias::new("text")))
-        .columns(["github_repository_id", "repository"].map(Alias::new))
-        .from(Alias::new(TABLE))
-        .and_where(Expr::col(Alias::new("system_id")).eq(parsed_id(system_id)?))
+        .expr(column("system_id").cast_as(Alias::new("text")))
+        .expr(column("github_repository_id"))
+        .expr(column("repository"))
+        .from(link.clone())
+        .inner_join(
+            systems.clone(),
+            Expr::col((systems.clone(), Alias::new("id"))).equals((link.clone(), Alias::new("system_id"))),
+        )
+        .and_where(column("system_id").eq(parsed_id(system_id)?))
+        .and_where(Expr::col((systems, Alias::new("deleted_at"))).is_null())
         .to_owned();
     state.with_db(|db| query_optional(db, select, link_from_row))
 }
@@ -67,7 +75,7 @@ pub(super) fn save_link(
 }
 
 /// Deletes the System link and reports whether one existed.
-pub(super) fn delete_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
+pub(crate) fn delete_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     let delete = Query::delete()
         .from_table(Alias::new(TABLE))
         .and_where(Expr::col(Alias::new("system_id")).eq(parsed_id(system_id)?))

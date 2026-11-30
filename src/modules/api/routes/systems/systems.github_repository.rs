@@ -18,6 +18,10 @@ pub(crate) use controller::{
     link_system_github_repository, unlink_system_github_repository,
 };
 
+pub(crate) use storage::delete_link;
+#[cfg(test)]
+pub(crate) use storage::load_link;
+
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
 /// GitHub repository linked to one Registry System.
 pub(crate) struct SystemGithubRepository {
