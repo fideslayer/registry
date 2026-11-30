@@ -1,4 +1,4 @@
-use super::{document, parse_rows};
+use super::document::{document, parse_rows};
 
 #[test]
 fn escapes_instructions_instead_of_interpreting_markup() {
