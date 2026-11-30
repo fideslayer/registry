@@ -30,15 +30,31 @@ async fn request_validation_preserves_trailing_blank_for_browser_budget() {
 }
 
 #[test]
-fn rejects_whitespace_only_supplied_strings_() {
-    for (payload, expected_field) in [
+fn rejects_whitespace_only_supplied_strings() {
+    // The params order follows validify's HashMap output; `min` before `actual` is the one observed.
+    let name_length = "Validation error: { code: length location: /name, field: name, message: , params: {\"min\": Number(1), \"actual\": Number(0)} }\n";
+    let instructions_length = "Validation error: { code: length location: /instructions, field: instructions, message: , params: {\"min\": Number(1), \"actual\": Number(0)} }\n";
+    let instructions_required = "Validation error: { code: required location: /instructions, field: instructions, message: , params: {} }\n";
+    for (payload, expected) in [
         (
             serde_json::json!({ "name": "   ", "instructions": "Verify checkout" }),
-            "name",
+            name_length.to_string(),
+        ),
+        (
+            serde_json::json!({ "name": "", "instructions": "Verify checkout" }),
+            name_length.to_string(),
         ),
         (
             serde_json::json!({ "name": "Checkout", "instructions": "   " }),
-            "instructions",
+            instructions_required.to_string(),
+        ),
+        (
+            serde_json::json!({ "name": "Checkout", "instructions": "" }),
+            format!("{instructions_length}{instructions_required}"),
+        ),
+        (
+            serde_json::json!({ "name": "  ", "instructions": " " }),
+            format!("{name_length}{instructions_required}"),
         ),
     ] {
         let mut request = serde_json::from_value::<super::UpdateFlowRequest>(payload)
@@ -47,6 +63,6 @@ fn rejects_whitespace_only_supplied_strings_() {
             .validate()
             .expect_err("blank supplied values must be rejected");
 
-        assert!(error.contains(expected_field));
+        assert_eq!(error, expected);
     }
 }

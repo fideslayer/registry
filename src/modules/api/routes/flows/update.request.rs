@@ -2,6 +2,11 @@ use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use crate::modules::api::tags::Tags;
 use serde::Deserialize;
 
+/// Shortest accepted value for a supplied `name` or `instructions`; drives both the schema and `validate`.
+const MIN_LEN: usize = 1;
+// utoipa only accepts a literal here, so the schema literal must track MIN_LEN.
+const _: () = assert!(MIN_LEN == 1, "update the min_length literal in UpdateFlowRequest");
+
 #[cfg(test)]
 #[path = "update.request_tests.rs"]
 mod tests;
@@ -44,18 +49,40 @@ pub(crate) struct UpdateFlowRequest {
     pub(crate) tags: Option<Tags>,
 }
 
+/// Formats one failed length check with the same text the validify-based validation used to produce.
+fn length_error(field: &str, actual: usize) -> String {
+    format!(
+        "Validation error: {{ code: length location: /{field}, field: {field}, message: , params: {{\"min\": Number({MIN_LEN}), \"actual\": Number({actual})}} }}\n"
+    )
+}
+
+/// Formats one failed blank-check with the same text the validify-based validation used to produce.
+fn required_error(field: &str) -> String {
+    format!("Validation error: {{ code: required location: /{field}, field: {field}, message: , params: {{}} }}\n")
+}
+
 impl UpdateFlowRequest {
     /// Trims the name and rejects supplied blank names or instructions; source whitespace is kept.
     pub(crate) fn validate(&mut self) -> Result<(), String> {
+        let mut errors = String::new();
         if let Some(name) = &mut self.name {
             *name = name.trim().to_string();
-            if name.is_empty() {
-                return Err("name: required".to_string());
+            if name.len() < MIN_LEN {
+                errors.push_str(&length_error("name", name.len()));
             }
         }
-        match &self.instructions {
-            Some(source) if source.trim().is_empty() => Err("instructions: required".to_string()),
-            _ => Ok(()),
+        if let Some(source) = &self.instructions {
+            if source.len() < MIN_LEN {
+                errors.push_str(&length_error("instructions", source.len()));
+            }
+            if source.trim().is_empty() {
+                errors.push_str(&required_error("instructions"));
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors)
         }
     }
 }

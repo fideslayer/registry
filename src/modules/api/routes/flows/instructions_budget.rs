@@ -20,7 +20,7 @@ static RENDERERS: Semaphore = Semaphore::const_new(2);
 /// Operational request ceiling, independent of the visible-line product policy.
 const MAX_RENDER_BYTES: usize = 0x0001_0000;
 /// Bounded queue wait, separate from browser execution time.
-/// shortcut: tests get 120 s so queued renders wait on loaded hosts.
+// shortcut: fixed 120 s under cfg(test) for queued renders on loaded hosts, replace with a config value when tests need per-case deadlines
 const QUEUE_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 120 } else { 10 });
 
 /// Canonical visible-line budget for one Flow's instructions.

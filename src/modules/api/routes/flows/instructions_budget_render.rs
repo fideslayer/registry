@@ -9,7 +9,7 @@ use super::{renderer_error, unavailable};
 use crate::modules::api::service::ApiError;
 
 /// Browser startup and layout deadline; total validation can take twenty-five seconds.
-/// shortcut: tests get 120 s because parallel browsers miss 15 s on loaded hosts.
+// shortcut: fixed 120 s under cfg(test) for parallel browser startup on loaded hosts, replace with a config value when tests need per-case deadlines
 const RENDER_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 120 } else { 15 });
 
 /// Runs a fresh browser profile with inert escaped source and no external resources.
