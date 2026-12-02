@@ -80,6 +80,7 @@ fn review_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     };
     let run = review_run_state(state, run_id, decision, opt_arg_str(args, "note"))
         .map_err(|error| api_error(&error))?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run.id);
     Ok(serde_json::json!({ "run": run }))
 }
 

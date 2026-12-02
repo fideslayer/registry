@@ -16,5 +16,6 @@ pub(crate) async fn review_run(
     stored.run.review_note = empty_to_none(request.note);
     stored.run.reviewed_at = Some(now_iso());
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(stored.run)
 }
