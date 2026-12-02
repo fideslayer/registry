@@ -9,7 +9,7 @@ mod auth;
 mod controller;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
-mod service;
+pub(crate) mod service;
 #[path = "systems.pr_validations.status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;

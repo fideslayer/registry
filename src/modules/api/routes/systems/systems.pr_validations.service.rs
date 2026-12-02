@@ -9,7 +9,7 @@ use crate::modules::api::service::{
 };
 
 /// Result of one verdict lookup, before HTTP mapping.
-pub(super) enum Lookup {
+pub(crate) enum Lookup {
     /// The worst verdict among the newest Run of each Flow of the System for the commit.
     Found(PrValidation),
     /// The verified repository is not linked to the System.
@@ -33,17 +33,36 @@ pub(super) async fn lookup(
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
     let identity = auth::verify(state, headers).await?;
+    commit_verdict(
+        state,
+        &system_id,
+        &identity.repository,
+        &identity.repository_id,
+        sha,
+    )
+}
+
+/// Finds the verdict of one System for one commit. Callers pass a repository id that a
+/// verified token proved, never one taken from the request.
+pub(crate) fn commit_verdict(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+    repository_id: &str,
+    sha: &str,
+) -> Result<Lookup, ApiError> {
+    let system_id = normalized_system_id(system_id)?;
     let linked = load_link(state, &system_id)?;
-    if linked.is_none_or(|link| link.repository_id != identity.repository_id) {
+    if linked.is_none_or(|link| link.repository_id != repository_id) {
         return Ok(Lookup::NotLinked {
-            repository: identity.repository,
+            repository: repository.to_string(),
         });
     }
     // Never look a System up by repository id alone: another account may link the same repository.
     // Only the newest Run of each Flow counts; the worst of those verdicts decides.
     let mut seen_flows = HashSet::new();
     let mut worst: Option<PrValidation> = None;
-    for stored in storage::runs_for_commit(state, &identity.repository_id, sha)? {
+    for stored in storage::runs_for_commit(state, repository_id, sha)? {
         if !seen_flows.insert(stored.run.flow_id.clone()) {
             continue;
         }

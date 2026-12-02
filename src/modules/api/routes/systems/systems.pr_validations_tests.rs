@@ -48,6 +48,19 @@ async fn reports_repository_linked_under_a_different_id() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn commit_verdict_reports_unlinked_repository_without_auth() {
+    use crate::modules::api::service::systems_service::pr_validations::service::{
+        commit_verdict, Lookup,
+    };
+    let (state, _base) = fixture().await;
+    let lookup = commit_verdict(&state, SYSTEM_ID, "owner/name", "123", SHA).unwrap();
+    assert!(matches!(
+        lookup,
+        Lookup::NotLinked { repository } if repository == "owner/name"
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn reports_no_run_for_linked_repository_without_commit() {
     let (_state, base) = fixture().await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
