@@ -1,4 +1,5 @@
-use crate::modules::api::service::{ReviewDecision, Run, RunStatus};
+use crate::modules::api::service::systems_route::PrGateApproval;
+use crate::modules::api::service::{ReviewDecision, ReviewerKind, Run, RunStatus};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -24,12 +25,21 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
     }
 }
 
-/// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate.
-pub(super) const fn verdict(run: &Run) -> Verdict {
+/// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate. Under
+/// `human_review`, a passing review counts only when a person recorded it.
+pub(super) const fn verdict(run: &Run, approval: PrGateApproval) -> Verdict {
     match run.status {
         RunStatus::Failed | RunStatus::Stopped | RunStatus::Blocked => Verdict::Failed,
         RunStatus::Done => match run.review_decision {
-            Some(ReviewDecision::Pass | ReviewDecision::Exception) => Verdict::Approved,
+            Some(ReviewDecision::Pass | ReviewDecision::Exception) => {
+                if matches!(approval, PrGateApproval::AgentResult)
+                    || matches!(run.reviewer_kind, Some(ReviewerKind::Human))
+                {
+                    Verdict::Approved
+                } else {
+                    Verdict::Pending
+                }
+            }
             Some(ReviewDecision::Block) => Verdict::Rejected,
             None => Verdict::Pending,
         },
