@@ -122,3 +122,7 @@ url = "2"
 utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
 validify = "2"
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+tower = { version = "0.5", features = ["util"] }
