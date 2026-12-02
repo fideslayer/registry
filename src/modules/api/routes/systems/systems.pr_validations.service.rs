@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use axum::http::HeaderMap;
 
-use super::{auth, status, storage, PrValidation};
+use super::{auth, head_sha::valid_head_sha, status, storage, PrValidation};
 use crate::modules::api::service::{
     load_flow, normalized_system_id, systems_service::system_github_repository::load_link,
     ApiError, AppState,
@@ -84,12 +84,4 @@ pub(crate) fn commit_verdict(
         }
     }
     Ok(worst.map_or(Lookup::NoRun, Lookup::Found))
-}
-
-/// Accepts a 40-character lowercase hexadecimal commit id.
-fn valid_head_sha(value: &str) -> bool {
-    value.len() == 40
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
 }

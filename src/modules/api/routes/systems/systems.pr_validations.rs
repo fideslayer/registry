@@ -10,6 +10,9 @@ mod controller;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
+#[path = "systems.pr_validations.sha.rs"]
+/// Validates the pull request head commit id.
+mod head_sha;
 #[path = "systems.pr_validations.status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
