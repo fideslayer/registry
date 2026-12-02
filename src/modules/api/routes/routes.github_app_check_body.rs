@@ -84,6 +84,8 @@ mod tests {
         };
         let body = check_run_body(&check);
         assert_eq!(body["name"], "validation");
+        assert_eq!(body["head_sha"], sha);
         assert_eq!(body["conclusion"], "failure");
+        assert_eq!(body["external_id"], "run-1");
     }
 }
