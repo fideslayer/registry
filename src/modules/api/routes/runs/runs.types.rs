@@ -13,21 +13,12 @@ pub use execution_target::RunExecutionTarget;
 /// Defines review and trigger states for Run contracts.
 mod review;
 
-pub use review::{ReviewDecision, RunTrigger};
-
 #[path = "runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
 pub use result_step::{RunStepResult, StepStatus};
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
-#[serde(rename_all = "snake_case")]
-/// Who recorded a review decision on a Run.
-pub enum ReviewerKind {
-    /// An agent, or any token-based caller.
-    Agent,
-    /// A person signed in to the product.
-    Human,
-}
+
+pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.

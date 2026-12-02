@@ -20,3 +20,13 @@ pub enum ReviewDecision {
     /// Exception state for this API enum.
     Exception,
 }
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Who recorded a review decision on a Run.
+pub enum ReviewerKind {
+    /// An agent, or any token-based caller.
+    Agent,
+    /// A person signed in to the product.
+    Human,
+}
