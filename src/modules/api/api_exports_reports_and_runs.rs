@@ -16,7 +16,9 @@ pub(crate) use super::run_request_types::{
     CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, RunGithubContext,
     StopRequest, SubmitRunResultRequest, UpdateRunRequest,
 };
-pub(crate) use super::run_state_service::{review_run_state, stop_run_state, submit_run_result_state};
+pub(crate) use super::run_state_service::{
+    review_run_state, stop_run_state, submit_run_result_state, update_run_locked,
+};
 pub(crate) use super::run_status::RunStatus;
 pub(crate) use super::run_types::{
     ReviewDecision, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus, StoredRun,
