@@ -31,7 +31,7 @@ async fn request_validation_preserves_trailing_blank_for_browser_budget() {
 
 #[test]
 fn rejects_whitespace_only_supplied_strings() {
-    // The params order follows validify's HashMap output; `min` before `actual` is the one observed.
+    // Pins the wording and param order of the 400 text clients received before validify was removed.
     let name_length = "Validation error: { code: length location: /name, field: name, message: , params: {\"min\": Number(1), \"actual\": Number(0)} }\n";
     let instructions_length = "Validation error: { code: length location: /instructions, field: instructions, message: , params: {\"min\": Number(1), \"actual\": Number(0)} }\n";
     let instructions_required = "Validation error: { code: required location: /instructions, field: instructions, message: , params: {} }\n";

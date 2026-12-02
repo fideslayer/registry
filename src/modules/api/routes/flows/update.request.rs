@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 /// Shortest accepted value for a supplied `name` or `instructions`; drives both the schema and `validate`.
 const MIN_LEN: usize = 1;
-// utoipa only accepts a literal here, so the schema literal must track MIN_LEN.
+// shortcut: the schema literals `min_length = 1` are not linked to MIN_LEN, only MIN_LEN is pinned to 1; upgrade when utoipa accepts a const.
 const _: () = assert!(MIN_LEN == 1, "update the min_length literal in UpdateFlowRequest");
 
 #[cfg(test)]
@@ -67,13 +67,13 @@ impl UpdateFlowRequest {
         let mut errors = String::new();
         if let Some(name) = &mut self.name {
             *name = name.trim().to_string();
-            if name.len() < MIN_LEN {
-                errors.push_str(&length_error("name", name.len()));
+            if name.chars().count() < MIN_LEN {
+                errors.push_str(&length_error("name", name.chars().count()));
             }
         }
         if let Some(source) = &self.instructions {
-            if source.len() < MIN_LEN {
-                errors.push_str(&length_error("instructions", source.len()));
+            if source.chars().count() < MIN_LEN {
+                errors.push_str(&length_error("instructions", source.chars().count()));
             }
             if source.trim().is_empty() {
                 errors.push_str(&required_error("instructions"));
