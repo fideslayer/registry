@@ -6,6 +6,7 @@ use super::{
     ReviewDecision,
 };
 use super::mcp_arguments::{api_error, arg_str, opt_arg_str};
+use super::mcp_github_context::github_context_arg;
 pub(crate) use super::mcp_errors::mcp_error;
 
 /// Handles a previously authorized MCP tool call.
@@ -45,7 +46,7 @@ async fn create_run_for_flow_tool(state: &AppState, args: &Value) -> Result<Valu
             .map_err(|error: String| mcp_error(-32602, &error))
         })
         .transpose()?;
-    let options = CreateRunOptions { environment, github: None };
+    let options = CreateRunOptions { environment, github: github_context_arg(args)? };
     let stored = create_stored_run_for_flow(state, &flow, options)
         .await
         .map_err(|error| api_error(&error))?;
