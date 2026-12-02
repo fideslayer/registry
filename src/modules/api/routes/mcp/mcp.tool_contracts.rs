@@ -39,9 +39,9 @@ fn input_schema(name: &str) -> serde_json::Value {
                 "type": "object",
                 "description": "Optional GitHub pull request context recorded on the Run.",
                 "properties": {
-                    "repository_id": { "type": "string", "description": "Numeric GitHub repository id." },
-                    "repository": { "type": "string", "description": "Repository in owner/name form." },
-                    "pr_number": { "type": "integer", "minimum": 1 },
+                    "repository_id": { "type": "string", "description": "Numeric GitHub repository id.", "pattern": "^[1-9][0-9]{0,19}$" },
+                    "repository": { "type": "string", "description": "Repository in owner/name form.", "pattern": "^[A-Za-z0-9-]{1,39}/(?!\\.\\.?$)[A-Za-z0-9._-]{1,100}$" },
+                    "pr_number": { "type": "integer", "minimum": 1, "maximum": i64::MAX },
                     "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
                 },
                 "required": ["repository_id", "repository", "pr_number", "head_sha"],
