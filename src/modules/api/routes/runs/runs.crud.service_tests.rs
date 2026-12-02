@@ -19,6 +19,7 @@ fn update_changes_only_human_review_fields() {
         created_at: "2026-08-17T00:00:00Z".to_string(),
         finished_at: Some("2026-08-17T00:01:00Z".to_string()),
         reviewed_at: None,
+        reviewer_kind: None,
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,

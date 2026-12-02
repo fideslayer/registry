@@ -21,7 +21,7 @@ pub(crate) use super::run_state_service::{
 };
 pub(crate) use super::run_status::RunStatus;
 pub(crate) use super::run_types::{
-    ReviewDecision, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus, StoredRun,
+    ReviewDecision, ReviewerKind, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus, StoredRun,
 };
 pub(crate) use super::runs_crud_controller::{create_run, delete_run, get_run, update_run};
 pub(crate) use super::runs_lifecycle::{

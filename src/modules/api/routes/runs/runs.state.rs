@@ -1,6 +1,6 @@
 use super::{
     apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
-    ReviewDecision, Run, RunStatus, SubmitRunResultRequest, UpdateRunRequest,
+    ReviewDecision, ReviewerKind, Run, RunStatus, SubmitRunResultRequest, UpdateRunRequest,
 };
 use super::runs_crud_service::apply_update;
 
@@ -22,6 +22,8 @@ pub(crate) fn review_run_state(
 ) -> Result<Run, ApiError> {
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
     stored.run.review_decision = Some(decision);
+    // Only the MCP review tool calls this helper, and MCP callers are agents.
+    stored.run.reviewer_kind = Some(ReviewerKind::Agent);
     stored.run.review_note = empty_to_none(note);
     stored.run.reviewed_at = Some(now_iso());
     state.with_db(|db| save_run(db, &stored))?;
