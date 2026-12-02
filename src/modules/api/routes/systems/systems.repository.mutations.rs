@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::super::systems_route::{PrGateApproval, System};
+use super::super::systems_route::System;
 use super::systems_repository_projection::{system_from_row, system_id_as_text, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
@@ -41,36 +41,13 @@ pub(crate) fn update_system_name(
     system_id: &str,
     name: &str,
 ) -> Result<Option<System>, ApiError> {
-    update_system_column(state, system_id, "name", name)
-}
-
-/// Updates a persisted System's PR gate rule.
-pub(crate) fn update_system_pr_gate_approval(
-    state: &AppState,
-    system_id: &str,
-    pr_gate_approval: PrGateApproval,
-) -> Result<Option<System>, ApiError> {
-    let value = match pr_gate_approval {
-        PrGateApproval::AgentResult => "agent_result",
-        PrGateApproval::HumanReview => "human_review",
-    };
-    update_system_column(state, system_id, "pr_gate_approval", value)
-}
-
-/// Sets one column of a persisted System and returns the System.
-fn update_system_column(
-    state: &AppState,
-    system_id: &str,
-    column: &str,
-    value: &str,
-) -> Result<Option<System>, ApiError> {
     let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         query_optional(
             db,
             Query::update()
                 .table(Alias::new(SYSTEMS))
-                .value(Alias::new(column), value)
+                .value(Alias::new("name"), name)
                 .and_where(Expr::col(Alias::new("deleted_at")).is_null())
                 .and_where(Expr::col(Alias::new("id")).eq(system_id))
                 .returning(Query::returning().exprs([
