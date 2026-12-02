@@ -70,3 +70,55 @@ async fn unfinished_or_unreviewed_run_is_pending() {
         );
     }
 }
+
+/// Sets the System to `human_review`, seeds a passing Run with the given reviewer kind, and
+/// returns the verdict body.
+async fn human_review_verdict(reviewer_kind: Option<&str>) -> Value {
+    let (state, base) = fixture().await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    seed_flow(&state, "flow-checkout", SYSTEM_ID);
+    seed_run(
+        &state,
+        &RunSeed {
+            id: "run-1",
+            flow_id: "flow-checkout",
+            repository_id: "123",
+            created_at: OLD,
+            status: "done",
+            review: Some("pass"),
+        },
+    );
+    let data = json!({"id": "run-1", "flow_id": "flow-checkout", "status": "done", "review_decision": "pass", "reviewer_kind": reviewer_kind, "created_at": OLD}).to_string();
+    state
+        .with_db(|db| {
+            db.execute("UPDATE runs SET data = $1 WHERE id = 'run-1'", &[&data])?;
+            db.execute(
+                "UPDATE systems SET pr_gate_approval = 'human_review' WHERE id::text = $1",
+                &[&SYSTEM_ID],
+            )?;
+            Ok(())
+        })
+        .expect("human review setting and reviewer kind saved");
+    let (code, body) = get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await;
+    assert_eq!(code, StatusCode::OK, "{reviewer_kind:?}");
+    body
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_review_setting_keeps_agent_review_pending() {
+    for reviewer_kind in [Some("agent"), None] {
+        assert_eq!(
+            human_review_verdict(reviewer_kind).await["status"],
+            "pending",
+            "{reviewer_kind:?}"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_review_setting_approves_human_review() {
+    assert_eq!(
+        human_review_verdict(Some("human")).await["status"],
+        "approved"
+    );
+}
