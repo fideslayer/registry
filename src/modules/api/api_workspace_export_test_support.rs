@@ -30,6 +30,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             id: system_id.to_string(),
             name: "Checkout".to_string(),
             workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
         },
     )
     .expect("checkout system");
@@ -39,6 +40,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             id: "00000000-0000-0000-0000-000000000002".to_string(),
             name: "Hidden".to_string(),
             workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
         },
     )
     .expect("hidden system");

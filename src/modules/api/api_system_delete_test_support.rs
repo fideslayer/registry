@@ -38,6 +38,7 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
             id: SYSTEM_ID.to_string(),
             name: "Disposable".to_string(),
             workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
         },
     )
     .expect("system");

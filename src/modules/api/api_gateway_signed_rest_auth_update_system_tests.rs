@@ -12,6 +12,7 @@ async fn update_system_persists_edit_for_authorized_signed_gateway_identity() {
             id: system_id.to_string(),
             name: "Original".to_string(),
             workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
         },
     )
     .expect("seed system");
@@ -22,6 +23,7 @@ async fn update_system_persists_edit_for_authorized_signed_gateway_identity() {
         signed_gateway_headers(GATEWAY_SECRET, "gw-user-3", "workspace-main", now(), "n9"),
         Json(UpdateSystemRequest {
             name: "Renamed".to_string(),
+            pr_gate_approval: None,
         }),
     )
     .await

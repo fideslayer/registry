@@ -43,6 +43,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         id: uuid::Uuid::new_v4().to_string(),
         name: "Disposable".to_string(),
         workspace_id: "workspace-main".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
     };
     save_system_for_test(state, &replacement).expect("deleted name reusable with new identity");
     assert_eq!(

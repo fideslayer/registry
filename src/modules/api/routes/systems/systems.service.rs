@@ -70,7 +70,13 @@ pub(crate) async fn update_system(
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
-    update_system_name(state, &system_id, &name)?.ok_or(ApiError::NotFound)
+    let system = update_system_name(state, &system_id, &name)?.ok_or(ApiError::NotFound)?;
+    match request.pr_gate_approval {
+        Some(pr_gate_approval) => {
+            update_system_pr_gate_approval(state, &system_id, pr_gate_approval)?.ok_or(ApiError::NotFound)
+        }
+        None => Ok(system),
+    }
 }
 
 /// Authorizes and soft-deletes an active System, retaining dependent audit records.

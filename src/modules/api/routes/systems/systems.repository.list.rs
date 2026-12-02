@@ -1,6 +1,6 @@
-use sea_query::{Alias, Expr, ExprTrait, Func, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, Func, Order};
 
-use super::systems_repository_projection::{system_from_row, system_id_as_text, system_select, SYSTEMS};
+use super::systems_repository_projection::{system_from_row, system_select};
 use super::super::systems_route::System;
 use crate::modules::api::{
     query::query_map,
@@ -12,11 +12,7 @@ pub(crate) fn load_systems(state: &AppState) -> Result<Vec<System>, ApiError> {
     state.with_db(|db| {
         query_map(
             db,
-            Query::select()
-                .expr(system_id_as_text())
-                .columns([Alias::new("name"), Alias::new("workspace_id")])
-                .from(Alias::new(SYSTEMS))
-                .and_where(Expr::col(Alias::new("deleted_at")).is_null())
+            system_select()
                 .order_by_expr(
                     Expr::FunctionCall(Func::lower(Expr::col(Alias::new("name")))),
                     Order::Asc,

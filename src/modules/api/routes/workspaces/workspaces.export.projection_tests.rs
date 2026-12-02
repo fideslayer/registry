@@ -1,4 +1,4 @@
-use crate::modules::api::service::{systems_route::System, Flow};
+use crate::modules::api::service::{systems_route::{PrGateApproval, System}, Flow};
 
 use super::projection::{export_system, export_systems};
 
@@ -22,6 +22,7 @@ fn flow_export_bytes_ignore_internal_identity_and_input_order() {
         id: "system".to_string(),
         name: "System".to_string(),
         workspace_id: "workspace".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
     };
     let mut flows = vec![
         flow("a", "same", "z\n  keep", ""),
@@ -59,11 +60,13 @@ fn equal_system_names_compare_canonical_child_flows() {
                 id: "a".to_string(),
                 name: "same".to_string(),
                 workspace_id: String::new(),
+                pr_gate_approval: PrGateApproval::default(),
             },
             System {
                 id: "z".to_string(),
                 name: "same".to_string(),
                 workspace_id: String::new(),
+                pr_gate_approval: PrGateApproval::default(),
             },
         ]
     };
