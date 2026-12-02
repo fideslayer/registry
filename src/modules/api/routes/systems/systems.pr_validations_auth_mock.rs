@@ -19,6 +19,9 @@ pub(super) fn auth_routes() -> Router {
 
 /// Verifies GitHub Actions tokens the way Auth Service does, and requires the service key.
 async fn verify(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
+    if !headers.contains_key("content-length") {
+        return Err(StatusCode::LENGTH_REQUIRED);
+    }
     let key = headers
         .get("x-auth-service-key")
         .and_then(|value| value.to_str().ok());
