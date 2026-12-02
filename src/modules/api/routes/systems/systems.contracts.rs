@@ -14,6 +14,20 @@ pub(crate) struct CreateSystemRequest {
 pub(crate) struct UpdateSystemRequest {
     /// Holds the `name` value.
     pub(crate) name: String,
+    /// PR gate rule. Omit to keep the current rule.
+    #[serde(default)]
+    pub(crate) pr_gate_approval: Option<PrGateApproval>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Whether a PR gate passes on the agent's result alone or needs a human review.
+pub(crate) enum PrGateApproval {
+    /// The newest Done run with a Pass or Exception review is enough.
+    #[default]
+    AgentResult,
+    /// The review must come from a person.
+    HumanReview,
 }
 
 #[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
@@ -25,6 +39,8 @@ pub(crate) struct System {
     pub(crate) name: String,
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: String,
+    /// PR gate rule for this System.
+    pub(crate) pr_gate_approval: PrGateApproval,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]

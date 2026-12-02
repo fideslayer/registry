@@ -59,6 +59,7 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
             id: id.into(),
             name: name.into(),
             workspace_id: "workspace-main".into(),
+            pr_gate_approval: PrGateApproval::default(),
         };
         save_system_for_test(&state, &system).expect("system");
     }

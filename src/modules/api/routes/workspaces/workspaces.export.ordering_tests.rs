@@ -1,4 +1,7 @@
-use crate::modules::api::service::{systems_route::System, DeploymentEnvironment, EnvironmentRef};
+use crate::modules::api::service::{
+    systems_route::{PrGateApproval, System},
+    DeploymentEnvironment, EnvironmentRef,
+};
 
 use super::{projection::export_systems, WorkspaceExport, WORKSPACE_TRANSFER_VERSION};
 
@@ -16,6 +19,7 @@ fn bytes(reversed: bool) -> Vec<u8> {
             id: id.to_string(),
             name: name.to_string(),
             workspace_id: "ignored".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
         });
         for key in ["zulu", "alpha"] {
             environments.push(DeploymentEnvironment {

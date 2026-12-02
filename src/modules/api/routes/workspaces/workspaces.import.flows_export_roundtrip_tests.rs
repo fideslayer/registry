@@ -2,7 +2,7 @@
 //! `export_systems` projection used by the export route, reconciled by `imported_flow`.
 use super::imported_flow;
 use super::super::super::super::export::export_systems;
-use crate::modules::api::service::{systems_route::System, Flow};
+use crate::modules::api::service::{systems_route::{PrGateApproval, System}, Flow};
 use crate::modules::api::tags::Tags;
 
 #[test]
@@ -11,6 +11,7 @@ fn exported_flow_content_survives_import_reconciliation() {
         id: "system-1".to_string(),
         name: "System".to_string(),
         workspace_id: "workspace-1".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
     };
     let original = Flow {
         id: "flow-1".to_string(),
@@ -40,6 +41,7 @@ fn exported_flow_reimported_into_matching_flow_preserves_identity() {
         id: "system-1".to_string(),
         name: "System".to_string(),
         workspace_id: "workspace-1".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
     };
     let original = Flow {
         id: "flow-1".to_string(),
