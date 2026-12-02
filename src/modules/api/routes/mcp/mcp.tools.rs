@@ -10,7 +10,7 @@ pub(crate) use super::mcp_errors::mcp_error;
 
 /// Handles a previously authorized MCP tool call.
 pub(crate) async fn mcp_tool_call(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     name: &str,
     args: &Value,
     principal: Option<&GatewayPrincipal>,
@@ -65,7 +65,7 @@ async fn retry_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
 }
 
 /// Records a product review decision through MCP.
-fn review_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
+fn review_tool(state: &std::sync::Arc<AppState>, args: &Value) -> Result<Value, McpError> {
     let run_id = arg_str(args, "run_id")?;
     let decision = match arg_str(args, "decision")? {
         "pass" => ReviewDecision::Pass,

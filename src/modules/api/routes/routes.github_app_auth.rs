@@ -77,3 +77,16 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
         EncodingKey::from_rsa_pem(app.private_key.as_bytes()).map_err(|error| error.to_string())?;
     encode(&Header::new(Algorithm::RS256), &claims, &key).map_err(|error| error.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::github_app_config_from;
+
+    #[test]
+    fn missing_app_id_or_key_turns_the_feature_off() {
+        let key = Some("key".to_string());
+        assert!(github_app_config_from(None, key.clone(), None).is_none());
+        assert!(github_app_config_from(Some(" ".to_string()), key, None).is_none());
+        assert!(github_app_config_from(Some("1".to_string()), None, None).is_none());
+    }
+}

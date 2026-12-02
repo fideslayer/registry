@@ -7,8 +7,10 @@ pub(crate) const CHECK_NAME: &str = "validation";
 
 /// A check run that the verdict of one Run decides.
 pub(crate) struct PendingCheck {
-    /// GitHub full repository name in `owner/name` form.
+    /// GitHub full repository name in `owner/name` form, taken from the System link.
     pub(crate) repository: String,
+    /// GitHub numeric repository identifier of the linked repository.
+    pub(crate) repository_id: u64,
     /// Pull request head commit.
     pub(crate) head_sha: String,
     /// Run that produced the verdict, sent as the external id.

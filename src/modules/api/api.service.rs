@@ -18,13 +18,12 @@ pub(crate) mod github_app_check_body;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
-#[cfg(test)]
-#[path = "routes/routes.github_app_checks_tests.rs"]
-/// Tests the GitHub App check run mapping and settings.
-mod github_app_checks_tests;
 #[path = "routes/routes.github_app_http.rs"]
 /// Sends the GitHub App REST calls that create a check run.
 pub(crate) mod github_app_http;
+#[path = "routes/routes.github_app_pending_check.rs"]
+/// Finds the verdict and System repository link that a check run publishes.
+pub(crate) mod github_app_pending_check;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
