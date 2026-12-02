@@ -1,4 +1,3 @@
-use chrono::Utc;
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::super::systems_route::System;
@@ -28,7 +27,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     system_id.into(),
                     system.name.clone().into(),
                     system.workspace_id.clone().into(),
-                    Utc::now().to_rfc3339().into(),
+                    crate::modules::api::clock::now_rfc3339().into(),
                 ])
                 .to_owned(),
         )?;
@@ -70,7 +69,7 @@ pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<b
             db,
             Query::update()
                 .table(Alias::new(SYSTEMS))
-                .value(Alias::new("deleted_at"), Utc::now().to_rfc3339())
+                .value(Alias::new("deleted_at"), crate::modules::api::clock::now_rfc3339())
                 .and_where(Expr::col(Alias::new("deleted_at")).is_null())
                 .and_where(Expr::col(Alias::new("id")).eq(system_id))
                 .to_owned(),

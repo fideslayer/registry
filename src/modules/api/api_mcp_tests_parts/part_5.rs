@@ -1,6 +1,6 @@
 
 fn signed_headers(workspace: &str) -> HeaderMap {
-    let issued_at = chrono::Utc::now().timestamp();
+    let issued_at = crate::modules::api::clock::now_unix();
     let payload = format!("v1\nuser-1\n{workspace}\n{issued_at}\nn1");
     let mut mac = <hmac::Hmac<sha2::Sha256> as hmac::KeyInit>::new_from_slice(b"gw-secret")
         .expect("hmac key");

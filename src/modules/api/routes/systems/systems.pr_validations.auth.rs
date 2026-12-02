@@ -32,6 +32,8 @@ pub(super) async fn verify(
             &state.settings.user_management.auth_service_api_key,
         )
         .headers(trace_headers)
+        // Cloud Run's front end rejects a bodiless POST without Content-Length (411).
+        .header(header::CONTENT_LENGTH, "0")
         .send()
         .await
         .map_err(|error| {

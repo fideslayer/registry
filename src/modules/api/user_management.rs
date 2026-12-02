@@ -47,6 +47,8 @@ pub(crate) async fn authenticated_principal(
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .header("X-Auth-Service-Key", &settings.auth_service_api_key)
         .headers(trace_headers)
+        // Cloud Run's front end rejects a bodiless POST without Content-Length (411).
+        .header(header::CONTENT_LENGTH, "0")
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {

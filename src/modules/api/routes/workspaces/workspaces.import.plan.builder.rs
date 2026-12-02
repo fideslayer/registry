@@ -2,12 +2,12 @@ use super::{
     super::export::WorkspaceImport,
     super::import::{prepare_import, validate_import_version},
     contracts::{WorkspaceImportPlan, WorkspaceImportPlanBlocker, WorkspaceImportPlanSummary},
-    environment_projection::project_environment,
+    environment_projection::{load_existing_environments, project_environment},
     flow_projection::project_flow,
     identity::plan_fingerprint,
     system_projection::project_system,
 };
-use crate::modules::api::service::{load_environment_settings, ApiError, AppState};
+use crate::modules::api::service::{ApiError, AppState};
 
 /// Builds the authoritative diff and a stable fingerprint without persistence.
 pub(crate) fn build_workspace_import_plan(
@@ -17,17 +17,7 @@ pub(crate) fn build_workspace_import_plan(
 ) -> Result<(WorkspaceImportPlan, String), ApiError> {
     validate_import_version(&request.version)?;
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
-    let persisted_systems = crate::modules::api::service::systems_repository::load_systems(state)?;
-    let existing_environments = state
-        .with_db(load_environment_settings)?
-        .environments
-        .into_iter()
-        .filter(|environment| {
-            persisted_systems
-                .iter()
-                .any(|system| system.id == environment.reference.system_id())
-        })
-        .collect::<Vec<_>>();
+    let existing_environments = load_existing_environments(state)?;
     let existing_flows = state.with_db(crate::modules::api::service::load_flows)?;
     let mut summary = WorkspaceImportPlanSummary::default();
     let mut systems = Vec::with_capacity(prepared.len());
