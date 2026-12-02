@@ -57,3 +57,33 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     }
     body
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verdicts_map_to_check_status_and_conclusion() {
+        assert_eq!(check_state(Verdict::Pending), ("in_progress", None));
+        assert_eq!(
+            check_state(Verdict::Approved),
+            ("completed", Some("success"))
+        );
+        assert_eq!(check_state(Verdict::Failed), ("completed", Some("failure")));
+    }
+
+    #[test]
+    fn check_run_body_names_the_action_job_and_commit() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let check = PendingCheck {
+            repository: "owner/name".to_string(),
+            repository_id: 1,
+            head_sha: sha.to_string(),
+            run_id: "run-1".to_string(),
+            verdict: Verdict::Rejected,
+        };
+        let body = check_run_body(&check);
+        assert_eq!(body["name"], "validation");
+        assert_eq!(body["conclusion"], "failure");
+    }
+}

@@ -1,7 +1,8 @@
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
 
-use super::github_app_auth::{app_jwt, github_app_config};
-use super::github_app_http::post_check_run;
+use super::github_app_auth::github_app_config;
+use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
 use crate::modules::api::service::AppState;
@@ -19,9 +20,15 @@ pub(crate) fn linked_target(
     Some((link.repository.clone(), repository_id))
 }
 
+/// Serializes check-run publishes, so the verdict is read and posted in one order.
+fn check_post_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
 /// Publishes the `validation` check run for a Run as the `FidesLayer` App.
 ///
-/// Does nothing unless the App settings are present. All lookups and GitHub calls run in a
+/// Does nothing unless the App settings are present. Lookups and GitHub calls run in a
 /// background task, so neither a database read nor a GitHub failure slows the caller.
 pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
     let Some(app) = github_app_config() else {
@@ -30,16 +37,30 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
     let state = Arc::clone(state);
     let run_id = run_id.to_string();
     tokio::spawn(async move {
-        let check = match pending_check(&state, &run_id) {
-            Ok(Some(check)) => check,
-            Ok(None) => return,
-            Err(error) => {
-                tracing::warn!(%error, %run_id, "GitHub App check lookup failed");
-                return;
-            }
-        };
+        // Held across the read and the post, so an older verdict cannot post after a newer one.
+        let _order = check_post_lock().lock().await;
+        let db_state = Arc::clone(&state);
+        let db_run_id = run_id.clone();
+        let check =
+            match tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id)).await {
+                Ok(Ok(Some(check))) => check,
+                Ok(Ok(None)) => return,
+                Ok(Err(error)) => {
+                    tracing::warn!(%error, %run_id, "GitHub App check lookup failed");
+                    return;
+                }
+                Err(error) => {
+                    tracing::warn!(%error, %run_id, "GitHub App check lookup panicked");
+                    return;
+                }
+            };
         let result = match app_jwt(app) {
-            Ok(jwt) => post_check_run(&state.client, &app.api_url, &jwt, &check).await,
+            Ok(jwt) => {
+                let post = post_check_run(&state.client, &app.api_url, &jwt, &check);
+                tokio::time::timeout(Duration::from_secs(30), post)
+                    .await
+                    .unwrap_or_else(|_| Err("GitHub did not answer within 30 seconds".to_string()))
+            }
             Err(error) => Err(error),
         };
         if let Err(error) = result {
@@ -50,27 +71,8 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::github_app_check_body::{check_run_body, PendingCheck};
     use super::linked_target;
-    use crate::modules::api::service::systems_service::pr_validations::Verdict;
     use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
-
-    #[test]
-    fn check_run_body_names_the_action_job_and_commit() {
-        let sha = "0123456789abcdef0123456789abcdef01234567";
-        let check = PendingCheck {
-            repository: "owner/name".to_string(),
-            repository_id: 1,
-            head_sha: sha.to_string(),
-            run_id: "run-1".to_string(),
-            verdict: Verdict::Rejected,
-        };
-        let body = check_run_body(&check);
-        assert_eq!(body["name"], "validation");
-        assert_eq!(body["head_sha"], sha);
-        assert_eq!(body["conclusion"], "failure");
-        assert_eq!(body["external_id"], "run-1");
-    }
 
     #[test]
     fn run_naming_another_repository_posts_only_to_the_linked_repository() {

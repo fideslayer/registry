@@ -1,7 +1,4 @@
 use std::sync::OnceLock;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 
 use super::routes_settings_environment::env_first;
 
@@ -16,17 +13,6 @@ pub(crate) struct GithubAppConfig {
     pub(crate) private_key: String,
     /// GitHub REST API base URL without a trailing slash.
     pub(crate) api_url: String,
-}
-
-/// Claims of the short-lived App JWT.
-#[derive(serde::Serialize)]
-struct Claims {
-    /// Issued-at time, 60 seconds in the past to allow clock skew.
-    iat: u64,
-    /// Expiry time, nine minutes after issue.
-    exp: u64,
-    /// App id.
-    iss: String,
 }
 
 /// Builds the App settings from raw values. Returns `None` unless the id and key are set.
@@ -62,25 +48,9 @@ pub(crate) fn github_app_config() -> Option<&'static GithubAppConfig> {
         .as_ref()
 }
 
-/// Signs the short-lived App JWT with RS256.
-pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| error.to_string())?
-        .as_secs();
-    let claims = Claims {
-        iat: now.saturating_sub(60),
-        exp: now + 540,
-        iss: app.app_id.clone(),
-    };
-    let key =
-        EncodingKey::from_rsa_pem(app.private_key.as_bytes()).map_err(|error| error.to_string())?;
-    encode(&Header::new(Algorithm::RS256), &claims, &key).map_err(|error| error.to_string())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::github_app_config_from;
+    use super::{github_app_config_from, DEFAULT_API_URL};
 
     #[test]
     fn missing_app_id_or_key_turns_the_feature_off() {
@@ -88,5 +58,19 @@ mod tests {
         assert!(github_app_config_from(None, key.clone(), None).is_none());
         assert!(github_app_config_from(Some(" ".to_string()), key, None).is_none());
         assert!(github_app_config_from(Some("1".to_string()), None, None).is_none());
+    }
+
+    #[test]
+    fn configured_app_defaults_to_the_public_api_url() {
+        let config = github_app_config_from(Some("1".to_string()), Some("k".to_string()), None)
+            .expect("configured");
+        assert_eq!(config.api_url, DEFAULT_API_URL);
+        let custom = github_app_config_from(
+            Some("1".to_string()),
+            Some("k".to_string()),
+            Some("https://ghe.example.com/api/v3/".to_string()),
+        )
+        .expect("configured");
+        assert_eq!(custom.api_url, "https://ghe.example.com/api/v3");
     }
 }

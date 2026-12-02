@@ -1,7 +1,22 @@
+use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use reqwest::header::{ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
+use std::time::{SystemTime, UNIX_EPOCH};
 
+use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
+
+/// Signs the short-lived App JWT with RS256. It is valid for nine minutes.
+pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| error.to_string())?
+        .as_secs();
+    let claims = json!({"iat": now.saturating_sub(60), "exp": now + 540, "iss": app.app_id});
+    let key =
+        EncodingKey::from_rsa_pem(app.private_key.as_bytes()).map_err(|error| error.to_string())?;
+    encode(&Header::new(Algorithm::RS256), &claims, &key).map_err(|error| error.to_string())
+}
 
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
