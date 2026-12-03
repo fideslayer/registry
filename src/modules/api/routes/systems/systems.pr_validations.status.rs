@@ -25,6 +25,17 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
     }
 }
 
+/// Logs a Done run that passes review but waits for a person under `human_review`.
+pub(super) fn log_held(system_id: &str, run: &Run, approval: PrGateApproval) {
+    if matches!(approval, PrGateApproval::HumanReview)
+        && run.status == RunStatus::Done
+        && matches!(run.review_decision, Some(ReviewDecision::Pass | ReviewDecision::Exception))
+        && !matches!(run.reviewer_kind, Some(ReviewerKind::Human))
+    {
+        tracing::info!(%system_id, run_id = %run.id, "PR gate held: human review required");
+    }
+}
+
 /// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate. Under
 /// `human_review`, a passing review counts only when a person recorded it.
 pub(super) const fn verdict(run: &Run, approval: PrGateApproval) -> Verdict {
