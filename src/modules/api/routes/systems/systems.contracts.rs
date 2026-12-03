@@ -52,3 +52,15 @@ pub(crate) struct ListSystemsQuery {
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: Option<String>,
 }
+
+impl PrGateApproval {
+    /// Refuses `human_review` until Auth Service returns the principal kind (#290).
+    pub(crate) fn refuse_human_review(approval: Option<Self>) -> Result<(), crate::modules::api::service::ApiError> {
+        if matches!(approval, Some(Self::HumanReview)) {
+            return Err(crate::modules::api::service::ApiError::UnprocessableEntity(
+                "human_review needs reviewer identity, see #290".to_string(),
+            ));
+        }
+        Ok(())
+    }
+}

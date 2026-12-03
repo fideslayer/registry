@@ -12,12 +12,7 @@ pub(super) fn imported_system(
     imported: &WorkspaceExportSystem,
 ) -> Result<System, ApiError> {
     let name = required_system_name(&imported.name)?;
-    if matches!(imported.pr_gate_approval, PrGateApproval::HumanReview) {
-        // Same rule as the System update endpoint: no reviewer identity until #290.
-        return Err(ApiError::UnprocessableEntity(
-            "human_review needs reviewer identity, see #290".to_string(),
-        ));
-    }
+    PrGateApproval::refuse_human_review(Some(imported.pr_gate_approval))?;
     Ok(load_system_by_workspace_and_name(state, workspace_id, &name)?.unwrap_or_else(|| System {
         id: uuid::Uuid::new_v4().to_string(),
         name,

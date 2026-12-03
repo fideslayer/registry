@@ -70,12 +70,7 @@ pub(crate) async fn update_system(
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
-    if matches!(request.pr_gate_approval, Some(PrGateApproval::HumanReview)) {
-        // shortcut: no reviewer identity until Auth Service returns the principal kind (#290).
-        return Err(ApiError::UnprocessableEntity(
-            "human_review needs reviewer identity, see #290".to_string(),
-        ));
-    }
+    PrGateApproval::refuse_human_review(request.pr_gate_approval)?;
     update_system_name_and_gate(state, &system_id, &name, request.pr_gate_approval)?
         .ok_or(ApiError::NotFound)
 }
