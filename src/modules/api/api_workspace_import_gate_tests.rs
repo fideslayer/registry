@@ -37,6 +37,7 @@ async fn workspace_import_rejects_human_review_until_reviewer_identity() {
             systems: vec![WorkspaceExportSystem {
                 name: "Gated".to_string(),
                 pr_gate_approval: PrGateApproval::HumanReview,
+                dismiss_stale_approvals: true,
                 flows: Vec::new(),
                 environments: std::collections::BTreeMap::new(),
             }],

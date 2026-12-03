@@ -5273,6 +5273,10 @@
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
           },
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Proposed stale PR approval choice; included in approval identity."
+          },
           "id": {
             "type": [
               "string",

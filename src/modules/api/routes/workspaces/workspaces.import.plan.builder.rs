@@ -26,7 +26,8 @@ pub(crate) fn build_workspace_import_plan(
     let mut blockers = Vec::new();
 
     for (system, system_data) in prepared {
-        systems.push(project_system(state, workspace_id, &system, &mut summary)?);
+        let dismiss = system_data.dismiss_stale_approvals;
+        systems.push(project_system(state, workspace_id, &system, dismiss, &mut summary)?);
         if request
             .systems
             .iter()

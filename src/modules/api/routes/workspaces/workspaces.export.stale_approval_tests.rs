@@ -7,6 +7,7 @@ use crate::modules::api::service::systems_route::{PrGateApproval, System};
 fn exported(dismiss_stale_approvals: bool) -> WorkspaceExportSystem {
     WorkspaceExportSystem {
         name: "System".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
         environments: BTreeMap::new(),
         dismiss_stale_approvals,
         flows: Vec::new(),

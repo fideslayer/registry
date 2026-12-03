@@ -37,24 +37,13 @@ pub(crate) struct WorkspaceExportSystem {
     /// Whether a new commit dismisses the PR approval, like GitHub's "Dismiss stale pull
     /// request approvals when new commits are pushed". Omitted means `true`.
     #[serde(
-        default = "dismisses_by_default",
-        skip_serializing_if = "is_dismissing"
+        default = "super::stale_approval_default::dismisses_by_default",
+        skip_serializing_if = "super::stale_approval_default::is_dismissing"
     )]
     #[schema(default = true)]
     pub(crate) dismiss_stale_approvals: bool,
     /// Holds the `flows` value.
     pub(crate) flows: Vec<WorkspaceExportFlow>,
-}
-
-/// Default for a System document that omits the stale approval choice.
-const fn dismisses_by_default() -> bool {
-    true
-}
-
-/// Omits the default stale approval choice from the transfer document.
-#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde skip_serializing_if passes &bool")]
-const fn is_dismissing(value: &bool) -> bool {
-    *value
 }
 
 /// Portable Flow data which excludes server-owned identifiers and timestamps.

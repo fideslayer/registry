@@ -7,6 +7,9 @@ mod handler;
 #[path = "workspaces.export.import.rs"]
 /// Provides Workspace import result contracts.
 mod import;
+#[path = "workspaces.export.stale_approval_default.rs"]
+/// Provides the default stale PR approval choice of a transferred System.
+mod stale_approval_default;
 #[path = "workspaces.export.projection.rs"]
 /// Provides Workspace export projection behavior.
 mod projection;
@@ -33,6 +36,7 @@ pub(crate) use contracts::{
 };
 pub(crate) use handler::{__path_export_workspace, export_workspace};
 pub(crate) use import::{WorkspaceImport, WorkspaceImportResult};
+pub(crate) use stale_approval_default::dismisses_by_default;
 
 /// Exposes the production export projection to the import module's roundtrip tests.
 #[cfg(test)]

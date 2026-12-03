@@ -39,6 +39,7 @@ async fn workspace_import_sets_and_clears_stale_approval_choice() {
                 version: semver::Version::new(2, 0, 0),
                 systems: vec![WorkspaceExportSystem {
                     name: "Stale approval checkout".to_string(),
+                    pr_gate_approval: PrGateApproval::default(),
                     environments: std::collections::BTreeMap::new(),
                     dismiss_stale_approvals,
                     flows: Vec::new(),

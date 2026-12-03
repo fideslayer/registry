@@ -10,6 +10,9 @@ pub(crate) struct WorkspaceImportPlanSystem {
     pub(in super::super) id: Option<String>,
     /// Holds the `name` value.
     pub(in super::super) name: String,
+    /// Proposed stale PR approval choice; included in approval identity.
+    #[serde(default = "super::super::super::export::dismisses_by_default")]
+    pub(in super::super) dismiss_stale_approvals: bool,
     /// Holds the `action` value.
     pub(in super::super) action: WorkspaceImportPlanAction,
 }

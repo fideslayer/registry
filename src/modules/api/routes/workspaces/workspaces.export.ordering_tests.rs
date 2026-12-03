@@ -78,6 +78,7 @@ fn gate_rule_is_written_only_when_not_default() {
         name: "Gated".to_string(),
         pr_gate_approval: PrGateApproval::default(),
         environments: BTreeMap::new(),
+        dismiss_stale_approvals: true,
         flows: Vec::new(),
     };
     system.pr_gate_approval = PrGateApproval::HumanReview;
