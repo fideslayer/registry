@@ -70,8 +70,7 @@ pub(crate) async fn update_system(
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
-    update_system_name(state, &system_id, &name)?.ok_or(ApiError::NotFound)?;
-    update_system_pr_gate_approval(state, &system_id, request.pr_gate_approval)?
+    update_system_name_and_gate(state, &system_id, &name, request.pr_gate_approval)?
         .ok_or(ApiError::NotFound)
 }
 

@@ -66,7 +66,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         "active names remain unique"
     );
     assert!(
-        systems_repository::update_system_name(state, SYSTEM_ID, "Revived")
+        systems_repository::update_system_name_and_gate(state, SYSTEM_ID, "Revived", None)
             .unwrap()
             .is_none()
     );
