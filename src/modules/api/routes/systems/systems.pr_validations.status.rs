@@ -1,4 +1,5 @@
-use crate::modules::api::service::{ReviewDecision, Run, RunStatus};
+use crate::modules::api::service::systems_route::PrGateApproval;
+use crate::modules::api::service::{ReviewDecision, ReviewerKind, Run, RunStatus};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -24,12 +25,32 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
     }
 }
 
-/// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate.
-pub(super) const fn verdict(run: &Run) -> Verdict {
+/// Logs a Done run that passes review but waits for a person under `human_review`.
+pub(super) fn log_held(system_id: &str, run: &Run, approval: PrGateApproval) {
+    if matches!(approval, PrGateApproval::HumanReview)
+        && run.status == RunStatus::Done
+        && matches!(run.review_decision, Some(ReviewDecision::Pass | ReviewDecision::Exception))
+        && !matches!(run.reviewer_kind, Some(ReviewerKind::Human))
+    {
+        tracing::info!(%system_id, run_id = %run.id, "PR gate held: human review required");
+    }
+}
+
+/// Maps a Run to a verdict. A failed, stopped or blocked Run always fails the gate. Under
+/// `human_review`, a passing review counts only when a person recorded it.
+pub(super) const fn verdict(run: &Run, approval: PrGateApproval) -> Verdict {
     match run.status {
         RunStatus::Failed | RunStatus::Stopped | RunStatus::Blocked => Verdict::Failed,
         RunStatus::Done => match run.review_decision {
-            Some(ReviewDecision::Pass | ReviewDecision::Exception) => Verdict::Approved,
+            Some(ReviewDecision::Pass | ReviewDecision::Exception) => {
+                if matches!(approval, PrGateApproval::AgentResult)
+                    || matches!(run.reviewer_kind, Some(ReviewerKind::Human))
+                {
+                    Verdict::Approved
+                } else {
+                    Verdict::Pending
+                }
+            }
             Some(ReviewDecision::Block) => Verdict::Rejected,
             None => Verdict::Pending,
         },

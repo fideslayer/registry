@@ -40,6 +40,12 @@ impl super::Run {
         self.set_review(decision, ReviewerKind::Agent);
     }
 
+    /// Records a review with a chosen reviewer kind. Only tests of the human gate use it.
+    #[cfg(test)]
+    pub(crate) fn record_review_as(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
+        self.set_review(decision, kind);
+    }
+
     /// Sets the decision, time and reviewer kind; the one path every review writes through.
     fn set_review(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
         self.review_decision = Some(decision);
