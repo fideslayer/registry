@@ -5,7 +5,7 @@ use axum::{extract::Path, routing::get, Json, Router};
 use std::sync::Arc;
 
 #[path = "api_workspace_import_gate_tests.rs"]
-/// Verifies imports refuse the human_review gate rule.
+/// Verifies imports refuse the `human_review` gate rule.
 mod gate_tests;
 #[path = "api_workspace_import_idempotence_tests.rs"]
 mod idempotence_tests;
