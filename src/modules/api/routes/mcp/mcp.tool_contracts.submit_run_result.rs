@@ -1,0 +1,25 @@
+use serde_json::{json, Value};
+
+/// Returns the `properties` object for the `submit_run_result` MCP tool.
+pub(super) fn properties() -> Value {
+    json!({
+        "run_id": { "type": "string" },
+        "steps": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": { "type": "string" },
+                    "status": { "type": "string", "enum": ["passed", "failed", "skipped"] },
+                    "duration_ms": { "type": "integer" },
+                    "note": { "type": "string" },
+                    "evidence": { "type": "array", "items": { "type": "string" } }
+                },
+                "required": ["key", "status"]
+            }
+        },
+        "report": { "type": "string" },
+        "report_answers": { "type": "object" },
+        "confidence": { "type": "number" }
+    })
+}

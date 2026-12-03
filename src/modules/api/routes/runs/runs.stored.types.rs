@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::Run;
+use super::run_types::Run;
 
 /// Stored run data used by the product API server.
 #[derive(Debug, Clone, Serialize, Deserialize)]

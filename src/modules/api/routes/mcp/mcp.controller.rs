@@ -37,7 +37,7 @@ pub(crate) async fn mcp(
 }
 
 /// Authorizes MCP tool access based on mutability and API key state.
-pub(super) fn authorize_tool(
+pub(crate) fn authorize_tool(
     state: &AppState,
     headers: &HeaderMap,
     name: &str,
@@ -49,12 +49,7 @@ pub(super) fn authorize_tool(
         return Ok(None);
     }
     if state.settings.mcp_require_auth && !mutating {
-        let secret = state
-            .settings
-            .mcp_gateway_context_secret
-            .as_deref()
-            .ok_or_else(|| mcp_error(-32001, "MCP gateway context is not configured"))?;
-        return verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix()).map(Some);
+        return verified_principal(state, headers).map(Some);
     }
     let expected = state
         .settings
@@ -65,8 +60,21 @@ pub(super) fn authorize_tool(
         .get("x-mcp-api-key")
         .and_then(|value| value.to_str().ok());
     if provided == Some(expected) {
+        if name == "submit_run_result" && state.settings.mcp_require_auth {
+            return verified_principal(state, headers).map(Some);
+        }
         Ok(None)
     } else {
         Err(mcp_error(-32000, "MCP authorization failed"))
     }
+}
+
+/// Verifies the signed gateway context; a missing or invalid one is refused.
+fn verified_principal(state: &AppState, headers: &HeaderMap) -> Result<GatewayPrincipal, McpError> {
+    let secret = state
+        .settings
+        .mcp_gateway_context_secret
+        .as_deref()
+        .ok_or_else(|| mcp_error(-32001, "MCP gateway context is not configured"))?;
+    verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix())
 }

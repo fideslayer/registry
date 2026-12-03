@@ -24,6 +24,8 @@ fn update_changes_only_human_review_fields() {
         trigger: RunTrigger::Manual,
         environment: None,
         execution_target: None,
+        steps: None,
+        evidence_strength: None,
     };
 
     apply_update(

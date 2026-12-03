@@ -20,3 +20,4 @@ include!("api_gateway_signed_rest_auth_mode_tests.rs");
 include!("api_gateway_signed_rest_auth_create_system_tests.rs");
 include!("api_gateway_signed_rest_auth_update_system_tests.rs");
 include!("api_gateway_signed_rest_auth_update_system_credential_tests.rs");
+include!("api_gateway_signed_rest_auth_run_result_tests.rs");

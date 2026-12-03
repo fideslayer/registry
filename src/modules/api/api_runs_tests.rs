@@ -12,3 +12,9 @@ mod run_status_inference_tests;
 #[path = "run_trace_context_tests.rs"]
 /// Verifies adapter-owned trace context reaches startup tasks.
 mod run_trace_context_tests;
+#[path = "api_runs_result_contract_tests.rs"]
+/// Verifies the submit-result route and MCP tool are published.
+mod runs_result_contract_tests;
+#[path = "api_runs_result_tests.rs"]
+/// Verifies local-agent result validation and application.
+mod runs_result_tests;
