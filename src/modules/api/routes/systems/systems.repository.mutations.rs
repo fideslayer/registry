@@ -40,7 +40,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
 
 /// Sets a System's display name on an open connection or transaction.
 pub(crate) fn rename_system(
-    db: &mut postgres::Client,
+    db: &mut impl postgres::GenericClient,
     system_id: uuid::Uuid,
     name: &str,
 ) -> Result<Option<System>, ApiError> {
