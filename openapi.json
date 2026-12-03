@@ -4920,7 +4920,7 @@
           },
           "pr_gate_approval": {
             "$ref": "#/components/schemas/PrGateApproval",
-            "description": "PR gate rule of the System. Documents without it import as the default."
+            "description": "PR gate rule of the System. Written only when it is not the default; absent means the default."
           }
         }
       },
