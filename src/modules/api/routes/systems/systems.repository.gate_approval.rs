@@ -37,8 +37,10 @@ pub(crate) fn update_system_name_and_gate(
 
 /// Rolls back an open transaction when it is dropped before a successful commit.
 /// This also covers a panic and a failed COMMIT.
-struct RollbackUnlessCommitted<'a> {
-    db: &'a mut postgres::Client,
+struct RollbackUnlessCommitted<'conn> {
+    /// Connection whose open transaction this guard rolls back.
+    db: &'conn mut postgres::Client,
+    /// Set only after COMMIT succeeds.
     committed: bool,
 }
 
