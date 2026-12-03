@@ -3777,6 +3777,14 @@
           }
         }
       },
+      "ReviewerKind": {
+        "type": "string",
+        "description": "Who recorded a review decision on a Run.",
+        "enum": [
+          "agent",
+          "human"
+        ]
+      },
       "Run": {
         "type": "object",
         "description": "Run data used by the product API server.",
@@ -3914,6 +3922,17 @@
               "null"
             ],
             "description": "Reviewed at value for this API data type."
+          },
+          "reviewer_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewerKind",
+                "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/RunStatus",

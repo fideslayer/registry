@@ -1,6 +1,6 @@
 use axum::http::HeaderMap;
 
-use super::{empty_to_none, now_iso, ApiError, AppState, ReviewRequest, Run};
+use super::{empty_to_none, ApiError, AppState, ReviewRequest, Run};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run;
 
@@ -12,9 +12,8 @@ pub(crate) async fn review_run(
     request: ReviewRequest,
 ) -> Result<Run, ApiError> {
     let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::ViewReport).await?;
-    stored.run.review_decision = Some(request.decision);
+    stored.run.record_review(request.decision);
     stored.run.review_note = empty_to_none(request.note);
-    stored.run.reviewed_at = Some(now_iso());
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
     crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(stored.run)

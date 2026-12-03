@@ -1,5 +1,8 @@
 use super::*;
 
+#[path = "run_review_rest_tests.rs"]
+/// Verifies a REST review records the reviewer kind.
+mod run_review_rest_tests;
 #[path = "run_review_storage_tests.rs"]
 /// Verifies persisted review decisions deserialize correctly.
 mod run_review_storage_tests;
