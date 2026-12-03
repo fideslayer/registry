@@ -3,7 +3,7 @@
     reason = "query-builder statements are owned until they are bound to PostgreSQL"
 )]
 
-use postgres::{Client as Connection, Row};
+use postgres::{Client as Connection, GenericClient, Row};
 use sea_query::backend::PostgresQueryBuilder;
 use sea_query_postgres::PostgresBinder;
 
@@ -29,7 +29,7 @@ where
 
 /// Executes a query-builder statement and returns its first row, if present.
 pub(crate) fn query_optional<T, Q, F>(
-    db: &mut Connection,
+    db: &mut impl GenericClient,
     statement: Q,
     map: F,
 ) -> Result<Option<T>, ApiError>

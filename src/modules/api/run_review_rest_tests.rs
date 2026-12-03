@@ -36,6 +36,7 @@ fn rest_review_records_agent_reviewer_kind() {
             id: "00000000-0000-0000-0000-000000000001".into(),
             name: "Checkout".into(),
             workspace_id: "workspace-main".into(),
+            pr_gate_approval: PrGateApproval::default(),
         },
     )
     .expect("system saved");

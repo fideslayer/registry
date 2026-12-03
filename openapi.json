@@ -3653,6 +3653,14 @@
           "needs_human_review"
         ]
       },
+      "PrGateApproval": {
+        "type": "string",
+        "description": "Whether a PR gate passes on the agent's result alone or needs a human review.",
+        "enum": [
+          "agent_result",
+          "human_review"
+        ]
+      },
       "PrValidation": {
         "type": "object",
         "description": "Gate verdict for one System and commit.",
@@ -4486,7 +4494,8 @@
         "required": [
           "id",
           "name",
-          "workspace_id"
+          "workspace_id",
+          "pr_gate_approval"
         ],
         "properties": {
           "id": {
@@ -4496,6 +4505,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule for this System."
           },
           "workspace_id": {
             "type": "string",
@@ -4766,6 +4779,17 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrGateApproval",
+                "description": "PR gate rule. Omit to keep the current rule."
+              }
+            ]
           }
         }
       },
@@ -4893,6 +4917,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule of the System. Written only when it is not the default; absent means the default."
           }
         }
       },

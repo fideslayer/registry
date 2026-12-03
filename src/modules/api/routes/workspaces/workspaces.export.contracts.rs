@@ -29,6 +29,9 @@ pub(crate) struct WorkspaceExport {
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
+    /// PR gate rule of the System. Written only when it is not the default; absent means the default.
+    #[serde(default, skip_serializing_if = "is_default_gate_rule")]
+    pub(crate) pr_gate_approval: crate::modules::api::service::systems_route::PrGateApproval,
     /// Holds the `environments` value.
     pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
     /// Holds the `flows` value.
@@ -59,4 +62,18 @@ pub(crate) struct WorkspaceExportFlow {
 pub(crate) struct WorkspaceExportEnvironment {
     /// Holds the `prompt` value.
     pub(crate) prompt: String,
+}
+
+/// Keeps the default rule out of the export, so older systems export byte-identically.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde skip_serializing_if passes the field by reference"
+)]
+const fn is_default_gate_rule(
+    approval: &crate::modules::api::service::systems_route::PrGateApproval,
+) -> bool {
+    matches!(
+        approval,
+        crate::modules::api::service::systems_route::PrGateApproval::AgentResult
+    )
 }

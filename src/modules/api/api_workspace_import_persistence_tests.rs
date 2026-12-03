@@ -35,6 +35,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
             version: semver::Version::new(2, 0, 0),
             systems: vec![WorkspaceExportSystem {
                 name: "Checkout".to_string(),
+                pr_gate_approval: PrGateApproval::AgentResult,
                 flows: vec![WorkspaceExportFlow {
                     name: "Checkout flow".to_string(),
                     instructions: "Complete checkout.".to_string(),
