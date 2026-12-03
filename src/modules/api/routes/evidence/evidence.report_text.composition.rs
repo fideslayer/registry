@@ -19,8 +19,7 @@ pub(crate) fn describe_report(
         let failure = super::runtime_failure(result).map(describe_runtime_failure);
         let snapshot = result
             .get("container")
-            .map(describe_snapshot)
-            .unwrap_or_default();
+            .map_or_default(describe_snapshot);
         let logs = result
             .get("container")
             .and_then(extract_logs)
