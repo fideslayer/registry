@@ -5,6 +5,8 @@ use serde_json::{json, Value};
 
 #[path = "systems.pr_validations_human_review_tests.rs"]
 mod human_review_tests;
+#[path = "systems.pr_validations_keep_approval_tests.rs"]
+mod keep_approval_tests;
 
 #[path = "systems.pr_validations_not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.

@@ -1,11 +1,9 @@
-use std::collections::HashSet;
-
 use axum::http::HeaderMap;
 
-use super::{auth, head_sha::valid_head_sha, status, storage, PrValidation};
+use super::{auth, carry_over, commit::verdict_for_commit, head_sha::valid_head_sha, PrValidation};
 use crate::modules::api::service::{
-    load_flow, normalized_system_id, systems_service::system_github_repository::load_link,
-    systems_service::load_system, ApiError, AppState,
+    normalized_system_id, systems_service::load_system,
+    systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
 /// Result of one verdict lookup, before HTTP mapping.
@@ -27,6 +25,7 @@ pub(super) async fn lookup(
     headers: &HeaderMap,
     system_id: &str,
     sha: Option<&str>,
+    pr_number: Option<u64>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
@@ -39,6 +38,7 @@ pub(super) async fn lookup(
         &identity.repository,
         &identity.repository_id,
         sha,
+        pr_number,
     )
 }
 
@@ -50,6 +50,7 @@ pub(crate) fn commit_verdict(
     repository: &str,
     repository_id: &str,
     sha: &str,
+    pr_number: Option<u64>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let linked = load_link(state, &system_id)?;
@@ -61,30 +62,10 @@ pub(crate) fn commit_verdict(
     let approval = load_system(state, &system_id)?
         .ok_or(ApiError::NotFound)?
         .pr_gate_approval;
-    // Never look a System up by repository id alone: another account may link the same repository.
-    // Only the newest Run of each Flow counts; the worst of those verdicts decides.
-    let mut seen_flows = HashSet::new();
-    let mut worst: Option<PrValidation> = None;
-    for stored in storage::runs_for_commit(state, repository_id, sha)? {
-        if !seen_flows.insert(stored.run.flow_id.clone()) {
-            continue;
-        }
-        let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id))?;
-        if flow.and_then(|flow| flow.system_id).as_deref() != Some(system_id.as_str()) {
-            continue;
-        }
-        let verdict = status::verdict(&stored.run, approval);
-        // Strictly worse only: on a tie the newest Run keeps the answer.
-        if worst
-            .as_ref()
-            .is_none_or(|current| status::severity(verdict) > status::severity(current.status))
-        {
-            worst = Some(PrValidation {
-                status: verdict,
-                run_id: stored.run.id,
-                report_url: None,
-            });
-        }
+    if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
+        return Ok(Lookup::Found(validation));
     }
-    Ok(worst.map_or(Lookup::NoRun, Lookup::Found))
+    let earlier =
+        carry_over::earlier_approval(state, &system_id, repository_id, pr_number, sha, approval)?;
+    Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
 }

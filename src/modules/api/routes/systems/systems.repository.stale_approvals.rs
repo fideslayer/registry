@@ -42,3 +42,20 @@ pub(crate) fn set_dismiss_stale_approvals(
         Ok(())
     })
 }
+
+/// Reports whether a new commit dismisses the PR approval of one System. True when no row matches.
+pub(crate) fn dismisses_stale_approvals(
+    state: &AppState,
+    system_id: &str,
+) -> Result<bool, ApiError> {
+    let system_id = uuid::Uuid::parse_str(system_id)
+        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))?;
+    let select = Query::select()
+        .column(Alias::new("dismiss_stale_approvals"))
+        .from(Alias::new(SYSTEMS))
+        .and_where(Expr::col(Alias::new("id")).eq(system_id))
+        .and_where(Expr::col(Alias::new("deleted_at")).is_null())
+        .to_owned();
+    let values = state.with_db(|db| query_map(db, select, |row| row.try_get::<_, bool>(0)))?;
+    Ok(values.first().copied().unwrap_or(true))
+}

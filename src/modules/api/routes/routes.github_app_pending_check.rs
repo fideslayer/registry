@@ -69,6 +69,7 @@ pub(crate) fn pending_check(
         &repository,
         &repository_id.to_string(),
         &head_sha,
+        None,
     )?;
     match verdict {
         Lookup::Found(validation) => Ok(Some(PendingCheck {

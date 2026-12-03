@@ -4,15 +4,21 @@
 #[path = "systems.pr_validations.auth.rs"]
 /// Verifies the GitHub Actions bearer token through Auth Service.
 mod auth;
+#[path = "systems.pr_validations.carry_over.rs"]
+/// Reuses an approval from an earlier commit of the same pull request.
+mod carry_over;
+#[path = "systems.pr_validations.commit.rs"]
+/// Verdict of one System for one exact commit.
+mod commit;
 #[path = "systems.pr_validations.controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
-#[path = "systems.pr_validations.service.rs"]
-/// Verdict lookup for one System and commit.
-pub(crate) mod service;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.service.rs"]
+/// Verdict lookup for one System and commit.
+pub(crate) mod service;
 #[path = "systems.pr_validations.status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
@@ -29,6 +35,8 @@ pub(crate) use status::Verdict;
 pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
+    /// Pull request number. Lets a System that keeps approvals reuse an earlier commit's approval.
+    pub(crate) pr: Option<u64>,
 }
 
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]

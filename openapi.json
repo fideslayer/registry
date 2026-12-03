@@ -1625,6 +1625,17 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "pr",
+            "in": "query",
+            "description": "Pull request number. Lets a System that keeps approvals reuse an earlier commit's approval.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
           }
         ],
         "responses": {
