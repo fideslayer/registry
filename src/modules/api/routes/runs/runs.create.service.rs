@@ -76,6 +76,8 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             trigger: RunTrigger::Manual,
             environment: options.environment,
             execution_target: None,
+            steps: None,
+            evidence_strength: None,
         },
         manager_current: None,
         manager_last_result: None,
