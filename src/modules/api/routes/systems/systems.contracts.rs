@@ -19,7 +19,9 @@ pub(crate) struct UpdateSystemRequest {
     pub(crate) pr_gate_approval: Option<PrGateApproval>,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize, utoipa::ToSchema)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "snake_case")]
 /// Whether a PR gate passes on the agent's result alone or needs a human review.
 pub(crate) enum PrGateApproval {

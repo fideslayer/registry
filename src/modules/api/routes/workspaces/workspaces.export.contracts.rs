@@ -29,6 +29,9 @@ pub(crate) struct WorkspaceExport {
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
+    /// PR gate rule of the System. Documents without it import as the default.
+    #[serde(default)]
+    pub(crate) pr_gate_approval: crate::modules::api::service::systems_route::PrGateApproval,
     /// Holds the `environments` value.
     pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
     /// Holds the `flows` value.
