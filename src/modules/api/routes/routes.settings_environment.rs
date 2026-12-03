@@ -70,3 +70,29 @@ pub(crate) fn langsmith_api_url(endpoint: Option<&str>) -> String {
         format!("{base}/api/v1")
     }
 }
+
+/// Builds the web app run page link `<base>/runs/<run_id>`, or `None` when no base is set.
+pub(crate) fn run_page_url(base: Option<&str>, run_id: &str) -> Option<String> {
+    let base = base?.trim().trim_end_matches('/');
+    (!base.is_empty()).then(|| format!("{base}/runs/{run_id}"))
+}
+
+/// Builds the run page link from the `WEB_APP_URL` setting. `None` keeps today's output.
+pub(crate) fn run_page_link(run_id: &str) -> Option<String> {
+    run_page_url(env_first(&["WEB_APP_URL"]).as_deref(), run_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run_page_url;
+
+    #[test]
+    fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
+        assert_eq!(run_page_url(None, "run-1"), None);
+        assert_eq!(run_page_url(Some("  "), "run-1"), None);
+        assert_eq!(
+            run_page_url(Some("https://app.example.com/"), "run-1"),
+            Some("https://app.example.com/runs/run-1".to_string())
+        );
+    }
+}

@@ -17,6 +17,8 @@ pub(crate) struct PendingCheck {
     pub(crate) run_id: String,
     /// Gate verdict to publish.
     pub(crate) verdict: Verdict,
+    /// `FidesLayer` run page link, when `WEB_APP_URL` is set.
+    pub(crate) run_url: Option<String>,
 }
 
 /// Maps a verdict to the check-run `status` and `conclusion`.
@@ -42,6 +44,11 @@ const fn verdict_label(verdict: Verdict) -> &'static str {
 pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     let (status, conclusion) = check_state(check.verdict);
     let label = verdict_label(check.verdict);
+    let sentence = format!("FidesLayer run {} is {label}.", check.run_id);
+    let summary = match &check.run_url {
+        Some(url) => format!("{sentence}\nView the FidesLayer run: {url}"),
+        None => sentence,
+    };
     let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": check.head_sha,
@@ -49,11 +56,14 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
         "external_id": check.run_id,
         "output": {
             "title": format!("FidesLayer: {label}"),
-            "summary": format!("FidesLayer run {} is {label}.", check.run_id),
+            "summary": summary,
         },
     });
     if let Some(conclusion) = conclusion {
         body["conclusion"] = json!(conclusion);
+    }
+    if let Some(url) = &check.run_url {
+        body["details_url"] = json!(url);
     }
     body
 }
@@ -72,20 +82,45 @@ mod tests {
         assert_eq!(check_state(Verdict::Failed), ("completed", Some("failure")));
     }
 
+    fn pending_check(run_url: Option<&str>) -> PendingCheck {
+        PendingCheck {
+            repository: "owner/name".to_string(),
+            repository_id: 1,
+            head_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
+            run_id: "run-1".to_string(),
+            verdict: Verdict::Rejected,
+            run_url: run_url.map(str::to_string),
+        }
+    }
+
     #[test]
     fn check_run_body_names_the_action_job_and_commit() {
         let sha = "0123456789abcdef0123456789abcdef01234567";
-        let check = PendingCheck {
-            repository: "owner/name".to_string(),
-            repository_id: 1,
-            head_sha: sha.to_string(),
-            run_id: "run-1".to_string(),
-            verdict: Verdict::Rejected,
-        };
-        let body = check_run_body(&check);
+        let body = check_run_body(&pending_check(None));
         assert_eq!(body["name"], "validation");
         assert_eq!(body["head_sha"], sha);
         assert_eq!(body["conclusion"], "failure");
         assert_eq!(body["external_id"], "run-1");
+    }
+
+    #[test]
+    fn check_run_body_without_run_url_has_no_link() {
+        let body = check_run_body(&pending_check(None));
+        assert!(body.get("details_url").is_none());
+        assert_eq!(
+            body["output"]["summary"],
+            "FidesLayer run run-1 is rejected."
+        );
+    }
+
+    #[test]
+    fn check_run_body_with_run_url_links_the_run() {
+        let url = "https://app.example.com/runs/run-1";
+        let body = check_run_body(&pending_check(Some(url)));
+        assert_eq!(body["details_url"], url);
+        assert_eq!(
+            body["output"]["summary"],
+            "FidesLayer run run-1 is rejected.\nView the FidesLayer run: https://app.example.com/runs/run-1"
+        );
     }
 }

@@ -4,6 +4,7 @@ use std::time::Duration;
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
+use super::routes_settings_environment::run_page_link;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
 use crate::modules::api::service::AppState;
 
@@ -39,9 +40,10 @@ async fn publish_locked(
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())?;
-    let Some(check) = check else {
+    let Some(mut check) = check else {
         return Ok(());
     };
+    check.run_url = run_page_link(&check.run_id);
     let jwt = app_jwt(app)?;
     post_check_run(&state.client, &app.api_url, &jwt, &check).await
 }

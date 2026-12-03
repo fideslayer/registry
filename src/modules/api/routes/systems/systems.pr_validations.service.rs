@@ -4,8 +4,8 @@ use axum::http::HeaderMap;
 
 use super::{auth, head_sha::valid_head_sha, status, storage, PrValidation};
 use crate::modules::api::service::{
-    load_flow, normalized_system_id, systems_service::system_github_repository::load_link,
-    ApiError, AppState,
+    load_flow, normalized_system_id, routes_settings_environment::run_page_link,
+    systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
 /// Result of one verdict lookup, before HTTP mapping.
@@ -78,8 +78,8 @@ pub(crate) fn commit_verdict(
         {
             worst = Some(PrValidation {
                 status: verdict,
+                report_url: run_page_link(&stored.run.id),
                 run_id: stored.run.id,
-                report_url: None,
             });
         }
     }
