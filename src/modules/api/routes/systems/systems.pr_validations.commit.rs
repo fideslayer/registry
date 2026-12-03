@@ -24,6 +24,7 @@ pub(super) fn verdict_for_commit(
             continue;
         }
         let verdict = status::verdict(&stored.run, approval);
+        status::log_held(system_id, &stored.run, approval);
         // Strictly worse only: on a tie the newest Run keeps the answer.
         if worst
             .as_ref()
