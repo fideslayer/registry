@@ -4897,6 +4897,11 @@
           "flows"
         ],
         "properties": {
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Whether a new commit dismisses the PR approval, like GitHub's \"Dismiss stale pull\nrequest approvals when new commits are pushed\". Omitted means `true`.",
+            "default": true
+          },
           "environments": {
             "type": "object",
             "description": "Holds the `environments` value.",

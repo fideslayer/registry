@@ -52,6 +52,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
                         prompt: "Use staging checkout.".to_string(),
                     },
                 )]),
+                dismiss_stale_approvals: true,
             }],
         }),
     )

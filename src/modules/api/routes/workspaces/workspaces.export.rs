@@ -20,6 +20,10 @@ mod projection_tests;
 mod ordering_tests;
 
 #[cfg(test)]
+#[path = "workspaces.export.stale_approval_tests.rs"]
+mod stale_approval_tests;
+
+#[cfg(test)]
 #[path = "workspaces.export.property_tests.rs"]
 mod property_tests;
 
