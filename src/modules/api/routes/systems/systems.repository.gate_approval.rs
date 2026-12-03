@@ -9,7 +9,7 @@ use crate::modules::api::{
 };
 
 /// Returns the stored text value of a PR gate rule.
-pub(crate) fn gate_value(approval: PrGateApproval) -> &'static str {
+pub(crate) const fn gate_value(approval: PrGateApproval) -> &'static str {
     match approval {
         PrGateApproval::AgentResult => "agent_result",
         PrGateApproval::HumanReview => "human_review",
