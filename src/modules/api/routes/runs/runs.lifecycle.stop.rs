@@ -6,7 +6,7 @@ use crate::modules::api::service::runs_lifecycle_authorized_access::load_authori
 
 /// Authorizes, asks the manager to stop, and persists the stopped run.
 pub(crate) async fn stop_run(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     run_id: String,
 ) -> Result<Run, ApiError> {
@@ -24,5 +24,6 @@ pub(crate) async fn stop_run(
     };
     super::runs_lifecycle_stop_outcome::apply_manager_stop_result(&mut stored, result);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(stored.run)
 }
