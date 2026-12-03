@@ -44,5 +44,11 @@ async fn call_tool(
         .ok_or_else(|| mcp_error(-32602, "tool name is required"))?;
     let principal = super::mcp_route::authorize_tool(state, headers, name)?;
     let args = params.get("arguments").unwrap_or(&Value::Null);
-    mcp_tool_call(state, name, args, principal.as_ref()).await
+    let result = mcp_tool_call(state, name, args, principal.as_ref()).await;
+    if let (Ok(_), "record_review_decision", Some(run_id)) =
+        (&result, name, args.get("run_id").and_then(Value::as_str))
+    {
+        crate::modules::api::service::github_app_checks::publish_pr_check(state, run_id);
+    }
+    result
 }
