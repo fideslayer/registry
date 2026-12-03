@@ -32,9 +32,7 @@ pub(crate) async fn get_pr_validation(
     Query(query): Query<PrValidationQuery>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref(), query.pr)
-        .await?
-    {
+    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref()).await? {
         Lookup::Found(validation) => return Ok(Json(validation).into_response()),
         Lookup::NotLinked { repository } => {
             json!({"reason": "repository_not_linked", "repository": repository})

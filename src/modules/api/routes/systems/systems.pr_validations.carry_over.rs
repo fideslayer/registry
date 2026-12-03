@@ -23,8 +23,18 @@ pub(super) fn earlier_approval(
     let Some(previous) = storage::latest_pr_head_sha(state, repository_id, pr_number, sha)? else {
         return Ok(None);
     };
-    Ok(
-        verdict_for_commit(state, system_id, repository_id, &previous, approval)?
-            .filter(|validation| validation.status == Verdict::Approved),
-    )
+    let validation = verdict_for_commit(state, system_id, repository_id, &previous, approval)?
+        .filter(|validation| validation.status == Verdict::Approved);
+    if let Some(validation) = &validation {
+        tracing::info!(
+            system_id,
+            repository_id,
+            pr_number,
+            sha,
+            earlier_sha = previous.as_str(),
+            run_id = validation.run_id.as_str(),
+            "reused earlier PR approval"
+        );
+    }
+    Ok(validation)
 }

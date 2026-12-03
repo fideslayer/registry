@@ -1,6 +1,9 @@
 use axum::http::HeaderMap;
 
-use super::{auth, carry_over, commit::verdict_for_commit, head_sha::valid_head_sha, PrValidation};
+use super::{
+    auth, carry_over, commit::verdict_for_commit, head_sha::valid_head_sha,
+    pr_ref::pr_number_from_ref, PrValidation,
+};
 use crate::modules::api::service::{
     normalized_system_id, systems_service::load_system,
     systems_service::system_github_repository::load_link, ApiError, AppState,
@@ -25,7 +28,6 @@ pub(super) async fn lookup(
     headers: &HeaderMap,
     system_id: &str,
     sha: Option<&str>,
-    pr_number: Option<u64>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
@@ -38,7 +40,7 @@ pub(super) async fn lookup(
         &identity.repository,
         &identity.repository_id,
         sha,
-        pr_number,
+        pr_number_from_ref(&identity.git_ref),
     )
 }
 
@@ -50,6 +52,7 @@ pub(crate) fn commit_verdict(
     repository: &str,
     repository_id: &str,
     sha: &str,
+    // PR number proven by the verified token
     pr_number: Option<u64>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;

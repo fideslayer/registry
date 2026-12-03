@@ -10,6 +10,9 @@ pub(super) struct GithubActionIdentity {
     pub(super) repository: String,
     /// GitHub numeric repository identifier.
     pub(super) repository_id: String,
+    /// Git ref of the run, such as `refs/pull/7/merge` for a pull request event.
+    #[serde(rename = "ref", default)]
+    pub(super) git_ref: String,
 }
 
 /// Asks Auth Service to verify the caller's GitHub Actions token.

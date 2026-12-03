@@ -16,6 +16,9 @@ mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.pr_ref.rs"]
+/// Reads the pull request number from the verified OIDC ref.
+mod pr_ref;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
@@ -26,6 +29,10 @@ mod status;
 /// Run lookup for one repository identity and commit.
 mod storage;
 
+#[cfg(test)]
+#[path = "systems.pr_validations_pr_ref_tests.rs"]
+mod pr_ref_tests;
+
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
 pub(crate) use status::Verdict;
 
@@ -35,8 +42,6 @@ pub(crate) use status::Verdict;
 pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
-    /// Pull request number. Lets a System that keeps approvals reuse an earlier commit's approval.
-    pub(crate) pr: Option<u64>,
 }
 
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
