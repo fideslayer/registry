@@ -27,15 +27,28 @@ pub(crate) fn update_system_name_and_gate(
         .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))?;
     state.with_db(|db| {
         db.batch_execute("BEGIN")?;
-        let result = rename_and_set_gate(db, system_id, name, approval);
-        if result.is_ok() {
-            db.batch_execute("COMMIT")?;
-        } else {
-            // The first error wins; a failed rollback status does not replace it.
-            let _rollback_status = db.batch_execute("ROLLBACK");
-        }
-        result
+        let mut guard = RollbackUnlessCommitted { db, committed: false };
+        let updated = rename_and_set_gate(&mut *guard.db, system_id, name, approval)?;
+        guard.db.batch_execute("COMMIT")?;
+        guard.committed = true;
+        Ok(updated)
     })
+}
+
+/// Rolls back an open transaction when it is dropped before a successful commit.
+/// This also covers a panic and a failed COMMIT.
+struct RollbackUnlessCommitted<'a> {
+    db: &'a mut postgres::Client,
+    committed: bool,
+}
+
+impl Drop for RollbackUnlessCommitted<'_> {
+    fn drop(&mut self) {
+        if !self.committed {
+            // The first error wins; a failed rollback status does not replace it.
+            let _rollback_status = self.db.batch_execute("ROLLBACK");
+        }
+    }
 }
 
 /// Runs the rename and the gate update on one open transaction.

@@ -6,7 +6,7 @@ pub(crate) mod pr_validations;
 /// Provides System-to-GitHub repository links.
 #[path = "systems.github_repository.rs"]
 pub(crate) mod system_github_repository;
-use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
+use super::systems_route::{CreateSystemRequest, PrGateApproval, System, UpdateSystemRequest};
 use crate::modules::api::service::{
     can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
     require_system_action, require_workspace_membership, ApiError, AppState,
@@ -70,6 +70,12 @@ pub(crate) async fn update_system(
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
+    if matches!(request.pr_gate_approval, Some(PrGateApproval::HumanReview)) {
+        // shortcut: no reviewer identity until Auth Service returns the principal kind (#290).
+        return Err(ApiError::UnprocessableEntity(
+            "human_review needs reviewer identity, see #290".to_string(),
+        ));
+    }
     update_system_name_and_gate(state, &system_id, &name, request.pr_gate_approval)?
         .ok_or(ApiError::NotFound)
 }

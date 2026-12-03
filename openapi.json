@@ -4917,6 +4917,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule of the System. Documents without it import as the default."
           }
         }
       },

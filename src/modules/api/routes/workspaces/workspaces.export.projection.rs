@@ -32,6 +32,7 @@ pub(super) fn export_system(
 ) -> WorkspaceExportSystem {
     let id = system.id;
     WorkspaceExportSystem {
+        pr_gate_approval: system.pr_gate_approval,
         name: system.name,
         flows: {
             let mut owned_flows = flows
