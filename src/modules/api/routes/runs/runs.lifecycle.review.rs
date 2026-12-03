@@ -6,7 +6,7 @@ use crate::modules::api::service::runs_lifecycle_authorized_access::load_authori
 
 /// Authorizes and records a review decision for a run.
 pub(crate) async fn review_run(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     run_id: String,
     request: ReviewRequest,
@@ -16,5 +16,6 @@ pub(crate) async fn review_run(
     stored.run.review_note = empty_to_none(request.note);
     stored.run.reviewed_at = Some(now_iso());
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(stored.run)
 }
