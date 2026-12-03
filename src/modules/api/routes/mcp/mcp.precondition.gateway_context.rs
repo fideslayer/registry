@@ -16,6 +16,6 @@ pub(super) fn gateway_principal(
                 "MCP_GATEWAY_CONTEXT_SECRET is required for MCP flow authoring".to_string(),
             )
         })?;
-    verify_gateway_context(headers, secret, chrono::Utc::now().timestamp())
+    verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix())
         .map_err(|_error| ApiError::Forbidden)
 }

@@ -88,7 +88,7 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
-chrono = { version = "0.4", features = ["serde"] }
+jiff = "0.2"
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
@@ -121,4 +121,3 @@ uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
-validify = "2"

@@ -1,4 +1,4 @@
-use super::{document, parse_rows};
+use super::document::{document, parse_rows};
 
 #[test]
 fn escapes_instructions_instead_of_interpreting_markup() {
@@ -53,11 +53,20 @@ async fn concurrent_valid_drafts_share_bounded_render_capacity() {
 
 #[tokio::test]
 async fn wraps_paragraphs_words_emoji_rtl_and_references_with_real_fonts() {
-    for token in ["Verify the result. ", "abcdefghij", "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}\u{200d}\u{1f466} \u{1f44d}\u{1f3fd} \u{1f1ee}\u{1f1f1} ", "\u{5d1}\u{5d3}\u{5d9}\u{5e7}\u{5ea} \u{5ea}\u{5d5}\u{5e6}\u{5d0}\u{5ea} \u{5d4}\u{5ea}\u{5e9}\u{5dc}\u{5d5}\u{5dd} ", "/ReusableCheckout "] {
-        let (accepted, rejected) = wrapped_boundary(token).await;
-        assert!(!accepted.contains('\n'));
-        assert!(super::validate_instructions(&accepted).await.is_ok());
-        let error = super::validate_instructions(&rejected).await.expect_err("over budget");
-        assert!(error.to_string().contains("21/20 visible lines"));
-    }
+    tokio::join!(
+        checks_wrapping("Verify the result. "),
+        checks_wrapping("abcdefghij"),
+        checks_wrapping("\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}\u{200d}\u{1f466} \u{1f44d}\u{1f3fd} \u{1f1ee}\u{1f1f1} "),
+        checks_wrapping("\u{5d1}\u{5d3}\u{5d9}\u{5e7}\u{5ea} \u{5ea}\u{5d5}\u{5e6}\u{5d0}\u{5ea} \u{5d4}\u{5ea}\u{5e9}\u{5dc}\u{5d5}\u{5dd} "),
+        checks_wrapping("/ReusableCheckout "),
+    );
+}
+
+/// Each token runs its own boundary search, so five chains overlap on the host.
+async fn checks_wrapping(token: &str) {
+    let (accepted, rejected) = wrapped_boundary(token).await;
+    assert!(!accepted.contains('\n'));
+    assert!(super::validate_instructions(&accepted).await.is_ok());
+    let error = super::validate_instructions(&rejected).await.expect_err("over budget");
+    assert!(error.to_string().contains("21/20 visible lines"));
 }
