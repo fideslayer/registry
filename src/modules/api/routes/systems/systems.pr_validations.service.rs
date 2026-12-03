@@ -5,7 +5,7 @@ use axum::http::HeaderMap;
 use super::{auth, head_sha::valid_head_sha, status, storage, PrValidation};
 use crate::modules::api::service::{
     load_flow, normalized_system_id, systems_service::system_github_repository::load_link,
-    ApiError, AppState,
+    systems_service::load_system, ApiError, AppState,
 };
 
 /// Result of one verdict lookup, before HTTP mapping.
@@ -58,6 +58,9 @@ pub(crate) fn commit_verdict(
             repository: repository.to_string(),
         });
     }
+    let approval = load_system(state, &system_id)?
+        .ok_or(ApiError::NotFound)?
+        .pr_gate_approval;
     // Never look a System up by repository id alone: another account may link the same repository.
     // Only the newest Run of each Flow counts; the worst of those verdicts decides.
     let mut seen_flows = HashSet::new();
@@ -70,7 +73,8 @@ pub(crate) fn commit_verdict(
         if flow.and_then(|flow| flow.system_id).as_deref() != Some(system_id.as_str()) {
             continue;
         }
-        let verdict = status::verdict(&stored.run);
+        let verdict = status::verdict(&stored.run, approval);
+        status::log_held(&system_id, &stored.run, approval);
         // Strictly worse only: on a tie the newest Run keeps the answer.
         if worst
             .as_ref()
