@@ -3,8 +3,12 @@ use super::super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_
 use super::OLD;
 use serde_json::Value;
 
-/// Sets `human_review`, seeds a passing Run with the reviewer kind, returns the verdict body.
-async fn human_review_verdict(reviewer: &str) -> Value {
+/// Sets `human_review`, seeds a Run with a status, review and reviewer kind, returns the verdict body.
+async fn human_review_verdict(
+    status: &'static str,
+    review: Option<&'static str>,
+    reviewer: &str,
+) -> Value {
     let (state, base) = fixture().await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
     seed_flow(&state, "flow-checkout", SYSTEM_ID);
@@ -13,8 +17,8 @@ async fn human_review_verdict(reviewer: &str) -> Value {
         flow_id: "flow-checkout",
         repository_id: "123",
         created_at: OLD,
-        status: "done",
-        review: Some("pass"),
+        status,
+        review,
     };
     seed_run(&state, &run);
     state
@@ -31,6 +35,40 @@ async fn human_review_verdict(reviewer: &str) -> Value {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn human_review_setting_needs_a_human_review() {
-    assert_eq!(human_review_verdict("agent").await["status"], "pending");
-    assert_eq!(human_review_verdict("human").await["status"], "approved");
+    assert_eq!(
+        human_review_verdict("done", Some("pass"), "agent").await["status"],
+        "pending"
+    );
+    assert_eq!(
+        human_review_verdict("done", Some("pass"), "human").await["status"],
+        "approved"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_review_exception_needs_a_human_review() {
+    assert_eq!(
+        human_review_verdict("done", Some("exception"), "agent").await["status"],
+        "pending"
+    );
+    assert_eq!(
+        human_review_verdict("done", Some("exception"), "human").await["status"],
+        "approved"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_review_block_is_rejected_for_a_human_reviewer() {
+    assert_eq!(
+        human_review_verdict("done", Some("block"), "human").await["status"],
+        "rejected"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn human_review_failed_run_fails_the_gate() {
+    assert_eq!(
+        human_review_verdict("failed", None, "human").await["status"],
+        "failed"
+    );
 }

@@ -20,10 +20,8 @@ pub(crate) use super::run_state_service::{
     review_run_state, stop_run_state, submit_run_result_state, update_run_locked,
 };
 pub(crate) use super::run_status::RunStatus;
-#[cfg(test)]
-pub(crate) use super::run_types::ReviewerKind;
 pub(crate) use super::run_types::{
-    ReviewDecision, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus,
+    ReviewDecision, ReviewerKind, Run, RunExecutionTarget, RunStepResult, RunTrigger, StepStatus,
     StoredRun,
 };
 pub(crate) use super::runs_crud_controller::{create_run, delete_run, get_run, update_run};
