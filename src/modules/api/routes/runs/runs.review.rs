@@ -33,11 +33,17 @@ pub enum ReviewerKind {
 
 impl super::Run {
     /// Records a review decision, its time and its reviewer kind on the Run.
+    /// Every review records agent: Auth Service returns only allow, so a person's
+    /// session and an API token look alike (#290).
     pub(crate) fn record_review(&mut self, decision: ReviewDecision) {
+        // shortcut: record the kind as agent until Auth Service returns the principal kind (#290).
+        self.set_review(decision, ReviewerKind::Agent);
+    }
+
+    /// Sets the decision, time and reviewer kind; the one path every review writes through.
+    fn set_review(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
         self.review_decision = Some(decision);
-        // shortcut: Auth Service returns only allow, so a user token and an API token look alike.
-        // Every review records agent. Upgrade when Auth Service returns the principal kind (#290).
-        self.reviewer_kind = Some(ReviewerKind::Agent);
+        self.reviewer_kind = Some(kind);
         self.reviewed_at = Some(super::super::now_iso());
     }
 }

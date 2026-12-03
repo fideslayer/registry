@@ -48,7 +48,7 @@ fn update_changes_only_human_review_fields() {
 }
 
 #[test]
-fn put_review_overwrites_reviewer_kind_with_agent() {
+fn put_review_records_agent_reviewer_kind() {
     let mut run = Run {
         id: "run-1".to_string(),
         flow_id: "flow-1".to_string(),
@@ -59,12 +59,12 @@ fn put_review_overwrites_reviewer_kind_with_agent() {
         report: None,
         report_answers: None,
         blocked_bucket: None,
-        review_decision: Some(ReviewDecision::Pass),
+        review_decision: None,
         review_note: None,
         created_at: "2026-08-17T00:00:00Z".to_string(),
         finished_at: None,
         reviewed_at: None,
-        reviewer_kind: Some(ReviewerKind::Human),
+        reviewer_kind: None,
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
