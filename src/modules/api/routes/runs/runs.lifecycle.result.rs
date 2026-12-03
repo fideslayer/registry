@@ -10,13 +10,15 @@ use crate::modules::api::service::submit_run_result_state;
 
 /// Records the one-time result that a local agent submits for its Run.
 pub(crate) async fn submit_run_result(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     run_id: String,
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
     load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
-    submit_run_result_state(state, &run_id, request)
+    let run = submit_run_result_state(state, &run_id, request)?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
+    Ok(run)
 }
 
 /// Validates a submitted result and applies it to a ready `local_agent` Run.
