@@ -21,6 +21,7 @@ fn concurrent_submits_allow_exactly_one_result() {
             auth_service_api_key: "unused".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = AppState::new(settings).expect("state");
     let run = local_agent_run();

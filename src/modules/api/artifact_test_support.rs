@@ -36,5 +36,6 @@ pub(super) fn test_settings(artifacts_dir: PathBuf) -> Settings {
         mcp_gateway_context_secret: None,
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     }
 }

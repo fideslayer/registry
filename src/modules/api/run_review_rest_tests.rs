@@ -28,6 +28,7 @@ fn rest_review_records_agent_reviewer_kind() {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = std::sync::Arc::new(AppState::new(settings).expect("app state created"));
     save_system_for_test(
