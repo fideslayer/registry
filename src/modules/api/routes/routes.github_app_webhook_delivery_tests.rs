@@ -69,3 +69,17 @@ fn head_sha_must_be_forty_lowercase_hex_characters() {
 fn malformed_pull_request_body_is_an_error() {
     assert!(classify(Some("pull_request"), b"not json").is_err());
 }
+
+#[test]
+fn fallback_reads_the_four_fields_of_a_commit_action() {
+    let target = PullTarget {
+        repository_id: "537482687".to_string(),
+        repository: "gagbo/ouro-closures".to_string(),
+        pr_number: 5,
+        head_sha: HEAD.to_string(),
+    };
+    let fallback =
+        super::super::github_app_webhook_fallback::fallback_target(&pull_body("opened", HEAD))
+            .unwrap();
+    assert_eq!(fallback, Delivery::Commit(target));
+}

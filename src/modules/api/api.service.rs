@@ -39,6 +39,9 @@ pub(crate) mod github_app_webhook_commit;
 #[path = "routes/routes.github_app_webhook_delivery.rs"]
 /// Reads the event name and pull request commit of a webhook delivery.
 pub(crate) mod github_app_webhook_delivery;
+#[path = "routes/routes.github_app_webhook_fallback.rs"]
+/// Reads the four fields of a pull request delivery that the typed parse rejects.
+pub(crate) mod github_app_webhook_fallback;
 #[path = "routes/routes.github_app_webhook_signature.rs"]
 /// Verifies the GitHub webhook signature over the raw body.
 pub(crate) mod github_app_webhook_signature;
