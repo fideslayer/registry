@@ -21,4 +21,6 @@ pub(crate) use systems_repository_list::{load_systems, load_systems_for_workspac
 pub(crate) use systems_repository_lookup::{load_system, load_system_by_workspace_and_name};
 pub(crate) use systems_repository_gate_approval::update_system_name_and_gate;
 pub(crate) use systems_repository_mutations::{delete_system_by_id, save_system};
-pub(crate) use systems_repository_stale_approvals::{set_dismiss_stale_approvals, system_ids_keeping_approvals};
+pub(crate) use systems_repository_stale_approvals::{
+    dismisses_stale_approvals, set_dismiss_stale_approvals, system_ids_keeping_approvals,
+};

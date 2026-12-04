@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
+use super::github_app_token::installation_token;
 
 /// Signs the short-lived App JWT with RS256. It is valid for nine minutes.
 pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
@@ -22,7 +23,7 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
 /// Sends one GitHub REST request and returns its JSON body.
-async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
+pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
     let response = request
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
@@ -37,42 +38,25 @@ async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Exchanges the App JWT for a token scoped to the linked repository, then creates the check run.
+/// Creates the check run with an installation token that can write checks to the linked repository.
 pub(crate) async fn post_check_run(
     client: &reqwest::Client,
     api_url: &str,
     jwt: &str,
     check: &PendingCheck,
 ) -> Result<(), String> {
-    let repository = &check.repository;
-    let installation = send_json(
-        client
-            .get(format!("{api_url}/repos/{repository}/installation"))
-            .bearer_auth(jwt),
+    let token = installation_token(
+        client,
+        api_url,
+        jwt,
+        &check.repository,
+        check.repository_id,
+        json!({"checks": "write"}),
     )
     .await?;
-    let installation_id = installation["id"]
-        .as_u64()
-        .ok_or_else(|| "installation response has no id".to_string())?;
-    let scope = json!({
-        "repository_ids": [check.repository_id],
-        "permissions": {"checks": "write"},
-    });
-    let access = send_json(
-        client
-            .post(format!(
-                "{api_url}/app/installations/{installation_id}/access_tokens"
-            ))
-            .bearer_auth(jwt)
-            .json(&scope),
-    )
-    .await?;
-    let token = access["token"]
-        .as_str()
-        .ok_or_else(|| "access token response has no token".to_string())?;
     send_json(
         client
-            .post(format!("{api_url}/repos/{repository}/check-runs"))
+            .post(format!("{api_url}/repos/{}/check-runs", check.repository))
             .bearer_auth(token)
             .json(&check_run_body(check)),
     )

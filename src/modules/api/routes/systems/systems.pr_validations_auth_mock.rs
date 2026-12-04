@@ -31,15 +31,16 @@ async fn verify(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
     let bearer = headers
         .get("authorization")
         .and_then(|value| value.to_str().ok());
-    let (repository, repository_id) = match bearer {
-        Some("Bearer gha-main") => ("owner/name", "123"),
-        Some("Bearer gha-other") => ("owner/other", "456"),
+    let (repository, repository_id, git_ref) = match bearer {
+        Some("Bearer gha-main") => ("owner/name", "123", "refs/pull/7/merge"),
+        Some("Bearer gha-branch") => ("owner/name", "123", "refs/heads/main"),
+        Some("Bearer gha-other") => ("owner/other", "456", "refs/pull/7/merge"),
         _ => return Err(StatusCode::UNAUTHORIZED),
     };
     Ok(Json(json!({
         "repository": repository, "repository_id": repository_id,
         "repository_owner": "owner", "repository_owner_id": "1", "sha": SHA,
-        "ref": "refs/pull/7/merge", "event_name": "pull_request",
+        "ref": git_ref, "event_name": "pull_request",
         "workflow_ref": "owner/name/.github/workflows/gate.yml@refs/heads/main",
         "run_id": "1"
     })))

@@ -3,8 +3,18 @@ use super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_ID};
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 
+#[path = "systems.pr_validations_carry_order_tests.rs"]
+mod carry_order_tests;
+#[path = "systems.pr_validations_github_key.rs"]
+mod github_key;
+#[path = "systems.pr_validations_github_mock.rs"]
+mod github_mock;
+#[path = "systems.pr_validations_head_confirm_tests.rs"]
+mod head_confirm_tests;
 #[path = "systems.pr_validations_human_review_tests.rs"]
 mod human_review_tests;
+#[path = "systems.pr_validations_keep_approval_tests.rs"]
+mod keep_approval_tests;
 
 #[path = "systems.pr_validations_not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.
