@@ -39,6 +39,7 @@ fn mcp_review_records_agent_reviewer_kind() {
         mcp_gateway_context_secret: None,
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = AppState::new(settings).expect("app state created");
     {

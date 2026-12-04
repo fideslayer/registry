@@ -15,6 +15,7 @@ fn mcp_mutating_tools_fail_fast_without_auth_configuration() {
         mcp_gateway_context_secret: None,
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
 
     assert!(validate_mcp_settings(&settings).is_err());

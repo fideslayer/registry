@@ -1,6 +1,3 @@
-use super::pr_validations_seed::{seed_flow, seed_run, RunSeed};
-use super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_ID};
-use reqwest::StatusCode;
 use serde_json::{json, Value};
 
 #[path = "systems.pr_validations_carry_order_tests.rs"]
@@ -15,6 +12,8 @@ mod head_confirm_tests;
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
 mod keep_approval_tests;
+#[path = "systems.pr_validations_web_app_url_tests.rs"]
+mod web_app_url_tests;
 
 #[path = "systems.pr_validations_not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.
@@ -24,21 +23,7 @@ const OLD: &str = "2026-11-01T00:00:00Z";
 
 /// Seeds one Run of the System's linked repository and returns the verdict body.
 async fn verdict_of(status: &str, review: Option<&str>) -> Value {
-    let (state, base) = fixture().await;
-    link(&base, SYSTEM_ID, "123", "owner/name").await;
-    seed_flow(&state, "flow-checkout", SYSTEM_ID);
-    let run = RunSeed {
-        id: "run-1",
-        flow_id: "flow-checkout",
-        repository_id: "123",
-        created_at: OLD,
-        status,
-        review,
-    };
-    seed_run(&state, &run);
-    let (code, body) = get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await;
-    assert_eq!(code, StatusCode::OK, "{status} {review:?}");
-    body
+    web_app_url_tests::verdict_with_web_app_url(None, status, review).await
 }
 
 #[tokio::test(flavor = "multi_thread")]

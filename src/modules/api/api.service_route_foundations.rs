@@ -57,6 +57,9 @@ mod routes_service;
 #[path = "routes/routes.settings_environment.rs"]
 /// Provides environment-backed API settings parsing.
 mod routes_settings_environment;
+#[path = "routes/routes.web_app_url.rs"]
+/// Provides the validated web app base for run page links.
+mod routes_web_app_url;
 #[path = "routes/routes.state.rs"]
 /// Provides internal `routes_state` behavior.
 mod routes_state;
