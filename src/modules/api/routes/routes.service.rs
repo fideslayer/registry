@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use super::routes_settings_environment::{
     database_url, env_bool, env_first, env_or, langsmith_api_url, parse_cors_allowed_origins,
-    web_app_base,
 };
+use super::routes_web_app_url::web_app_base;
 
 #[derive(Debug, Clone)]
 /// Settings data used by the product API server.

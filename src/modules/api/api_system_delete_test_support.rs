@@ -51,7 +51,6 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
     });
     (state, format!("http://{address}/api/v1"))
 }
-
 pub(super) fn seed_relations(state: &AppState) {
     state.with_db(|db| {
         let id = uuid::Uuid::parse_str(SYSTEM_ID).unwrap();

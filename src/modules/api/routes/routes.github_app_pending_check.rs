@@ -77,9 +77,9 @@ pub(crate) fn pending_check(
             repository,
             repository_id,
             head_sha,
+            run_url: validation.report_url,
             run_id: validation.run_id,
             verdict: validation.status,
-            run_url: None,
         })),
         _ => Ok(None),
     }
