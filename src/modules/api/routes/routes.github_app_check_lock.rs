@@ -10,9 +10,10 @@ const STRIPES: usize = 64;
 /// The mask that picks a stripe.
 const MASK: u64 = 63;
 
-/// The post lock for one repository id and head sha. Webhook and run publishes both take it,
-/// and read the verdict under it, so the newest verdict is the one GitHub keeps.
-/// Commits that share a stripe wait for each other, but no commit waits for a burst of others.
+// shortcut: ordering is per process, upgrade to a DB advisory lock when replicas > 1
+/// The post lock for one repository id and head sha, in this process only. Webhook and run
+/// publishes take it and read the verdict under it, so the newest verdict wins within one
+/// process. Commits that share a stripe wait for each other.
 pub(crate) fn check_post_lock(repository_id: &str, head_sha: &str) -> &'static Mutex<()> {
     static LOCKS: OnceLock<Vec<Mutex<()>>> = OnceLock::new();
     let locks = LOCKS.get_or_init(|| {

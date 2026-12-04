@@ -21,6 +21,9 @@ pub(crate) mod github_app_check_key;
 #[path = "routes/routes.github_app_check_lock.rs"]
 /// Serializes check posts per repository id and head sha.
 pub(crate) mod github_app_check_lock;
+#[path = "routes/routes.github_app_check_span.rs"]
+/// Creates and records the span of a Run check publish.
+pub(crate) mod github_app_check_span;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;

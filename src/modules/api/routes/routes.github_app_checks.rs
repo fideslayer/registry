@@ -1,9 +1,12 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use tracing::Instrument;
+
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
+use super::github_app_check_span::{record_failure, run_publish_span};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
@@ -51,15 +54,16 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
     };
     let state = Arc::clone(state);
     let run_id = run_id.to_string();
-    tokio::spawn(async move {
+    let span = run_publish_span(&run_id);
+    let failure = span.clone();
+    let task = async move {
         let key = match run_commit(&state, &run_id).await {
             Ok(Some(key)) => key,
             Ok(None) => return,
-            Err(error) => {
-                tracing::error!(%error, %run_id, "GitHub App check run publish failed");
-                return;
-            }
+            Err(error) => return record_failure(&failure, &error),
         };
+        failure.record("repository_id", key.0.as_str());
+        failure.record("sha", key.1.as_str());
         let _order = check_post_lock(&key.0, &key.1).lock().await;
         let attempt = tokio::time::timeout(
             Duration::from_secs(30),
@@ -69,9 +73,10 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
             .await
             .unwrap_or_else(|_| Err("timed out after 30 seconds".to_string()));
         if let Err(error) = outcome {
-            tracing::error!(%error, %run_id, "GitHub App check run publish failed");
+            record_failure(&failure, &error);
         }
-    });
+    };
+    tokio::spawn(task.instrument(span));
 }
 
 #[cfg(test)]
