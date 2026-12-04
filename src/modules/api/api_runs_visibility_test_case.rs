@@ -32,6 +32,7 @@ async fn list_runs_applies_filters_without_bypassing_authorization() {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
     seed_visibility_fixture(&state);

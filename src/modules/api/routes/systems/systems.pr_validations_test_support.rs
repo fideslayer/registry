@@ -31,6 +31,11 @@ pub(super) async fn get(
 
 /// Starts Auth Service and Registry on loopback and seeds two Systems in one workspace.
 pub(super) async fn fixture() -> (Arc<AppState>, String) {
+    fixture_with_web_app_url(None).await
+}
+
+/// Like `fixture`, with `WEB_APP_URL` passed through the same validation the server applies.
+pub(super) async fn fixture_with_web_app_url(web_app_url: Option<&str>) -> (Arc<AppState>, String) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let auth = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, auth_routes()).await.unwrap() });
@@ -52,6 +57,7 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: crate::modules::api::service_tests::web_app_base_for_test(web_app_url),
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
     for (id, name) in [(SYSTEM_ID, "Checkout"), (OTHER_SYSTEM_ID, "Billing")] {

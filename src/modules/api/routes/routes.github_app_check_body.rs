@@ -17,6 +17,8 @@ pub(crate) struct PendingCheck {
     pub(crate) run_id: String,
     /// Gate verdict to publish.
     pub(crate) verdict: Verdict,
+    /// `FidesLayer` run page link, when `WEB_APP_URL` is set.
+    pub(crate) run_url: Option<String>,
 }
 
 /// Maps a verdict to the check-run `status` and `conclusion`.
@@ -42,6 +44,11 @@ const fn verdict_label(verdict: Verdict) -> &'static str {
 pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     let (status, conclusion) = check_state(check.verdict);
     let label = verdict_label(check.verdict);
+    let sentence = format!("FidesLayer run {} is {label}.", check.run_id);
+    let summary = match &check.run_url {
+        Some(url) => format!("{sentence}\nView the FidesLayer run: {url}"),
+        None => sentence,
+    };
     let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": check.head_sha,
@@ -49,43 +56,18 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
         "external_id": check.run_id,
         "output": {
             "title": format!("FidesLayer: {label}"),
-            "summary": format!("FidesLayer run {} is {label}.", check.run_id),
+            "summary": summary,
         },
     });
     if let Some(conclusion) = conclusion {
         body["conclusion"] = json!(conclusion);
     }
+    if let Some(url) = &check.run_url {
+        body["details_url"] = json!(url);
+    }
     body
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn verdicts_map_to_check_status_and_conclusion() {
-        assert_eq!(check_state(Verdict::Pending), ("in_progress", None));
-        assert_eq!(
-            check_state(Verdict::Approved),
-            ("completed", Some("success"))
-        );
-        assert_eq!(check_state(Verdict::Failed), ("completed", Some("failure")));
-    }
-
-    #[test]
-    fn check_run_body_names_the_action_job_and_commit() {
-        let sha = "0123456789abcdef0123456789abcdef01234567";
-        let check = PendingCheck {
-            repository: "owner/name".to_string(),
-            repository_id: 1,
-            head_sha: sha.to_string(),
-            run_id: "run-1".to_string(),
-            verdict: Verdict::Rejected,
-        };
-        let body = check_run_body(&check);
-        assert_eq!(body["name"], "validation");
-        assert_eq!(body["head_sha"], sha);
-        assert_eq!(body["conclusion"], "failure");
-        assert_eq!(body["external_id"], "run-1");
-    }
-}
+#[path = "routes.github_app_check_body_tests.rs"]
+mod tests;

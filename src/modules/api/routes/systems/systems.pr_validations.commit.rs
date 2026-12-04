@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 
 use super::{status, storage, PrValidation};
-use crate::modules::api::service::{load_flow, systems_route::PrGateApproval, ApiError, AppState};
+use crate::modules::api::service::{
+    load_flow, routes_web_app_url::run_page_link, systems_route::PrGateApproval, ApiError, AppState,
+};
 
 /// Finds the worst verdict of the newest Run of each Flow of one System for one commit.
 pub(super) fn verdict_for_commit(
@@ -32,8 +34,8 @@ pub(super) fn verdict_for_commit(
         {
             worst = Some(PrValidation {
                 status: verdict,
+                report_url: run_page_link(state, &stored.run.id),
                 run_id: stored.run.id,
-                report_url: None,
             });
         }
     }
