@@ -73,6 +73,7 @@ jobs:
           name: staging-digest
           path: staging-digest.txt
           retention-days: 90
+          overwrite: true
 
       # Each push makes about 3 versions (index, image, attestation), so 90
       # versions keep the images of about the last 30 develop commits.
