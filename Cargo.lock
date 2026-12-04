@@ -1831,6 +1831,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tokio-postgres-rustls",
+ "tower",
  "tower-http",
  "tracing",
  "tracing-opentelemetry",
