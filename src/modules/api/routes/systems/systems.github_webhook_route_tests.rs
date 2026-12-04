@@ -1,4 +1,4 @@
-use super::super::pr_validations_test_support::fixture;
+use super::super::pr_validations_test_support::{fixture, fixture_with_web_app_url};
 use hmac::{Hmac, KeyInit, Mac};
 use reqwest::StatusCode;
 use sha2::Sha256;
@@ -40,5 +40,16 @@ async fn webhook_route_checks_the_signature_and_answers_each_event() {
     assert_eq!(
         deliver(&url, "pull_request", ignored, sign(&secret, ignored)).await,
         StatusCode::ACCEPTED
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn webhook_route_is_not_found_when_the_secret_is_unset() {
+    let (_state, base) = fixture_with_web_app_url(None, None).await;
+    let url = format!("{base}/github/webhook");
+    let ping: &'static [u8] = br#"{"zen":"ok"}"#;
+    assert_eq!(
+        deliver(&url, "ping", ping, sign("unused", ping)).await,
+        StatusCode::NOT_FOUND
     );
 }

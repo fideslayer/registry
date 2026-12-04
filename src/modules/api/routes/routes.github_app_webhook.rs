@@ -61,7 +61,6 @@ async fn receive_request(
     })
 }
 
-/// The route for a given secret, with no publishing. Tests use it to check the HTTP answers.
 #[cfg(test)]
 #[path = "routes.github_app_webhook_tests.rs"]
 mod tests;

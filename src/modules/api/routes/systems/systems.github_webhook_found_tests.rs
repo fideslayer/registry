@@ -1,5 +1,7 @@
 use super::super::pr_validations_seed::seed_flow;
-use super::super::pr_validations_test_support::{fixture, link, SYSTEM_ID};
+use super::super::pr_validations_test_support::{
+    fixture, fixture_with_web_app_url, link, SYSTEM_ID,
+};
 use crate::modules::api::service::github_app_webhook_delivery::PullTarget;
 use crate::modules::api::service::github_app_webhook_target::check_body_for;
 use crate::modules::api::service::AppState;
@@ -23,7 +25,9 @@ fn seed_passing_run(state: &AppState) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn passing_run_on_the_commit_gets_the_success_check() {
-    let (state, base) = fixture().await;
+    let (state, base) =
+        fixture_with_web_app_url(Some("https://app.example.com"), Some("webhook-test-secret"))
+            .await;
     link(&base, SYSTEM_ID, "880401", "owner/found").await;
     seed_passing_run(&state);
     let target = PullTarget {
@@ -39,6 +43,12 @@ async fn passing_run_on_the_commit_gets_the_success_check() {
     assert_eq!(repository_id, 880_401);
     assert_eq!(body["name"], "validation");
     assert_eq!(body["conclusion"], "success");
+    assert_eq!(body["head_sha"], SHA);
+    assert_eq!(body["status"], "completed");
+    assert_eq!(
+        body["details_url"],
+        "https://app.example.com/runs/run-found"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
