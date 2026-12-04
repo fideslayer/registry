@@ -4,10 +4,7 @@ use axum::{
     http::{header, HeaderValue, Method},
     Router,
 };
-use tower_http::{
-    cors::{AllowOrigin, CorsLayer},
-    trace::TraceLayer,
-};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::modules::api::service::AppState;
 
@@ -66,7 +63,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(mcp::router())
         .merge(openapi::router())
         .layer(cors)
-        .layer(TraceLayer::new_for_http().make_span_with(crate::telemetry::request_span))
+        .layer(crate::telemetry::trace_layer())
         .with_state(state)
 }
 
