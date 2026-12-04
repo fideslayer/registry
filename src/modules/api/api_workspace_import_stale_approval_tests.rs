@@ -1,6 +1,8 @@
 use super::persistence_test_support::import_persistence_settings;
 use super::*;
-use crate::modules::api::service::systems_repository::system_ids_keeping_approvals;
+use crate::modules::api::service::systems_repository::{
+    set_dismiss_stale_approvals, system_ids_keeping_approvals,
+};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_import_sets_and_clears_stale_approval_choice() {
@@ -54,6 +56,23 @@ async fn workspace_import_sets_and_clears_stale_approval_choice() {
     }
     assert_eq!(system_ids[0], system_ids[1]);
     auth_server.abort();
+    std::thread::spawn(move || drop(state))
+        .join()
+        .expect("app state dropped outside Tokio runtime");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn set_dismiss_stale_approvals_rejects_unknown_system() {
+    let root = std::env::temp_dir().join(format!("fides-stale-missing-{}", std::process::id()));
+    let state = Arc::new(
+        tokio::task::block_in_place(|| {
+            AppState::new(import_persistence_settings(&root, "http://127.0.0.1:9"))
+        })
+        .expect("registry state"),
+    );
+    let missing = uuid::Uuid::new_v4().to_string();
+    let result = set_dismiss_stale_approvals(&state, &missing, true);
+    assert!(matches!(result, Err(ApiError::NotFound)));
     std::thread::spawn(move || drop(state))
         .join()
         .expect("app state dropped outside Tokio runtime");
