@@ -30,6 +30,12 @@ pub(crate) mod github_app_pull_head;
 #[path = "routes/routes.github_app_token.rs"]
 /// Mints GitHub App installation tokens scoped to one repository.
 pub(crate) mod github_app_token;
+#[path = "routes/routes.github_app_webhook.rs"]
+/// Receives GitHub pull request webhooks and answers the delivery.
+pub(crate) mod github_app_webhook;
+#[path = "routes/routes.github_app_webhook_signature.rs"]
+/// Verifies the GitHub webhook signature over the raw body.
+pub(crate) mod github_app_webhook_signature;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
