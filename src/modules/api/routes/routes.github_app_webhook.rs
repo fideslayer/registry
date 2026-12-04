@@ -1,8 +1,7 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 use axum::{
-    body::Bytes,
-    extract::DefaultBodyLimit,
+    extract::Request,
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::post,
@@ -11,13 +10,15 @@ use axum::{
 
 use super::github_app_webhook_signature::check_signature;
 use super::routes_settings_environment::env_first;
-use crate::modules::api::service::AppState;
 
 /// GitHub sends deliveries up to 25 MB. Axum's default 2 MB limit would reject larger ones.
 const MAX_WEBHOOK_BODY_BYTES: usize = 25 * 1024 * 1024;
 
 /// Route that GitHub posts to. Its authentication is the webhook signature, not a user token.
-pub(crate) fn router() -> Router<Arc<AppState>> {
+pub(crate) fn router<S>() -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
     router_with(webhook_secret())
 }
 
@@ -26,14 +27,10 @@ fn router_with<S>(secret: Option<&'static str>) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
 {
-    Router::new()
-        .route(
-            "/github/webhook",
-            post(move |headers: HeaderMap, body: Bytes| {
-                std::future::ready(receive(secret, &headers, &body))
-            }),
-        )
-        .layer(DefaultBodyLimit::max(MAX_WEBHOOK_BODY_BYTES))
+    Router::new().route(
+        "/github/webhook",
+        post(move |request: Request| async move { receive_request(secret, request).await }),
+    )
 }
 
 /// Webhook secret from the environment, read once. Blank means the feature is off.
@@ -46,6 +43,18 @@ fn webhook_secret() -> Option<&'static str> {
                 .filter(|value| !value.is_empty())
         })
         .as_deref()
+}
+
+/// Reads the body only when the feature is on, so a disabled route never reads 25 MB.
+async fn receive_request(secret: Option<&'static str>, request: Request) -> Response {
+    if secret.is_none() {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    let (parts, body) = request.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, MAX_WEBHOOK_BODY_BYTES).await else {
+        return StatusCode::PAYLOAD_TOO_LARGE.into_response();
+    };
+    receive(secret, &parts.headers, &bytes)
 }
 
 /// Receives one GitHub webhook delivery. The signature is checked before anything else.
