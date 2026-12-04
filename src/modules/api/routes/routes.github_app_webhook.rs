@@ -8,6 +8,7 @@ use axum::{
     Router,
 };
 
+use super::github_app_webhook_delivery::{classify, Delivery};
 use super::github_app_webhook_signature::check_signature;
 use super::routes_settings_environment::env_first;
 
@@ -45,6 +46,11 @@ fn webhook_secret() -> Option<&'static str> {
         .as_deref()
 }
 
+/// Reads one header as text, if it is present and valid.
+fn header<'headers>(headers: &'headers HeaderMap, name: &str) -> Option<&'headers str> {
+    headers.get(name).and_then(|value| value.to_str().ok())
+}
+
 /// Reads the body only when the feature is on, so a disabled route never reads 25 MB.
 async fn receive_request(secret: Option<&'static str>, request: Request) -> Response {
     if secret.is_none() {
@@ -59,15 +65,10 @@ async fn receive_request(secret: Option<&'static str>, request: Request) -> Resp
 
 /// Receives one GitHub webhook delivery. The signature is checked before anything else.
 fn receive(secret: Option<&'static str>, headers: &HeaderMap, body: &[u8]) -> Response {
-    let signature = headers
-        .get("x-hub-signature-256")
-        .and_then(|value| value.to_str().ok());
+    let signature = header(headers, "x-hub-signature-256");
     if let Err(status) = check_signature(secret, signature, body) {
         if status == StatusCode::UNAUTHORIZED {
-            let delivery = headers
-                .get("x-github-delivery")
-                .and_then(|value| value.to_str().ok())
-                .unwrap_or("-");
+            let delivery = header(headers, "x-github-delivery").unwrap_or("-");
             tracing::warn!(
                 delivery,
                 "GitHub webhook rejected: bad or missing signature"
@@ -75,12 +76,14 @@ fn receive(secret: Option<&'static str>, headers: &HeaderMap, body: &[u8]) -> Re
         }
         return status.into_response();
     }
-    let event = headers
-        .get("x-github-event")
-        .and_then(|value| value.to_str().ok());
-    match event {
-        Some("ping") => StatusCode::OK.into_response(),
-        _ => StatusCode::ACCEPTED.into_response(),
+    let delivery = header(headers, "x-github-delivery").unwrap_or("-");
+    match classify(header(headers, "x-github-event"), body) {
+        Ok(Delivery::Ping) => StatusCode::OK.into_response(),
+        Ok(Delivery::Commit(_) | Delivery::Ignore) => StatusCode::ACCEPTED.into_response(),
+        Err(error) => {
+            tracing::warn!(delivery = %delivery, %error, "GitHub webhook body is not a valid pull request event");
+            StatusCode::BAD_REQUEST.into_response()
+        }
     }
 }
 

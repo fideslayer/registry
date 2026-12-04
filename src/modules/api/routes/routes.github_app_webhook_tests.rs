@@ -50,7 +50,7 @@ async fn ping_is_ok() {
 
 #[tokio::test]
 async fn other_events_are_accepted() {
-    let status = post(Some(SECRET), "pull_request", Some(signed(SECRET, BODY))).await;
+    let status = post(Some(SECRET), "push", Some(signed(SECRET, BODY))).await;
     assert_eq!(status, StatusCode::ACCEPTED);
 }
 
