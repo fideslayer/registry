@@ -1,9 +1,7 @@
-use super::{
-    environment::imported_environment, flows::imported_flow, system::imported_system,
-};
 use super::super::super::export::WorkspaceExportSystem;
+use super::{environment::imported_environment, flows::imported_flow, system::imported_system};
 use crate::modules::api::service::{
-    ApiError, AppState, DeploymentEnvironment, Flow, systems_route::System,
+    systems_route::System, ApiError, AppState, DeploymentEnvironment, Flow,
 };
 
 /// Validated resources prepared for one imported System without persistence.
@@ -12,6 +10,8 @@ pub(crate) struct PreparedImportSystem {
     pub(crate) flows: Vec<Flow>,
     /// Environment records that applying the import would create or reuse.
     pub(crate) environments: Vec<DeploymentEnvironment>,
+    /// Whether applying the import makes a new commit dismiss the PR approval.
+    pub(crate) dismiss_stale_approvals: bool,
 }
 
 /// Validates and materializes import records without persisting them.
@@ -44,5 +44,13 @@ fn prepare_system(
         .iter()
         .map(|(key, environment)| imported_environment(key, environment, &system))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok((system, PreparedImportSystem { flows, environments }))
+    let dismiss_stale_approvals = imported.dismiss_stale_approvals;
+    Ok((
+        system,
+        PreparedImportSystem {
+            flows,
+            environments,
+            dismiss_stale_approvals,
+        },
+    ))
 }

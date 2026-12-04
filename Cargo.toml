@@ -89,6 +89,7 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 axum = "0.8"
 base64 = "0.22"
 jiff = "0.2"
+jsonwebtoken = "9"
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
@@ -121,3 +122,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+tower = { version = "0.5", features = ["util"] }

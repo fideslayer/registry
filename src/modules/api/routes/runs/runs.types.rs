@@ -13,12 +13,12 @@ pub use execution_target::RunExecutionTarget;
 /// Defines review and trigger states for Run contracts.
 mod review;
 
-pub use review::{ReviewDecision, RunTrigger};
-
 #[path = "runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
 pub use result_step::{RunStepResult, StepStatus};
+
+pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
@@ -46,6 +46,8 @@ pub struct Run {
     pub(crate) blocked_bucket: Option<String>,
     /// Review decision value for this API data type.
     pub(crate) review_decision: Option<ReviewDecision>,
+    /// Who recorded the review decision; absent for Runs never reviewed or reviewed before this field.
+    pub(crate) reviewer_kind: Option<ReviewerKind>,
     /// Review note value for this API data type.
     pub(crate) review_note: Option<String>,
     /// Created at value for this API data type.

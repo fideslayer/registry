@@ -18,6 +18,7 @@ fn stored_run() -> StoredRun {
             created_at: now_iso(),
             finished_at: None,
             reviewed_at: None,
+            reviewer_kind: None,
             archived_at: None,
             deleted_at: None,
             trigger: RunTrigger::Manual,

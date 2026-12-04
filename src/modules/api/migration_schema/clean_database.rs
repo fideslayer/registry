@@ -36,6 +36,6 @@ fn migrations_apply_to_clean_postgres_database_and_are_idempotent() {
         .get::<_, bool>(0));
     assert_eq!(
         scalar_i64(&mut db, "SELECT COUNT(*) FROM refinery_schema_history"),
-        19
+        21
     );
 }

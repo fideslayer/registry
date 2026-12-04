@@ -3653,6 +3653,14 @@
           "needs_human_review"
         ]
       },
+      "PrGateApproval": {
+        "type": "string",
+        "description": "Whether a PR gate passes on the agent's result alone or needs a human review.",
+        "enum": [
+          "agent_result",
+          "human_review"
+        ]
+      },
       "PrValidation": {
         "type": "object",
         "description": "Gate verdict for one System and commit.",
@@ -3776,6 +3784,14 @@
             "description": "Note value for this API data type."
           }
         }
+      },
+      "ReviewerKind": {
+        "type": "string",
+        "description": "Who recorded a review decision on a Run.",
+        "enum": [
+          "agent",
+          "human"
+        ]
       },
       "Run": {
         "type": "object",
@@ -3914,6 +3930,17 @@
               "null"
             ],
             "description": "Reviewed at value for this API data type."
+          },
+          "reviewer_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewerKind",
+                "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/RunStatus",
@@ -4468,7 +4495,8 @@
         "required": [
           "id",
           "name",
-          "workspace_id"
+          "workspace_id",
+          "pr_gate_approval"
         ],
         "properties": {
           "id": {
@@ -4478,6 +4506,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule for this System."
           },
           "workspace_id": {
             "type": "string",
@@ -4748,6 +4780,17 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrGateApproval",
+                "description": "PR gate rule. Omit to keep the current rule."
+              }
+            ]
           }
         }
       },
@@ -4855,6 +4898,11 @@
           "flows"
         ],
         "properties": {
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Whether a new commit dismisses the PR approval, like GitHub's \"Dismiss stale pull\nrequest approvals when new commits are pushed\". Omitted means `true`.",
+            "default": true
+          },
           "environments": {
             "type": "object",
             "description": "Holds the `environments` value.",
@@ -4875,6 +4923,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule of the System. Written only when it is not the default; absent means the default."
           }
         }
       },
@@ -5221,6 +5273,10 @@
           "action": {
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
+          },
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Proposed stale PR approval choice; included in approval identity."
           },
           "id": {
             "type": [

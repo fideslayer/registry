@@ -21,9 +21,8 @@ pub(crate) fn review_run_state(
     note: Option<String>,
 ) -> Result<Run, ApiError> {
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    stored.run.review_decision = Some(decision);
+    stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);
-    stored.run.reviewed_at = Some(now_iso());
     state.with_db(|db| save_run(db, &stored))?;
     Ok(stored.run)
 }
