@@ -3,10 +3,8 @@ use hmac::{Hmac, KeyInit, Mac};
 use reqwest::StatusCode;
 use sha2::Sha256;
 
-const SECRET: &str = "webhook-test-secret";
-
-fn sign(body: &[u8]) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(SECRET.as_bytes()).unwrap();
+fn sign(secret: &str, body: &[u8]) -> String {
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
     mac.update(body);
     format!("sha256={}", hex::encode(mac.finalize().into_bytes()))
 }
@@ -26,9 +24,8 @@ async fn deliver(url: &str, event: &str, body: &'static [u8], signature: String)
 
 #[tokio::test(flavor = "multi_thread")]
 async fn webhook_route_checks_the_signature_and_answers_each_event() {
-    // The route reads the secret once, so this is the only test that calls it.
-    std::env::set_var("GITHUB_APP_WEBHOOK_SECRET", SECRET);
-    let (_state, base) = fixture().await;
+    let (state, base) = fixture().await;
+    let secret = state.webhook_secret.clone().unwrap_or_default();
     let url = format!("{base}/github/webhook");
     let ping: &'static [u8] = br#"{"zen":"ok"}"#;
     let ignored: &'static [u8] = br#"{"action":"closed"}"#;
@@ -37,11 +34,11 @@ async fn webhook_route_checks_the_signature_and_answers_each_event() {
         StatusCode::UNAUTHORIZED
     );
     assert_eq!(
-        deliver(&url, "ping", ping, sign(ping)).await,
+        deliver(&url, "ping", ping, sign(&secret, ping)).await,
         StatusCode::OK
     );
     assert_eq!(
-        deliver(&url, "pull_request", ignored, sign(ignored)).await,
+        deliver(&url, "pull_request", ignored, sign(&secret, ignored)).await,
         StatusCode::ACCEPTED
     );
 }

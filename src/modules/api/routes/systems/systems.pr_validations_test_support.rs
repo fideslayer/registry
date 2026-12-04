@@ -59,7 +59,8 @@ pub(super) async fn fixture_with_web_app_url(web_app_url: Option<&str>) -> (Arc<
         cors_allowed_origins: Vec::new(),
         web_app_url: crate::modules::api::service_tests::web_app_base_for_test(web_app_url),
     };
-    let state = Arc::new(AppState::new(settings).expect("state"));
+    let state = AppState::new(settings).expect("state");
+    let state = Arc::new(state.with_webhook_secret(Some("webhook-test-secret".to_string())));
     for (id, name) in [(SYSTEM_ID, "Checkout"), (OTHER_SYSTEM_ID, "Billing")] {
         let system = System {
             id: id.into(),

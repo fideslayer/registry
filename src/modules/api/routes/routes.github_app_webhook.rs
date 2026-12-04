@@ -1,4 +1,4 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use axum::{
     extract::{Request, State},
@@ -10,28 +10,40 @@ use axum::{
 
 use super::github_app_webhook_publish::publish_target;
 use super::github_app_webhook_receive::receive;
-use super::routes_settings_environment::env_first;
 use crate::modules::api::service::AppState;
 
 /// GitHub sends deliveries up to 25 MB. Axum's default 2 MB limit would reject larger ones.
 const MAX_WEBHOOK_BODY_BYTES: usize = 25 * 1024 * 1024;
 
 /// Route that GitHub posts to. Its authentication is the webhook signature, not a user token.
+/// The secret comes from the application state, read once at startup.
 pub(crate) fn router() -> Router<Arc<AppState>> {
-    let secret = webhook_secret();
     Router::new().route(
         "/github/webhook",
         post(
             move |State(state): State<Arc<AppState>>, request: Request| async move {
-                receive_request(secret, Some(&state), request).await
+                let secret = state.webhook_secret.clone();
+                receive_request(secret.as_deref(), Some(&state), request).await
             },
         ),
     )
 }
 
+/// The route for a given secret, with no publishing. Tests use it to check the HTTP answers.
+#[cfg(test)]
+fn router_with<S>(secret: Option<&'static str>) -> Router<S>
+where
+    S: Clone + Send + Sync + 'static,
+{
+    Router::new().route(
+        "/github/webhook",
+        post(move |request: Request| async move { receive_request(secret, None, request).await }),
+    )
+}
+
 /// Reads the body only when the feature is on, so a disabled route never reads 25 MB.
 async fn receive_request(
-    secret: Option<&'static str>,
+    secret: Option<&str>,
     state: Option<&Arc<AppState>>,
     request: Request,
 ) -> Response {
@@ -50,29 +62,6 @@ async fn receive_request(
 }
 
 /// The route for a given secret, with no publishing. Tests use it to check the HTTP answers.
-#[cfg(test)]
-fn router_with<S>(secret: Option<&'static str>) -> Router<S>
-where
-    S: Clone + Send + Sync + 'static,
-{
-    Router::new().route(
-        "/github/webhook",
-        post(move |request: Request| async move { receive_request(secret, None, request).await }),
-    )
-}
-
-/// Webhook secret from the environment, read once. Blank means the feature is off.
-fn webhook_secret() -> Option<&'static str> {
-    static SECRET: OnceLock<Option<String>> = OnceLock::new();
-    SECRET
-        .get_or_init(|| {
-            env_first(&["GITHUB_APP_WEBHOOK_SECRET"])
-                .map(|value| value.trim().to_string())
-                .filter(|value| !value.is_empty())
-        })
-        .as_deref()
-}
-
 #[cfg(test)]
 #[path = "routes.github_app_webhook_tests.rs"]
 mod tests;

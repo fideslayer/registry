@@ -14,7 +14,7 @@ fn header<'headers>(headers: &'headers HeaderMap, name: &str) -> Option<&'header
 /// Receives one GitHub webhook delivery. The signature is checked before anything else.
 /// `publish` runs once for a pull request commit that must get a check.
 pub(crate) fn receive(
-    secret: Option<&'static str>,
+    secret: Option<&str>,
     headers: &HeaderMap,
     body: &[u8],
     publish: impl FnOnce(PullTarget, tracing::Span),
