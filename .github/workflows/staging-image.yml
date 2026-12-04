@@ -78,6 +78,9 @@ jobs:
       # Each push makes about 3 versions (index, image, attestation), so 90
       # versions keep the images of about the last 30 develop commits.
       - name: Keep the GHCR image count small
+        # A failed cleanup must not fail the run: production needs a
+        # successful run to trust its digest.
+        continue-on-error: true
         uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
         with:
           package-name: ${{ env.IMAGE }}
