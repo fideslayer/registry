@@ -29,7 +29,6 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
     )
 }
 
-/// The route for a given secret, with no publishing. Tests use it to check the HTTP answers.
 /// Reads the body only when the feature is on, so a disabled route never reads 25 MB.
 async fn receive_request(
     secret: Option<&'static str>,
@@ -50,6 +49,7 @@ async fn receive_request(
     })
 }
 
+/// The route for a given secret, with no publishing. Tests use it to check the HTTP answers.
 #[cfg(test)]
 fn router_with<S>(secret: Option<&'static str>) -> Router<S>
 where

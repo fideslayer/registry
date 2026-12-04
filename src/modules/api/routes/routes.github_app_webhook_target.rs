@@ -20,8 +20,8 @@ pub(crate) fn check_body_for(
 ) -> Result<Option<(String, u64, Value)>, ApiError> {
     let links = load_links_by_repository_id(state, &target.repository_id)?;
     let count = links.len();
-    // Act only when exactly one System links this repository id. A squatter can link
-    // someone else's repository, so a shared id must never publish a check.
+    // Act only when exactly one System links this repository id. This does not verify the
+    // link: a single System that links someone else's repository still publishes.
     let Some(link) = single_link(links) else {
         tracing::warn!(
             repository = %target.repository,

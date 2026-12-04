@@ -15,6 +15,9 @@ pub(crate) mod github_app_auth;
 #[path = "routes/routes.github_app_check_body.rs"]
 /// Maps verdicts to check-run bodies.
 pub(crate) mod github_app_check_body;
+#[path = "routes/routes.github_app_check_lock.rs"]
+/// Serializes check posts per repository id and head sha.
+pub(crate) mod github_app_check_lock;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;

@@ -39,6 +39,7 @@ pub(crate) fn receive(
                 delivery = %delivery,
                 repository_id = %target.repository_id,
                 sha = %target.head_sha,
+                otel.status_code = tracing::field::Empty,
             );
             publish(target, span);
             StatusCode::ACCEPTED.into_response()
