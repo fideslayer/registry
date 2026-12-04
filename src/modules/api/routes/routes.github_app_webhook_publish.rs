@@ -58,7 +58,13 @@ pub(crate) fn publish_target(state: &Arc<AppState>, target: PullTarget, span: tr
         return;
     };
     let Ok(permit) = Arc::clone(in_flight()).try_acquire_owned() else {
-        tracing::warn!(parent: &span, "too many webhook checks in flight; this commit is not published");
+        span.record("otel.status_code", "ERROR");
+        tracing::error!(
+            parent: &span,
+            repository_id = %target.repository_id,
+            sha = %target.head_sha,
+            "webhook check dropped: too many checks in flight, this commit is not published"
+        );
         return;
     };
     let state = Arc::clone(state);

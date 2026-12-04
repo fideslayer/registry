@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::github_app_auth::{github_app_config, GithubAppConfig};
+use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
@@ -40,17 +41,6 @@ async fn publish_locked(
     post_check_run(&state.client, &app.api_url, &jwt, &check).await
 }
 
-/// The repository id and head sha of a Run's check, read before the lock. `None` when it has none.
-async fn check_key(state: &Arc<AppState>, run_id: &str) -> Option<(String, String)> {
-    let db_state = Arc::clone(state);
-    let db_run_id = run_id.to_string();
-    let check = tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id))
-        .await
-        .ok()?
-        .ok()??;
-    Some((check.repository_id.to_string(), check.head_sha))
-}
-
 /// Publishes the `validation` check run for a Run as the `FidesLayer` App.
 ///
 /// Does nothing unless the App settings are present. Lookups and GitHub calls run in a
@@ -62,10 +52,15 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
     let state = Arc::clone(state);
     let run_id = run_id.to_string();
     tokio::spawn(async move {
-        let Some((repository_id, head_sha)) = check_key(&state, &run_id).await else {
-            return;
+        let key = match run_commit(&state, &run_id).await {
+            Ok(Some(key)) => key,
+            Ok(None) => return,
+            Err(error) => {
+                tracing::error!(%error, %run_id, "GitHub App check run publish failed");
+                return;
+            }
         };
-        let _order = check_post_lock(&repository_id, &head_sha).lock().await;
+        let _order = check_post_lock(&key.0, &key.1).lock().await;
         let attempt = tokio::time::timeout(
             Duration::from_secs(30),
             publish_locked(&state, &run_id, app),
@@ -74,7 +69,7 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
             .await
             .unwrap_or_else(|_| Err("timed out after 30 seconds".to_string()));
         if let Err(error) = outcome {
-            tracing::warn!(%error, %run_id, "GitHub App check run publish failed");
+            tracing::error!(%error, %run_id, "GitHub App check run publish failed");
         }
     });
 }

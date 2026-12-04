@@ -31,7 +31,7 @@ pub(crate) fn receive(
         return status.into_response();
     }
     let delivery = header(headers, "x-github-delivery").unwrap_or("-");
-    match classify(header(headers, "x-github-event"), body) {
+    match classify(header(headers, "x-github-event"), delivery, body) {
         Ok(Delivery::Ping) => StatusCode::OK.into_response(),
         Ok(Delivery::Commit(target)) => {
             let span = tracing::info_span!(

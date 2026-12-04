@@ -15,6 +15,9 @@ pub(crate) mod github_app_auth;
 #[path = "routes/routes.github_app_check_body.rs"]
 /// Maps verdicts to check-run bodies.
 pub(crate) mod github_app_check_body;
+#[path = "routes/routes.github_app_check_key.rs"]
+/// Reads the repository id and head sha of a Run, before its check post lock.
+pub(crate) mod github_app_check_key;
 #[path = "routes/routes.github_app_check_lock.rs"]
 /// Serializes check posts per repository id and head sha.
 pub(crate) mod github_app_check_lock;
