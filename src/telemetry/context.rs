@@ -59,7 +59,8 @@ pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
 /// Records the response status; only 5xx marks the span as an error (OpenTelemetry HTTP server rule).
 fn record_response<B>(response: &Response<B>, latency: Duration, span: &Span) {
     let status = response.status();
-    span.record("http.response.status_code", status.as_u16());
+    // i64: tracing-opentelemetry exports unsigned fields as strings, breaking numeric TraceQL.
+    span.record("http.response.status_code", i64::from(status.as_u16()));
     if status.is_server_error() {
         span.record("otel.status_code", "ERROR");
     }

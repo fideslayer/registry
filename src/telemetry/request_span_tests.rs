@@ -4,7 +4,10 @@ use axum::{
     routing::get,
     Router,
 };
-use opentelemetry::trace::{Status, TracerProvider as _};
+use opentelemetry::{
+    trace::{Status, TracerProvider as _},
+    Value,
+};
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
@@ -55,6 +58,12 @@ async fn server_error_exports_an_error_span_with_the_status_code() {
         attribute(&span, "http.response.status_code").as_deref(),
         Some("500")
     );
+    let status_code = span
+        .attributes
+        .iter()
+        .find(|kv| kv.key.as_str() == "http.response.status_code")
+        .map(|kv| kv.value.clone());
+    assert_eq!(status_code, Some(Value::I64(500)), "numeric for TraceQL");
     assert_eq!(attribute(&span, "http.route").as_deref(), Some("/fail"));
 }
 
