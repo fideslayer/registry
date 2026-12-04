@@ -27,7 +27,8 @@ pub(super) fn runs_for_commit(
         .collect()
 }
 
-/// Finds the head commit of the newest non-deleted Run of one pull request, other than `except_sha`.
+/// Finds the newest other commit of one pull request, ordered by the first Run of each commit.
+/// A commit re-run later keeps its first position, so a newer commit still counts as newest.
 pub(super) fn latest_pr_head_sha(
     state: &AppState,
     repository_id: &str,
@@ -46,8 +47,9 @@ pub(super) fn latest_pr_head_sha(
         .and_where(Expr::col(Alias::new("github_head_sha")).ne(except_sha))
         .and_where(Expr::col(Alias::new("github_head_sha")).is_not_null())
         .and_where(Expr::col(Alias::new("deleted_at")).is_null())
-        .order_by(Alias::new("created_at"), Order::Desc)
-        .order_by(Alias::new("id"), Order::Desc)
+        .group_by_col(Alias::new("github_head_sha"))
+        .order_by_expr(Expr::col(Alias::new("created_at")).min(), Order::Desc)
+        .order_by_expr(Expr::col(Alias::new("id")).min(), Order::Desc)
         .limit(1)
         .to_owned();
     let shas = state.with_db(|db| query_map(db, select, |row| row.try_get::<_, String>(0)))?;

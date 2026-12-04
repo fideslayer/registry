@@ -37,17 +37,14 @@ pub(crate) async fn lookup(
     })?;
     let identity = auth::verify(state, headers).await?;
     let pr_number = pr_number_from_ref(&identity.git_ref);
-    let pr_head =
-        carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
-    commit_verdict(
-        state,
-        &system_id,
-        &identity.repository,
-        &identity.repository_id,
-        sha,
-        pr_number,
-        pr_head.as_deref(),
-    )
+    let (repo, repo_id) = (&identity.repository, &identity.repository_id);
+    let direct = commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, None)?;
+    if !matches!(direct, Lookup::NoRun) {
+        return Ok(direct);
+    }
+    // The GitHub App is asked only when no Run records the requested commit.
+    let pr_head = carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
+    commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, pr_head.as_deref())
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a

@@ -3,6 +3,8 @@ use super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_ID};
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 
+#[path = "systems.pr_validations_carry_order_tests.rs"]
+mod carry_order_tests;
 #[path = "systems.pr_validations_github_key.rs"]
 mod github_key;
 #[path = "systems.pr_validations_github_mock.rs"]
