@@ -53,7 +53,7 @@ async fn commit_verdict_reports_unlinked_repository_without_auth() {
         commit_verdict, Lookup,
     };
     let (state, _base) = fixture().await;
-    let lookup = commit_verdict(&state, SYSTEM_ID, "owner/name", "123", SHA, None).unwrap();
+    let lookup = commit_verdict(&state, SYSTEM_ID, "owner/name", "123", SHA, None, None).unwrap();
     assert!(matches!(
         lookup,
         Lookup::NotLinked { repository } if repository == "owner/name"

@@ -1,23 +1,44 @@
-use super::{commit::verdict_for_commit, storage, PrValidation, Verdict};
+use super::{auth::GithubActionIdentity, commit::verdict_for_commit, storage, PrValidation, Verdict};
 use crate::modules::api::service::{
+    github_app_auth::GithubAppConfig, github_app_pull_head::pull_request_head,
     systems_repository::dismisses_stale_approvals, systems_route::PrGateApproval, ApiError,
     AppState,
 };
 
+/// Reads the PR head through the GitHub App. Skips GitHub when no approval could carry over.
+pub(super) async fn confirmed_head(
+    state: &AppState,
+    app: Option<&GithubAppConfig>,
+    system_id: &str,
+    identity: &GithubActionIdentity,
+    pr_number: Option<u64>,
+) -> Result<Option<String>, ApiError> {
+    let Some(pr_number) = pr_number else {
+        return Ok(None);
+    };
+    if dismisses_stale_approvals(state, system_id)? {
+        return Ok(None);
+    }
+    let (repository, repository_id) = (&identity.repository, &identity.repository_id);
+    Ok(pull_request_head(&state.client, app, repository, repository_id, pr_number).await)
+}
+
 /// Returns the approval of the newest earlier commit of the pull request, for a System that keeps approvals.
 /// Only approvals carry over: a failed, rejected or pending earlier commit leaves the new commit to run.
+/// The approval carries over only when `pr_head`, confirmed by the GitHub App, is the requested commit.
 pub(super) fn earlier_approval(
     state: &AppState,
     system_id: &str,
     repository_id: &str,
     pr_number: Option<u64>,
     sha: &str,
+    pr_head: Option<&str>,
     approval: PrGateApproval,
 ) -> Result<Option<PrValidation>, ApiError> {
     let Some(pr_number) = pr_number else {
         return Ok(None);
     };
-    if dismisses_stale_approvals(state, system_id)? {
+    if pr_head != Some(sha) || dismisses_stale_approvals(state, system_id)? {
         return Ok(None);
     }
     let Some(previous) = storage::latest_pr_head_sha(state, repository_id, pr_number, sha)? else {

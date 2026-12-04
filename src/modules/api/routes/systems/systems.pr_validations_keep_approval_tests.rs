@@ -70,13 +70,12 @@ fn approved_old_run(state: &AppState) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn keeping_system_reuses_approval_of_earlier_commit() {
+async fn keeping_system_without_github_app_does_not_reuse_approval() {
     let (state, base) = setup(true).await;
     approved_old_run(&state);
     let (status, body) = gate(&base, "&pr=7").await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["status"], "approved");
-    assert_eq!(body["run_id"], "run-old");
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    assert_eq!(body, json!({"reason": "no_run"}));
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -5,7 +5,7 @@ use super::{
     pr_ref::pr_number_from_ref, PrValidation,
 };
 use crate::modules::api::service::{
-    normalized_system_id, systems_service::load_system,
+    github_app_auth::GithubAppConfig, normalized_system_id, systems_service::load_system,
     systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
@@ -23,29 +23,36 @@ pub(crate) enum Lookup {
 }
 
 /// Verifies the token, then finds the verdict of one System for one commit.
-pub(super) async fn lookup(
+/// `app` is the GitHub App that confirms the PR head for a carried-over approval.
+pub(crate) async fn lookup(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
     sha: Option<&str>,
+    app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
     let identity = auth::verify(state, headers).await?;
+    let pr_number = pr_number_from_ref(&identity.git_ref);
+    let pr_head =
+        carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
     commit_verdict(
         state,
         &system_id,
         &identity.repository,
         &identity.repository_id,
         sha,
-        pr_number_from_ref(&identity.git_ref),
+        pr_number,
+        pr_head.as_deref(),
     )
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a
-/// verified token proved, never one taken from the request.
+/// verified token proved, never one taken from the request. `pr_head` is the PR head that
+/// the GitHub App confirmed; `None` means unconfirmed, so no approval carries over.
 pub(crate) fn commit_verdict(
     state: &AppState,
     system_id: &str,
@@ -54,6 +61,7 @@ pub(crate) fn commit_verdict(
     sha: &str,
     // PR number proven by the verified token
     pr_number: Option<u64>,
+    pr_head: Option<&str>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let linked = load_link(state, &system_id)?;
@@ -68,7 +76,14 @@ pub(crate) fn commit_verdict(
     if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
         return Ok(Lookup::Found(validation));
     }
-    let earlier =
-        carry_over::earlier_approval(state, &system_id, repository_id, pr_number, sha, approval)?;
+    let earlier = carry_over::earlier_approval(
+        state,
+        &system_id,
+        repository_id,
+        pr_number,
+        sha,
+        pr_head,
+        approval,
+    )?;
     Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
 }
