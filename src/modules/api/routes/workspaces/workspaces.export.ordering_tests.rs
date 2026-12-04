@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::modules::api::service::{
     systems_route::{PrGateApproval, System},
     DeploymentEnvironment, EnvironmentRef,
@@ -39,7 +41,7 @@ fn bytes(reversed: bool) -> Vec<u8> {
     }
     serde_json::to_vec(&WorkspaceExport {
         version: WORKSPACE_TRANSFER_VERSION,
-        systems: export_systems(systems, &[], &environments),
+        systems: export_systems(systems, &[], &environments, &HashSet::new()),
     })
     .unwrap()
 }
@@ -62,7 +64,7 @@ fn empty_workspace_has_stable_exact_bytes() {
     assert_eq!(
         serde_json::to_vec(&WorkspaceExport {
             version: WORKSPACE_TRANSFER_VERSION,
-            systems: export_systems(Vec::new(), &[], &[]),
+            systems: export_systems(Vec::new(), &[], &[], &HashSet::new()),
         })
         .unwrap(),
         br#"{"version":"2.0.0","systems":[]}"#
@@ -76,6 +78,7 @@ fn gate_rule_is_written_only_when_not_default() {
         name: "Gated".to_string(),
         pr_gate_approval: PrGateApproval::default(),
         environments: BTreeMap::new(),
+        dismiss_stale_approvals: true,
         flows: Vec::new(),
     };
     system.pr_gate_approval = PrGateApproval::HumanReview;

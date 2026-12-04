@@ -14,3 +14,6 @@ mod persistence_test_support;
 #[path = "api_workspace_import_persistence_tests.rs"]
 /// Verifies authorized imports persist their System-owned resources.
 mod persistence_tests;
+#[path = "api_workspace_import_stale_approval_tests.rs"]
+/// Verifies authorized imports set and clear the stale approval choice.
+mod stale_approval_tests;

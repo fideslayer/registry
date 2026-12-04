@@ -8,7 +8,8 @@ use axum::{
 
 use crate::modules::api::service::{
     can_view_system, load_environment_settings, load_flows, require_workspace_membership,
-    systems_repository::load_systems_for_workspace, ApiError, AppState,
+    systems_repository::{load_systems_for_workspace, system_ids_keeping_approvals},
+    ApiError, AppState,
 };
 
 use super::{projection::export_systems, WorkspaceExport, WORKSPACE_TRANSFER_VERSION};
@@ -34,8 +35,9 @@ pub(crate) async fn export_workspace(
     }
     let (flows, environments) =
         state.with_db(|db| Ok((load_flows(db)?, load_environment_settings(db)?.environments)))?;
+    let kept = system_ids_keeping_approvals(&state)?;
     Ok(Json(WorkspaceExport {
         version: WORKSPACE_TRANSFER_VERSION,
-        systems: export_systems(visible_systems, &flows, &environments),
+        systems: export_systems(visible_systems, &flows, &environments, &kept),
     }))
 }
