@@ -42,9 +42,15 @@ pub(crate) mod github_app_webhook_delivery;
 #[path = "routes/routes.github_app_webhook_fallback.rs"]
 /// Reads the four fields of a pull request delivery that the typed parse rejects.
 pub(crate) mod github_app_webhook_fallback;
+#[path = "routes/routes.github_app_webhook_publish.rs"]
+/// Posts the webhook check in the background under the publish lock.
+pub(crate) mod github_app_webhook_publish;
 #[path = "routes/routes.github_app_webhook_signature.rs"]
 /// Verifies the GitHub webhook signature over the raw body.
 pub(crate) mod github_app_webhook_signature;
+#[path = "routes/routes.github_app_webhook_target.rs"]
+/// Decides the check for one pull request commit from the linked System.
+pub(crate) mod github_app_webhook_target;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
