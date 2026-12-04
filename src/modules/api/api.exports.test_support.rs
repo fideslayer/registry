@@ -13,6 +13,8 @@ pub(crate) use super::routes_settings_environment::{
     database_url, langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
 };
 #[cfg(test)]
+pub(crate) use super::routes_web_app_url::web_app_base as web_app_base_for_test;
+#[cfg(test)]
 pub(crate) use super::run_create_service::manager_start_payload;
 #[cfg(test)]
 pub(crate) use super::runs_route::ListRunsQuery;
@@ -39,7 +41,7 @@ pub(crate) use super::system_members::{
 pub(crate) use super::systems_repository::save_system as save_system_for_test;
 #[cfg(test)]
 pub(crate) use super::systems_route::{
-    CreateSystemRequest, ListSystemsQuery, System, UpdateSystemRequest,
+    CreateSystemRequest, ListSystemsQuery, PrGateApproval, System, UpdateSystemRequest,
 };
 #[cfg(test)]
 pub(crate) use super::user_management::{authenticated_principal_for_test, bearer_token_for_test};

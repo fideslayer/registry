@@ -1,11 +1,11 @@
 use std::{fs, sync::{Mutex, MutexGuard}};
-use postgres::{Client, NoTls};
+use postgres::Client;
 use reqwest::Client as HttpClient;
 
 use crate::modules::api::{
     migrations,
     service::{ApiError, Settings},
-    service::routes_state_database::DatabaseConnection,
+    service::routes_state_database::{self, DatabaseConnection},
 };
 
 /// App state data used by the product API server.
@@ -32,7 +32,7 @@ impl AppState {
         // off the Axum runtime thread so startup remains safe when `AppState::new` is called
         // from the async server bootstrap.
         let db = std::thread::spawn(move || {
-            let mut db = Client::connect(&database_url, NoTls)?;
+            let mut db = routes_state_database::connect(&database_url)?;
             migrations::run(&mut db)?;
             Ok::<Client, ApiError>(db)
         })
@@ -68,7 +68,7 @@ impl AppState {
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
-                    let mut db = self.lock_db()?;
+                    let mut db = self.lock_live_db()?;
                     operation(&mut db)
                 })
                 .join()
@@ -77,7 +77,6 @@ impl AppState {
                 })?
         })
     }
-
 
     /// Locks the database connection for synchronous setup and test code.
     ///

@@ -20,3 +20,36 @@ pub enum ReviewDecision {
     /// Exception state for this API enum.
     Exception,
 }
+
+#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+/// Who recorded a review decision on a Run.
+pub enum ReviewerKind {
+    /// An agent, or any token-based caller.
+    Agent,
+    /// A person signed in to the product.
+    Human,
+}
+
+impl super::Run {
+    /// Records a review decision, its time and its reviewer kind on the Run.
+    /// Every review records agent: Auth Service returns only allow, so a person's
+    /// session and an API token look alike (#290).
+    pub(crate) fn record_review(&mut self, decision: ReviewDecision) {
+        // shortcut: record the kind as agent until Auth Service returns the principal kind (#290).
+        self.set_review(decision, ReviewerKind::Agent);
+    }
+
+    /// Records a review with a chosen reviewer kind. Only tests of the human gate use it.
+    #[cfg(test)]
+    pub(crate) fn record_review_as(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
+        self.set_review(decision, kind);
+    }
+
+    /// Sets the decision, time and reviewer kind; the one path every review writes through.
+    fn set_review(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
+        self.review_decision = Some(decision);
+        self.reviewer_kind = Some(kind);
+        self.reviewed_at = Some(super::super::now_iso());
+    }
+}

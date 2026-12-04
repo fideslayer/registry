@@ -16,7 +16,7 @@ fn imported_flow_allocates_a_new_identity_when_no_existing_flow_matches() {
         .expect("valid import");
     assert_eq!(flow.system_id.as_deref(), Some("system-1"));
     assert_eq!(flow.name, "Checkout purchase");
-    assert!(!flow.id.is_empty());
+    assert_ne!(flow.id, "");
 }
 
 #[test]

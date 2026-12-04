@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
+use crate::modules::api::tags::Tags;
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use crate::modules::api::tags::Tags;
 
 /// Semantic Version 2.0.0 currently supported by workspace transfers.
 pub(crate) const WORKSPACE_TRANSFER_VERSION: Version = Version::new(2, 0, 0);
@@ -29,8 +29,19 @@ pub(crate) struct WorkspaceExport {
 pub(crate) struct WorkspaceExportSystem {
     /// Holds the `name` value.
     pub(crate) name: String,
+    /// PR gate rule of the System. Written only when it is not the default; absent means the default.
+    #[serde(default, skip_serializing_if = "is_default_gate_rule")]
+    pub(crate) pr_gate_approval: crate::modules::api::service::systems_route::PrGateApproval,
     /// Holds the `environments` value.
     pub(crate) environments: BTreeMap<String, WorkspaceExportEnvironment>,
+    /// Whether a new commit dismisses the PR approval, like GitHub's "Dismiss stale pull
+    /// request approvals when new commits are pushed". Omitted means `true`.
+    #[serde(
+        default = "super::stale_approval_default::dismisses_by_default",
+        skip_serializing_if = "super::stale_approval_default::is_dismissing"
+    )]
+    #[schema(default = true)]
+    pub(crate) dismiss_stale_approvals: bool,
     /// Holds the `flows` value.
     pub(crate) flows: Vec<WorkspaceExportFlow>,
 }
@@ -59,4 +70,18 @@ pub(crate) struct WorkspaceExportFlow {
 pub(crate) struct WorkspaceExportEnvironment {
     /// Holds the `prompt` value.
     pub(crate) prompt: String,
+}
+
+/// Keeps the default rule out of the export, so older systems export byte-identically.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde skip_serializing_if passes the field by reference"
+)]
+const fn is_default_gate_rule(
+    approval: &crate::modules::api::service::systems_route::PrGateApproval,
+) -> bool {
+    matches!(
+        approval,
+        crate::modules::api::service::systems_route::PrGateApproval::AgentResult
+    )
 }

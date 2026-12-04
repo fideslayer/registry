@@ -12,5 +12,5 @@ fn create_request_preserves_optional_create_metadata() {
     assert_eq!(request.name, None);
     assert_eq!(request.instructions, "Verify checkout");
     assert_eq!(request.mermaid_flowchart, None);
-    assert!(request.report_ids.is_empty());
+    assert_eq!(request.report_ids.len(), 0);
 }

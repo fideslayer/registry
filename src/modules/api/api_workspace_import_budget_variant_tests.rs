@@ -1,11 +1,7 @@
 use super::*;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn oversized_creates_updates_and_cross_identity_imports_fail_atomically() {
-    let (state, url, tasks) = setup().await;
-    let original = oversized(&state);
-    let before =
-        serde_json::to_value(state.with_db(load_flows_for_test).expect("flows")).expect("json");
+async fn oversized_creates_updates_and_cross_identity_imports_warn_and_import() {
     for variant in [
         "new-system",
         "new-name",
@@ -14,7 +10,8 @@ async fn oversized_creates_updates_and_cross_identity_imports_fail_atomically() 
         "duplicate",
         "mixed",
     ] {
-        let mut document = original.clone();
+        let (state, url, tasks) = setup().await;
+        let mut document = oversized(&state);
         match variant {
             "new-system" => document["systems"][0]["name"] = "New System".into(),
             "new-name" => document["systems"][0]["flows"][0]["name"] = "New Flow".into(),
@@ -42,42 +39,24 @@ async fn oversized_creates_updates_and_cross_identity_imports_fail_atomically() 
             }
             _ => assert_eq!(variant, "mixed"),
         }
-        for suffix in ["/plan", ""] {
-            let (status, body) = post(&url, suffix, &document).await;
-            assert_eq!(
-                status,
-                reqwest::StatusCode::BAD_REQUEST,
-                "{variant} {suffix}: {body}"
-            );
-            assert!(body["error"]
-                .as_str()
-                .expect("error")
-                .contains("flow_instructions_budget"));
-        }
+        let (status, plan) = post(&url, "/plan", &document).await;
+        assert_eq!(status, reqwest::StatusCode::OK, "{variant}: {plan}");
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .expect("warnings")
+                .iter()
+                .any(|warning| warning["code"] == "flow_instructions_budget"),
+            "{variant}: {plan}"
+        );
+        // Duplicate identities stay blocked by identity rules, not by the budget.
+        let expected = if variant == "duplicate" {
+            reqwest::StatusCode::CONFLICT
+        } else {
+            reqwest::StatusCode::OK
+        };
+        let (status, body) = post(&url, "", &document).await;
+        assert_eq!(status, expected, "{variant}: {body}");
+        finish(state, tasks);
     }
-    assert_eq!(
-        before,
-        serde_json::to_value(state.with_db(load_flows_for_test).expect("flows")).expect("json")
-    );
-    state
-        .with_db(|db| {
-            let expected_counts: [(&str, i64); 2] = [("systems", 2), ("workspace_import_plans", 0)];
-            for (table, expected) in expected_counts {
-                let count: i64 = db
-                    .query_one(&format!("SELECT count(*) FROM {table}"), &[])?
-                    .get(0);
-                assert_eq!(count, expected);
-            }
-            Ok(())
-        })
-        .expect("atomic readback");
-    assert_eq!(
-        state
-            .with_db(load_environment_settings_for_test)
-            .expect("environments")
-            .environments
-            .len(),
-        1
-    );
-    finish(state, tasks);
 }

@@ -40,6 +40,7 @@ async fn list_systems_returns_only_persisted_systems_allowed_by_auth_service() {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
     {

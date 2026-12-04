@@ -17,6 +17,7 @@ pub(crate) async fn create_manual_run_for_flow(
 ) -> Result<Run, ApiError> {
     let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
     let system_id = required_flow_system_id(&flow)?;
+    let github = request.as_ref().and_then(|request| request.github.clone());
     let environment = request
         .and_then(|request| request.environment)
         .map(|reference| {
@@ -30,7 +31,18 @@ pub(crate) async fn create_manual_run_for_flow(
         })
         .transpose()?;
     require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
+    if let Some(github) = &github {
+        github.validate()?;
+    }
 
-    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
+    let stored = create_stored_run_for_flow(
+        state,
+        &flow,
+        CreateRunOptions {
+            environment,
+            github,
+        },
+    )
+    .await?;
     Ok(stored.run)
 }

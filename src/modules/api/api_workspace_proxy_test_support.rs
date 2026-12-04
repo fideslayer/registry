@@ -35,6 +35,7 @@ pub(super) async fn spawn_registry(auth_address: std::net::SocketAddr) -> std::n
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state =
         Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("registry state"));

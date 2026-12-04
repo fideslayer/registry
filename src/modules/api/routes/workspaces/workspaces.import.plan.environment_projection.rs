@@ -5,7 +5,27 @@ use super::{
     },
     identity::environment_blocker,
 };
-use crate::modules::api::service::DeploymentEnvironment;
+use crate::modules::api::service::{
+    load_environment_settings, ApiError, AppState, DeploymentEnvironment,
+};
+
+/// Loads stored Environments whose owning System still exists.
+pub(super) fn load_existing_environments(
+    state: &AppState,
+) -> Result<Vec<DeploymentEnvironment>, ApiError> {
+    let persisted_systems = crate::modules::api::service::systems_repository::load_systems(state)?;
+    let environments = state
+        .with_db(load_environment_settings)?
+        .environments
+        .into_iter()
+        .filter(|environment| {
+            persisted_systems
+                .iter()
+                .any(|system| system.id == environment.reference.system_id())
+        })
+        .collect::<Vec<_>>();
+    Ok(environments)
+}
 
 /// Projects one imported Environment and records its planned action or ownership blocker.
 pub(super) fn project_environment(

@@ -88,20 +88,25 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
-chrono = { version = "0.4", features = ["serde"] }
+jiff = "0.2"
+jsonwebtoken = "9"
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
 opentelemetry = "0.32"
 opentelemetry-http = "0.32"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "http-proto", "reqwest-blocking-client"] }
-opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "logs", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
+opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs"] }
+opentelemetry-appender-tracing = "0.32"
 percent-encoding = "2"
 postgres = { version = "0.19", features = ["with-uuid-1"] }
 refinery = { version = "0.9.2", features = ["postgres"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 sea-query = { version = "1.0", default-features = false, features = ["backend-postgres", "with-uuid"] }
 sea-query-postgres = { version = "0.6", features = ["with-uuid"] }
+tokio-postgres-rustls = "0.14"
+webpki-roots = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 semver = { version = "1", features = ["serde"] }
@@ -117,4 +122,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
-validify = "2"
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+tower = { version = "0.5", features = ["util"] }

@@ -1,27 +1,21 @@
 use crate::modules::api::service::mermaid_flowchart::MermaidFlowchart;
 use crate::modules::api::tags::Tags;
 use serde::Deserialize;
-use validify::Validify;
 
-/// Rejects blank instructions without normalizing meaningful source whitespace.
-fn non_blank_instructions(value: &str) -> Result<(), validify::ValidationError> {
-    if value.trim().is_empty() {
-        return Err(validify::ValidationError::new_field("required"));
-    }
-    Ok(())
-}
+/// Shortest accepted value for a supplied `name` or `instructions`; drives both the schema and `validate`.
+const MIN_LEN: usize = 1;
+// shortcut: the schema literals `min_length = 1` are not linked to MIN_LEN, only MIN_LEN is pinned to 1; upgrade when utoipa accepts a const.
+const _: () = assert!(MIN_LEN == 1, "update the min_length literal in UpdateFlowRequest");
 
 #[cfg(test)]
 #[path = "update.request_tests.rs"]
 mod tests;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema, Validify)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Partial update request for one persisted Flow.
 pub(crate) struct UpdateFlowRequest {
     /// Optional replacement human-readable Flow name.
     #[serde(default)]
-    #[modify(trim)]
-    #[validate(length(min = 1))]
     #[schema(min_length = 1)]
     pub(crate) name: Option<String>,
     /// Reusable, environment-agnostic instruction that defines a standalone Flow or composes named Flows.
@@ -36,7 +30,6 @@ pub(crate) struct UpdateFlowRequest {
     /// credentials, or execution location. The selected Registry-owned Environment supplies
     /// target-specific access instructions when a Run is created.
     #[serde(default)]
-    #[validate(length(min = 1), custom(non_blank_instructions))]
     #[schema(min_length = 1)]
     pub(crate) instructions: Option<String>,
     #[cfg_attr(
@@ -54,4 +47,42 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional replacement user-assigned Flow labels.
     #[serde(default)]
     pub(crate) tags: Option<Tags>,
+}
+
+/// Formats one failed length check with the same text the validify-based validation used to produce.
+fn length_error(field: &str, actual: usize) -> String {
+    format!(
+        "Validation error: {{ code: length location: /{field}, field: {field}, message: , params: {{\"min\": Number({MIN_LEN}), \"actual\": Number({actual})}} }}\n"
+    )
+}
+
+/// Formats one failed blank-check with the same text the validify-based validation used to produce.
+fn required_error(field: &str) -> String {
+    format!("Validation error: {{ code: required location: /{field}, field: {field}, message: , params: {{}} }}\n")
+}
+
+impl UpdateFlowRequest {
+    /// Trims the name and rejects supplied blank names or instructions; source whitespace is kept.
+    pub(crate) fn validate(&mut self) -> Result<(), String> {
+        let mut errors = String::new();
+        if let Some(name) = &mut self.name {
+            *name = name.trim().to_string();
+            if name.chars().count() < MIN_LEN {
+                errors.push_str(&length_error("name", name.chars().count()));
+            }
+        }
+        if let Some(source) = &self.instructions {
+            if source.chars().count() < MIN_LEN {
+                errors.push_str(&length_error("instructions", source.chars().count()));
+            }
+            if source.trim().is_empty() {
+                errors.push_str(&required_error("instructions"));
+            }
+        }
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors)
+        }
+    }
 }

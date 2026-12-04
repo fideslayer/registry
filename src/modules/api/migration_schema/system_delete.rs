@@ -35,7 +35,7 @@ fn system_delete_migration_preserves_existing_ownership_and_report_audit() {
         )
         .unwrap()
         .get::<_, i64>(0),
-        3,
+        4,
         "all ownership foreign keys retained"
     );
 }

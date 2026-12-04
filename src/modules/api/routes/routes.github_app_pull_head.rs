@@ -1,0 +1,55 @@
+use serde_json::json;
+
+use super::github_app_auth::GithubAppConfig;
+use super::github_app_http::{app_jwt, send_json};
+use super::github_app_token::installation_token;
+
+/// Returns the head commit of a pull request, read through the GitHub App.
+/// `None` when the App is off or any GitHub call fails, so no approval carries over.
+pub(crate) async fn pull_request_head(
+    client: &reqwest::Client,
+    app: Option<&GithubAppConfig>,
+    repository: &str,
+    repository_id: &str,
+    pr_number: u64,
+) -> Option<String> {
+    let app = app?;
+    fetch_head(client, app, repository, repository_id, pr_number)
+        .await
+        .ok()
+}
+
+/// Reads the pull request head with an installation token that can read pull requests.
+#[tracing::instrument(err, skip_all, fields(repository, pr_number))]
+async fn fetch_head(
+    client: &reqwest::Client,
+    app: &GithubAppConfig,
+    repository: &str,
+    repository_id: &str,
+    pr_number: u64,
+) -> Result<String, String> {
+    let repository_id: u64 = repository_id.parse().map_err(|error| format!("{error}"))?;
+    let jwt = app_jwt(app)?;
+    let token = installation_token(
+        client,
+        &app.api_url,
+        &jwt,
+        repository,
+        repository_id,
+        json!({"pull_requests": "read"}),
+    )
+    .await?;
+    let pull = send_json(
+        client
+            .get(format!(
+                "{}/repos/{repository}/pulls/{pr_number}",
+                app.api_url
+            ))
+            .bearer_auth(token),
+    )
+    .await?;
+    pull["head"]["sha"]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| "pull request response has no head sha".to_string())
+}

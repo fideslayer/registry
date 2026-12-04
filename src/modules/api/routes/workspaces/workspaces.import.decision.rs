@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use super::import_plan::{load_plan, transition_plan};
+use crate::modules::api::service::{require_workspace_membership, ApiError, AppState};
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
     Json,
 };
-use super::import_plan::{load_plan, transition_plan};
-use crate::modules::api::service::{require_workspace_membership, ApiError, AppState};
 
 #[path = "workspaces.import.decision.approval.rs"]
 /// Applies approved workspace-import plans.
@@ -56,12 +56,24 @@ pub(crate) async fn decide_workspace_import(
             }))
         }
         WorkspaceImportDecision::Approve => {
-            let (plan, fingerprint) = super::import_plan::build_workspace_import_plan(&state, &workspace_id, &stored.document)?;
+            let (mut plan, fingerprint) = super::import_plan::build_workspace_import_plan(
+                &state,
+                &workspace_id,
+                &stored.document,
+            )?;
             if fingerprint != stored.fingerprint {
-                return Err(ApiError::Conflict("import plan is stale; create a new plan before approving".to_string()));
+                return Err(ApiError::Conflict(
+                    "import plan is stale; create a new plan before approving".to_string(),
+                ));
             }
-            plan.validate_flow_budgets().await?;
-            approve_plan(&state, &workspace_id, &plan_id, &stored).map(Json)
+            plan.measure_flow_budgets().await?;
+            let warnings = plan.warnings;
+            approve_plan(&state, &workspace_id, &plan_id, &stored).map(|mut decision| {
+                if let Some(result) = decision.result.as_mut() {
+                    result.warnings = warnings;
+                }
+                Json(decision)
+            })
         }
     }
 }

@@ -1,4 +1,3 @@
-use chrono::Utc;
 use serde_json::Value;
 
 use super::{Flow, Run};
@@ -34,7 +33,7 @@ pub(crate) fn adapter_traceparent(run_id: &str) -> String {
 
 /// Now iso operation for the product API server.
 pub(crate) fn now_iso() -> String {
-    Utc::now().to_rfc3339()
+    crate::modules::api::clock::now_rfc3339()
 }
 
 /// Empty to none operation for the product API server.

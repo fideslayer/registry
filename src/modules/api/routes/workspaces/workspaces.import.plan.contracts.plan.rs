@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
 
 use super::{
-    blocker::WorkspaceImportPlanBlocker, environment::WorkspaceImportPlanEnvironment,
+    blocker::WorkspaceImportPlanBlocker,
+    environment::WorkspaceImportPlanEnvironment,
     resources::{WorkspaceImportPlanFlow, WorkspaceImportPlanSystem},
     summary::WorkspaceImportPlanSummary,
+    warning::WorkspaceImportPlanWarning,
 };
 
 /// Registry-owned preview awaiting an explicit decision.
@@ -27,4 +29,6 @@ pub(crate) struct WorkspaceImportPlan {
     pub(in super::super) environments: Vec<WorkspaceImportPlanEnvironment>,
     /// Holds the `blockers` value.
     pub(in super::super) blockers: Vec<WorkspaceImportPlanBlocker>,
+    /// Non-blocking notices, such as over-budget Flows; empty when none.
+    pub(crate) warnings: Vec<WorkspaceImportPlanWarning>,
 }

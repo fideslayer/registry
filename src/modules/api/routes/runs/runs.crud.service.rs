@@ -2,7 +2,7 @@ use axum::http::HeaderMap;
 use super::{
     create_stored_run_for_flow, load_flow, normalized_system_id, now_iso,
     require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
-    CreateRunRequest, Run, UpdateRunRequest,
+    update_run_locked, CreateRunRequest, Run, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_crud_authorized_access::load_authorized_run;
@@ -36,7 +36,10 @@ pub(crate) async fn create_run(
             Ok(reference)
         })
         .transpose()?;
-    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions { environment }).await?;
+    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions {
+        environment,
+        github: None,
+    }).await?;
     Ok(stored.run)
 }
 
@@ -60,10 +63,8 @@ pub(crate) async fn update_run(
     run_id: &str,
     request: UpdateRunRequest,
 ) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
-    apply_update(&mut stored.run, request);
-    state.with_db(|db| save_run(db, &stored))?;
-    Ok(stored.run)
+    load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
+    state.with_db(|db| update_run_locked(db, run_id, request))
 }
 
 /// Soft-deletes a Run after authorization and retains the row for audit and artifact retention.

@@ -83,5 +83,6 @@ fn mcp_test_settings(artifacts_dir: std::path::PathBuf) -> Settings {
         mcp_gateway_context_secret: Some("gateway-secret".to_string()),
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     }
 }
