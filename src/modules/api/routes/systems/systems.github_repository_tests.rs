@@ -66,3 +66,8 @@ async fn deleting_the_system_removes_its_link() {
     assert!(link.expect("link query").is_none());
     put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }
+
+#[path = "systems.github_webhook_route_tests.rs"]
+mod github_webhook_route_tests;
+#[path = "systems.github_webhook_tests.rs"]
+mod github_webhook_tests;
