@@ -1,7 +1,9 @@
 use axum::http::HeaderMap;
-
 use super::{
-    authorize_system_member, count_system_members, delete_system_member, load_system_members,
+    count_system_members, delete_system_member, load_system_members,
+    membership_policy::{
+        is_final_owner_removal, require_member_action, validate_initial_owner,
+    },
     save_system_member, SystemMember, SystemMemberRole,
 };
 use crate::modules::api::service::{
@@ -87,39 +89,4 @@ pub(crate) async fn remove_system_member(
         delete_system_member(db, system_id, user_id)?;
         load_system_members(db, system_id)
     })
-}
-
-/// Validates that an empty System membership set starts with the acting owner.
-pub(crate) fn validate_initial_owner(
-    principal_user_id: &str,
-    member_user_id: &str,
-    role: &SystemMemberRole,
-) -> Result<(), ApiError> {
-    if principal_user_id == member_user_id && *role == SystemMemberRole::Owner {
-        Ok(())
-    } else {
-        Err(ApiError::Forbidden)
-    }
-}
-
-/// Returns whether a member removal would remove the final owner.
-pub(crate) fn is_final_owner_removal(
-    principal_user_id: &str,
-    member_user_id: &str,
-    member_count: u64,
-) -> bool {
-    principal_user_id == member_user_id && member_count == 1
-}
-
-fn require_member_action(
-    db: &mut postgres::Client,
-    system_id: &str,
-    user_id: &str,
-    action: SystemAction,
-) -> Result<(), ApiError> {
-    if authorize_system_member(db, system_id, user_id, action)? {
-        Ok(())
-    } else {
-        Err(ApiError::Forbidden)
-    }
 }

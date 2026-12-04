@@ -17,7 +17,7 @@ use super::{
 };
 use crate::modules::api::service::{ApiError, AppState};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Request body for changing one System member role.
 pub(crate) struct UpsertSystemMemberRequest {
     /// Role to assign to the user for this System.
@@ -25,6 +25,12 @@ pub(crate) struct UpsertSystemMemberRequest {
 }
 
 /// Lists members for one shared System.
+#[utoipa::path(
+    get,
+    path = "/api/v1/systems/{system_id}/members",
+    params(("system_id" = String, Path, description = "Persisted System identifier")),
+    responses((status = 200, description = "System members", body = [SystemMember]))
+)]
 pub(crate) async fn list_system_members(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -36,6 +42,16 @@ pub(crate) async fn list_system_members(
 }
 
 /// Creates or updates one member for one shared System.
+#[utoipa::path(
+    put,
+    path = "/api/v1/systems/{system_id}/members/{user_id}",
+    params(
+        ("system_id" = String, Path, description = "Persisted System identifier"),
+        ("user_id" = String, Path, description = "Stable user identifier")
+    ),
+    request_body = UpsertSystemMemberRequest,
+    responses((status = 200, description = "Upserted system member", body = SystemMember))
+)]
 pub(crate) async fn upsert_system_member(
     State(state): State<Arc<AppState>>,
     Path((system_id, user_id)): Path<(String, String)>,
@@ -48,6 +64,15 @@ pub(crate) async fn upsert_system_member(
 }
 
 /// Deletes one member from one shared System.
+#[utoipa::path(
+    delete,
+    path = "/api/v1/systems/{system_id}/members/{user_id}",
+    params(
+        ("system_id" = String, Path, description = "Persisted System identifier"),
+        ("user_id" = String, Path, description = "Stable user identifier")
+    ),
+    responses((status = 200, description = "Remaining system members", body = [SystemMember]))
+)]
 pub(crate) async fn remove_system_member(
     State(state): State<Arc<AppState>>,
     Path((system_id, user_id)): Path<(String, String)>,

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Input is a generated inert document, not a caller-provided URL. Chromium gets
+# no service uid, groups, capabilities, or privilege-escalation rights in Docker.
+set -eu
+if [ "$(id -u)" = "0" ]; then
+  exec setpriv --reuid=65534 --regid=65534 --clear-groups --bounding-set=-all --no-new-privs \
+    /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"
+fi
+exec /usr/bin/chromium-headless-shell --no-sandbox --disable-dev-shm-usage "$@"

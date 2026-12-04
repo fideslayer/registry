@@ -28,12 +28,14 @@ impl UserManagementSettings {
     }
 }
 
+/// Performs the `require_env` internal operation.
 fn require_env(key: &str) -> Result<String, ApiError> {
     let value = std::env::var(key).unwrap_or_default();
     require_setting(key, &value)?;
     Ok(value)
 }
 
+/// Performs the `require_setting` internal operation.
 fn require_setting(key: &str, value: &str) -> Result<(), ApiError> {
     if value.trim().is_empty() {
         return Err(ApiError::Configuration(format!("{key} is required")));

@@ -1,51 +1,12 @@
-use std::{
-    fs,
-    ops::{Deref, DerefMut},
-    sync::{Mutex, MutexGuard},
-};
-
-use postgres::{Client, NoTls};
+use std::{fs, sync::{Mutex, MutexGuard}};
+use postgres::Client;
 use reqwest::Client as HttpClient;
 
 use crate::modules::api::{
     migrations,
     service::{ApiError, Settings},
+    service::routes_state_database::{self, DatabaseConnection},
 };
-
-/// A synchronous `PostgreSQL` client whose teardown is kept off Tokio runtime threads.
-pub(crate) struct DatabaseConnection(Option<Client>);
-
-impl DatabaseConnection {
-    const fn new(client: Client) -> Self {
-        Self(Some(client))
-    }
-}
-
-impl Deref for DatabaseConnection {
-    type Target = Client;
-
-    fn deref(&self) -> &Self::Target {
-        self.0.as_ref().expect("database connection is present")
-    }
-}
-
-impl DerefMut for DatabaseConnection {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        self.0.as_mut().expect("database connection is present")
-    }
-}
-
-#[expect(
-    clippy::missing_trait_methods,
-    reason = "DatabaseConnection has no pinned state"
-)]
-impl Drop for DatabaseConnection {
-    fn drop(&mut self) {
-        if let Some(client) = self.0.take() {
-            std::mem::drop(std::thread::spawn(move || drop(client)).join());
-        }
-    }
-}
 
 /// App state data used by the product API server.
 pub struct AppState {
@@ -71,7 +32,7 @@ impl AppState {
         // off the Axum runtime thread so startup remains safe when `AppState::new` is called
         // from the async server bootstrap.
         let db = std::thread::spawn(move || {
-            let mut db = Client::connect(&database_url, NoTls)?;
+            let mut db = routes_state_database::connect(&database_url)?;
             migrations::run(&mut db)?;
             Ok::<Client, ApiError>(db)
         })
@@ -86,7 +47,7 @@ impl AppState {
         })
     }
 
-    /// Runs one synchronous PostgreSQL operation away from Tokio runtime threads.
+    /// Runs one synchronous `PostgreSQL` operation away from Tokio runtime threads.
     ///
     /// The `postgres` crate owns an internal Tokio runtime and calls `block_on` for every
     /// query. Calling it from an Axum handler therefore panics with a nested-runtime error.
@@ -107,44 +68,19 @@ impl AppState {
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
-                    let mut db = self.lock_db()?;
+                    let mut db = self.lock_live_db()?;
                     operation(&mut db)
                 })
                 .join()
-                .map_err(|_| {
+                .map_err(|_panic| {
                     ApiError::Configuration("database operation worker panicked".to_string())
-                })?
-        })
-    }
-
-    /// Runs a synchronous database operation on a scoped worker with a caller-supplied error type.
-    pub(crate) fn with_db_mapped<T, E>(
-        &self,
-        operation: impl FnOnce(&mut Client) -> Result<T, E> + Send,
-        map_lock_error: impl Fn(ApiError) -> E + Send + Sync,
-    ) -> Result<T, E>
-    where
-        T: Send,
-        E: Send,
-    {
-        std::thread::scope(|scope| {
-            scope
-                .spawn(|| {
-                    let mut db = self.lock_db().map_err(&map_lock_error)?;
-                    operation(&mut db)
-                })
-                .join()
-                .map_err(|_| {
-                    map_lock_error(ApiError::Configuration(
-                        "database operation worker panicked".to_string(),
-                    ))
                 })?
         })
     }
 
     /// Locks the database connection for synchronous setup and test code.
     ///
-    /// Production request code must use [`Self::with_db`] so PostgreSQL never executes on a
+    /// Production request code must use [`Self::with_db`] so `PostgreSQL` never executes on a
     /// Tokio runtime thread.
     pub(crate) fn lock_db(&self) -> Result<MutexGuard<'_, DatabaseConnection>, ApiError> {
         self.db.lock().map_err(|poisoned| {

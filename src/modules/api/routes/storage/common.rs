@@ -7,14 +7,23 @@ use crate::modules::api::{
     service::ApiError,
 };
 
+/// Defines the `ENVIRONMENT_SETTINGS_KEY` internal constant.
 pub(super) const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
+/// Defines the `ENTITY_VERSIONS` internal constant.
+pub(super) const ENTITY_VERSIONS: &str = "entity_versions";
+/// Defines the `FLOWS` internal constant.
 pub(super) const FLOWS: &str = "flows";
+/// Defines the `RUNS` internal constant.
 pub(super) const RUNS: &str = "runs";
-pub(super) const SCHEDULES: &str = "schedules";
-pub(super) const VALIDATIONS: &str = "validations";
-pub(super) const RELEASE_CHECKS: &str = "release_checks";
+
+/// Defines the `RUN_SUITES` internal constant.
+pub(super) const RUN_SUITES: &str = "run_suites";
+/// Defines the `REPORTS` internal constant.
+pub(super) const REPORTS: &str = "reports";
+/// Defines the `SETTINGS` internal constant.
 pub(super) const SETTINGS: &str = "settings";
 
+/// Performs the `load_json` internal operation.
 pub(super) fn load_json<T, Q>(db: &mut Client, statement: Q) -> Result<Vec<T>, ApiError>
 where
     T: DeserializeOwned,
@@ -26,6 +35,7 @@ where
         .collect()
 }
 
+/// Performs the `load_optional_json` internal operation.
 pub(super) fn load_optional_json<T, Q>(db: &mut Client, statement: Q) -> Result<Option<T>, ApiError>
 where
     T: DeserializeOwned,
@@ -36,6 +46,7 @@ where
         .transpose()
 }
 
+/// Performs the `json_insert` internal operation.
 pub(super) fn json_insert<Q>(db: &mut Client, statement: Q) -> Result<(), ApiError>
 where
     Q: PostgresBinder,

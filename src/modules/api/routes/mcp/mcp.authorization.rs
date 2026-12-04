@@ -1,8 +1,10 @@
 use postgres::Client;
+use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::flows_route_service::access_policy::SystemAction;
 use super::mcp_context::GatewayPrincipal;
-use super::{authorize_system_member, mcp_error, Flow, McpError};
+use super::{mcp_error, Flow, McpError};
+use crate::modules::api::query::query_optional;
 
 /// Returns flows visible to a verified gateway principal.
 pub(crate) fn visible_flows(
@@ -32,12 +34,12 @@ pub(crate) fn require_flow_access(
     }
 }
 
-/// Checks a flow's System mapping, workspace boundary, and stored member role.
+/// Checks a flow's System mapping and trusted workspace boundary.
 fn can_access_flow(
     db: &mut Client,
     flow: &Flow,
     principal: &GatewayPrincipal,
-    action: SystemAction,
+    _action: SystemAction,
 ) -> Result<bool, McpError> {
     let Some(system_id) = flow.system_id.as_deref() else {
         return Ok(false);
@@ -45,23 +47,23 @@ fn can_access_flow(
     if system_workspace_id(db, system_id)?.as_deref() != Some(principal.workspace_id.as_str()) {
         return Ok(false);
     }
-    authorize_system_member(db, system_id, &principal.user_id, action).map_err(api_error)
+    Ok(true)
 }
 
 /// Finds the workspace for the stable persisted System identity.
 fn system_workspace_id(db: &mut Client, system_id: &str) -> Result<Option<String>, McpError> {
-    db.query_opt(
-        "SELECT workspace_id FROM systems WHERE id = ($1::text)::uuid",
-        &[&system_id],
+    let system_id = uuid::Uuid::parse_str(system_id).map_err(|_error| forbidden())?;
+    query_optional(
+        db,
+        Query::select()
+            .column(Alias::new("workspace_id"))
+            .from(Alias::new("systems"))
+            .and_where(Expr::col(Alias::new("deleted_at")).is_null())
+            .and_where(Expr::col(Alias::new("id")).eq(system_id))
+            .to_owned(),
+        |row| row.try_get(0),
     )
-    .map_err(|_| forbidden())?
-    .map(|row| row.try_get(0).map_err(|_| forbidden()))
-    .transpose()
-}
-
-/// Converts storage failures into a generic MCP authorization error.
-fn api_error(_: super::ApiError) -> McpError {
-    forbidden()
+    .map_err(|_error| forbidden())
 }
 
 /// Returns a generic failure that does not reveal resource existence.

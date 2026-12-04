@@ -10,7 +10,7 @@ use tracing::info;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let _telemetry = registry::telemetry::init("fideslayer-registry")?;
+    let _telemetry = registry::telemetry::otlp::init("fideslayer-registry")?;
     let settings = Settings::from_env()?;
     let addr: SocketAddr = settings.bind_addr.parse()?;
     let state = Arc::new(AppState::new(settings)?);

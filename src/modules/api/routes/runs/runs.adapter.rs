@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Product-normalized adapter/runtime status snapshot.
 pub struct AdapterStatusSnapshot {
     /// Product-level adapter health.
@@ -25,7 +25,7 @@ pub struct AdapterStatusSnapshot {
     pub(crate) diagnostic_refs: Vec<String>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Product-level adapter health values.
 pub enum AdapterHealth {
@@ -39,7 +39,7 @@ pub enum AdapterHealth {
     NotApplicable,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Normalized runtime Job status values.
 pub enum AdapterJobStatus {
@@ -59,7 +59,7 @@ pub enum AdapterJobStatus {
     NotApplicable,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Artifact upload health values.
 pub enum AdapterArtifactStatus {

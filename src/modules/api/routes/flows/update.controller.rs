@@ -1,25 +1,17 @@
 use axum::{extract::Path, http::HeaderMap};
 
 use super::{ApiError, AppState, Arc, Flow, Json, State, UpdateFlowRequest};
-use crate::modules::api::service::flows_update_service::{
-    get_flow as get_flow_service, update_flow as update_flow_service,
-};
+use crate::modules::api::service::flows_update_service::update_flow as update_flow_service;
 
-/// Utoipa-derived `OpenAPI` contract for the persisted Flow update endpoint.
-#[derive(utoipa::OpenApi)]
-#[openapi(paths(update_flow), components(schemas(Flow, UpdateFlowRequest)))]
-pub(crate) struct FlowUpdateOpenApi;
-
-/// Reads one persisted Flow after authorization for its owning System.
-pub(crate) async fn get_flow(
-    State(state): State<Arc<AppState>>,
-    Path(flow_id): Path<String>,
-    headers: HeaderMap,
-) -> Result<Json<Flow>, ApiError> {
-    Ok(Json(get_flow_service(&state, &headers, &flow_id).await?))
-}
-
-/// Updates one persisted Flow after authorization for its owning System.
+/// Updates one persisted standalone or composite Flow after authorization for its owning System.
+///
+/// Before authoring `instructions`, list the authorized workspace's existing Flows. In an MCP client, call
+/// `registry__list_flows`; when a requested prerequisite (such as sign-in, email OTP, setup, or
+/// navigation) has an existing Flow, compose it with its exact `/flow-name` token rather than
+/// replacing it with generic prose. A `/flow-name` string in `instructions` calls the Flow named
+/// `flow-name` in textual order before the next instruction. The reference is a Flow-composition
+/// token, not a URL; target-specific access instructions belong to the selected Registry-owned
+/// Environment.
 #[utoipa::path(
     put,
     path = "/api/v1/flows/{flow_id}",
@@ -34,9 +26,14 @@ pub(crate) async fn update_flow(
     State(state): State<Arc<AppState>>,
     Path(flow_id): Path<String>,
     headers: HeaderMap,
-    Json(request): Json<UpdateFlowRequest>,
+    Json(mut request): Json<UpdateFlowRequest>,
 ) -> Result<Json<Flow>, ApiError> {
+    request.validate().map_err(ApiError::BadRequest)?;
     Ok(Json(
         update_flow_service(&state, &headers, &flow_id, request).await?,
     ))
 }
+
+#[cfg(test)]
+#[path = "update.controller_tests.rs"]
+mod tests;

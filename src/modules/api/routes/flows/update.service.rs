@@ -1,26 +1,22 @@
 use axum::http::HeaderMap;
 
 use super::{
-    load_flow, require_system_action, save_flow, ApiError, AppState, Flow, UpdateFlowRequest,
+    load_flow, load_reports, require_system_action, save_flow, ApiError, AppState, Flow,
+    UpdateFlowRequest,
 };
-use crate::modules::api::service::flows_route_service::access_policy;
+use crate::modules::api::service::flows_route_service::{
+    access_policy, validate_report_ids,
+};
 
-/// Loads one Flow after authorization to view its owning System.
-pub(crate) async fn get_flow(
-    state: &AppState,
-    headers: &HeaderMap,
-    flow_id: &str,
-) -> Result<Flow, ApiError> {
-    let flow = load_persisted_flow(state, flow_id)?;
-    require_flow_action(
-        state,
-        headers,
-        &flow,
-        access_policy::SystemAction::ViewSystem,
-    )
-    .await?;
-    Ok(flow)
-}
+/// Persistence lookup supporting Flow update operations.
+#[path = "update.load.rs"]
+mod load;
+/// Request-field transformation supporting Flow update operations.
+#[path = "update.transform.rs"]
+mod transform;
+
+use load::load_persisted_flow;
+pub(crate) use transform::flow_for_update_request;
 
 /// Validates, authorizes, and persists an update to one Flow.
 pub(crate) async fn update_flow(
@@ -29,36 +25,23 @@ pub(crate) async fn update_flow(
     flow_id: &str,
     request: UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
-    let flow = flow_for_update_request(load_persisted_flow(state, flow_id)?, &request)?;
-    require_flow_action(state, headers, &flow, access_policy::SystemAction::EditFlow).await?;
+    let persisted = load_persisted_flow(state, flow_id)?;
+    let flow = flow_for_update_request(persisted, &request)?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    require_system_action(
+        state,
+        headers,
+        system_id,
+        access_policy::SystemAction::EditFlow,
+    )
+    .await?;
+    crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
+    let reports = state.with_db(load_reports)?;
+    validate_report_ids(&flow.report_ids, system_id, &reports)?;
     state.with_db(|db| save_flow(db, &flow))?;
     Ok(flow)
 }
 
-fn load_persisted_flow(state: &AppState, flow_id: &str) -> Result<Flow, ApiError> {
-    state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))
-}
-
-async fn require_flow_action(
-    state: &AppState,
-    headers: &HeaderMap,
-    flow: &Flow,
-    action: access_policy::SystemAction,
-) -> Result<(), ApiError> {
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
-    require_system_action(state, headers, system_id, action).await
-}
-
-pub(crate) fn flow_for_update_request(
-    mut flow: Flow,
-    request: &UpdateFlowRequest,
-) -> Result<Flow, ApiError> {
-    if request.name.trim().is_empty() || request.skill.trim().is_empty() {
-        return Err(ApiError::BadRequest(
-            "name and skill are required".to_string(),
-        ));
-    }
-    flow.name = request.name.trim().to_string();
-    flow.skill = request.skill.trim().to_string();
-    Ok(flow)
-}
+#[cfg(test)]
+#[path = "update.service_tests.rs"]
+mod tests;

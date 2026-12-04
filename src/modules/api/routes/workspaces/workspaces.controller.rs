@@ -1,110 +1,41 @@
-use std::sync::Arc;
+#[path = "workspaces.export.rs"]
+/// Provides internal `export` behavior.
+mod export;
+#[path = "workspaces.import.rs"]
+/// Provides internal `import` behavior.
+mod import;
+#[path = "workspaces.import.decision.rs"]
+/// Provides internal `import_decision` behavior.
+mod import_decision;
+#[path = "workspaces.import.plan.rs"]
+/// Provides internal `import_plan` behavior.
+mod import_plan;
+#[cfg(test)]
+#[path = "workspaces.import.test_support.rs"]
+mod import_test_support;
+#[cfg(test)]
+pub(crate) use import_test_support::{import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test};
+#[cfg(test)]
+pub(crate) use import::apply_workspace_import as apply_import_for_test;
+#[path = "workspaces.memberships.rs"]
+/// Provides Workspace membership route behavior.
+mod memberships;
+#[path = "workspaces.reads.rs"]
+/// Provides Workspace read route behavior.
+mod reads;
 
-use axum::{
-    extract::{Path, State},
-    http::HeaderMap,
-    Json,
+pub(crate) use export::{__path_export_workspace, export_workspace};
+#[cfg(test)]
+pub(crate) use export::{
+    WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem, WorkspaceImport,
 };
-use serde_json::Value;
-
-use crate::modules::api::service::{
-    workspaces_proxy::{membership_path, proxy_workspace_request, workspace_path},
-    ApiError, AppState,
+pub(crate) use import::{__path_import_workspace, import_workspace};
+pub(crate) use import_decision::{__path_decide_workspace_import, decide_workspace_import};
+pub(crate) use import_plan::{__path_plan_workspace_import, plan_workspace_import};
+pub(crate) use memberships::{
+    __path_create_workspace_membership, __path_delete_workspace_membership,
+    __path_list_workspace_memberships, __path_update_workspace_membership,
+    create_workspace_membership, delete_workspace_membership, list_workspace_memberships,
+    update_workspace_membership,
 };
-
-/// Lists workspaces the authenticated caller may access through Auth Service.
-pub(crate) async fn list_workspaces(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::GET,
-        "/v1/workspaces",
-        None,
-    )
-    .await
-}
-
-/// Reads a single Workspace the authenticated caller may access through Auth Service.
-pub(crate) async fn get_workspace(
-    State(state): State<Arc<AppState>>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::GET,
-        &workspace_path(&workspace_id),
-        None,
-    )
-    .await
-}
-
-/// Lists persisted memberships for a Workspace after Auth Service confirms owner access.
-pub(crate) async fn list_workspace_memberships(
-    State(state): State<Arc<AppState>>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::GET,
-        &membership_path(&workspace_id, None),
-        None,
-    )
-    .await
-}
-
-/// Adds a persisted Workspace membership through the private Auth Service boundary.
-pub(crate) async fn create_workspace_membership(
-    State(state): State<Arc<AppState>>,
-    Path(workspace_id): Path<String>,
-    headers: HeaderMap,
-    Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::POST,
-        &membership_path(&workspace_id, None),
-        Some(request),
-    )
-    .await
-}
-
-/// Changes a persisted Workspace membership role through Auth Service.
-pub(crate) async fn update_workspace_membership(
-    State(state): State<Arc<AppState>>,
-    Path((workspace_id, user_id)): Path<(String, String)>,
-    headers: HeaderMap,
-    Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::PATCH,
-        &membership_path(&workspace_id, Some(&user_id)),
-        Some(request),
-    )
-    .await
-}
-
-/// Removes a persisted Workspace membership through Auth Service.
-pub(crate) async fn delete_workspace_membership(
-    State(state): State<Arc<AppState>>,
-    Path((workspace_id, user_id)): Path<(String, String)>,
-    headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
-    proxy_workspace_request(
-        &state,
-        &headers,
-        reqwest::Method::DELETE,
-        &membership_path(&workspace_id, Some(&user_id)),
-        None,
-    )
-    .await
-}
+pub(crate) use reads::{__path_get_workspace, __path_list_workspaces, get_workspace, list_workspaces};

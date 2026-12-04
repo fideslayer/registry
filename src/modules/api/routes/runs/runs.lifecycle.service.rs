@@ -1,133 +1,38 @@
-use axum::http::HeaderMap;
-
 use super::{
-    create_run_for_flow, empty_to_none, load_flow, load_run, now_iso, require_system_action,
-    required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions, ReviewRequest, Run,
-    RunStatus, RunTrigger, StartRunRequest, StoredRun, Value,
+    create_stored_run_for_flow, empty_to_none, load_flow, normalized_system_id, now_iso,
+    required_flow_system_id, save_run, ApiError, AppState, CreateRunForFlowRequest,
+    CreateRunOptions, ExecuteRunRequest, ReviewRequest, Run, RunExecutionTarget, RunStatus,
+    StepStatus, StoredRun, SubmitRunResultRequest, Value,
 };
-use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 
-#[cfg(test)]
-#[path = "runs.lifecycle.service_tests.rs"]
-mod runs_lifecycle_service_tests;
+/// Provides archive and restore lifecycle operations.
+#[path = "runs.lifecycle.archival.rs"]
+mod runs_lifecycle_archival;
+/// Provides manual lifecycle-run creation.
+#[path = "runs.lifecycle.creation.rs"]
+mod runs_lifecycle_creation;
+/// Provides local-agent execution handoff operations.
+#[path = "runs.lifecycle.execution.rs"]
+mod runs_lifecycle_execution;
+/// Persists lifecycle mutations.
+#[path = "runs.lifecycle.persistence.rs"]
+mod runs_lifecycle_persistence;
+/// Provides local-agent result submission operations.
+#[path = "runs.lifecycle.result.rs"]
+mod runs_lifecycle_result;
+/// Provides lifecycle review operations.
+#[path = "runs.lifecycle.review.rs"]
+mod runs_lifecycle_review;
+/// Provides manager stop operations.
+#[path = "runs.lifecycle.stop.rs"]
+mod runs_lifecycle_stop;
+/// Applies manager stop outcomes.
+#[path = "runs.lifecycle.stop_outcome.rs"]
+mod runs_lifecycle_stop_outcome;
 
-/// Authorizes and starts a manual run for a Flow.
-pub(crate) async fn start_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    flow_id: String,
-    request: Option<StartRunRequest>,
-) -> Result<Run, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
-    let environment_key = request.and_then(|request| empty_to_none(request.environment_key));
-    let system_id = required_flow_system_id(&flow)?;
-    require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
-
-    let stored = create_run_for_flow(
-        state,
-        &flow,
-        CreateRunOptions {
-            trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
-            environment_key,
-        },
-    )
-    .await?;
-    Ok(stored.run)
-}
-
-/// Authorizes, asks the manager to stop, and persists the stopped run.
-pub(crate) async fn stop_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: String,
-) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
-    let result = match state
-        .client
-        .post(format!("{}/stop", state.settings.manager_base_url))
-        .json(&serde_json::json!({}))
-        .send()
-        .await
-    {
-        Ok(response) if response.status().is_success() => Ok(response.json::<Value>().await?),
-        Ok(response) => Err(format!("HTTP {}", response.status())),
-        Err(error) => Err(error.to_string()),
-    };
-    apply_manager_stop_result(&mut stored, result);
-    save_stored_run(state, &stored)?;
-    Ok(stored.run)
-}
-
-/// Applies the manager stop outcome while preserving the historical error behavior.
-fn apply_manager_stop_result(stored: &mut StoredRun, result: Result<Value, String>) {
-    match result {
-        Ok(result) => {
-            stored.manager_current = None;
-            stored.manager_last_result = Some(result);
-            stored.run.status = RunStatus::Stopped;
-            stored.run.finished_at.get_or_insert_with(now_iso);
-        }
-        Err(error) => {
-            stored.run.status = RunStatus::Stopped;
-            stored.run.report = Some(format!("manager stop failed: {error}"));
-            stored.run.finished_at.get_or_insert_with(now_iso);
-        }
-    }
-}
-
-/// Authorizes and records a review decision for a run.
-pub(crate) async fn review_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: String,
-    request: ReviewRequest,
-) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::ViewReport).await?;
-    stored.run.review_decision = Some(request.decision);
-    stored.run.review_note = empty_to_none(request.note);
-    stored.run.reviewed_at = Some(now_iso());
-    save_stored_run(state, &stored)?;
-    Ok(stored.run)
-}
-
-/// Authorizes and archives a run.
-pub(crate) async fn archive_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: String,
-) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::ViewReport).await?;
-    stored.run.archived_at.get_or_insert_with(now_iso);
-    save_stored_run(state, &stored)?;
-    Ok(stored.run)
-}
-
-/// Authorizes and restores an archived run.
-pub(crate) async fn unarchive_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: String,
-) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::ViewReport).await?;
-    stored.run.archived_at = None;
-    save_stored_run(state, &stored)?;
-    Ok(stored.run)
-}
-
-async fn load_authorized_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    run_id: &str,
-    action: SystemAction,
-) -> Result<StoredRun, ApiError> {
-    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
-    require_system_action(state, headers, required_flow_system_id(&flow)?, action).await?;
-    Ok(stored)
-}
-
-fn save_stored_run(state: &AppState, stored: &StoredRun) -> Result<(), ApiError> {
-    state.with_db(|db| save_run(db, stored))
-}
+pub(crate) use runs_lifecycle_archival::{archive_run, unarchive_run};
+pub(crate) use runs_lifecycle_creation::create_manual_run_for_flow;
+pub(crate) use runs_lifecycle_execution::execute_run;
+pub(crate) use runs_lifecycle_result::{apply_run_result, submit_run_result};
+pub(crate) use runs_lifecycle_review::review_run;
+pub(crate) use runs_lifecycle_stop::stop_run;

@@ -1,94 +1,17 @@
-use std::sync::Arc;
+/// System read endpoint operations.
+#[path = "systems.controller.reads.rs"]
+mod reads;
+/// System mutation endpoint operations.
+#[path = "systems.controller.mutations.rs"]
+mod mutations;
 
-use axum::{
-    extract::{Path, Query, State},
-    http::{HeaderMap, StatusCode},
-    Json,
+pub(crate) use super::systems_contracts::{
+    CreateSystemRequest, PrGateApproval, System, UpdateSystemRequest,
 };
-use serde::{Deserialize, Serialize};
-
-use super::systems_service::{
-    create_system as create_system_service, delete_system as delete_system_service,
-    get_system as get_system_service, list_visible_systems, update_system as update_system_service,
+#[cfg(test)]
+pub(crate) use super::systems_contracts::ListSystemsQuery;
+pub(crate) use mutations::{
+    __path_create_system, __path_delete_system, __path_update_system, create_system, delete_system,
+    update_system,
 };
-use crate::modules::api::service::{ApiError, AppState};
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct CreateSystemRequest {
-    pub(crate) name: String,
-    pub(crate) workspace_id: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct UpdateSystemRequest {
-    pub(crate) name: String,
-}
-
-#[derive(Debug, Serialize)]
-pub(crate) struct System {
-    pub(crate) id: String,
-    pub(crate) name: String,
-    pub(crate) workspace_id: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct ListSystemsQuery {
-    pub(crate) workspace_id: Option<String>,
-}
-
-/// Lists only persisted Systems that the authenticated principal may view.
-pub(crate) async fn list_systems(
-    State(state): State<Arc<AppState>>,
-    Query(query): Query<ListSystemsQuery>,
-    headers: HeaderMap,
-) -> Result<Json<Vec<System>>, ApiError> {
-    Ok(Json(
-        list_visible_systems(&state, &headers, query.workspace_id.as_deref()).await?,
-    ))
-}
-
-/// Reads one persisted System only after Auth Service authorizes its workspace.
-pub(crate) async fn get_system(
-    State(state): State<Arc<AppState>>,
-    Path(system_id): Path<String>,
-    headers: HeaderMap,
-) -> Result<Json<System>, ApiError> {
-    Ok(Json(
-        get_system_service(&state, &headers, &system_id).await?,
-    ))
-}
-
-/// Persists Registry-owned System data after Auth Service authorizes its workspace.
-pub(crate) async fn create_system(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-    Json(request): Json<CreateSystemRequest>,
-) -> Result<Json<System>, ApiError> {
-    Ok(Json(
-        create_system_service(&state, &headers, request).await?,
-    ))
-}
-
-/// Updates one Registry-owned System after Auth Service authorizes its persisted workspace.
-pub(crate) async fn update_system(
-    State(state): State<Arc<AppState>>,
-    Path(system_id): Path<String>,
-    headers: HeaderMap,
-    Json(request): Json<UpdateSystemRequest>,
-) -> Result<Json<System>, ApiError> {
-    Ok(Json(
-        update_system_service(&state, &headers, &system_id, request).await?,
-    ))
-}
-
-/// Deletes one Registry-owned System after Auth Service authorizes its persisted workspace.
-pub(crate) async fn delete_system(
-    State(state): State<Arc<AppState>>,
-    Path(system_id): Path<String>,
-    headers: HeaderMap,
-) -> Result<StatusCode, ApiError> {
-    if !delete_system_service(&state, &headers, &system_id).await? {
-        return Err(ApiError::NotFound);
-    }
-    Ok(StatusCode::NO_CONTENT)
-}
+pub(crate) use reads::{__path_get_system, __path_list_systems, get_system, list_systems};

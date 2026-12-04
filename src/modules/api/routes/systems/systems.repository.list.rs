@@ -1,0 +1,46 @@
+use sea_query::{Alias, Expr, ExprTrait, Func, Order};
+
+use super::systems_repository_projection::{system_from_row, system_select};
+use super::super::systems_route::System;
+use crate::modules::api::{
+    query::query_map,
+    service::{ApiError, AppState},
+};
+
+/// Loads all persisted Registry Systems in stable display order.
+pub(crate) fn load_systems(state: &AppState) -> Result<Vec<System>, ApiError> {
+    state.with_db(|db| {
+        query_map(
+            db,
+            system_select()
+                .order_by_expr(
+                    Expr::FunctionCall(Func::lower(Expr::col(Alias::new("name")))),
+                    Order::Asc,
+                )
+                .order_by(Alias::new("id"), Order::Asc)
+                .to_owned(),
+            system_from_row,
+        )
+    })
+}
+
+/// Loads persisted Systems for one Workspace in stable display order.
+pub(crate) fn load_systems_for_workspace(
+    state: &AppState,
+    workspace_id: &str,
+) -> Result<Vec<System>, ApiError> {
+    state.with_db(|db| {
+        query_map(
+            db,
+            system_select()
+                .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id))
+                .order_by_expr(
+                    Expr::FunctionCall(Func::lower(Expr::col(Alias::new("name")))),
+                    Order::Asc,
+                )
+                .order_by(Alias::new("id"), Order::Asc)
+                .to_owned(),
+            system_from_row,
+        )
+    })
+}

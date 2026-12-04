@@ -1,7 +1,26 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+use super::{EnvironmentRef, RunStatus};
+
+#[path = "runs.execution_target.rs"]
+/// Defines the Run execution-target contract.
+mod execution_target;
+
+pub use execution_target::RunExecutionTarget;
+
+#[path = "runs.review.rs"]
+/// Defines review and trigger states for Run contracts.
+mod review;
+
+#[path = "runs.result_step.rs"]
+/// Defines step results that local agents submit for a Run.
+mod result_step;
+pub use result_step::{RunStepResult, StepStatus};
+
+pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
+
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
     /// Id value for this API data type.
@@ -21,11 +40,14 @@ pub struct Run {
     pub(crate) report: Option<String>,
     #[serde(default)]
     /// Structured report answers returned by the runtime agent.
+    #[schema(value_type = Object)]
     pub(crate) report_answers: Option<Value>,
     /// Blocked bucket value for this API data type.
     pub(crate) blocked_bucket: Option<String>,
     /// Review decision value for this API data type.
     pub(crate) review_decision: Option<ReviewDecision>,
+    /// Who recorded the review decision; absent for Runs never reviewed or reviewed before this field.
+    pub(crate) reviewer_kind: Option<ReviewerKind>,
     /// Review note value for this API data type.
     pub(crate) review_note: Option<String>,
     /// Created at value for this API data type.
@@ -37,98 +59,33 @@ pub struct Run {
     /// Archived at value for this API data type.
     pub(crate) archived_at: Option<String>,
     #[serde(default)]
+    /// Soft-deletion timestamp; deleted Runs are not returned by product APIs.
+    pub(crate) deleted_at: Option<String>,
+    #[serde(default)]
     /// Source that created the run.
     pub(crate) trigger: RunTrigger,
     #[serde(default)]
-    /// Owning schedule id when this was a scheduled run.
-    pub(crate) schedule_id: Option<String>,
+    /// Explicit System-scoped deployment Environment for the application under
+    /// test. This identifies target context only; it never selects the agent
+    /// runtime, container, or execution location.
+    pub(crate) environment: Option<EnvironmentRef>,
     #[serde(default)]
-    /// Scheduled occurrence timestamp when this was a scheduled run.
-    pub(crate) scheduled_for: Option<String>,
+    /// Explicit agent execution layer selected only after the target environment
+    /// has been chosen. This controls where the agent runs, not what deployment
+    /// or prompt context it tests.
+    pub(crate) execution_target: Option<RunExecutionTarget>,
+    /// Verification steps reported by a local agent; set once.
     #[serde(default)]
-    /// Environment selected for this run.
-    pub(crate) environment_key: Option<String>,
+    pub(crate) steps: Option<Vec<RunStepResult>>,
+    /// Evidence strength derived from the submitted steps.
+    #[serde(default)]
+    pub(crate) evidence_strength: Option<String>,
 }
 
-#[derive(Debug, Copy, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-/// Run trigger sources used by the product API server.
-pub enum RunTrigger {
-    /// User-started run.
-    #[default]
-    Manual,
-    /// Scheduler-started run.
-    Scheduled,
-}
+pub(crate) use super::stored_types::StoredRun;
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-/// Run status states used by the product API server.
-pub enum RunStatus {
-    /// Initializing state for this API enum.
-    Initializing,
-    /// Running state for this API enum.
-    Running,
-    /// Done state for this API enum.
-    Done,
-    /// Blocked state for this API enum.
-    Blocked,
-    /// Stopped state for this API enum.
-    Stopped,
-    /// Failed state for this API enum.
-    Failed,
-}
+#[path = "runs.agent_result_decoding.rs"]
+/// Isolates legacy agent-result decoding from run data contracts.
+mod agent_result_decoding;
 
-#[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-/// Review decision states used by the product API server.
-pub enum ReviewDecision {
-    /// Pass state for this API enum.
-    Pass,
-    /// Block state for this API enum.
-    Block,
-    /// Exception state for this API enum.
-    Exception,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-/// Stored run data used by the product API server.
-pub struct StoredRun {
-    #[serde(flatten)]
-    /// Run value for this API data type.
-    pub(crate) run: Run,
-    /// Manager current value for this API data type.
-    pub(crate) manager_current: Option<Value>,
-    /// Manager last result value for this API data type.
-    pub(crate) manager_last_result: Option<Value>,
-    /// Manager langsmith value for this API data type.
-    pub(crate) manager_langsmith: Option<Value>,
-    #[serde(default)]
-    /// Adapter-owned trace identifier for the run.
-    pub(crate) trace_id: Option<String>,
-    #[serde(default)]
-    /// W3C traceparent propagated from the adapter into the harness.
-    pub(crate) traceparent: Option<String>,
-    #[serde(default)]
-    /// Harness job identifier correlated by the adapter.
-    pub(crate) harness_job_id: Option<String>,
-    #[serde(default)]
-    /// Merged child-agent results reported by the runtime harness.
-    pub(crate) child_results: Option<Value>,
-}
-
-/// Deserialize agent result operation for the product API server.
-fn deserialize_agent_result<'de, D>(deserializer: D) -> Result<Option<f64>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let value = Option::<Value>::deserialize(deserializer)?;
-    Ok(value.and_then(|value| match value {
-        Value::Number(number) => number
-            .as_f64()
-            .filter(|score| (0.0..=1.0).contains(score) && score.is_finite()),
-        Value::String(status) if status == "pass" => Some(1.0),
-        Value::String(status) if status == "failed" => Some(0.0),
-        _ => None,
-    }))
-}
+use agent_result_decoding::deserialize_agent_result;

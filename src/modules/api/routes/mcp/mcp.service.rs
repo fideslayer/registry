@@ -1,35 +1,7 @@
-use serde_json::json;
-
-use super::{ApiError, McpTool, Settings};
-
-/// Read-only MCP tools enabled by default.
-const READONLY_TOOLS: &[(&str, &str, bool)] = &[
-    ("list_flows", "List configured QA flows.", false),
-    ("get_flow", "Read one configured QA flow by flow_id.", false),
-    ("get_run_status", "Read one run status by run_id.", false),
-    ("get_run_report", "Read one run Report by run_id.", false),
-    (
-        "list_run_evidence",
-        "List one run Evidence Bundle artifacts by run_id.",
-        false,
-    ),
-];
-
-/// Mutating MCP tools enabled only with explicit auth configuration.
-const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
-    ("start_run", "Start a flow run by flow_id.", true),
-    (
-        "record_review_decision",
-        "Record a pass, block, or exception review decision for a run.",
-        true,
-    ),
-    ("stop_run", "Stop a running run by run_id.", true),
-    (
-        "retry_run",
-        "Start a retry run for the same flow as an existing run.",
-        true,
-    ),
-];
+use super::{
+    mcp_tool_catalog::{MUTATING_TOOLS, READONLY_TOOLS}, mcp_tool_contracts::mcp_tool_contract,
+    ApiError, McpTool, Settings,
+};
 
 /// Validates centralized MCP configuration before the API starts.
 pub(crate) fn validate_mcp_settings(settings: &Settings) -> Result<(), ApiError> {
@@ -51,59 +23,19 @@ pub(crate) fn mcp_tools(settings: &Settings) -> Vec<McpTool> {
     let mut tools = Vec::new();
     if settings.mcp_readonly_tools_enabled {
         tools.extend(
-            READONLY_TOOLS
-                .iter()
-                .map(|(name, description, mutating)| mcp_tool(name, description, *mutating)),
+            READONLY_TOOLS.iter().map(|(name, description, mutating)| {
+                mcp_tool_contract(name, description, *mutating)
+            }),
         );
     }
     if settings.mcp_mutating_tools_enabled {
         tools.extend(
-            MUTATING_TOOLS
-                .iter()
-                .map(|(name, description, mutating)| mcp_tool(name, description, *mutating)),
+            MUTATING_TOOLS.iter().map(|(name, description, mutating)| {
+                mcp_tool_contract(name, description, *mutating)
+            }),
         );
     }
     tools
-}
-
-/// Builds one MCP tool descriptor with the arguments used by its dispatcher.
-fn mcp_tool(name: &'static str, description: &'static str, mutating: bool) -> McpTool {
-    McpTool {
-        name,
-        description,
-        input_schema: input_schema(name),
-        mutating,
-    }
-}
-
-/// Builds the JSON Schema for one `FidesLayer` MCP tool.
-fn input_schema(name: &str) -> serde_json::Value {
-    let required = match name {
-        "get_run_report" | "get_run_status" | "list_run_evidence" | "stop_run" | "retry_run" => {
-            vec!["run_id"]
-        }
-        "get_flow" | "start_run" => vec!["flow_id"],
-        "record_review_decision" => vec!["run_id", "decision"],
-        _ => Vec::new(),
-    };
-    let properties = match name {
-        "get_flow" | "start_run" => json!({ "flow_id": { "type": "string" } }),
-        "get_run_report" | "get_run_status" | "list_run_evidence" | "stop_run" | "retry_run" => {
-            json!({ "run_id": { "type": "string" } })
-        }
-        "record_review_decision" => json!({
-            "run_id": { "type": "string" },
-            "decision": { "type": "string", "enum": ["pass", "block", "exception"] },
-            "note": { "type": "string" }
-        }),
-        _ => json!({}),
-    };
-    json!({
-        "type": "object",
-        "properties": properties,
-        "required": required,
-        "additionalProperties": false
-    })
 }
 
 /// Returns enabled centralized MCP tool names.

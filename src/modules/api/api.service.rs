@@ -1,179 +1,34 @@
 #![allow(clippy::pub_use, reason = "service module exports API entry types")]
-#![allow(
-    clippy::missing_docs_in_private_items,
-    reason = "module wiring is self-describing"
-)]
-
-use std::sync::Arc;
-
-use axum::{
-    body::Body,
-    extract::{Path as AxumPath, State},
-    http::{header, HeaderMap},
-    response::Response,
-    Json,
-};
-use serde_json::Value;
-use uuid::Uuid;
-
-#[path = "api.error.rs"]
-mod api_error;
-#[path = "routes/artifacts/artifacts.controller.rs"]
-mod artifacts_route;
-#[path = "api.comparison.rs"]
-mod comparison;
-#[path = "api.comparison.helpers.rs"]
-mod comparison_helpers;
-#[path = "routes/evidence/comparison.types.rs"]
-mod comparison_types;
-#[path = "api.database_thread.rs"]
-mod database_thread;
-#[path = "routes/evidence/evidence.adapter_status.rs"]
-mod evidence_adapter_status;
-#[path = "routes/evidence/evidence.artifacts.rs"]
-mod evidence_artifacts;
-#[path = "routes/evidence/evidence.langsmith.rs"]
-mod evidence_langsmith;
-#[path = "routes/evidence/evidence.progress.rs"]
-mod evidence_progress;
-#[path = "routes/evidence/evidence.report.rs"]
-mod evidence_report;
-#[path = "routes/evidence/evidence.report_text.rs"]
-mod evidence_report_text;
-#[path = "routes/evidence/evidence.controller.rs"]
-mod evidence_route;
-#[path = "routes/evidence/evidence.service.rs"]
-mod evidence_service;
-#[path = "routes/evidence/evidence.trace.rs"]
-mod evidence_trace;
-#[path = "routes/evidence/evidence.types.rs"]
-mod evidence_types;
-#[path = "routes/flows/create/controller.rs"]
-mod flows_create_controller;
-#[path = "routes/flows/create/service.rs"]
-mod flows_create_service;
-#[path = "routes/flows/list/controller.rs"]
-mod flows_list_controller;
-#[path = "routes/flows/list/service.rs"]
-mod flows_list_service;
-#[path = "routes/flows/flows.shared.rs"]
-pub(crate) mod flows_route_service;
-#[path = "routes/flows/update.controller.rs"]
-mod flows_update_controller;
-#[path = "routes/flows/update.service.rs"]
-mod flows_update_service;
-#[path = "routes/health/health.controller.rs"]
-mod health_route;
-#[path = "routes/mcp/mcp.authorization.rs"]
-mod mcp_authorization;
-#[path = "routes/mcp/mcp.context.rs"]
-mod mcp_context;
-#[path = "routes/mcp/mcp.read_tools.rs"]
-mod mcp_read_tools;
-#[path = "routes/mcp/mcp.controller.rs"]
-mod mcp_route;
-#[path = "routes/mcp/mcp.service.rs"]
-mod mcp_service;
-#[path = "routes/mcp/mcp.tools.rs"]
-mod mcp_tools_impl;
-#[path = "routes/mcp/mcp.types.rs"]
-mod mcp_types;
-#[path = "api.parallel.rs"]
-/// Parallel-agent review helpers for the product API service.
-mod parallel;
-#[path = "api.parallel.policy.rs"]
-mod parallel_policy;
-#[path = "routes/parallel/parallel.types.rs"]
-mod parallel_types;
-#[path = "routes/routes.service.rs"]
-mod routes_service;
-#[path = "routes/routes.state.rs"]
-mod routes_state;
-#[path = "routes/runs/runs.adapter.rs"]
-mod run_adapter_types;
-#[path = "routes/runs/runs.create.service.rs"]
-mod run_create_service;
-#[path = "routes/runs/runs.service.rs"]
-mod run_request_types;
-#[path = "routes/runs/runs.state.rs"]
-mod run_state_service;
-#[path = "routes/runs/runs.types.rs"]
-mod run_types;
-#[path = "routes/runs/runs.lifecycle.controller.rs"]
-mod runs_lifecycle;
-#[path = "routes/runs/runs.lifecycle.service.rs"]
-mod runs_lifecycle_service;
-#[path = "routes/runs/runs.list.service.rs"]
-pub(crate) mod runs_list_service;
-#[path = "routes/runs/runs.controller.rs"]
-mod runs_route;
-#[path = "routes/runs/runs.startup.service.rs"]
-mod runs_startup;
-#[path = "routes/runs/runs.status.service.rs"]
-mod runs_status;
-#[path = "routes/schedules/schedules.process.rs"]
-mod schedules_process;
-#[path = "routes/schedules/schedules.controller.rs"]
-mod schedules_route;
-#[path = "routes/schedules/schedules.service.rs"]
-mod schedules_service;
-#[path = "routes/schedules/schedules.time.rs"]
-mod schedules_time;
-#[path = "routes/schedules/schedules.types.rs"]
-mod schedules_types;
-#[path = "routes/settings/settings.controller.rs"]
-mod settings_route;
-#[path = "routes/settings/settings.service.rs"]
-mod settings_service;
-#[path = "routes/settings/settings.types.rs"]
-mod settings_types;
-#[path = "routes/storage/mod.rs"]
-mod storage_service;
-#[path = "system_access.rs"]
-mod system_access;
-#[path = "routes/system_members/mod.rs"]
-mod system_members;
-#[path = "routes/systems/systems.authorization.rs"]
-pub(crate) mod systems_authorization;
-#[path = "routes/systems/systems.create.rs"]
-pub(crate) mod systems_create;
-#[path = "routes/systems/systems.repository.rs"]
-pub(crate) mod systems_repository;
-#[path = "routes/systems/systems.controller.rs"]
-mod systems_route;
-#[path = "routes/systems/systems.service.rs"]
-pub(crate) mod systems_service;
-#[path = "routes/token_attribute_profile.rs"]
-mod token_attribute_profile;
-#[path = "routes/evidence/trace.types.rs"]
-mod trace_types;
-#[path = "user_management.rs"]
-mod user_management;
-#[path = "user_management.settings.rs"]
-mod user_management_settings;
-#[path = "routes/validations/create/controller.rs"]
-mod validations_create_controller;
-#[path = "routes/validations/create/service.rs"]
-mod validations_create_service;
-#[path = "routes/validations/list/controller.rs"]
-mod validations_list_controller;
-#[path = "routes/validations/list/service.rs"]
-mod validations_list_service;
-#[path = "routes/validations/validations.requirements.rs"]
-mod validations_requirements;
-#[path = "routes/validations/validations.shared.rs"]
-pub(crate) mod validations_shared;
-#[path = "routes/validations/validations.start.rs"]
-mod validations_start;
-#[path = "routes/validations/validations.synthesis.rs"]
-mod validations_synthesis;
-#[path = "routes/validations/validations.types.rs"]
-mod validations_types;
-#[path = "routes/workspaces/workspaces.proxy.rs"]
-pub(crate) mod workspaces_proxy;
-#[path = "routes/workspaces/workspaces.controller.rs"]
-mod workspaces_route;
-#[path = "routes/workspaces/workspaces.writes.rs"]
-mod workspaces_writes;
-
-include!("api.exports.rs");
+include!("api.service_route_foundations.rs");
+include!("api.service_domain_registrations.rs");
+#[path = "routes/runs/runs.query.rs"]
+/// Provides typed contracts for Run listing query filters.
+pub(crate) mod runs_query;
+pub(crate) use run_suite_registrations::*;
+#[path = "api.service_evidence_type_registrations.rs"]
+/// Registers named evidence response-contract responsibilities.
+mod evidence_type_registrations;
+include!("api.service_workspace_registrations.rs");
+#[path = "routes/routes.github_app_auth.rs"]
+/// Reads GitHub App settings and signs its JWT.
+pub(crate) mod github_app_auth;
+#[path = "routes/routes.github_app_check_body.rs"]
+/// Maps verdicts to check-run bodies.
+pub(crate) mod github_app_check_body;
+#[path = "routes/routes.github_app_checks.rs"]
+/// Publishes the `FidesLayer` `validation` check run through the GitHub App.
+pub(crate) mod github_app_checks;
+#[path = "routes/routes.github_app_http.rs"]
+/// Sends the GitHub App REST calls that create a check run.
+pub(crate) mod github_app_http;
+#[path = "routes/routes.github_app_pending_check.rs"]
+/// Finds the verdict and System repository link that a check run publishes.
+pub(crate) mod github_app_pending_check;
+#[cfg(test)]
+#[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
+/// Verifies documented response statuses for lifecycle Run operations.
+mod runs_lifecycle_openapi_tests;
+#[cfg(test)]
+#[path = "routes/runs/runs.list_openapi_tests.rs"]
+/// Verifies documented optional query filters for the Run listing operation.
+mod runs_list_openapi_tests;

@@ -1,6 +1,6 @@
 use super::ApiError;
 
-/// Runs a synchronous PostgreSQL operation outside Tokio runtime context.
+/// Runs a synchronous `PostgreSQL` operation outside Tokio runtime context.
 ///
 /// `postgres::Client` owns an internal Tokio runtime and calls `block_on` while
 /// querying. Axum handlers already execute inside Tokio, so the operation must
@@ -12,7 +12,7 @@ where
     T: Send,
 {
     std::thread::scope(|scope| {
-        scope.spawn(operation).join().map_err(|_| {
+        scope.spawn(operation).join().map_err(|_panic| {
             ApiError::Configuration("database operation worker panicked".to_string())
         })?
     })

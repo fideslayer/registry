@@ -1,0 +1,43 @@
+//! Serves the GitHub Action gate: the verdict of a System's newest Runs for one commit.
+//! The System comes from the path. The repository comes only from the verified token.
+
+#[path = "systems.pr_validations.auth.rs"]
+/// Verifies the GitHub Actions bearer token through Auth Service.
+mod auth;
+#[path = "systems.pr_validations.controller.rs"]
+/// HTTP handler for the pull request validation verdict.
+mod controller;
+#[path = "systems.pr_validations.service.rs"]
+/// Verdict lookup for one System and commit.
+pub(crate) mod service;
+#[path = "systems.pr_validations.sha.rs"]
+/// Validates the pull request head commit id.
+mod head_sha;
+#[path = "systems.pr_validations.status.rs"]
+/// Maps Run state and review decisions to gate verdicts.
+mod status;
+#[path = "systems.pr_validations.storage.rs"]
+/// Run lookup for one repository identity and commit.
+mod storage;
+
+pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
+pub(crate) use status::Verdict;
+
+#[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+/// Query string that names the pull request head commit.
+pub(crate) struct PrValidationQuery {
+    /// Pull request head commit: 40 lowercase hexadecimal characters.
+    pub(crate) sha: Option<String>,
+}
+
+#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
+/// Gate verdict for one System and commit.
+pub(crate) struct PrValidation {
+    /// Gate verdict. Only `approved` passes the gate.
+    pub(crate) status: Verdict,
+    /// Run that produced the verdict.
+    pub(crate) run_id: String,
+    /// Report location. Null until Registry has a web base URL setting.
+    pub(crate) report_url: Option<String>,
+}

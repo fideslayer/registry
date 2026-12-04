@@ -1,46 +1,6 @@
-use chrono::Utc;
 use serde_json::Value;
 
-use super::{agent_policy, EnvironmentSettings, Flow, Run};
-
-/// Startup task operation for the product API server.
-pub(crate) fn startup_task(flow: &Flow, run: &Run, settings: &EnvironmentSettings) -> Value {
-    let environment = selected_environment(settings, run);
-    let environment_prompt = environment.map(|item| item.prompt.as_str());
-    let system_name = environment.and_then(|item| item.system_name.as_deref());
-    serde_json::json!({
-        "prompt": task_prompt(environment_prompt, &flow.skill),
-        "environment_key": run.environment_key,
-        "system_name": system_name,
-        "environment_prompt": environment_prompt,
-        "agent_policy": agent_policy(flow, run),
-
-        "flow_id": flow.id,
-        "flow_name": flow.name,
-        "run_id": run.id,
-        "artifacts_dir": "/artifacts",
-        "trace_context": adapter_trace_context(flow, run)
-    })
-}
-
-/// Select the run environment prompt when the run explicitly chose an environment.
-fn selected_environment<'settings>(
-    settings: &'settings EnvironmentSettings,
-    run: &Run,
-) -> Option<&'settings super::SystemEnvironment> {
-    run.environment_key
-        .as_deref()
-        .and_then(|key| settings.environments.get(key))
-        .or_else(|| settings.environments.values().next())
-}
-
-/// Build the task prompt by prepending the selected environment instruction.
-fn task_prompt(environment_prompt: Option<&str>, skill: &str) -> String {
-    match environment_prompt {
-        Some(prompt) if !prompt.trim().is_empty() => format!("{}\n\n{skill}", prompt.trim()),
-        _ => skill.to_string(),
-    }
-}
+use super::{Flow, Run};
 
 /// Adapter trace context operation for the product API server.
 pub(crate) fn adapter_trace_context(flow: &Flow, run: &Run) -> Value {
@@ -73,7 +33,7 @@ pub(crate) fn adapter_traceparent(run_id: &str) -> String {
 
 /// Now iso operation for the product API server.
 pub(crate) fn now_iso() -> String {
-    Utc::now().to_rfc3339()
+    crate::modules::api::clock::now_rfc3339()
 }
 
 /// Empty to none operation for the product API server.

@@ -1,9 +1,12 @@
 use serde_json::Value;
 
 use super::{
-    create_run_for_flow, load_flow, review_run_state, stop_run_state, ApiError, AppState,
-    CreateRunOptions, GatewayPrincipal, McpError, ReviewDecision, RunTrigger,
+    create_stored_run_for_flow, load_flow, required_flow_system_id, review_run_state,
+    stop_run_state, AppState, CreateRunOptions, EnvironmentRef, GatewayPrincipal, McpError,
+    ReviewDecision,
 };
+use super::mcp_arguments::{api_error, arg_str, opt_arg_str};
+pub(crate) use super::mcp_errors::mcp_error;
 
 /// Handles a previously authorized MCP tool call.
 pub(crate) async fn mcp_tool_call(
@@ -16,8 +19,9 @@ pub(crate) async fn mcp_tool_call(
         "list_flows" | "get_flow" | "get_run_status" | "get_run_report" | "list_run_evidence" => {
             super::mcp_read_tool(state, name, args, principal)?
         }
-        "start_run" => start_run_tool(state, args).await?,
+        "create_run_for_flow" => create_run_for_flow_tool(state, args).await?,
         "record_review_decision" => review_tool(state, args)?,
+        "submit_run_result" => super::mcp_submit_result::submit_result_tool(state, args, principal)?,
         "stop_run" => stop_tool(state, args)?,
         "retry_run" => retry_run_tool(state, args).await?,
         _ => return Err(mcp_error(-32601, "unknown or disabled MCP tool")),
@@ -25,25 +29,26 @@ pub(crate) async fn mcp_tool_call(
     Ok(serde_json::json!({ "content": [{ "type": "json", "json": content }] }))
 }
 
-/// Starts one manual run through MCP.
-async fn start_run_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
+/// Creates one ready manual Run through MCP without launching an agent.
+async fn create_run_for_flow_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     let flow_id = arg_str(args, "flow_id")?;
     let flow = state
         .with_db(|db| load_flow(db, flow_id))
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "flow not found"))?;
-    let stored = create_run_for_flow(
-        state,
-        &flow,
-        CreateRunOptions {
-            trigger: RunTrigger::Manual,
-            schedule_id: None,
-            scheduled_for: None,
-            environment_key: opt_arg_str(args, "environment_key"),
-        },
-    )
-    .await
-    .map_err(|error| api_error(&error))?;
+    let environment = opt_arg_str(args, "environment_key")
+        .map(|key| {
+            EnvironmentRef::parse(
+                required_flow_system_id(&flow).map_err(|error| api_error(&error))?,
+                key,
+            )
+            .map_err(|error: String| mcp_error(-32602, &error))
+        })
+        .transpose()?;
+    let options = CreateRunOptions { environment, github: None };
+    let stored = create_stored_run_for_flow(state, &flow, options)
+        .await
+        .map_err(|error| api_error(&error))?;
     Ok(serde_json::json!({ "run": stored.run }))
 }
 
@@ -56,7 +61,7 @@ async fn retry_run_tool(state: &AppState, args: &Value) -> Result<Value, McpErro
         .ok_or_else(|| mcp_error(-32004, "run not found"))?
         .run
         .flow_id;
-    start_run_tool(state, &serde_json::json!({ "flow_id": flow_id })).await
+    create_run_for_flow_tool(state, &serde_json::json!({ "flow_id": flow_id })).await
 }
 
 /// Records a product review decision through MCP.
@@ -84,33 +89,4 @@ fn stop_tool(state: &AppState, args: &Value) -> Result<Value, McpError> {
     Ok(serde_json::json!({
         "run": stop_run_state(state, run_id).map_err(|error| api_error(&error))?
     }))
-}
-
-/// Extracts a required string argument from MCP tool args.
-fn arg_str<'json>(args: &'json Value, key: &str) -> Result<&'json str, McpError> {
-    args.get(key)
-        .and_then(Value::as_str)
-        .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| mcp_error(-32602, &format!("{key} is required")))
-}
-
-/// Extracts an optional string argument from MCP tool args.
-fn opt_arg_str(args: &Value, key: &str) -> Option<String> {
-    args.get(key)
-        .and_then(Value::as_str)
-        .filter(|value| !value.trim().is_empty())
-        .map(ToString::to_string)
-}
-
-/// Converts API errors into MCP JSON-RPC errors.
-fn api_error(error: &ApiError) -> McpError {
-    mcp_error(-32099, &error.to_string())
-}
-
-/// Builds a JSON-RPC error response body.
-pub(crate) fn mcp_error(code: i64, message: &str) -> McpError {
-    McpError {
-        code,
-        message: message.to_string(),
-    }
 }

@@ -1,67 +1,56 @@
-use serde::{Deserialize, Serialize};
+use crate::modules::api::service::{ApiError, Report};
 
 #[cfg(test)]
 #[path = "flows.shared_tests.rs"]
 mod tests;
 
-#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
-/// Flow data used by the product API server.
-pub struct Flow {
-    /// Id value for this API data type.
-    pub(crate) id: String,
-    /// Owning System id. Product authorization is scoped to this shared System resource.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) system_id: Option<String>,
-    /// Name value for this API data type.
-    pub(crate) name: String,
-    /// Reusable instruction that defines the user journey to validate.
-    #[serde(default, alias = "goal")]
-    pub(crate) skill: String,
-    /// Created at value for this API data type.
-    pub(crate) created_at: String,
+/// Rejects blank Flow instructions shared by create, update, and import content paths.
+pub(crate) fn require_flow_instructions(instructions: &str) -> Result<(), ApiError> {
+    if instructions.trim().is_empty() {
+        return Err(ApiError::BadRequest("instructions is required".to_string()));
+    }
+    Ok(())
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
-/// Named System environment startup instruction.
-pub struct SystemEnvironment {
-    /// Stable persisted System identifier used for authorization and relations.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) system_id: Option<String>,
-    /// Product system this environment belongs to, for example a managed website.
-    ///
-    /// This is a backward-compatible display projection, not an authorization key.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) system_name: Option<String>,
-    /// Reusable instruction that tells the agent which target and conditions to test.
-    #[serde(alias = "initial_prompt")]
-    pub(crate) prompt: String,
-    /// Attribute-based access policy for this System boundary.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) access_policy: Option<SystemAccessPolicy>,
+/// Trims and rejects a blank Flow name shared by create, update, and import content paths.
+pub(crate) fn normalized_flow_name(name: &str) -> Result<String, ApiError> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err(ApiError::BadRequest("name is required".to_string()));
+    }
+    Ok(trimmed.to_string())
 }
+
+#[path = "flows.content.rs"]
+/// Provides the shared Flow content constructor/application layer.
+pub(crate) mod content;
 
 #[path = "flows.access.rs"]
+/// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
-pub(crate) use access_policy::SystemAccessPolicy;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
-/// Update flow request data used by the product API server.
-pub struct UpdateFlowRequest {
-    /// Human-readable Flow name.
-    #[schema(min_length = 1)]
-    pub(crate) name: String,
-    /// Reusable instruction the Flow validates.
-    #[schema(min_length = 1)]
-    pub(crate) skill: String,
-}
+#[path = "flowchart.rs"]
+pub(crate) mod flowchart;
 
-#[derive(Debug, Deserialize)]
-/// Create flow request data used by the product API server.
-pub struct CreateFlowRequest {
-    /// Owning System id for this Flow.
-    pub(crate) system_id: Option<String>,
-    /// Name value for this API data type.
-    pub(crate) name: Option<String>,
-    /// Reusable instruction that defines the user journey to validate.
-    pub(crate) skill: String,
+/// Browser-rendered small-screen instruction validation.
+#[path = "instructions_budget.rs"]
+pub(crate) mod instructions_budget;
+
+/// Rejects report links that are unavailable or owned by a different System.
+pub(crate) fn validate_report_ids(
+    report_ids: &[String],
+    system_id: &str,
+    reports: &[Report],
+) -> Result<(), ApiError> {
+    if report_ids.iter().all(|report_id| {
+        reports
+            .iter()
+            .any(|report| report.id == *report_id && report.system_id == system_id)
+    }) {
+        Ok(())
+    } else {
+        Err(ApiError::BadRequest(
+            "report_ids must reference active Reports owned by the Flow System".to_string(),
+        ))
+    }
 }

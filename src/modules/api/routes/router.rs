@@ -2,42 +2,68 @@ use std::sync::Arc;
 
 use axum::{
     http::{header, HeaderValue, Method},
-    routing::{get, patch, post, put},
     Router,
 };
-use tower_http::{
-    cors::{AllowOrigin, CorsLayer},
-    trace::TraceLayer,
-};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 
-use crate::modules::api::service::{
-    archive_run, archive_workspace, artifact, create_flow, create_schedule, create_system,
-    create_system_schedule, create_validation, create_workspace, create_workspace_membership,
-    delete_system, delete_workspace_membership, get_environment_settings, get_evidence, get_flow,
-    get_system, get_token_attribute_profile, get_workspace, health, list_flows, list_runs,
-    list_schedules, list_system_members, list_system_schedules, list_systems, list_validations,
-    list_workspace_memberships, list_workspaces, mcp, pause_schedule, put_token_attribute_profile,
-    remove_system_member, resume_schedule, review_run, start_run, start_validation_runs, stop_run,
-    unarchive_run, update_environment_settings, update_flow, update_system, update_workspace,
-    update_workspace_membership, upsert_system_member, AppState,
-};
+use crate::modules::api::service::AppState;
 
-use super::openapi::{openapi_json, swagger_ui};
+/// Artifact route composition.
+#[path = "artifacts/router.rs"]
+mod artifacts;
+/// Browser client-auth diagnostic route composition.
+#[path = "client_auth_diagnostics/router.rs"]
+mod client_auth_diagnostics;
+/// Flow route composition.
+#[path = "flows/router.rs"]
+mod flows;
+/// Health route composition.
+#[path = "health/router.rs"]
+mod health;
+/// MCP Gateway route composition.
+#[path = "mcp/router.rs"]
+mod mcp;
+/// `OpenAPI` route composition.
+#[path = "openapi/router.rs"]
+mod openapi;
+/// Report route composition.
+#[path = "reports/router.rs"]
+mod reports;
+/// Run route composition.
+#[path = "runs/router.rs"]
+mod runs;
+
+/// Versioned product API route composition.
+#[path = "router.product_api.rs"]
+mod product_api;
+/// `RunSuite` route composition.
+#[path = "run_suites/router.rs"]
+mod run_suites;
+/// Settings route composition.
+#[path = "settings/router.rs"]
+mod settings;
+/// System route composition.
+#[path = "systems/router.rs"]
+mod systems;
+/// Token attribute profile route composition.
+#[path = "token_attribute_profile/router.rs"]
+mod token_attribute_profile;
+/// Workspace route composition.
+#[path = "workspaces/router.rs"]
+mod workspaces;
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
-    let product_router = Router::new().nest("/api/v1", product_api_routes());
+    let product_router = Router::new().nest("/api/v1", product_api::routes());
 
     let cors = cors_layer(&state.settings.cors_allowed_origins);
     product_router
-        .route("/health", get(health))
-        .route("/mcp", post(mcp))
-        .route("/artifacts/{*path}", get(artifact))
-        .route("/api-docs/openapi.json", get(openapi_json))
-        .route("/swagger-ui", get(swagger_ui))
-        .route("/swagger-ui/", get(swagger_ui))
+        .merge(artifacts::router())
+        .merge(health::router())
+        .merge(mcp::router())
+        .merge(openapi::router())
         .layer(cors)
-        .layer(TraceLayer::new_for_http().make_span_with(crate::telemetry::request_span))
+        .layer(crate::telemetry::trace_layer())
         .with_state(state)
 }
 
@@ -60,70 +86,4 @@ pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
         header::CONTENT_TYPE,
         header::HeaderName::from_static("traceparent"),
     ]
-}
-
-/// Builds the canonical versioned product API routes.
-fn product_api_routes() -> Router<Arc<AppState>> {
-    Router::new()
-        .route("/workspaces", get(list_workspaces).post(create_workspace))
-        .route(
-            "/workspaces/{workspace_id}",
-            get(get_workspace).patch(update_workspace),
-        )
-        .route(
-            "/workspaces/{workspace_id}/archive",
-            post(archive_workspace),
-        )
-        .route(
-            "/workspaces/{workspace_id}/memberships",
-            get(list_workspace_memberships).post(create_workspace_membership),
-        )
-        .route(
-            "/workspaces/{workspace_id}/memberships/{user_id}",
-            patch(update_workspace_membership).delete(delete_workspace_membership),
-        )
-        .route("/systems", get(list_systems).post(create_system))
-        .route(
-            "/systems/{system_id}",
-            get(get_system).put(update_system).delete(delete_system),
-        )
-        .route("/flows", get(list_flows).post(create_flow))
-        .route("/flows/{flow_id}", get(get_flow).put(update_flow))
-        .route(
-            "/release-checks",
-            get(list_validations).post(create_validation),
-        )
-        .route(
-            "/validations",
-            get(list_validations).post(create_validation),
-        )
-        .route("/validations/start", post(start_validation_runs))
-        .route(
-            "/settings/environments",
-            get(get_environment_settings).put(update_environment_settings),
-        )
-        .route(
-            "/token-attribute-profile",
-            get(get_token_attribute_profile).put(put_token_attribute_profile),
-        )
-        .route("/systems/{system_id}/members", get(list_system_members))
-        .route(
-            "/systems/{system_id}/schedules",
-            get(list_system_schedules).post(create_system_schedule),
-        )
-        .route(
-            "/systems/{system_id}/members/{user_id}",
-            put(upsert_system_member).delete(remove_system_member),
-        )
-        .route("/schedules", get(list_schedules).post(create_schedule))
-        .route("/schedules/{schedule_id}/pause", post(pause_schedule))
-        .route("/schedules/{schedule_id}/resume", post(resume_schedule))
-        .route("/runs", get(list_runs))
-        .route("/runs/start", post(start_validation_runs))
-        .route("/runs/{flow_id}/start", post(start_run))
-        .route("/runs/{run_id}/evidence", get(get_evidence))
-        .route("/runs/{run_id}/stop", post(stop_run))
-        .route("/runs/{run_id}/review", post(review_run))
-        .route("/runs/{run_id}/archive", post(archive_run))
-        .route("/runs/{run_id}/unarchive", post(unarchive_run))
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src data:; script-src 'nonce-layout'; style-src 'unsafe-inline'" />
+    <style>{{FONTS}}</style>
+  </head>
+  <body><div id="preview" dir="auto" style="width:252px;font:normal 400 16px/24px 'Flow Sans','Flow Hebrew','Flow Devanagari','Flow Emoji',sans-serif;letter-spacing:normal;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;tab-size:4;padding:0;margin:0;border:0;box-sizing:content-box;text-transform:none;text-indent:0;unicode-bidi:plaintext">{{SOURCE}}&#8203;</div><script nonce="layout">
+    Promise.all([
+      document.fonts.load('400 16px "Flow Sans"'),
+      document.fonts.load('400 16px "Flow Hebrew"', 'שלום'),
+      document.fonts.load('400 16px "Flow Devanagari"', 'नमस्ते'),
+      document.fonts.load('400 16px "Flow Emoji"', '👨‍👩‍👧‍👦'),
+    ]).then((fonts) => {
+      if (fonts.some((faces) => faces.length === 0)) return;
+      document.body.dataset.flowRows = Math.round(document.getElementById('preview').getBoundingClientRect().height / 24);
+      document.querySelector('style').remove();
+    });
+  </script></body>
+</html>

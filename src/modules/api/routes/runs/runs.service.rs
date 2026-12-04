@@ -1,23 +1,29 @@
-use serde::Deserialize;
+#[path = "runs.request.review.rs"]
+/// Request DTO for recording a human Run review.
+mod review;
+#[path = "runs.request.flow_creation.rs"]
+/// Request DTO for creating a ready manual Run from a Flow.
+mod flow_creation;
+#[path = "runs.request.execution.rs"]
+/// Request DTO for choosing how a ready Run is executed.
+mod execution;
+#[path = "runs.request.stop.rs"]
+/// Request DTO for stopping a Run.
+mod stop;
+#[path = "runs.request.creation.rs"]
+/// Request DTO for creating a persisted Run.
+mod creation;
+#[path = "runs.request.result.rs"]
+/// Request DTO for submitting a local-agent Run result.
+mod result;
+#[path = "runs.request.update.rs"]
+/// Request DTO for changing editable Run review fields.
+mod update;
 
-use super::ReviewDecision;
-
-#[derive(Debug, Deserialize)]
-/// Review request data used by the product API server.
-pub struct ReviewRequest {
-    /// Decision value for this API data type.
-    pub(crate) decision: ReviewDecision,
-    /// Note value for this API data type.
-    pub(crate) note: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-/// Start run request data used by the product API server.
-pub struct StartRunRequest {
-    /// Environment identity selected for this run.
-    pub(crate) environment_key: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-/// Stop request data used by the product API server.
-pub struct StopRequest {}
+pub use creation::CreateRunRequest;
+pub use execution::ExecuteRunRequest;
+pub use flow_creation::{CreateRunForFlowRequest, RunGithubContext};
+pub use result::SubmitRunResultRequest;
+pub use review::ReviewRequest;
+pub use stop::StopRequest;
+pub use update::UpdateRunRequest;
