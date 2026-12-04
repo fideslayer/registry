@@ -45,10 +45,16 @@ jobs:
           set -euo pipefail
           main="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA")"
           tree="$(jq -r .commit.tree.sha <<<"$main")"
-          if [ "$(jq '.parents | length' <<<"$main")" -eq 2 ]; then
+          # A fast-forward puts a develop commit on main as it is; a merge
+          # commit brings develop in as its second parent.
+          on_develop="$(gh api "repos/$GITHUB_REPOSITORY/compare/develop...$GITHUB_SHA" --jq .status)"
+          if [ "$on_develop" = identical ] || [ "$on_develop" = behind ]; then
+            commit="$GITHUB_SHA"
+          elif [ "$(jq '.parents | length' <<<"$main")" -eq 2 ]; then
             commit="$(jq -r '.parents[1].sha' <<<"$main")"
           else
-            commit="$GITHUB_SHA"
+            echo "::error::$GITHUB_SHA is neither on develop nor a merge of develop."
+            exit 1
           fi
           develop_tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit" --jq .commit.tree.sha)"
           if [ "$develop_tree" != "$tree" ]; then
