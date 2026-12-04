@@ -20,5 +20,6 @@ fn workspaces_proxy_test_settings(
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     }
 }
