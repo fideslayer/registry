@@ -53,3 +53,9 @@ async fn other_events_are_accepted() {
     let status = post(Some(SECRET), "pull_request", Some(signed(SECRET, BODY))).await;
     assert_eq!(status, StatusCode::ACCEPTED);
 }
+
+#[tokio::test]
+async fn missing_signature_is_unauthorized() {
+    let status = post(Some(SECRET), "ping", None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
