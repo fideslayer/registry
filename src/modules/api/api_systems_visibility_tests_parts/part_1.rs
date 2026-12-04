@@ -59,6 +59,7 @@ async fn system_view_delegates_to_auth_service_with_persisted_workspace() {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
     {
