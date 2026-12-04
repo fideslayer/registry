@@ -1,5 +1,5 @@
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
-use reqwest::header::{ACCEPT, USER_AGENT};
+use reqwest::header::{HeaderMap, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -22,9 +22,12 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
-/// Sends one GitHub REST request and returns its JSON body.
+/// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
 pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let response = request
+        .headers(trace_headers)
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
         .send()

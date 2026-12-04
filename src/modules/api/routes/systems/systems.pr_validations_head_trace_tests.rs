@@ -1,0 +1,36 @@
+//! Proves the GitHub App head lookup sends the caller's W3C trace context to GitHub.
+use opentelemetry::trace::{TraceContextExt, TracerProvider as _};
+use opentelemetry_sdk::{propagation::TraceContextPropagator, trace::SdkTracerProvider};
+use tracing::Instrument;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
+use tracing_subscriber::layer::SubscriberExt;
+
+use super::github_mock::github_app_seen;
+use crate::modules::api::service::github_app_pull_head::pull_request_head;
+
+const HEAD: &str = "fedcba9876543210fedcba9876543210fedcba98";
+
+#[tokio::test]
+async fn pr_head_lookup_sends_traceparent_to_github() {
+    opentelemetry::global::set_text_map_propagator(TraceContextPropagator::new());
+    let provider = SdkTracerProvider::builder().build();
+    let subscriber = tracing_subscriber::registry()
+        .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("registry-test")));
+    // Thread-scoped: the current-thread test runtime polls the lookup on this thread.
+    let _guard = tracing::subscriber::set_default(subscriber);
+    let (app, seen) = github_app_seen(Some(HEAD)).await;
+    let span = tracing::info_span!("carry_over");
+    let trace_id = span.context().span().span_context().trace_id();
+    let client = reqwest::Client::new();
+    let head = pull_request_head(&client, Some(app), "owner/name", "123", 7)
+        .instrument(span)
+        .await;
+    assert_eq!(head.as_deref(), Some(HEAD));
+    let seen = seen.lock().unwrap().clone();
+    assert_eq!(seen.len(), 3, "installation, token and pull request calls");
+    let prefix = format!("00-{trace_id}-");
+    assert!(
+        seen.iter().all(|value| value.starts_with(&prefix)),
+        "{seen:?}"
+    );
+}

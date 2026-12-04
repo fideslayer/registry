@@ -1,4 +1,6 @@
 //! Fake GitHub REST API for the App pull request head lookup. The key is a throwaway test key.
+use std::sync::{Arc, Mutex};
+
 use axum::{extract::Request, http::StatusCode, Json, Router};
 use serde_json::{json, Value};
 
@@ -7,16 +9,35 @@ use crate::modules::api::service::github_app_auth::GithubAppConfig;
 
 /// Starts a fake GitHub API. `head` is the PR head it reports, or `None` to fail that call.
 pub(super) async fn github_app(head: Option<&'static str>) -> &'static GithubAppConfig {
+    github_app_seen(head).await.0
+}
+
+/// Starts a fake GitHub API that also keeps the `traceparent` header of every request.
+pub(super) async fn github_app_seen(
+    head: Option<&'static str>,
+) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
-    let router =
-        Router::new().fallback(move |request: Request| async move { github_route(&request, head) });
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let kept = Arc::clone(&seen);
+    let router = Router::new().fallback(move |request: Request| {
+        let kept = Arc::clone(&kept);
+        async move {
+            if let Some(value) = request.headers().get("traceparent") {
+                kept.lock()
+                    .unwrap()
+                    .push(value.to_str().unwrap_or_default().to_string());
+            }
+            github_route(&request, head)
+        }
+    });
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-    Box::leak(Box::new(GithubAppConfig {
+    let app = Box::leak(Box::new(GithubAppConfig {
         app_id: "1".to_string(),
         private_key: TEST_APP_KEY.to_string(),
         api_url: format!("http://{address}"),
-    }))
+    }));
+    (app, seen)
 }
 
 /// Answers the installation, token and pull request routes that the head lookup calls.
