@@ -4,21 +4,34 @@
 #[path = "systems.pr_validations.auth.rs"]
 /// Verifies the GitHub Actions bearer token through Auth Service.
 mod auth;
+#[path = "systems.pr_validations.carry_over.rs"]
+/// Reuses an approval from an earlier commit of the same pull request.
+mod carry_over;
+#[path = "systems.pr_validations.commit.rs"]
+/// Verdict of one System for one exact commit.
+mod commit;
 #[path = "systems.pr_validations.controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
-#[path = "systems.pr_validations.service.rs"]
-/// Verdict lookup for one System and commit.
-pub(crate) mod service;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.pr_ref.rs"]
+/// Reads the pull request number from the verified OIDC ref.
+mod pr_ref;
+#[path = "systems.pr_validations.service.rs"]
+/// Verdict lookup for one System and commit.
+pub(crate) mod service;
 #[path = "systems.pr_validations.status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
 #[path = "systems.pr_validations.storage.rs"]
 /// Run lookup for one repository identity and commit.
 mod storage;
+
+#[cfg(test)]
+#[path = "systems.pr_validations_pr_ref_tests.rs"]
+mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
 pub(crate) use status::Verdict;

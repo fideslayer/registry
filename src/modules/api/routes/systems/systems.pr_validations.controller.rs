@@ -9,7 +9,7 @@ use axum::{
 use serde_json::json;
 
 use super::{service, service::Lookup, PrValidation, PrValidationQuery};
-use crate::modules::api::service::{ApiError, AppState};
+use crate::modules::api::service::{github_app_auth::github_app_config, ApiError, AppState};
 
 /// Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.
 #[utoipa::path(
@@ -32,7 +32,8 @@ pub(crate) async fn get_pr_validation(
     Query(query): Query<PrValidationQuery>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref()).await? {
+    let app = github_app_config();
+    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref(), app).await? {
         Lookup::Found(validation) => return Ok(Json(validation).into_response()),
         Lookup::NotLinked { repository } => {
             json!({"reason": "repository_not_linked", "repository": repository})
