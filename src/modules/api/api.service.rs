@@ -45,6 +45,9 @@ pub(crate) mod github_app_webhook_fallback;
 #[path = "routes/routes.github_app_webhook_publish.rs"]
 /// Posts the webhook check in the background under the publish lock.
 pub(crate) mod github_app_webhook_publish;
+#[path = "routes/routes.github_app_webhook_receive.rs"]
+/// Answers one webhook delivery after its signature is checked.
+pub(crate) mod github_app_webhook_receive;
 #[path = "routes/routes.github_app_webhook_signature.rs"]
 /// Verifies the GitHub webhook signature over the raw body.
 pub(crate) mod github_app_webhook_signature;
