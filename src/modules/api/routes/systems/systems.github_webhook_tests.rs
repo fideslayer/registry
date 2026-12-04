@@ -8,7 +8,7 @@ use reqwest::{Method, StatusCode};
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
-/// Saves one more System in the shared test database and returns its id.
+/// Saves one more System in this test's database and returns its id.
 fn extra_system(state: &AppState, id: &str) -> String {
     let system = System {
         id: id.into(),

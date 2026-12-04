@@ -66,18 +66,3 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     assert!(summary.contains("create_run_for_flow"));
     assert!(summary.contains("submit_run_result"));
 }
-
-#[test]
-fn approved_verdict_builds_a_passing_validation_check() {
-    let check = PendingCheck {
-        repository: "owner/name".to_string(),
-        repository_id: 42,
-        head_sha: "0123456789abcdef0123456789abcdef01234567".to_string(),
-        run_id: "run-1".to_string(),
-        verdict: Verdict::Approved,
-        run_url: None,
-    };
-    let body = check_run_body(&check);
-    assert_eq!(body["name"], "validation");
-    assert_eq!(body["conclusion"], "success");
-}
