@@ -9,6 +9,21 @@ pub(crate) use run_suite_registrations::*;
 /// Registers named evidence response-contract responsibilities.
 mod evidence_type_registrations;
 include!("api.service_workspace_registrations.rs");
+#[path = "routes/routes.github_app_auth.rs"]
+/// Reads GitHub App settings and signs its JWT.
+pub(crate) mod github_app_auth;
+#[path = "routes/routes.github_app_check_body.rs"]
+/// Maps verdicts to check-run bodies.
+pub(crate) mod github_app_check_body;
+#[path = "routes/routes.github_app_checks.rs"]
+/// Publishes the `FidesLayer` `validation` check run through the GitHub App.
+pub(crate) mod github_app_checks;
+#[path = "routes/routes.github_app_http.rs"]
+/// Sends the GitHub App REST calls that create a check run.
+pub(crate) mod github_app_http;
+#[path = "routes/routes.github_app_pending_check.rs"]
+/// Finds the verdict and System repository link that a check run publishes.
+pub(crate) mod github_app_pending_check;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.

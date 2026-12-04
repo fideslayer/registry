@@ -81,6 +81,9 @@ mod run_state_service;
 #[path = "routes/runs/run_status.rs"]
 /// Provides internal `run_status` behavior.
 mod run_status;
+#[path = "routes/runs/runs.stored.types.rs"]
+/// Isolates persisted Run records from public Run API contracts.
+mod stored_types;
 #[path = "routes/runs/runs.types.rs"]
 /// Provides internal `run_types` behavior.
 mod run_types;

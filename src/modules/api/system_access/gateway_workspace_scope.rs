@@ -9,7 +9,7 @@ pub(super) fn gateway_context_can_view_system(
     system_id: &str,
 ) -> Option<bool> {
     let secret = state.settings.mcp_gateway_context_secret.as_deref()?;
-    let principal = verify_gateway_context(headers, secret, chrono::Utc::now().timestamp()).ok()?;
+    let principal = verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix()).ok()?;
     let workspace_id = load_system(state, system_id).ok()??.workspace_id;
     Some(workspace_id == principal.workspace_id)
 }

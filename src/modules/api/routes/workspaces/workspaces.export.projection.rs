@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::modules::api::service::{systems_route::System, DeploymentEnvironment, Flow};
 
 use super::{WorkspaceExportEnvironment, WorkspaceExportFlow, WorkspaceExportSystem};
@@ -10,10 +12,11 @@ pub(in crate::modules::api::service::workspaces_route) fn export_systems(
     systems: Vec<System>,
     flows: &[Flow],
     environments: &[DeploymentEnvironment],
+    keeps_approvals: &HashSet<String>,
 ) -> Vec<WorkspaceExportSystem> {
     let mut systems = systems
         .into_iter()
-        .map(|system| export_system(system, flows, environments))
+        .map(|system| export_system(system, flows, environments, keeps_approvals))
         .collect::<Vec<_>>();
     systems.sort_by(|left, right| {
         left.name
@@ -29,10 +32,13 @@ pub(super) fn export_system(
     system: System,
     flows: &[Flow],
     environments: &[DeploymentEnvironment],
+    keeps_approvals: &HashSet<String>,
 ) -> WorkspaceExportSystem {
     let id = system.id;
     WorkspaceExportSystem {
+        pr_gate_approval: system.pr_gate_approval,
         name: system.name,
+        dismiss_stale_approvals: !keeps_approvals.contains(&id),
         flows: {
             let mut owned_flows = flows
                 .iter()

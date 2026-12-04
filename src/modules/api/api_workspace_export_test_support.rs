@@ -24,24 +24,15 @@ fn workspace_export_test_settings(
 }
 
 fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
-    save_system_for_test(
-        state,
-        &System {
-            id: system_id.to_string(),
-            name: "Checkout".to_string(),
+    for (id, name) in [(system_id, "Checkout"), ("00000000-0000-0000-0000-000000000002", "Hidden")] {
+        let system = System {
+            id: id.to_string(),
+            name: name.to_string(),
             workspace_id: "workspace-main".to_string(),
-        },
-    )
-    .expect("checkout system");
-    save_system_for_test(
-        state,
-        &System {
-            id: "00000000-0000-0000-0000-000000000002".to_string(),
-            name: "Hidden".to_string(),
-            workspace_id: "workspace-main".to_string(),
-        },
-    )
-    .expect("hidden system");
+            pr_gate_approval: PrGateApproval::default(),
+        };
+        save_system_for_test(state, &system).expect("system saved");
+    }
     state
         .with_db(|db| {
             let system_id = uuid::Uuid::parse_str(system_id).expect("system UUID");

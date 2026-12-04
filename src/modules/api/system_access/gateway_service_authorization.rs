@@ -24,7 +24,7 @@ pub(super) fn verified_gateway_principal(
         .mcp_gateway_context_secret
         .as_deref()
         .ok_or(ApiError::Unauthorized)?;
-    verify_gateway_context(headers, secret, chrono::Utc::now().timestamp())
+    verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix())
         .map_err(|_error| ApiError::Unauthorized)
 }
 

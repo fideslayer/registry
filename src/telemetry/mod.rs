@@ -9,7 +9,10 @@ mod logs;
 /// Configures optional OTLP export and provider lifecycle.
 pub mod otlp;
 
-pub(crate) use context::{inject_current_context, request_span};
+pub(crate) use context::{inject_current_context, trace_layer};
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod request_span_tests;

@@ -986,6 +986,54 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/result": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records the one-time local-agent result for a Run.",
+        "operationId": "submit_run_result",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRunResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded local-agent result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Run is not a ready local_agent Run"
+          },
+          "409": {
+            "description": "Run already has a result"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/review": {
       "post": {
         "tags": [
@@ -1320,6 +1368,110 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/github-repository": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Reads the GitHub repository linked to one System.",
+        "operationId": "get_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No GitHub repository is linked"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Links one System to a GitHub repository, replacing its previous link.",
+        "operationId": "link_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkSystemGithubRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Removes the GitHub repository link from one System.",
+        "operationId": "unlink_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "GitHub repository link removed"
+          },
+          "404": {
+            "description": "No GitHub repository is linked"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/members": {
       "get": {
         "tags": [
@@ -1444,6 +1596,56 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/pr-validations": {
+      "get": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.",
+        "operationId": "get_pr_validation",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gate verdict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrValidation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "401": {
+            "description": "GitHub Actions token rejected"
+          },
+          "404": {
+            "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
           }
         }
       }
@@ -2737,6 +2939,17 @@
                 "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
               }
             ]
+          },
+          "github": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunGithubContext",
+                "description": "Optional GitHub pull request context recorded on the Run for PR validation."
+              }
+            ]
           }
         }
       },
@@ -3214,6 +3427,24 @@
           }
         }
       },
+      "LinkSystemGithubRepositoryRequest": {
+        "type": "object",
+        "description": "Request body that links a System to a GitHub repository.",
+        "required": [
+          "repository_id",
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier as a string, for example `\"123456\"`."
+          }
+        }
+      },
       "McpFlowCreateRequest": {
         "type": "object",
         "description": "Creates a Flow after validating a prior discovery capability.",
@@ -3422,6 +3653,39 @@
           "needs_human_review"
         ]
       },
+      "PrGateApproval": {
+        "type": "string",
+        "description": "Whether a PR gate passes on the agent's result alone or needs a human review.",
+        "enum": [
+          "agent_result",
+          "human_review"
+        ]
+      },
+      "PrValidation": {
+        "type": "object",
+        "description": "Gate verdict for one System and commit.",
+        "required": [
+          "status",
+          "run_id"
+        ],
+        "properties": {
+          "report_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Report location. Null until Registry has a web base URL setting."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "Run that produced the verdict."
+          },
+          "status": {
+            "$ref": "#/components/schemas/Verdict",
+            "description": "Gate verdict. Only `approved` passes the gate."
+          }
+        }
+      },
       "RecommendedAction": {
         "type": "string",
         "description": "Reviewer action recommended by the canonical comparison.",
@@ -3521,6 +3785,14 @@
           }
         }
       },
+      "ReviewerKind": {
+        "type": "string",
+        "description": "Who recorded a review decision on a Run.",
+        "enum": [
+          "agent",
+          "human"
+        ]
+      },
       "Run": {
         "type": "object",
         "description": "Run data used by the product API server.",
@@ -3590,6 +3862,13 @@
               }
             ]
           },
+          "evidence_strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Evidence strength derived from the submitted steps."
+          },
           "execution_target": {
             "oneOf": [
               {
@@ -3652,9 +3931,30 @@
             ],
             "description": "Reviewed at value for this API data type."
           },
+          "reviewer_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewerKind",
+                "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/RunStatus",
             "description": "Status value for this API data type."
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Verification steps reported by a local agent; set once."
           },
           "trigger": {
             "$ref": "#/components/schemas/RunTrigger",
@@ -3754,6 +4054,36 @@
           "remote"
         ]
       },
+      "RunGithubContext": {
+        "type": "object",
+        "description": "GitHub pull request context that a Run records for PR validation lookups.",
+        "required": [
+          "repository_id",
+          "repository",
+          "pr_number",
+          "head_sha"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number. Must be positive.",
+            "minimum": 1
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier as a string."
+          }
+        }
+      },
       "RunProgressItem": {
         "type": "object",
         "description": "Goal-language progress phase with proof for the Run detail UI.",
@@ -3822,6 +4152,47 @@
           "stopped",
           "failed"
         ]
+      },
+      "RunStepResult": {
+        "type": "object",
+        "description": "One verification step result submitted by a local agent for a Run.",
+        "required": [
+          "key",
+          "status"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Wall-clock duration of the step in milliseconds.",
+            "minimum": 0
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence references that support the step outcome."
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable identifier of the step."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text note about the step."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus",
+            "description": "Outcome of the step."
+          }
+        }
       },
       "RunSuite": {
         "type": "object",
@@ -4068,9 +4439,54 @@
           }
         }
       },
+      "StepStatus": {
+        "type": "string",
+        "description": "Outcome of one verification step that a local agent reports.",
+        "enum": [
+          "passed",
+          "failed",
+          "skipped"
+        ]
+      },
       "StopRequest": {
         "type": "object",
         "description": "Stop request data used by the product API server."
+      },
+      "SubmitRunResultRequest": {
+        "type": "object",
+        "description": "Request body for submitting the one-time local-agent result of a Run.",
+        "required": [
+          "steps",
+          "report_answers"
+        ],
+        "properties": {
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Optional confidence score reported by the local agent."
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional human-readable report text."
+          },
+          "report_answers": {
+            "type": "object",
+            "description": "Optional structured report answers."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Step results produced by the local agent."
+          }
+        }
       },
       "System": {
         "type": "object",
@@ -4078,7 +4494,8 @@
         "required": [
           "id",
           "name",
-          "workspace_id"
+          "workspace_id",
+          "pr_gate_approval"
         ],
         "properties": {
           "id": {
@@ -4089,9 +4506,36 @@
             "type": "string",
             "description": "Holds the `name` value."
           },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule for this System."
+          },
           "workspace_id": {
             "type": "string",
             "description": "Holds the `workspace_id` value."
+          }
+        }
+      },
+      "SystemGithubRepository": {
+        "type": "object",
+        "description": "GitHub repository linked to one Registry System.",
+        "required": [
+          "system_id",
+          "repository_id",
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier, stable across renames."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "Registry System identifier."
           }
         }
       },
@@ -4335,6 +4779,17 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrGateApproval",
+                "description": "PR gate rule. Omit to keep the current rule."
+              }
+            ]
           }
         }
       },
@@ -4350,6 +4805,16 @@
             "description": "Role to assign to the user for this System."
           }
         }
+      },
+      "Verdict": {
+        "type": "string",
+        "description": "Gate verdict. Only `approved` lets the pull request pass.",
+        "enum": [
+          "pending",
+          "approved",
+          "failed",
+          "rejected"
+        ]
       },
       "VersionedEntityType": {
         "type": "string",
@@ -4432,6 +4897,11 @@
           "flows"
         ],
         "properties": {
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Whether a new commit dismisses the PR approval, like GitHub's \"Dismiss stale pull\nrequest approvals when new commits are pushed\". Omitted means `true`.",
+            "default": true
+          },
           "environments": {
             "type": "object",
             "description": "Holds the `environments` value.",
@@ -4452,6 +4922,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule of the System. Written only when it is not the default; absent means the default."
           }
         }
       },
@@ -4798,6 +5272,10 @@
           "action": {
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
+          },
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Proposed stale PR approval choice; included in approval identity."
           },
           "id": {
             "type": [

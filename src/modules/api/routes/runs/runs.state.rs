@@ -1,6 +1,8 @@
 use super::{
-    empty_to_none, load_run, now_iso, save_run, ApiError, AppState, ReviewDecision, Run, RunStatus,
+    apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
+    ReviewDecision, Run, RunStatus, SubmitRunResultRequest, UpdateRunRequest,
 };
+use super::runs_crud_service::apply_update;
 
 /// Stop a run locally without calling the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
@@ -19,9 +21,56 @@ pub(crate) fn review_run_state(
     note: Option<String>,
 ) -> Result<Run, ApiError> {
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    stored.run.review_decision = Some(decision);
+    stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);
-    stored.run.reviewed_at = Some(now_iso());
     state.with_db(|db| save_run(db, &stored))?;
     Ok(stored.run)
+}
+
+/// Applies the one-time local-agent result to a Run (no per-user access check).
+///
+/// Loads, checks, applies, and saves under one row lock so concurrent submits
+/// cannot both succeed and a concurrent stop cannot be overwritten.
+pub(crate) fn submit_run_result_state(
+    state: &AppState,
+    run_id: &str,
+    request: SubmitRunResultRequest,
+) -> Result<Run, ApiError> {
+    state.with_db(|db| {
+        db.batch_execute("BEGIN")?;
+        let outcome = submit_locked(db, run_id, request);
+        db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+        outcome
+    })
+}
+
+/// Locks, loads, applies, and saves the result inside an open transaction.
+fn submit_locked(
+    db: &mut postgres::Client,
+    run_id: &str,
+    request: SubmitRunResultRequest,
+) -> Result<Run, ApiError> {
+    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
+    let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+    apply_run_result(&mut stored.run, request)?;
+    save_run(db, &stored)?;
+    Ok(stored.run)
+}
+
+/// Applies a review update under a row lock so a concurrent submit result is not reverted.
+pub(crate) fn update_run_locked(
+    db: &mut postgres::Client,
+    run_id: &str,
+    request: UpdateRunRequest,
+) -> Result<Run, ApiError> {
+    db.batch_execute("BEGIN")?;
+    let outcome = (|| {
+        db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
+        let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+        apply_update(&mut stored.run, request);
+        save_run(db, &stored)?;
+        Ok(stored.run)
+    })();
+    db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+    outcome
 }

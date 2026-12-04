@@ -4,7 +4,8 @@ use super::{
     artifact_manifest, create_stored_run_for_flow, flows_create_service, flows_route_service,
     load_flow, load_flows, load_run, mcp_error, mcp_read_tool, mcp_tool_call,
     mcp_tool_is_mutating, mcp_tools, normalized_system_id, require_flow_access,
-    required_flow_system_id, review_run_state, stop_run_state, visible_flows,
+    required_flow_system_id, review_run_state, stop_run_state, submit_run_result_state, visible_flows,
+    SubmitRunResultRequest,
 };
 
 #[path = "routes/mcp/mcp.authorization.rs"]
@@ -58,6 +59,9 @@ pub(crate) mod mcp_tool_catalog;
 #[path = "routes/mcp/mcp.tool_contracts.rs"]
 /// Defines MCP tool descriptors and request JSON Schemas.
 mod mcp_tool_contracts;
+#[path = "routes/mcp/mcp.tools.submit_result.rs"]
+/// Handles the `submit_run_result` MCP tool.
+pub(crate) mod mcp_submit_result;
 #[path = "routes/mcp/mcp.tools.rs"]
 /// Provides internal `mcp_tools_impl` behavior.
 pub(crate) mod mcp_tools_impl;

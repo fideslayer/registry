@@ -27,6 +27,9 @@ pub enum ApiError {
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
+    #[error("unprocessable: {0}")]
+    /// Rejected-value state for this API enum.
+    UnprocessableEntity(String),
     #[error("application state lock is poisoned")]
     /// State poisoned state for this API enum.
     StatePoisoned,
@@ -62,6 +65,7 @@ impl IntoResponse for ApiError {
             ApiError::Forbidden => StatusCode::FORBIDDEN,
             ApiError::NotFound => StatusCode::NOT_FOUND,
             ApiError::Conflict(_) => StatusCode::CONFLICT,
+            ApiError::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             ApiError::Configuration(_)
             | ApiError::StatePoisoned
             | ApiError::Io(_)

@@ -39,5 +39,6 @@ pub(super) async fn start_runs(
 const fn create_options(environment: EnvironmentRef) -> CreateRunOptions {
     CreateRunOptions {
         environment: Some(environment),
+        github: None,
     }
 }
