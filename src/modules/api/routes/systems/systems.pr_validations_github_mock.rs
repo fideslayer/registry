@@ -1,0 +1,44 @@
+//! Fake GitHub REST API for the App pull request head lookup. The key is a throwaway test key.
+use axum::{extract::Request, http::StatusCode, Json, Router};
+use serde_json::{json, Value};
+
+use super::github_key::TEST_APP_KEY;
+use crate::modules::api::service::github_app_auth::GithubAppConfig;
+
+/// Starts a fake GitHub API. `head` is the PR head it reports, or `None` to fail that call.
+pub(super) async fn github_app(head: Option<&'static str>) -> &'static GithubAppConfig {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let router =
+        Router::new().fallback(move |request: Request| async move { github_route(&request, head) });
+    tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+    Box::leak(Box::new(GithubAppConfig {
+        app_id: "1".to_string(),
+        private_key: TEST_APP_KEY.to_string(),
+        api_url: format!("http://{address}"),
+    }))
+}
+
+/// Answers the installation, token and pull request routes that the head lookup calls.
+fn github_route(request: &Request, head: Option<&str>) -> (StatusCode, Json<Value>) {
+    let path = request.uri().path();
+    if path.ends_with("/installation") {
+        return (StatusCode::OK, Json(json!({"id": 9})));
+    }
+    if path == "/app/installations/9/access_tokens" {
+        return (StatusCode::OK, Json(json!({"token": "installation-token"})));
+    }
+    let authorized = request
+        .headers()
+        .get("authorization")
+        .is_some_and(|value| value == "Bearer installation-token");
+    match head {
+        Some(sha) if path.contains("/pulls/7") && authorized => {
+            (StatusCode::OK, Json(json!({"head": {"sha": sha}})))
+        }
+        _ => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({"message": "unavailable"})),
+        ),
+    }
+}

@@ -55,6 +55,7 @@ fn mcp_tool_manifest_splits_readonly_and_mutating_tools() {
         mcp_gateway_context_secret: None,
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
 
     let names = mcp_tool_names(&settings);

@@ -43,7 +43,7 @@ async fn publish_locked(
     let Some(mut check) = check else {
         return Ok(());
     };
-    check.run_url = run_page_link(&check.run_id);
+    check.run_url = run_page_link(state, &check.run_id);
     let jwt = app_jwt(app)?;
     post_check_run(&state.client, &app.api_url, &jwt, &check).await
 }

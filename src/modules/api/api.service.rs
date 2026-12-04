@@ -24,6 +24,12 @@ pub(crate) mod github_app_http;
 #[path = "routes/routes.github_app_pending_check.rs"]
 /// Finds the verdict and System repository link that a check run publishes.
 pub(crate) mod github_app_pending_check;
+#[path = "routes/routes.github_app_pull_head.rs"]
+/// Reads a pull request head commit through the GitHub App.
+pub(crate) mod github_app_pull_head;
+#[path = "routes/routes.github_app_token.rs"]
+/// Mints GitHub App installation tokens scoped to one repository.
+pub(crate) mod github_app_token;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.

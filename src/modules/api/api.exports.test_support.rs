@@ -11,6 +11,7 @@ pub(crate) use super::mcp_service::mcp_tool_names;
 #[cfg(test)]
 pub(crate) use super::routes_settings_environment::{
     database_url, langsmith_api_url, parse_cors_allowed_origins as parse_cors_allowed_origins_for_test,
+    web_app_base as web_app_base_for_test,
 };
 #[cfg(test)]
 pub(crate) use super::run_create_service::manager_start_payload;

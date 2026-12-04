@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::routes_settings_environment::{
     database_url, env_bool, env_first, env_or, langsmith_api_url, parse_cors_allowed_origins,
+    web_app_base,
 };
 
 #[derive(Debug, Clone)]
@@ -37,6 +38,8 @@ pub struct Settings {
     pub user_management: super::UserManagementSettings,
     /// Browser origins allowed to call the protected API.
     pub cors_allowed_origins: Vec<String>,
+    /// Web app base for run page links; `None` unless `WEB_APP_URL` is a valid https URL.
+    pub web_app_url: Option<String>,
 }
 
 impl Settings {
@@ -79,6 +82,7 @@ impl Settings {
             cors_allowed_origins: parse_cors_allowed_origins(
                 env_first(&["API_CORS_ALLOWED_ORIGINS"]).as_deref(),
             )?,
+            web_app_url: web_app_base(env_first(&["WEB_APP_URL"]).as_deref()),
         };
         super::validate_mcp_settings(&settings)?;
         Ok(settings)

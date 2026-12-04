@@ -30,6 +30,7 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
     save_system_for_test(
