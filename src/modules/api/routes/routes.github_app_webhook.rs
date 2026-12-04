@@ -77,7 +77,7 @@ fn receive(secret: Option<&'static str>, headers: &HeaderMap, body: &[u8]) -> Re
         return status.into_response();
     }
     let delivery = header(headers, "x-github-delivery").unwrap_or("-");
-    match classify(header(headers, "x-github-event"), body) {
+    match classify(header(headers, "x-github-event"), delivery, body) {
         Ok(Delivery::Ping) => StatusCode::OK.into_response(),
         Ok(Delivery::Commit(_) | Delivery::Ignore) => StatusCode::ACCEPTED.into_response(),
         Err(error) => {

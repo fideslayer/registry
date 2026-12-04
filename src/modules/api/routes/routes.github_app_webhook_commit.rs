@@ -10,12 +10,6 @@ fn valid_head_sha(value: &str) -> bool {
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
 }
 
-/// Reads the `action` text of a body, whatever else the body holds.
-pub(crate) fn raw_action(body: &[u8]) -> Option<String> {
-    let value = serde_json::from_slice::<serde_json::Value>(body).ok()?;
-    value.get("action")?.as_str().map(str::to_string)
-}
-
 /// Only these actions name a new head commit. The one list the Registry checks.
 pub(crate) fn is_commit_action(action: &str) -> bool {
     matches!(
@@ -29,6 +23,10 @@ pub(crate) fn commit_target(event: WebhookEvent) -> Result<Delivery, String> {
     let WebhookEventPayload::PullRequest(payload) = event.specific else {
         return Ok(Delivery::Ignore);
     };
+    let action = serde_json::to_value(&payload.action).map_err(|error| error.to_string())?;
+    if !action.as_str().is_some_and(is_commit_action) {
+        return Ok(Delivery::Ignore);
+    }
     let repository = event
         .repository
         .ok_or("pull request event has no repository")?;

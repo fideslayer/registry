@@ -38,8 +38,8 @@ struct FallbackHead {
 }
 
 /// Reads the target of a commit action when the typed parse rejects the body. Real deliveries are not dropped.
-pub(crate) fn fallback_target(body: &[u8]) -> Result<Delivery, String> {
-    let fields: Fallback = serde_json::from_slice(body).map_err(|error| error.to_string())?;
+pub(crate) fn fallback_target(value: serde_json::Value) -> Result<Delivery, String> {
+    let fields: Fallback = serde_json::from_value(value).map_err(|error| error.to_string())?;
     target(
         fields.repository.id,
         fields.repository.full_name,
@@ -47,3 +47,7 @@ pub(crate) fn fallback_target(body: &[u8]) -> Result<Delivery, String> {
         fields.pull_request.head.sha,
     )
 }
+
+#[cfg(test)]
+#[path = "routes.github_app_webhook_fallback_tests.rs"]
+mod tests;
