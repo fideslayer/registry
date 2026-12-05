@@ -24,6 +24,9 @@ pub(crate) mod github_app_check_lock;
 #[path = "routes/routes.github_app_check_span.rs"]
 /// Creates and records the span of a Run check publish.
 pub(crate) mod github_app_check_span;
+#[path = "routes/routes.github_app_config_warning.rs"]
+/// Warns at startup when the GitHub App config is half set.
+pub mod github_app_config_warning;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;

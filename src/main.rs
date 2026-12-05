@@ -11,6 +11,7 @@ use tracing::info;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _telemetry = registry::telemetry::otlp::init("fideslayer-registry")?;
+    registry::modules::api::service::github_app_config_warning::warn_if_half_set();
     let settings = Settings::from_env()?;
     let addr: SocketAddr = settings.bind_addr.parse()?;
     let webhook_secret = std::env::var("GITHUB_APP_WEBHOOK_SECRET").ok();
