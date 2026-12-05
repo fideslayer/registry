@@ -13,7 +13,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let _telemetry = registry::telemetry::otlp::init("fideslayer-registry")?;
     let settings = Settings::from_env()?;
     let addr: SocketAddr = settings.bind_addr.parse()?;
-    let state = Arc::new(AppState::new(settings)?);
+    let webhook_secret = std::env::var("GITHUB_APP_WEBHOOK_SECRET").ok();
+    let state = Arc::new(AppState::new(settings)?.with_webhook_secret(webhook_secret));
     let app = build_router(state);
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
