@@ -1,4 +1,5 @@
-use super::action_origin::{insert_origin, load_origin, safe_client, RecordType, WriteOrigin};
+use super::action_origin::{safe_client, RecordType, WriteOrigin};
+use super::action_origin_store::{insert_origin, load_origin};
 
 #[test]
 fn session_bearer_maps_to_ui_with_its_client() {
@@ -42,7 +43,7 @@ fn safe_client_accepts_the_contract_set_only() {
 #[test]
 fn stored_origin_round_trips_per_record_type() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V22__action_origins.sql"))
+    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
         .expect("V22 applies");
     let origin = WriteOrigin {
         channel: "mcp".to_string(),
@@ -66,7 +67,7 @@ fn stored_origin_round_trips_per_record_type() {
 #[test]
 fn table_rejects_values_outside_the_contract() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V22__action_origins.sql"))
+    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
         .expect("V22 applies");
     let mut bad = WriteOrigin::unknown();
     bad.channel = "sms".to_string();
