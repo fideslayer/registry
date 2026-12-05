@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use super::{projection::export_system, WorkspaceExportSystem};
-use crate::modules::api::service::systems_route::{PrGateApproval, System};
+use crate::modules::api::service::systems_route::{PrGateApproval, ApprovalScope, System};
 
 /// Builds an exported System whose only varying field is the stale approval choice.
 fn exported(dismiss_stale_approvals: bool) -> WorkspaceExportSystem {
@@ -40,6 +40,7 @@ fn export_keeps_approval_only_for_listed_systems() {
         name: "System".to_string(),
         workspace_id: "workspace".to_string(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
     };
     let kept = HashSet::from(["kept".to_string()]);
     assert!(!export_system(system("kept"), &[], &[], &kept).dismiss_stale_approvals);

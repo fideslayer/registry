@@ -31,6 +31,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             name: name.to_string(),
             workspace_id: "workspace-main".to_string(),
             pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
         };
         save_system_for_test(state, &system).expect("system saved");
     }

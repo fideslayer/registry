@@ -2537,6 +2537,14 @@
           }
         }
       },
+      "ApprovalScope": {
+        "type": "string",
+        "description": "What one approved run covers: the head commit, or the whole pull request.",
+        "enum": [
+          "head_commit",
+          "pull_request"
+        ]
+      },
       "ArtifactPurpose": {
         "type": "string",
         "description": "Product purpose for a durable artifact reference.",
@@ -3018,6 +3026,17 @@
           "workspace_id"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope. Omit for `head_commit`."
+              }
+            ]
+          },
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
@@ -4495,9 +4514,14 @@
           "id",
           "name",
           "workspace_id",
-          "pr_gate_approval"
+          "pr_gate_approval",
+          "approval_scope"
         ],
         "properties": {
+          "approval_scope": {
+            "$ref": "#/components/schemas/ApprovalScope",
+            "description": "Approval scope for this System."
+          },
           "id": {
             "type": "string",
             "description": "Holds the `id` value."
@@ -4776,6 +4800,17 @@
           "name"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope. Omit to keep the current scope."
+              }
+            ]
+          },
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
