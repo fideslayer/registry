@@ -32,29 +32,16 @@ pub fn warn_if_half_set() {
     }
 }
 
-/// The webhook secret, read with the same "is set" rule as the warning: trimmed and not empty.
+/// The webhook secret, read with the same "is set" rule as the warning. `with_webhook_secret`
+/// trims it.
 #[must_use]
 pub fn webhook_secret() -> Option<String> {
-    trimmed(std::env::var("GITHUB_APP_WEBHOOK_SECRET").ok())
-}
-
-/// The value without surrounding whitespace, or none when nothing is left.
-fn trimmed(value: Option<String>) -> Option<String> {
-    value
-        .map(|value| value.trim().to_owned())
-        .filter(|value| !value.is_empty())
+    env_first(&["GITHUB_APP_WEBHOOK_SECRET"])
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{missing_when_half_set, trimmed};
-
-    #[test]
-    fn webhook_secret_is_trimmed_and_not_empty() {
-        assert_eq!(trimmed(Some(" \t\n".to_owned())), None);
-        assert_eq!(trimmed(Some(" key ".to_owned())), Some("key".to_owned()));
-        assert_eq!(trimmed(None), None);
-    }
+    use super::missing_when_half_set;
 
     #[test]
     fn all_or_none_set_is_not_half_set() {

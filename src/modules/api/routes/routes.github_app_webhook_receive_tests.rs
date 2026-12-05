@@ -53,19 +53,13 @@ fn attribute(span: &SpanData, key: &str) -> Option<Value> {
 }
 
 #[test]
-fn webhook_span_carries_the_http_route_method_and_status() {
+fn unsigned_delivery_opens_no_span() {
     let (status, spans) = delivery_spans("ping", b"{}", None);
-    let span = named(&spans, "github_webhook_check");
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let expected = [
-        ("http.route", Value::from("/github/webhook")),
-        ("http.request.method", Value::from("POST")),
-        ("http.response.status_code", Value::I64(401)),
-    ];
-    for (key, value) in expected {
-        assert_eq!(attribute(span, key), Some(value), "{key}");
-    }
-    assert_eq!(attribute(span, "delivery"), None, "unsigned");
+    assert!(
+        spans.is_empty(),
+        "the HTTP request span covers rejected deliveries"
+    );
 }
 
 #[test]
@@ -88,5 +82,4 @@ fn background_publish_gets_its_own_span_linked_to_the_delivery() {
         .any(|link| link.span_context.span_id() == delivery.span_context.span_id());
     assert!(linked, "publish span links the delivery span");
     assert_eq!(attribute(delivery, "delivery"), Some("delivery-1".into()));
-    assert!(attribute(publish, "http.route").is_none(), "no HTTP");
 }

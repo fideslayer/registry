@@ -4,7 +4,8 @@ use opentelemetry_otlp::{Protocol, WithExportConfig};
 use opentelemetry_sdk::{metrics::SdkMeterProvider, Resource};
 
 /// Returns whether a general or metrics OTLP endpoint is set, so a traces-only setup does not
-/// send metrics to the default localhost endpoint.
+/// send metrics to the default localhost endpoint. Checked only after trace export is on
+/// (`otlp::init`): a metrics endpoint without a traces endpoint exports nothing.
 pub(super) fn enabled() -> bool {
     super::otlp::otlp_endpoint_configured(
         [
