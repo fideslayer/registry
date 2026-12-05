@@ -26,7 +26,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
     assert!(environments
         .environments
         .iter()
-        .all(|environment| environment.reference.system_id() != SYSTEM_ID));
+        .all(|environment| environment.reference.scoped_system_id() != Some(SYSTEM_ID)));
     assert!(systems_repository::load_system_by_workspace_and_name(
         state,
         "workspace-main",
