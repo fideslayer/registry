@@ -109,6 +109,44 @@ fn shared_environments_round_trip_beside_system_environments() {
 }
 
 #[test]
+fn shared_environments_survive_deletion_of_a_system() {
+    let mut db = test_database();
+    run_migrations_for_test(&mut db).expect("schema migration");
+    let system_id = uuid::Uuid::parse_str(SYSTEM_ID).expect("system UUID");
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &system_id,
+            &"Marketing website",
+            &"default",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("seed system");
+    let shared = DeploymentEnvironment {
+        reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
+        system_name: None,
+        prompt: "Use the shared production target.".to_string(),
+    };
+    let settings = EnvironmentSettings {
+        environments: vec![
+            environment("qa", Some("Marketing website"), "Go to https://qa.x.com."),
+            shared.clone(),
+        ],
+    };
+    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
+
+    db.execute(
+        "UPDATE systems SET deleted_at = $1 WHERE id = $2",
+        &[&"2026-01-02T00:00:00Z", &system_id],
+    )
+    .expect("delete system");
+    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
+
+    assert_eq!(loaded.environments, vec![shared]);
+}
+
+#[test]
 fn environment_settings_reject_duplicate_shared_keys() {
     let shared = |prompt: &str| DeploymentEnvironment {
         reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),

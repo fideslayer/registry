@@ -25,7 +25,7 @@ pub(super) fn persist_imported_resources(
                 environment
                     .reference
                     .scoped_system_id()
-                    .is_some_and(|id| persisted_system_ids.contains(id))
+                    .is_none_or(|id| persisted_system_ids.contains(id))
             })
             .collect::<Vec<_>>();
         for (_, system_data) in prepared {
