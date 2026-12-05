@@ -62,9 +62,13 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     assert_eq!(body["conclusion"], "failure");
     assert_eq!(body["output"]["title"], "FidesLayer: no run");
     let summary = body["output"]["summary"].as_str().unwrap();
-    assert!(summary.starts_with(&format!("No FidesLayer run for owner/name@{sha}. ")));
-    assert!(summary.contains("create_run_for_flow"));
-    assert!(summary.contains("submit_run_result"));
+    assert!(summary.starts_with(&format!(
+        "No FidesLayer run checked this commit yet (owner/name@{sha})."
+    )));
+    assert!(!summary.contains("create_run_for_flow"));
+    let text = body["output"]["text"].as_str().unwrap();
+    assert!(text.contains("create_run_for_flow"));
+    assert!(text.contains("submit_run_result"));
     assert!(body.get("details_url").is_none());
 }
 

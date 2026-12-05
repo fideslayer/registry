@@ -1,3 +1,4 @@
+use super::github_app_check_text::{no_run_summary, AGENT_INSTRUCTION};
 use crate::modules::api::service::systems_service::pr_validations::Verdict;
 use serde_json::{json, Value};
 
@@ -76,9 +77,8 @@ pub(crate) fn no_run_check_body(repository: &str, head_sha: &str, link: Option<&
         "conclusion": "failure",
         "output": {
             "title": "FidesLayer: no run",
-            "summary": format!(
-                "No FidesLayer run for {repository}@{head_sha}. Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {{repository_id, repository, pr_number, head_sha}}), run it, and submit it with submit_run_result. The check updates by itself."
-            ),
+            "summary": no_run_summary(repository, head_sha),
+            "text": AGENT_INSTRUCTION,
         },
     });
     if let Some(url) = link {
