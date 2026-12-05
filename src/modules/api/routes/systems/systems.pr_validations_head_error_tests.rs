@@ -1,0 +1,32 @@
+//! Proves failed GitHub App head lookups export a bounded `error.type` and log at the right level.
+use axum::http::StatusCode;
+use opentelemetry::trace::Status;
+use opentelemetry::Value;
+
+use super::github_mock::github_app_failing;
+use super::head_span_capture::{attribute, traced_lookup};
+
+#[tokio::test]
+async fn missing_pull_requests_permission_is_an_error() {
+    let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
+    let (head, _, span) = traced_lookup(Some(app)).await;
+    let span = span.expect("pull_request_head span");
+    assert_eq!(head, None, "no approval carries over");
+    assert_eq!(
+        attribute(&span, "error.type"),
+        Some(Value::from("permission_missing"))
+    );
+    assert_ne!(span.status, Status::Unset);
+}
+
+#[tokio::test]
+async fn missing_pull_request_is_not_found() {
+    let app = github_app_failing(StatusCode::OK, StatusCode::NOT_FOUND).await;
+    let (head, _, span) = traced_lookup(Some(app)).await;
+    let span = span.expect("pull_request_head span");
+    assert_eq!(head, None, "no approval carries over");
+    assert_eq!(
+        attribute(&span, "error.type"),
+        Some(Value::from("not_found"))
+    );
+}
