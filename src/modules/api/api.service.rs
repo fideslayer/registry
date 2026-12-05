@@ -15,6 +15,15 @@ pub(crate) mod github_app_auth;
 #[path = "routes/routes.github_app_check_body.rs"]
 /// Maps verdicts to check-run bodies.
 pub(crate) mod github_app_check_body;
+#[path = "routes/routes.github_app_check_key.rs"]
+/// Reads the repository id and head sha of a Run, before its check post lock.
+pub(crate) mod github_app_check_key;
+#[path = "routes/routes.github_app_check_lock.rs"]
+/// Serializes check posts per repository id and head sha.
+pub(crate) mod github_app_check_lock;
+#[path = "routes/routes.github_app_check_span.rs"]
+/// Creates and records the span of a Run check publish.
+pub(crate) mod github_app_check_span;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
@@ -30,6 +39,30 @@ pub(crate) mod github_app_pull_head;
 #[path = "routes/routes.github_app_token.rs"]
 /// Mints GitHub App installation tokens scoped to one repository.
 pub(crate) mod github_app_token;
+#[path = "routes/routes.github_app_webhook.rs"]
+/// Receives GitHub pull request webhooks and answers the delivery.
+pub(crate) mod github_app_webhook;
+#[path = "routes/routes.github_app_webhook_commit.rs"]
+/// Reads the typed commit target of a pull request webhook event.
+pub(crate) mod github_app_webhook_commit;
+#[path = "routes/routes.github_app_webhook_delivery.rs"]
+/// Reads the event name and pull request commit of a webhook delivery.
+pub(crate) mod github_app_webhook_delivery;
+#[path = "routes/routes.github_app_webhook_fallback.rs"]
+/// Reads the four fields of a pull request delivery that the typed parse rejects.
+pub(crate) mod github_app_webhook_fallback;
+#[path = "routes/routes.github_app_webhook_publish.rs"]
+/// Posts the webhook check in the background under the publish lock.
+pub(crate) mod github_app_webhook_publish;
+#[path = "routes/routes.github_app_webhook_receive.rs"]
+/// Answers one webhook delivery after its signature is checked.
+pub(crate) mod github_app_webhook_receive;
+#[path = "routes/routes.github_app_webhook_signature.rs"]
+/// Verifies the GitHub webhook signature over the raw body.
+pub(crate) mod github_app_webhook_signature;
+#[path = "routes/routes.github_app_webhook_target.rs"]
+/// Decides the check for one pull request commit from the linked System.
+pub(crate) mod github_app_webhook_target;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.

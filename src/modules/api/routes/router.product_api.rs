@@ -6,7 +6,7 @@ use super::{
     client_auth_diagnostics, flows, reports, run_suites, runs, settings, systems,
     token_attribute_profile, workspaces,
 };
-use crate::modules::api::service::AppState;
+use crate::modules::api::service::{github_app_webhook, AppState};
 
 /// Builds the canonical versioned product API routes.
 pub(super) fn routes() -> Router<Arc<AppState>> {
@@ -14,6 +14,7 @@ pub(super) fn routes() -> Router<Arc<AppState>> {
         .merge(client_auth_diagnostics::router().with_state::<Arc<AppState>>(()))
         .merge(client_auth_diagnostics::attributed_router())
         .merge(flows::router())
+        .merge(github_app_webhook::router())
         .merge(reports::router())
         .merge(runs::router())
         .merge(settings::router())
