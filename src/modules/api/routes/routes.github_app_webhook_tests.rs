@@ -50,7 +50,7 @@ async fn ping_is_ok() {
 
 #[tokio::test]
 async fn other_events_are_accepted() {
-    let status = post(Some(SECRET), "pull_request", Some(signed(SECRET, BODY))).await;
+    let status = post(Some(SECRET), "push", Some(signed(SECRET, BODY))).await;
     assert_eq!(status, StatusCode::ACCEPTED);
 }
 
@@ -58,4 +58,20 @@ async fn other_events_are_accepted() {
 async fn missing_signature_is_unauthorized() {
     let status = post(Some(SECRET), "ping", None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn commit_action_with_no_fields_is_bad_request() {
+    let body = r#"{"action":"opened"}"#;
+    let request = Request::post("/github/webhook")
+        .header("x-github-event", "pull_request")
+        .header("x-hub-signature-256", signed(SECRET, body))
+        .body(Body::from(body))
+        .expect("request");
+    let status = router_with::<()>(Some(SECRET))
+        .oneshot(request)
+        .await
+        .expect("response")
+        .status();
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }
