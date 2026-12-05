@@ -1,9 +1,6 @@
 use serde_json::Value;
 
-use super::{
-    adapter_trace_context, agent_policy, DeploymentEnvironment, EnvironmentSettings, Flow, Report,
-    Run,
-};
+use super::{adapter_trace_context, agent_policy, EnvironmentSettings, Flow, Report, Run};
 
 /// Builds the complete runtime startup task from the selected Flow, Run, and Environment.
 pub(crate) fn startup_task(
@@ -12,7 +9,10 @@ pub(crate) fn startup_task(
     settings: &EnvironmentSettings,
     reports: &[Report],
 ) -> Value {
-    let environment = selected_environment(settings, run);
+    let environment = run
+        .environment
+        .as_ref()
+        .and_then(|reference| settings.resolve(reference));
     let environment_prompt = environment.map(|item| item.prompt.as_str());
     let system_name = environment.and_then(|item| item.system_name.as_deref());
     serde_json::json!({
@@ -37,19 +37,6 @@ pub(crate) fn startup_task(
         "run_id": run.id,
         "artifacts_dir": "/artifacts",
         "trace_context": adapter_trace_context(flow, run)
-    })
-}
-
-/// Selects the Run's System-scoped Environment prompt.
-fn selected_environment<'settings>(
-    settings: &'settings EnvironmentSettings,
-    run: &Run,
-) -> Option<&'settings DeploymentEnvironment> {
-    run.environment.as_ref().and_then(|reference| {
-        settings
-            .environments
-            .iter()
-            .find(|environment| environment.reference == *reference)
     })
 }
 
