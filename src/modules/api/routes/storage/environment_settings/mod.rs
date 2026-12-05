@@ -1,4 +1,4 @@
-/// Loads environment settings from relational rows or the legacy projection.
+/// Loads environment settings from relational rows.
 mod load;
 /// Builds environments from relational database rows.
 mod relational_rows;
