@@ -6,6 +6,7 @@ use crate::modules::api::{
     query::query_map,
     service::{
         load_flow, load_run,
+        systems_service::load_system,
         systems_service::pr_validations::service::{commit_verdict, Lookup},
         systems_service::system_github_repository::load_link,
         ApiError, AppState,
@@ -80,6 +81,9 @@ pub(crate) fn pending_check(
             run_url: validation.report_url,
             run_id: validation.run_id,
             verdict: validation.status,
+            approval: load_system(state, &system_id)?
+                .ok_or(ApiError::NotFound)?
+                .pr_gate_approval,
         })),
         _ => Ok(None),
     }
