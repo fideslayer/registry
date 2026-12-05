@@ -32,10 +32,10 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     let label = verdict_label(check.verdict);
     let sentence = format!("FidesLayer run {} is {label}.", check.run_id);
     let who = approval_sentence(check.approval);
-    let summary = match &check.run_url {
-        Some(url) => format!("{sentence}\nView the FidesLayer run: {url}\n{who}"),
-        None => format!("{sentence}\n{who}"),
-    };
+    let summary = check.run_url.as_ref().map_or_else(
+        || format!("{sentence}\n{who}"),
+        |url| format!("{sentence}\nView the FidesLayer run: {url}\n{who}"),
+    );
     let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": check.head_sha,
