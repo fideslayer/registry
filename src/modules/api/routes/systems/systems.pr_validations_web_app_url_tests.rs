@@ -12,7 +12,7 @@ pub(super) async fn verdict_with_web_app_url(
     status: &str,
     review: Option<&str>,
 ) -> Value {
-    let (state, base) = fixture_with_web_app_url(web_app_url).await;
+    let (state, base) = fixture_with_web_app_url(web_app_url, Some("webhook-test-secret")).await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
     seed_flow(&state, "flow-checkout", SYSTEM_ID);
     let run = RunSeed {
