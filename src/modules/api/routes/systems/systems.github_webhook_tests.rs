@@ -65,10 +65,12 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
     assert_eq!(body["details_url"], "https://app.example.com");
     assert_eq!(
         body["output"]["summary"],
-        format!(
-            "No FidesLayer run for owner/linked@{SHA}. Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {{repository_id, repository, pr_number, head_sha}}), run it, and submit it with submit_run_result. The check updates by itself."
-        )
+        format!("No FidesLayer run checked this commit yet (owner/linked@{SHA}). An AI agent must run the matching FidesLayer flows on this pull request.\nThis System lets the agent's own run approve this pull request; no person needs to approve.")
     );
+    assert!(body["output"]["text"]
+        .as_str()
+        .unwrap()
+        .contains("submit_run_result"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
