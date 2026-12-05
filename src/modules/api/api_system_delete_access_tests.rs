@@ -62,7 +62,7 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
             .unwrap()
             .environments
             .is_empty(),
-        "legacy compatibility JSON must not resurrect the deleted environment"
+        "deleted System environments must not load"
     );
     state
         .with_db(|db| {

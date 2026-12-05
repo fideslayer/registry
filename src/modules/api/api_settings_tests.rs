@@ -3,6 +3,9 @@ use super::*;
 #[path = "environment_settings_test_support.rs"]
 mod environment_settings_test_support;
 use environment_settings_test_support::*;
+#[path = "environment_legacy_json_load_tests.rs"]
+/// Verifies that legacy settings JSON no longer loads environments.
+mod environment_legacy_json_load_tests;
 #[path = "environment_prompt_normalization_tests.rs"]
 /// Verifies environment prompt normalization.
 mod environment_prompt_normalization_tests;
