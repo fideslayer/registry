@@ -5,6 +5,9 @@ use crate::modules::api::{
     service::{ApiError, AppState, StoredRun},
 };
 
+/// The Flows table, named once for the raw JSON filter and its typed columns.
+const FLOWS: &str = "flows";
+
 /// Loads non-deleted Runs that recorded one repository identity and commit, newest first.
 pub(super) fn runs_for_commit(
     state: &AppState,
@@ -41,15 +44,14 @@ pub(super) fn latest_pr_head_sha(
     let Ok(pr_number) = i64::try_from(pr_number) else {
         return Ok(None);
     };
-    // Flows keep their System only in the `data` JSON. The correlated EXISTS ties each Run to its
-    // Flow by primary key, so the planner can check only the Flows of this PR's Runs.
+    // Flows keep their System only in the `data` JSON, which has no index. The correlated EXISTS
+    // matches each Run to its Flow through the `flows.id` primary key.
     let flow_id = (Alias::new("runs"), Alias::new("flow_id"));
-    let flows = Alias::new("flows");
     let run_flow = Query::select()
         .expr(Expr::cust("1"))
-        .from(flows.clone())
-        .and_where(Expr::col((flows, Alias::new("id"))).equals(flow_id))
-        .and_where(Expr::cust("flows.data::jsonb ->> 'system_id'").eq(system_id))
+        .from(Alias::new(FLOWS))
+        .and_where(Expr::col((Alias::new(FLOWS), Alias::new("id"))).equals(flow_id))
+        .and_where(Expr::cust(format!("{FLOWS}.data::jsonb ->> 'system_id'")).eq(system_id))
         .to_owned();
     let select = Query::select()
         .column(Alias::new("github_head_sha"))

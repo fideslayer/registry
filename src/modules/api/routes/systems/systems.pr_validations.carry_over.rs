@@ -43,8 +43,9 @@ pub(super) fn earlier_approval(
     if pr_head != Some(sha) || dismisses_stale_approvals(state, system_id)? {
         return Ok(None);
     }
-    let latest = storage::latest_pr_head_sha(state, system_id, repository_id, pr_number, sha)?;
-    let Some(previous) = latest else {
+    let Some(previous) =
+        storage::latest_pr_head_sha(state, system_id, repository_id, pr_number, sha)?
+    else {
         return Ok(None);
     };
     let validation = verdict_for_commit(state, system_id, repository_id, &previous, approval)?
