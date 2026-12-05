@@ -52,6 +52,15 @@ impl From<String> for HeadFailure {
 pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
     let span = Span::current();
     span.record("error.type", failure.class);
+    if failure.class == "not_found" {
+        tracing::warn!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub pull request head not found (App not installed on the repository, or no such pull request); the approval does not carry over"
+        );
+        return;
+    }
     span.record("otel.status_code", "ERROR");
     span.record("otel.status_description", failure.message.as_str());
     if failure.class == "permission_missing" {

@@ -34,4 +34,6 @@ async fn missing_pull_request_is_not_found() {
         attribute(&span, "error.type"),
         Some(Value::from("not_found"))
     );
+    assert_eq!(span.status, Status::Unset, "a 404 is not a span error");
+    assert!(has_event(&span, "WARN", "not found"), "{:?}", span.events);
 }
