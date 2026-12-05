@@ -1,13 +1,14 @@
+use std::ops::ControlFlow;
+
 use axum::http::HeaderMap;
 
 use super::super::{
-    carry_over, commit::verdict_for_commit, not_applicable_read::not_applicable_for,
+    carry_over, linked_system::direct_verdict, not_applicable_read::not_applicable_for,
 };
 use super::Lookup;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_service::load_system, systems_service::system_github_repository::load_link, ApiError,
-    AppState,
+    systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
 /// Reads the verdict for a user caller. System ABAC decides access; the repository is the System's link.
@@ -48,20 +49,10 @@ pub(crate) fn commit_verdict(
     pr_head: Option<&str>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
-    let linked = load_link(state, &system_id)?;
-    if linked.is_none_or(|link| link.repository_id != repository_id) {
-        return Ok(Lookup::NotLinked {
-            repository: repository.to_string(),
-        });
-    }
-    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    if !system.pr_gate_enforcement {
-        return Ok(Lookup::EnforcementOff);
-    }
-    let approval = system.pr_gate_approval;
-    if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
-        return Ok(Lookup::Found(validation));
-    }
+    let system = match direct_verdict(state, &system_id, repository, repository_id, sha)? {
+        ControlFlow::Break(found) => return Ok(found),
+        ControlFlow::Continue(system) => system,
+    };
     let earlier = carry_over::earlier_approval(
         state,
         &system_id,
@@ -69,7 +60,7 @@ pub(crate) fn commit_verdict(
         pr_number,
         sha,
         pr_head,
-        approval,
+        &system,
     )?;
     if let Some(validation) = earlier {
         return Ok(Lookup::Found(validation));
