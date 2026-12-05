@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::modules::api::service::{
-    systems_route::{PrGateApproval, System},
+    systems_route::{ApprovalScope, PrGateApproval, System},
     DeploymentEnvironment, EnvironmentRef,
 };
 
@@ -26,6 +26,7 @@ fn bytes(reversed: bool) -> Vec<u8> {
             name: name.to_string(),
             workspace_id: "ignored".to_string(),
             pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
         });
         for key in ["zulu", "alpha"] {
             environments.push(DeploymentEnvironment {

@@ -35,6 +35,7 @@ async fn create_system_persists_product_data_after_workspace_authorization() {
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await
