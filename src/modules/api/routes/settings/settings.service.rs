@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::http::HeaderMap;
 
 use super::{
@@ -6,6 +8,7 @@ use super::{
     EnvironmentSettings,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
+use crate::modules::api::service::systems_repository::load_systems;
 
 /// Lists environment settings visible to the request principal.
 pub(crate) async fn visible_environment_settings(
@@ -15,8 +18,14 @@ pub(crate) async fn visible_environment_settings(
     let settings = state.with_db(load_environment_settings)?;
     let mut environments = Vec::new();
     for environment in settings.environments {
-        let system_id = normalized_system_id(environment.reference.system_id())?;
-        if can_view_system(state, headers, &system_id).await? {
+        let visible = match environment.reference.scoped_system_id() {
+            Some(system_id) => {
+                let system_id = normalized_system_id(system_id)?;
+                can_view_system(state, headers, &system_id).await?
+            }
+            None => true,
+        };
+        if visible {
             environments.push(environment);
         }
     }
@@ -31,8 +40,22 @@ pub(crate) async fn replace_environment_settings(
 ) -> Result<EnvironmentSettings, ApiError> {
     let normalized = validate_environment_settings(settings)?;
     for environment in &normalized.environments {
-        let system_id = normalized_system_id(environment.reference.system_id())?;
-        require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments).await?;
+        if let Some(system_id) = environment.reference.scoped_system_id() {
+            let system_id = normalized_system_id(system_id)?;
+            require_system_action(state, headers, &system_id, SystemAction::ManageEnvironments)
+                .await?;
+        }
+    }
+    if normalized
+        .environments
+        .iter()
+        .any(|environment| environment.reference.scoped_system_id().is_none())
+    {
+        // Shared entries belong to no System, so writing them needs rights on every System.
+        for system in load_systems(state)? {
+            require_system_action(state, headers, &system.id, SystemAction::ManageEnvironments)
+                .await?;
+        }
     }
     state.with_db(|db| save_environment_settings(db, &normalized))?;
     Ok(normalized)
@@ -43,6 +66,7 @@ pub(crate) fn validate_environment_settings(
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
     let mut errors = Vec::new();
+    let mut shared_keys = HashSet::new();
     let mut environments = Vec::with_capacity(settings.environments.len());
     for environment in settings.environments {
         let prompt = environment.prompt.trim().to_string();
@@ -58,11 +82,19 @@ pub(crate) fn validate_environment_settings(
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(ToString::to_string);
-        let reference = EnvironmentRef::parse(
-            environment.reference.system_id(),
+        let reference = EnvironmentRef::parse_scoped(
+            environment.reference.scoped_system_id().map(ToString::to_string),
             environment.reference.key().as_str(),
         )
         .map_err(ApiError::BadRequest)?;
+        if reference.scoped_system_id().is_none()
+            && !shared_keys.insert(reference.key().as_str().to_string())
+        {
+            errors.push(format!(
+                "shared environment '{}' is duplicated",
+                reference.key().as_str()
+            ));
+        }
         environments.push(DeploymentEnvironment {
             reference,
             system_name,

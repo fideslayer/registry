@@ -3098,9 +3098,8 @@
       },
       "EnvironmentRef": {
         "type": "object",
-        "description": "Canonical Registry-owned reference to one System-scoped deployment environment.\n\nThis reference is intentionally distinct from the agent execution layer.",
+        "description": "Canonical Registry-owned reference to one deployment environment.\n\nA null `system_id` marks a shared default environment owned by no System.\nThis reference is intentionally distinct from the agent execution layer.",
         "required": [
-          "system_id",
           "key"
         ],
         "properties": {
@@ -3109,8 +3108,11 @@
             "description": "Canonical deployment environment identifier within the owning System."
           },
           "system_id": {
-            "type": "string",
-            "description": "Stable owning System identifier."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable owning System identifier, or `null` for a shared environment."
           }
         }
       },
