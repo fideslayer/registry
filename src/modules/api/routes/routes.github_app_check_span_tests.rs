@@ -26,6 +26,9 @@ fn logged(record: impl FnOnce(&tracing::Span)) -> String {
     tracing::subscriber::with_default(subscriber, || {
         let span = tracing::info_span!(
             "github_webhook_check",
+            delivery = %"delivery-1",
+            repository_id = %"42",
+            sha = %"abc123",
             otel.status_code = tracing::field::Empty
         );
         record(&span);
@@ -39,6 +42,9 @@ fn logged(record: impl FnOnce(&tracing::Span)) -> String {
         text.contains("github_webhook_check{"),
         "log in span: {text}"
     );
+    for field in ["delivery=delivery-1", "repository_id=42", "sha=abc123"] {
+        assert!(text.contains(field), "span field {field}: {text}");
+    }
     assert!(
         text.contains("otel.status_code=ERROR") || text.contains("otel.status_code=\"ERROR\""),
         "span status: {text}"
