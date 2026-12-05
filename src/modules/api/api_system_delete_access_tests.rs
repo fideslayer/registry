@@ -22,6 +22,10 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
     let principal = GatewayPrincipal {
         user_id: "viewer".to_string(),
         workspace_id: "workspace-main".to_string(),
+        channel: "ui",
+        credential_type: "session",
+        client: "-".to_string(),
+        actor: "unverified",
     };
     let args = serde_json::json!({"flow_id": flow.id});
     assert!(mcp_read_tool(&state, "get_flow", &args, Some(&principal)).is_ok());

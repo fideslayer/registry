@@ -34,6 +34,10 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     let principal = GatewayPrincipal {
         user_id: "viewer".to_string(),
         workspace_id: "workspace-main".to_string(),
+        channel: "ui",
+        credential_type: "session",
+        client: "-".to_string(),
+        actor: "unverified",
     };
 
     for (name, args) in [
@@ -55,6 +59,10 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
     let outsider = GatewayPrincipal {
         user_id: "viewer".to_string(),
         workspace_id: "other-workspace".to_string(),
+        channel: "ui",
+        credential_type: "session",
+        client: "-".to_string(),
+        actor: "unverified",
     };
     let denied = mcp_read_tool(
         &state,
