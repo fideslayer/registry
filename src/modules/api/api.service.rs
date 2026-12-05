@@ -27,6 +27,12 @@ pub(crate) mod github_app_check_span;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
+#[path = "routes/routes.github_app_error.rs"]
+/// Keeps the HTTP status of a failed GitHub App call.
+pub(crate) mod github_app_error;
+#[path = "routes/routes.github_app_head_failure.rs"]
+/// Classifies and reports failed pull request head lookups.
+pub(crate) mod github_app_head_failure;
 #[path = "routes/routes.github_app_http.rs"]
 /// Sends the GitHub App REST calls that create a check run.
 pub(crate) mod github_app_http;

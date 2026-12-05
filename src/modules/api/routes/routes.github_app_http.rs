@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
+use super::github_app_error::GithubError;
 use super::github_app_token::installation_token;
 
 /// Signs the short-lived App JWT with RS256. It is valid for nine minutes.
@@ -23,7 +24,7 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
 /// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
-pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
+pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, GithubError> {
     let mut trace_headers = HeaderMap::new();
     crate::telemetry::inject_current_context(&mut trace_headers);
     let response = request
@@ -31,14 +32,8 @@ pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value,
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
         .send()
-        .await
-        .map_err(|error| error.to_string())?;
-    response
-        .error_for_status()
-        .map_err(|error| error.to_string())?
-        .json()
-        .await
-        .map_err(|error| error.to_string())
+        .await?;
+    Ok(response.error_for_status()?.json().await?)
 }
 
 /// Creates the check run with an installation token that can write checks to the linked repository.
