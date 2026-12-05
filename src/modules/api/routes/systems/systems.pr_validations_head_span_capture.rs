@@ -46,3 +46,14 @@ pub(super) fn attribute(span: &SpanData, key: &str) -> Option<Value> {
         .find(|kv| kv.key.as_str() == key)
         .map(|kv| kv.value.clone())
 }
+
+/// Whether the span has an event at `level` whose message contains `text`.
+pub(super) fn has_event(span: &SpanData, level: &str, text: &str) -> bool {
+    span.events.iter().any(|event| {
+        event.name.contains(text)
+            && event
+                .attributes
+                .iter()
+                .any(|kv| kv.key.as_str() == "level" && kv.value.as_str() == level)
+    })
+}
