@@ -1,0 +1,71 @@
+use serde_json::Value;
+
+use super::github_app_check_body::{check_run_body, no_run_check_body, PendingCheck};
+use super::github_app_webhook_delivery::PullTarget;
+use crate::modules::api::service::{
+    systems_service::pr_validations::service::{commit_verdict, Lookup},
+    systems_service::system_github_repository::load_links_by_repository_id,
+    ApiError, AppState,
+};
+
+/// Returns the only item. The link is not unique per repository, so any other count means no action.
+pub(crate) fn single_link<T>(mut links: Vec<T>) -> Option<T> {
+    (links.len() == 1).then(|| links.swap_remove(0))
+}
+
+/// Builds the repository name, repository id and check body for one commit. `None` means no check.
+pub(crate) fn check_body_for(
+    state: &AppState,
+    target: &PullTarget,
+) -> Result<Option<(String, u64, Value)>, ApiError> {
+    let links = load_links_by_repository_id(state, &target.repository_id)?;
+    let count = links.len();
+    // Act only when exactly one System links this repository id. The link is not verified:
+    // a second System that links the repository stops the check for the real owner, and a
+    // single System that links someone else's repository still gets checks. Tracked in #320.
+    let Some(link) = single_link(links) else {
+        tracing::warn!(
+            repository = %target.repository,
+            count,
+            "GitHub webhook repository is not linked to exactly one System; no check"
+        );
+        return Ok(None);
+    };
+    let Ok(numeric_id) = link.repository_id.parse::<u64>() else {
+        tracing::warn!(
+            repository_id = %link.repository_id,
+            "GitHub webhook link has a repository id that is not numeric; no check"
+        );
+        return Ok(None);
+    };
+    // The payload is signed by GitHub, so its head sha is confirmed for a carried-over approval.
+    let lookup = commit_verdict(
+        state,
+        &link.system_id,
+        &link.repository,
+        &link.repository_id,
+        &target.head_sha,
+        Some(target.pr_number),
+        Some(target.head_sha.as_str()),
+    )?;
+    let body = match lookup {
+        Lookup::Found(validation) => check_run_body(&PendingCheck {
+            repository: link.repository.clone(),
+            repository_id: numeric_id,
+            head_sha: target.head_sha.clone(),
+            run_id: validation.run_id,
+            verdict: validation.status,
+            run_url: validation.report_url,
+        }),
+        Lookup::NoRun => no_run_check_body(&link.repository, &target.head_sha),
+        Lookup::NotLinked { repository } => {
+            tracing::warn!(%repository, "GitHub webhook repository is not linked to the System; no check");
+            return Ok(None);
+        }
+    };
+    Ok(Some((link.repository, numeric_id, body)))
+}
+
+#[cfg(test)]
+#[path = "routes.github_app_webhook_target_tests.rs"]
+mod tests;
