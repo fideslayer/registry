@@ -1,4 +1,4 @@
-use super::super::pr_validations_test_support::{fixture, link};
+use super::super::pr_validations_test_support::{fixture, fixture_with_web_app_url, link};
 use super::super::system_github_repository_test_support::bare;
 use super::super::*;
 use crate::modules::api::service::github_app_webhook_delivery::PullTarget;
@@ -45,7 +45,8 @@ async fn only_active_links_to_the_repository_are_counted() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() {
-    let (state, base) = fixture().await;
+    let web_app_url = Some("https://app.example.com/");
+    let (state, base) = fixture_with_web_app_url(web_app_url, Some("webhook-test-secret")).await;
     let system = extra_system(&state, "00000000-0000-0000-0000-0000000000b3");
     link(&base, &system, "880201", "owner/linked").await;
     let target = PullTarget {
@@ -61,6 +62,7 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
     assert_eq!(repository_id, 880_201);
     assert_eq!(body["name"], "validation");
     assert_eq!(body["output"]["title"], "FidesLayer: no run");
+    assert_eq!(body["details_url"], "https://app.example.com");
     assert_eq!(
         body["output"]["summary"],
         format!(
