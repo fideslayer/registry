@@ -93,6 +93,8 @@ jsonwebtoken = "9"
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
+# Typed GitHub webhook events. Pinned to a release at least two weeks old.
+octocrab = { version = "=0.54.9", default-features = false }
 opentelemetry = "0.32"
 opentelemetry-http = "0.32"
 opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "logs", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
