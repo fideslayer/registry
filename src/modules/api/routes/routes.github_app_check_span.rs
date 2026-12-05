@@ -25,3 +25,17 @@ pub(crate) fn record_failure(span: &Span, error: &str) {
     span.record("otel.status_code", "ERROR");
     tracing::error!(%error, "GitHub App check run publish failed");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::record_missing_config;
+
+    #[test]
+    fn missing_config_is_recorded_without_panic() {
+        let span = tracing::info_span!(
+            "github_webhook_check",
+            otel.status_code = tracing::field::Empty
+        );
+        record_missing_config(&span);
+    }
+}
