@@ -8,6 +8,8 @@ mod github_key;
 mod github_mock;
 #[path = "systems.pr_validations_head_confirm_tests.rs"]
 mod head_confirm_tests;
+#[path = "systems.pr_validations_head_trace_tests.rs"]
+mod head_trace_tests;
 #[path = "systems.pr_validations_human_review_tests.rs"]
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
