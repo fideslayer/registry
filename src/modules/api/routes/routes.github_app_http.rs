@@ -25,6 +25,7 @@ const USER_AGENT_VALUE: &str = "fideslayer-registry";
 /// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
 pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
     let mut trace_headers = HeaderMap::new();
+    // Deliberate: the W3C traceparent holds only random trace and span ids, no user data.
     crate::telemetry::inject_current_context(&mut trace_headers);
     let response = request
         .headers(trace_headers)
