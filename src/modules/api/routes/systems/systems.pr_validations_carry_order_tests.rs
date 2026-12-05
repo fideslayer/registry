@@ -20,7 +20,7 @@ const FIRST: &str = "2026-11-01T00:00:00Z";
 const SECOND: &str = "2026-11-02T00:00:00Z";
 const RERUN: &str = "2026-11-03T00:00:00Z";
 
-/// Inserts a Run of PR 7 for one commit, with its verdict inputs.
+/// Inserts a Run of PR 7 for one commit of this System's Flow, with its verdict inputs.
 fn seed_run(
     state: &AppState,
     id: &str,
@@ -29,12 +29,25 @@ fn seed_run(
     status: &str,
     review: Option<&str>,
 ) {
-    let data = json!({"id": id, "flow_id": "flow-checkout", "status": status, "review_decision": review, "created_at": created_at}).to_string();
+    seed_flow_run(state, "flow-checkout", id, sha, created_at, status, review);
+}
+
+/// Inserts a Run of PR 7 for one commit of the given Flow, with its verdict inputs.
+fn seed_flow_run(
+    state: &AppState,
+    flow_id: &str,
+    id: &str,
+    sha: &str,
+    created_at: &str,
+    status: &str,
+    review: Option<&str>,
+) {
+    let data = json!({"id": id, "flow_id": flow_id, "status": status, "review_decision": review, "created_at": created_at}).to_string();
     state
         .with_db(|db| {
             db.execute(
-                "INSERT INTO runs (id, flow_id, data, created_at, github_repository_id, github_repository, github_pr_number, github_head_sha) VALUES ($1, 'flow-checkout', $2, $3, '123', 'owner/name', 7, $4)",
-                &[&id, &data, &created_at, &sha],
+                "INSERT INTO runs (id, flow_id, data, created_at, github_repository_id, github_repository, github_pr_number, github_head_sha) VALUES ($1, $2, $3, $4, '123', 'owner/name', 7, $5)",
+                &[&id, &flow_id, &data, &created_at, &sha],
             )?;
             Ok(())
         })

@@ -26,6 +26,7 @@ pub(super) async fn confirmed_head(
 /// Returns the approval of the newest earlier commit of the pull request, for a System that keeps approvals.
 /// "Newest" means the commit whose first Run is newest. Only its approval carries over, so a newer
 /// failed or pending commit blocks carry-over even when an older commit was re-run later.
+/// Only Runs of this System's Flows count, so another System's Run on the same PR never blocks it.
 /// The approval carries over only when `pr_head`, confirmed by the GitHub App, is the requested commit.
 pub(super) fn earlier_approval(
     state: &AppState,

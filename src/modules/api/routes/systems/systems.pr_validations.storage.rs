@@ -41,18 +41,21 @@ pub(super) fn latest_pr_head_sha(
     let Ok(pr_number) = i64::try_from(pr_number) else {
         return Ok(None);
     };
-    // Flows keep their System only in the `data` JSON.
-    let system_flows = Query::select()
-        .column(Alias::new("id"))
-        .from(Alias::new("flows"))
-        .and_where(Expr::cust("data::jsonb ->> 'system_id'").eq(system_id))
+    // Flows keep their System only in the `data` JSON. The correlated EXISTS reads each matching
+    // Run's Flow by primary key, so only the Flows of this PR's Runs are parsed, not every Flow.
+    let flows = Alias::new("flows");
+    let run_flow = Query::select()
+        .expr(Expr::cust("1"))
+        .from(flows.clone())
+        .and_where(Expr::col((flows, Alias::new("id"))).equals((Alias::new("runs"), Alias::new("flow_id"))))
+        .and_where(Expr::cust("flows.data::jsonb ->> 'system_id'").eq(system_id))
         .to_owned();
     let select = Query::select()
         .column(Alias::new("github_head_sha"))
         .from(Alias::new("runs"))
         .and_where(Expr::col(Alias::new("github_repository_id")).eq(repository_id))
         .and_where(Expr::col(Alias::new("github_pr_number")).eq(pr_number))
-        .and_where(Expr::col(Alias::new("flow_id")).in_subquery(system_flows))
+        .and_where(Expr::exists(run_flow))
         .and_where(Expr::col(Alias::new("github_head_sha")).ne(except_sha))
         .and_where(Expr::col(Alias::new("github_head_sha")).is_not_null())
         .and_where(Expr::col(Alias::new("deleted_at")).is_null())
