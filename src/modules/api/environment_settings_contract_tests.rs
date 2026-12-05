@@ -34,7 +34,7 @@ fn environment_contract_keeps_system_identity_separate_from_display_name() {
     }))
     .expect("environment contract");
 
-    assert_eq!(environment.reference.system_id(), SYSTEM_ID);
+    assert_eq!(environment.reference.scoped_system_id(), Some(SYSTEM_ID));
     assert_eq!(environment.system_name.as_deref(), Some("Checkout website"));
     let serialized = serde_json::to_value(environment).expect("serialize environment");
     assert!(serialized.get("access_policy").is_none());
