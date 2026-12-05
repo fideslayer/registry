@@ -7,7 +7,10 @@ use super::github_app_token::installation_token;
 
 /// Returns the head commit of a pull request, read through the GitHub App.
 /// `None` when the App is off or any GitHub call fails, so no approval carries over.
-#[tracing::instrument(skip_all, fields(repository = %repository, pr_number, otel.status_code = Empty))]
+#[tracing::instrument(
+    skip_all,
+    fields(repository = %repository, pr_number = pr_number, otel.status_code = Empty, otel.status_description = Empty)
+)]
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -19,7 +22,9 @@ pub(crate) async fn pull_request_head(
     match fetch_head(client, app, repository, repository_id, pr_number).await {
         Ok(head) => Some(head),
         Err(error) => {
-            Span::current().record("otel.status_code", "ERROR");
+            let span = Span::current();
+            span.record("otel.status_code", "ERROR");
+            span.record("otel.status_description", error.as_str());
             tracing::error!(
                 repository,
                 pr_number,
