@@ -1,6 +1,6 @@
-//! Proves the GitHub App head lookup sends the caller's W3C trace context to GitHub
-//! and exports its span with the PR fields and, on failure, an error status.
+//! Proves the GitHub App head lookup sends trace context and exports its span fields and errors.
 use opentelemetry::trace::{Status, TraceContextExt, TraceId, TracerProvider as _};
+use opentelemetry::Value;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tracing::Instrument;
@@ -45,11 +45,11 @@ async fn traced_lookup(
     (result, seen, trace_id, lookup_span)
 }
 
-fn attribute(span: &SpanData, key: &str) -> Option<String> {
+fn attribute(span: &SpanData, key: &str) -> Option<Value> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)
-        .map(|kv| kv.value.to_string())
+        .map(|kv| kv.value.clone())
 }
 
 #[tokio::test]
@@ -63,10 +63,10 @@ async fn pr_head_lookup_sends_traceparent_to_github() {
         "{seen:?}"
     );
     assert_eq!(
-        attribute(&span, "repository").as_deref(),
-        Some("owner/name")
+        attribute(&span, "repository"),
+        Some(Value::from("owner/name"))
     );
-    assert_eq!(attribute(&span, "pr_number").as_deref(), Some("7"));
+    assert_eq!(attribute(&span, "pr_number"), Some(Value::I64(7)));
     assert_eq!(span.status, Status::Unset);
 }
 
@@ -79,10 +79,10 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
         "{:?}",
         span.status
     );
-    assert_eq!(attribute(&span, "pr_number").as_deref(), Some("7"));
+    assert_eq!(attribute(&span, "pr_number"), Some(Value::I64(7)));
     assert_eq!(
-        attribute(&span, "repository").as_deref(),
-        Some("owner/name")
+        attribute(&span, "repository"),
+        Some(Value::from("owner/name"))
     );
     let logged = span
         .events
