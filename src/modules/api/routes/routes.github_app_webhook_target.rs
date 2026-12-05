@@ -2,7 +2,9 @@ use serde_json::Value;
 
 use super::github_app_check_body::{check_run_body, no_run_check_body, PendingCheck};
 use super::github_app_webhook_delivery::PullTarget;
+use super::routes_web_app_url::home_page_link;
 use crate::modules::api::service::{
+    systems_service::load_system,
     systems_service::pr_validations::service::{commit_verdict, Lookup},
     systems_service::system_github_repository::load_links_by_repository_id,
     ApiError, AppState,
@@ -48,6 +50,9 @@ pub(crate) fn check_body_for(
         Some(target.pr_number),
         Some(target.head_sha.as_str()),
     )?;
+    let approval = load_system(state, &link.system_id)?
+        .ok_or(ApiError::NotFound)?
+        .pr_gate_approval;
     let body = match lookup {
         Lookup::Found(validation) => check_run_body(&PendingCheck {
             repository: link.repository.clone(),
@@ -55,9 +60,15 @@ pub(crate) fn check_body_for(
             head_sha: target.head_sha.clone(),
             run_id: validation.run_id,
             verdict: validation.status,
+            approval,
             run_url: validation.report_url,
         }),
-        Lookup::NoRun => no_run_check_body(&link.repository, &target.head_sha),
+        Lookup::NoRun => no_run_check_body(
+            &link.repository,
+            &target.head_sha,
+            approval,
+            home_page_link(state).as_deref(),
+        ),
         Lookup::NotLinked { repository } => {
             tracing::warn!(%repository, "GitHub webhook repository is not linked to the System; no check");
             return Ok(None);
