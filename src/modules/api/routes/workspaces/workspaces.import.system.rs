@@ -2,7 +2,7 @@ use super::super::super::export::WorkspaceExportSystem;
 use crate::modules::api::service::{
     systems_create::required_system_name,
     systems_repository::load_system_by_workspace_and_name, ApiError, AppState,
-    systems_route::{PrGateApproval, System},
+    systems_route::{ApprovalScope, PrGateApproval, System},
 };
 
 /// Loads an existing System or materializes a new one for an import document.
@@ -18,5 +18,6 @@ pub(super) fn imported_system(
         name,
         workspace_id: workspace_id.to_string(),
         pr_gate_approval: imported.pr_gate_approval,
+        approval_scope: ApprovalScope::default(),
     }))
 }

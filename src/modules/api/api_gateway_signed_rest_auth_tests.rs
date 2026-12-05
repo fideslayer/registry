@@ -21,4 +21,7 @@ include!("api_gateway_signed_rest_auth_create_system_tests.rs");
 include!("api_gateway_signed_rest_auth_update_system_tests.rs");
 include!("api_gateway_signed_rest_auth_gate_rollback_tests.rs");
 include!("api_gateway_signed_rest_auth_update_system_credential_tests.rs");
+include!("api_gateway_signed_rest_auth_scope_create_tests.rs");
+include!("api_gateway_signed_rest_auth_scope_update_tests.rs");
+include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");

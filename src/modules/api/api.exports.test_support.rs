@@ -41,7 +41,8 @@ pub(crate) use super::system_members::{
 pub(crate) use super::systems_repository::save_system as save_system_for_test;
 #[cfg(test)]
 pub(crate) use super::systems_route::{
-    CreateSystemRequest, ListSystemsQuery, PrGateApproval, System, UpdateSystemRequest,
+    ApprovalScope, CreateSystemRequest, ListSystemsQuery, PrGateApproval, System,
+    UpdateSystemRequest,
 };
 #[cfg(test)]
 pub(crate) use super::user_management::{authenticated_principal_for_test, bearer_token_for_test};

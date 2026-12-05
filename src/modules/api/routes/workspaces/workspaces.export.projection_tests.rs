@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::modules::api::service::{
-    systems_route::{PrGateApproval, System},
+    systems_route::{ApprovalScope, PrGateApproval, System},
     Flow,
 };
 
@@ -28,6 +28,7 @@ fn flow_export_bytes_ignore_internal_identity_and_input_order() {
         name: "System".to_string(),
         workspace_id: "workspace".to_string(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
     };
     let mut flows = vec![
         flow("a", "same", "z\n  keep", ""),
@@ -60,20 +61,13 @@ fn flow_export_bytes_ignore_internal_identity_and_input_order() {
 #[test]
 fn equal_system_names_compare_canonical_child_flows() {
     let systems = || {
-        vec![
-            System {
-                id: "a".to_string(),
-                name: "same".to_string(),
-                workspace_id: String::new(),
-                pr_gate_approval: PrGateApproval::default(),
-            },
-            System {
-                id: "z".to_string(),
-                name: "same".to_string(),
-                workspace_id: String::new(),
-                pr_gate_approval: PrGateApproval::default(),
-            },
-        ]
+        Vec::from(["a", "z"].map(|id| System {
+            id: id.to_string(),
+            name: "same".to_string(),
+            workspace_id: String::new(),
+            pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+        }))
     };
     let mut flows = vec![flow("1", "same", "z", ""), flow("2", "same", "a", "")];
     flows[0].system_id = Some("a".to_string());
