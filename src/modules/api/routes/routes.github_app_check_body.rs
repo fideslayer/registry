@@ -67,7 +67,7 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     body
 }
 
-/// Builds the `validation` failure that asks an agent for a run; `link` (start-a-run page) is its `details_url`.
+/// Builds the `validation` failure that asks an agent for a run; `link` (web app home) is its `details_url`.
 pub(crate) fn no_run_check_body(repository: &str, head_sha: &str, link: Option<&str>) -> Value {
     let mut body = json!({
         "name": CHECK_NAME,

@@ -2,7 +2,7 @@ use serde_json::Value;
 
 use super::github_app_check_body::{check_run_body, no_run_check_body, PendingCheck};
 use super::github_app_webhook_delivery::PullTarget;
-use super::routes_web_app_url::new_run_page_link;
+use super::routes_web_app_url::home_page_link;
 use crate::modules::api::service::{
     systems_service::pr_validations::service::{commit_verdict, Lookup},
     systems_service::system_github_repository::load_links_by_repository_id,
@@ -61,7 +61,7 @@ pub(crate) fn check_body_for(
         Lookup::NoRun => no_run_check_body(
             &link.repository,
             &target.head_sha,
-            new_run_page_link(state).as_deref(),
+            home_page_link(state).as_deref(),
         ),
         Lookup::NotLinked { repository } => {
             tracing::warn!(%repository, "GitHub webhook repository is not linked to the System; no check");
