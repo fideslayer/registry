@@ -68,6 +68,22 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     body
 }
 
+/// Builds the `validation` failure that tells an agent to create a `FidesLayer` run for one commit.
+pub(crate) fn no_run_check_body(repository: &str, head_sha: &str) -> Value {
+    json!({
+        "name": CHECK_NAME,
+        "head_sha": head_sha,
+        "status": "completed",
+        "conclusion": "failure",
+        "output": {
+            "title": "FidesLayer: no run",
+            "summary": format!(
+                "No FidesLayer run for {repository}@{head_sha}. Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {{repository_id, repository, pr_number, head_sha}}), run it, and submit it with submit_run_result. The check updates by itself."
+            ),
+        },
+    })
+}
+
 #[cfg(test)]
 #[path = "routes.github_app_check_body_tests.rs"]
 mod tests;

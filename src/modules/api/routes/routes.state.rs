@@ -1,4 +1,4 @@
-use std::{fs, sync::{Mutex, MutexGuard}};
+use std::{fs, sync::Mutex};
 use postgres::Client;
 use reqwest::Client as HttpClient;
 
@@ -8,6 +8,13 @@ use crate::modules::api::{
     service::routes_state_database::{self, DatabaseConnection},
 };
 
+/// Locks the database connection for synchronous setup and test code.
+#[path = "routes.state.lock.rs"]
+mod lock;
+/// Sets the GitHub App webhook secret on application state.
+#[path = "routes.state.webhook.rs"]
+mod webhook;
+
 /// App state data used by the product API server.
 pub struct AppState {
     /// Db value for this API data type.
@@ -16,6 +23,8 @@ pub struct AppState {
     pub(crate) settings: Settings,
     /// Client value for this API data type.
     pub(crate) client: HttpClient,
+    /// Webhook secret of the GitHub App, or `None` when the webhook is off.
+    pub(crate) webhook_secret: Option<String>,
 }
 
 impl AppState {
@@ -44,6 +53,7 @@ impl AppState {
             db: Mutex::new(DatabaseConnection::new(db)),
             settings,
             client: HttpClient::new(),
+            webhook_secret: None,
         })
     }
 
@@ -75,17 +85,6 @@ impl AppState {
                 .map_err(|_panic| {
                     ApiError::Configuration("database operation worker panicked".to_string())
                 })?
-        })
-    }
-
-    /// Locks the database connection for synchronous setup and test code.
-    ///
-    /// Production request code must use [`Self::with_db`] so `PostgreSQL` never executes on a
-    /// Tokio runtime thread.
-    pub(crate) fn lock_db(&self) -> Result<MutexGuard<'_, DatabaseConnection>, ApiError> {
-        self.db.lock().map_err(|poisoned| {
-            eprintln!("state db mutex poisoned: {poisoned}");
-            ApiError::StatePoisoned
         })
     }
 }
