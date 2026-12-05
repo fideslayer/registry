@@ -33,6 +33,12 @@ pub(crate) mod github_app_checks;
 #[path = "routes/routes.github_app_config_warning.rs"]
 /// Warns at startup when the GitHub App config is half set.
 pub mod github_app_config_warning;
+#[path = "routes/routes.github_app_error.rs"]
+/// Keeps the HTTP status of a failed GitHub App call.
+pub(crate) mod github_app_error;
+#[path = "routes/routes.github_app_head_failure.rs"]
+/// Classifies and reports failed pull request head lookups.
+pub(crate) mod github_app_head_failure;
 #[path = "routes/routes.github_app_http.rs"]
 /// Sends the GitHub App REST calls that create a check run.
 pub(crate) mod github_app_http;
