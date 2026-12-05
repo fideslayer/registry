@@ -43,6 +43,10 @@ impl EnvironmentRef {
     }
 
     /// Returns the owning System identifier, or `None` for a shared Environment.
+    #[expect(
+        clippy::unnecessary_wraps,
+        reason = "None is reserved for shared Environments that this reference does not yet model"
+    )]
     pub(crate) fn scoped_system_id(&self) -> Option<&str> {
         Some(&self.system_id)
     }
