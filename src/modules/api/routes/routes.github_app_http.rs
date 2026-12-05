@@ -45,20 +45,40 @@ pub(crate) async fn post_check_run(
     jwt: &str,
     check: &PendingCheck,
 ) -> Result<(), String> {
-    let token = installation_token(
+    post_check_body(
         client,
         api_url,
         jwt,
         &check.repository,
         check.repository_id,
+        &check_run_body(check),
+    )
+    .await
+}
+
+/// Creates a check run from a ready body, with a token scoped to the linked repository.
+pub(crate) async fn post_check_body(
+    client: &reqwest::Client,
+    api_url: &str,
+    jwt: &str,
+    repository: &str,
+    repository_id: u64,
+    body: &Value,
+) -> Result<(), String> {
+    let token = installation_token(
+        client,
+        api_url,
+        jwt,
+        repository,
+        repository_id,
         json!({"checks": "write"}),
     )
     .await?;
     send_json(
         client
-            .post(format!("{api_url}/repos/{}/check-runs", check.repository))
+            .post(format!("{api_url}/repos/{repository}/check-runs"))
             .bearer_auth(token)
-            .json(&check_run_body(check)),
+            .json(body),
     )
     .await?;
     Ok(())

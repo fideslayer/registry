@@ -1,7 +1,12 @@
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 use std::time::Duration;
 
+use tracing::Instrument;
+
 use super::github_app_auth::{github_app_config, GithubAppConfig};
+use super::github_app_check_key::run_commit;
+use super::github_app_check_lock::check_post_lock;
+use super::github_app_check_span::{record_failure, run_publish_span};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
@@ -18,13 +23,6 @@ pub(crate) fn linked_target(
     }
     let repository_id = link.repository_id.parse::<u64>().ok()?;
     Some((link.repository.clone(), repository_id))
-}
-
-// shortcut: ordering is per process, upgrade to a DB advisory lock when replicas > 1
-/// Serializes check-run publishes, so the verdict is read and posted in one order.
-fn check_post_lock() -> &'static tokio::sync::Mutex<()> {
-    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
-    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
 }
 
 /// Reads the verdict and posts the check run for one Run. Runs under the publish lock.
@@ -56,8 +54,17 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
     };
     let state = Arc::clone(state);
     let run_id = run_id.to_string();
-    tokio::spawn(async move {
-        let _order = check_post_lock().lock().await;
+    let span = run_publish_span(&run_id);
+    let failure = span.clone();
+    let task = async move {
+        let key = match run_commit(&state, &run_id).await {
+            Ok(Some(key)) => key,
+            Ok(None) => return,
+            Err(error) => return record_failure(&failure, &error),
+        };
+        failure.record("repository_id", key.0.as_str());
+        failure.record("sha", key.1.as_str());
+        let _order = check_post_lock(&key.0, &key.1).lock().await;
         let attempt = tokio::time::timeout(
             Duration::from_secs(30),
             publish_locked(&state, &run_id, app),
@@ -66,27 +73,12 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
             .await
             .unwrap_or_else(|_| Err("timed out after 30 seconds".to_string()));
         if let Err(error) = outcome {
-            tracing::warn!(%error, %run_id, "GitHub App check run publish failed");
+            record_failure(&failure, &error);
         }
-    });
+    };
+    tokio::spawn(task.instrument(span));
 }
 
 #[cfg(test)]
-mod tests {
-    use super::linked_target;
-    use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
-
-    #[test]
-    fn run_naming_another_repository_posts_only_to_the_linked_repository() {
-        let link = SystemGithubRepository {
-            system_id: "system".to_string(),
-            repository_id: "99".to_string(),
-            repository: "owner/linked".to_string(),
-        };
-        assert_eq!(
-            linked_target(&link, "99"),
-            Some(("owner/linked".to_string(), 99))
-        );
-        assert_eq!(linked_target(&link, "100"), None);
-    }
-}
+#[path = "routes.github_app_checks_tests.rs"]
+mod tests;
