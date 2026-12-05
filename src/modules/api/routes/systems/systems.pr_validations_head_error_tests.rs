@@ -16,7 +16,7 @@ async fn missing_pull_requests_permission_is_an_error() {
         attribute(&span, "error.type"),
         Some(Value::from("permission_missing"))
     );
-    assert_ne!(span.status, Status::Unset);
+    assert_eq!(span.status, Status::error("permission_missing"));
     assert!(
         has_event(&span, "ERROR", "`pull_requests: read`"),
         "{:?}",

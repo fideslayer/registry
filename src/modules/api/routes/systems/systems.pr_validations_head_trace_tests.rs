@@ -34,11 +34,7 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
     let (head, _, span) = traced_lookup(Some(app)).await;
     let span = span.expect("pull_request_head span");
     assert_eq!(head, None, "no approval carries over");
-    assert!(
-        matches!(&span.status, Status::Error { description } if !description.is_empty()),
-        "{:?}",
-        span.status
-    );
+    assert_eq!(span.status, Status::error("github_error"));
     assert_eq!(
         attribute(&span, "error.type"),
         Some(Value::from("github_error"))

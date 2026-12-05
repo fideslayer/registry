@@ -6,7 +6,7 @@ use super::github_app_error::GithubError;
 pub(crate) struct HeadFailure {
     /// `permission_missing`, `not_found` or `github_error`.
     pub(crate) class: &'static str,
-    /// The raw error text.
+    /// The raw error text; logged once in the event, never put on the span.
     pub(crate) message: String,
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
         return;
     }
     span.record("otel.status_code", "ERROR");
-    span.record("otel.status_description", failure.message.as_str());
+    span.record("otel.status_description", failure.class);
     if failure.class == "permission_missing" {
         tracing::error!(
             repository,
