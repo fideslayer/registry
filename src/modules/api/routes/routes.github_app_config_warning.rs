@@ -38,8 +38,8 @@ mod tests {
 
     #[test]
     fn all_or_none_set_is_not_half_set() {
-        assert!(missing_when_half_set(|_| true).is_empty());
-        assert!(missing_when_half_set(|_| false).is_empty());
+        assert_eq!(missing_when_half_set(|_| true), Vec::<&str>::new());
+        assert_eq!(missing_when_half_set(|_| false), Vec::<&str>::new());
     }
 
     #[test]

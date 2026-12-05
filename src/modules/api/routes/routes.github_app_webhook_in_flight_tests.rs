@@ -1,4 +1,5 @@
 use opentelemetry::global;
+use opentelemetry_sdk::metrics::data::{ResourceMetrics, ScopeMetrics};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, PeriodicReader, SdkMeterProvider};
 
 use super::{acquire, MAX_IN_FLIGHT};
@@ -20,16 +21,16 @@ fn a_check_past_the_limit_is_dropped_and_counted() {
         head_sha: "abc".to_string(),
     };
     let span = tracing::Span::none();
-    let permits: Vec<_> = (0..MAX_IN_FLIGHT)
-        .map(|_| acquire(&target, &span).expect("free permit"))
+    let permits: Vec<_> = std::iter::repeat_with(|| acquire(&target, &span).expect("free permit"))
+        .take(MAX_IN_FLIGHT)
         .collect();
     assert!(acquire(&target, &span).is_none(), "check past the limit");
     provider.force_flush().expect("flush metrics");
     let metrics = exporter.get_finished_metrics().expect("finished metrics");
     let counted = metrics
         .iter()
-        .flat_map(|resource| resource.scope_metrics())
-        .flat_map(|scope| scope.metrics())
+        .flat_map(ResourceMetrics::scope_metrics)
+        .flat_map(ScopeMetrics::metrics)
         .any(|metric| metric.name() == "registry.github_app.webhook_check.dropped");
     assert!(counted, "drop counter exported: {metrics:?}");
     drop(permits);
