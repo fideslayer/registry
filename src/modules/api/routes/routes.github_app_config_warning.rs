@@ -32,6 +32,12 @@ pub fn warn_if_half_set() {
     }
 }
 
+/// The webhook secret, read with the same "is set" rule as the warning: trimmed and not empty.
+#[must_use]
+pub fn webhook_secret() -> Option<String> {
+    env_first(&["GITHUB_APP_WEBHOOK_SECRET"])
+}
+
 #[cfg(test)]
 mod tests {
     use super::missing_when_half_set;

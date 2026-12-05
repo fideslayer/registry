@@ -14,7 +14,8 @@ fn header<'headers>(headers: &'headers HeaderMap, name: &str) -> Option<&'header
 
 /// Receives one GitHub webhook delivery. The signature is checked before anything else.
 /// `publish` runs once for a pull request commit that must get a check. The delivery span
-/// carries the HTTP route, method and the status of the answer.
+/// carries the HTTP route, method and the status of the answer, and ends with the answer. The
+/// background publish gets its own root span, linked to the delivery span.
 pub(crate) fn receive(
     secret: Option<&str>,
     headers: &HeaderMap,
@@ -30,10 +31,10 @@ pub(crate) fn receive(
         http.response.status_code = Empty,
         repository_id = Empty,
         sha = Empty,
-        otel.status_code = Empty,
     );
     let status = span.in_scope(|| answer(secret, headers, body, delivery, &span, publish));
-    span.record("http.response.status_code", status.as_u16());
+    // i64: tracing-opentelemetry exports unsigned fields as strings, breaking numeric TraceQL.
+    span.record("http.response.status_code", i64::from(status.as_u16()));
     status.into_response()
 }
 
@@ -61,7 +62,16 @@ fn answer(
         Ok(Delivery::Commit(target)) => {
             span.record("repository_id", target.repository_id.as_str());
             span.record("sha", target.head_sha.as_str());
-            publish(target, span.clone());
+            let publish_span = tracing::info_span!(
+                parent: None,
+                "github_webhook_publish",
+                delivery = %delivery,
+                repository_id = %target.repository_id,
+                sha = %target.head_sha,
+                otel.status_code = Empty,
+            );
+            publish_span.follows_from(span);
+            publish(target, publish_span);
             StatusCode::ACCEPTED
         }
         Ok(Delivery::Ignore) => StatusCode::ACCEPTED,

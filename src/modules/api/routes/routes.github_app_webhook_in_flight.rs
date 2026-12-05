@@ -1,6 +1,9 @@
 use std::sync::{Arc, OnceLock};
 
-use opentelemetry::{global, metrics::Counter};
+use opentelemetry::{
+    global,
+    metrics::{Counter, Meter},
+};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tracing::Span;
 
@@ -16,24 +19,37 @@ fn in_flight() -> &'static Arc<Semaphore> {
     PERMITS.get_or_init(|| Arc::new(Semaphore::new(MAX_IN_FLIGHT)))
 }
 
-/// Counts webhook checks dropped because too many are in flight, so drops can be alerted on.
+/// Counts webhook checks dropped because too many are in flight, on the global meter.
 fn dropped_checks() -> &'static Counter<u64> {
     static DROPPED: OnceLock<Counter<u64>> = OnceLock::new();
-    DROPPED.get_or_init(|| {
-        global::meter("fideslayer-registry")
-            .u64_counter("registry.github_app.webhook_check.dropped")
-            .with_description("Webhook checks dropped because too many were in flight")
-            .build()
-    })
+    DROPPED.get_or_init(|| dropped_counter(&global::meter("fideslayer-registry")))
 }
 
-/// Takes a permit for one webhook check. With none free, the check is dropped: the span is
-/// marked as an error, and the drop is logged and counted.
+/// The drop counter on `meter`, so drops can be alerted on.
+fn dropped_counter(meter: &Meter) -> Counter<u64> {
+    meter
+        .u64_counter("registry.github_app.webhook_check.dropped")
+        .with_description("Webhook checks dropped because too many were in flight")
+        .build()
+}
+
+/// Takes a permit for one webhook check from the shared permits and drop counter.
 pub(crate) fn acquire(target: &PullTarget, span: &Span) -> Option<OwnedSemaphorePermit> {
-    let permit = Arc::clone(in_flight()).try_acquire_owned().ok();
+    acquire_from(in_flight(), dropped_checks(), target, span)
+}
+
+/// Takes a permit from `permits`. With none free, the check is dropped: the span is marked as an
+/// error, and the drop is logged and counted on `dropped`.
+fn acquire_from(
+    permits: &Arc<Semaphore>,
+    dropped: &Counter<u64>,
+    target: &PullTarget,
+    span: &Span,
+) -> Option<OwnedSemaphorePermit> {
+    let permit = Arc::clone(permits).try_acquire_owned().ok();
     if permit.is_none() {
         span.record("otel.status_code", "ERROR");
-        dropped_checks().add(1, &[]);
+        dropped.add(1, &[]);
         tracing::error!(
             parent: span,
             repository_id = %target.repository_id,
