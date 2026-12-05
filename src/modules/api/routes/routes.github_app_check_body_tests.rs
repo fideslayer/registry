@@ -55,7 +55,7 @@ fn check_run_body_with_run_url_links_the_run() {
 #[test]
 fn no_run_body_asks_the_agent_to_create_a_run() {
     let sha = "0123456789abcdef0123456789abcdef01234567";
-    let body = no_run_check_body("owner/name", sha);
+    let body = no_run_check_body("owner/name", sha, None);
     assert_eq!(body["name"], "validation");
     assert_eq!(body["head_sha"], sha);
     assert_eq!(body["status"], "completed");
@@ -65,4 +65,12 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     assert!(summary.starts_with(&format!("No FidesLayer run for owner/name@{sha}. ")));
     assert!(summary.contains("create_run_for_flow"));
     assert!(summary.contains("submit_run_result"));
+    assert!(body.get("details_url").is_none());
+}
+
+#[test]
+fn no_run_body_links_the_start_a_run_page_when_set() {
+    let url = "https://app.example.com/runs/new";
+    let body = no_run_check_body("owner/name", "abc", Some(url));
+    assert_eq!(body["details_url"], url);
 }

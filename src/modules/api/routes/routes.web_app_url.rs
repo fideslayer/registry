@@ -6,6 +6,11 @@ pub(crate) fn run_page_url(base: Option<&str>, run_id: &str) -> Option<String> {
     (!base.is_empty()).then(|| format!("{base}/runs/{run_id}"))
 }
 
+/// Builds the start-a-run page link `<base>/runs/new`, or `None` when no base is set.
+pub(crate) fn new_run_page_url(base: Option<&str>) -> Option<String> {
+    run_page_url(base, "new")
+}
+
 /// Keeps `WEB_APP_URL` only when it is an absolute https URL with a host. Otherwise it is unset.
 pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     let raw = value?.trim();
@@ -25,9 +30,14 @@ pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
     run_page_url(state.settings.web_app_url.as_deref(), run_id)
 }
 
+/// Builds the web app start-a-run page link from the validated `web_app_url` setting.
+pub(crate) fn new_run_page_link(state: &AppState) -> Option<String> {
+    new_run_page_url(state.settings.web_app_url.as_deref())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{run_page_url, web_app_base};
+    use super::{new_run_page_url, run_page_url, web_app_base};
     #[test]
     fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
         assert_eq!(run_page_url(None, "run-1"), None);
@@ -35,6 +45,14 @@ mod tests {
         assert_eq!(
             run_page_url(Some("https://app.example.com/"), "run-1"),
             Some("https://app.example.com/runs/run-1".to_string())
+        );
+    }
+    #[test]
+    fn new_run_page_url_points_at_the_start_a_run_page() {
+        assert_eq!(new_run_page_url(None), None);
+        assert_eq!(
+            new_run_page_url(Some("https://app.example.com/")),
+            Some("https://app.example.com/runs/new".to_string())
         );
     }
     #[test]

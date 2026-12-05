@@ -1,6 +1,5 @@
-use serde_json::{json, Value};
-
 use crate::modules::api::service::systems_service::pr_validations::Verdict;
+use serde_json::{json, Value};
 
 /// Check run name. It must equal the `FidesLayer` GitHub Action job name.
 pub(crate) const CHECK_NAME: &str = "validation";
@@ -68,9 +67,9 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     body
 }
 
-/// Builds the `validation` failure that tells an agent to create a `FidesLayer` run for one commit.
-pub(crate) fn no_run_check_body(repository: &str, head_sha: &str) -> Value {
-    json!({
+/// Builds the `validation` failure that asks an agent for a run; `link` (start-a-run page) is its `details_url`.
+pub(crate) fn no_run_check_body(repository: &str, head_sha: &str, link: Option<&str>) -> Value {
+    let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": head_sha,
         "status": "completed",
@@ -81,7 +80,11 @@ pub(crate) fn no_run_check_body(repository: &str, head_sha: &str) -> Value {
                 "No FidesLayer run for {repository}@{head_sha}. Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {{repository_id, repository, pr_number, head_sha}}), run it, and submit it with submit_run_result. The check updates by itself."
             ),
         },
-    })
+    });
+    if let Some(url) = link {
+        body["details_url"] = json!(url);
+    }
+    body
 }
 
 #[cfg(test)]
