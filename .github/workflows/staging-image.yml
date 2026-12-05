@@ -86,3 +86,11 @@ jobs:
           package-name: ${{ env.IMAGE }}
           package-type: container
           min-versions-to-keep: 90
+
+      # This job runs on a shared, persistent runner. Drop the registry
+      # logins this run stored in the Docker config.
+      - name: Log out of the registries
+        if: always()
+        run: |
+          docker logout ghcr.io || true
+          docker logout us-east4-docker.pkg.dev || true
