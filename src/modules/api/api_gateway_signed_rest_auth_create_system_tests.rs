@@ -12,6 +12,7 @@ async fn create_system_persists_for_authorized_signed_gateway_identity() {
         Json(CreateSystemRequest {
             name: "Billing".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await
@@ -50,6 +51,7 @@ async fn create_system_rejects_tampered_signature_and_persists_nothing() {
         Json(CreateSystemRequest {
             name: "ShouldNotPersist".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await;

@@ -10,6 +10,7 @@ fn systems_service_constructs_a_normalized_system_from_create_request() {
     let system = system_for_create_request(&CreateSystemRequest {
         name: " Release Gate ".to_string(),
         workspace_id: " workspace-private ".to_string(),
+        approval_scope: None,
     })
     .expect("system construction");
 

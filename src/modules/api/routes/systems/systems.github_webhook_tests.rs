@@ -15,6 +15,7 @@ fn extra_system(state: &AppState, id: &str) -> String {
         name: format!("Webhook {id}"),
         workspace_id: "workspace-main".into(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
     };
     save_system_for_test(state, &system).expect("system");
     id.to_string()
