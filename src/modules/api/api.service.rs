@@ -30,6 +30,9 @@ pub(crate) mod github_app_check_text;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
+#[path = "routes/routes.github_app_config_warning.rs"]
+/// Warns at startup when the GitHub App config is half set.
+pub mod github_app_config_warning;
 #[path = "routes/routes.github_app_http.rs"]
 /// Sends the GitHub App REST calls that create a check run.
 pub(crate) mod github_app_http;
@@ -54,6 +57,9 @@ pub(crate) mod github_app_webhook_delivery;
 #[path = "routes/routes.github_app_webhook_fallback.rs"]
 /// Reads the four fields of a pull request delivery that the typed parse rejects.
 pub(crate) mod github_app_webhook_fallback;
+#[path = "routes/routes.github_app_webhook_in_flight.rs"]
+/// Limits webhook checks in flight and counts the ones dropped.
+pub(crate) mod github_app_webhook_in_flight;
 #[path = "routes/routes.github_app_webhook_publish.rs"]
 /// Posts the webhook check in the background under the publish lock.
 pub(crate) mod github_app_webhook_publish;
