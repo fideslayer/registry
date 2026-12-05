@@ -51,6 +51,9 @@ pub(crate) mod github_app_webhook_delivery;
 #[path = "routes/routes.github_app_webhook_fallback.rs"]
 /// Reads the four fields of a pull request delivery that the typed parse rejects.
 pub(crate) mod github_app_webhook_fallback;
+#[path = "routes/routes.github_app_webhook_in_flight.rs"]
+/// Limits webhook checks in flight and counts the ones dropped.
+pub(crate) mod github_app_webhook_in_flight;
 #[path = "routes/routes.github_app_webhook_publish.rs"]
 /// Posts the webhook check in the background under the publish lock.
 pub(crate) mod github_app_webhook_publish;
