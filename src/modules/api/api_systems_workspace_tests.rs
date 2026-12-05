@@ -63,6 +63,7 @@ async fn create_system_checks_the_supplied_workspace_with_auth_service_before_pe
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await

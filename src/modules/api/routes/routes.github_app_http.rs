@@ -1,5 +1,5 @@
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
-use reqwest::header::{ACCEPT, USER_AGENT};
+use reqwest::header::{HeaderMap, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -22,9 +22,12 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
-/// Sends one GitHub REST request and returns its JSON body.
+/// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
 pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, String> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let response = request
+        .headers(trace_headers)
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
         .send()
@@ -45,20 +48,40 @@ pub(crate) async fn post_check_run(
     jwt: &str,
     check: &PendingCheck,
 ) -> Result<(), String> {
-    let token = installation_token(
+    post_check_body(
         client,
         api_url,
         jwt,
         &check.repository,
         check.repository_id,
+        &check_run_body(check),
+    )
+    .await
+}
+
+/// Creates a check run from a ready body, with a token scoped to the linked repository.
+pub(crate) async fn post_check_body(
+    client: &reqwest::Client,
+    api_url: &str,
+    jwt: &str,
+    repository: &str,
+    repository_id: u64,
+    body: &Value,
+) -> Result<(), String> {
+    let token = installation_token(
+        client,
+        api_url,
+        jwt,
+        repository,
+        repository_id,
         json!({"checks": "write"}),
     )
     .await?;
     send_json(
         client
-            .post(format!("{api_url}/repos/{}/check-runs", check.repository))
+            .post(format!("{api_url}/repos/{repository}/check-runs"))
             .bearer_auth(token)
-            .json(&check_run_body(check)),
+            .json(body),
     )
     .await?;
     Ok(())

@@ -44,6 +44,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         name: "Disposable".to_string(),
         workspace_id: "workspace-main".to_string(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
     };
     save_system_for_test(state, &replacement).expect("deleted name reusable with new identity");
     assert_eq!(
@@ -65,10 +66,10 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         save_system_for_test(state, &duplicate).is_err(),
         "active names remain unique"
     );
-    assert!(
-        systems_repository::update_system_name_and_gate(state, SYSTEM_ID, "Revived", None)
-            .unwrap()
-            .is_none()
-    );
+    assert!(systems_repository::update_system_name_and_gate(
+        state, SYSTEM_ID, "Revived", None, None
+    )
+    .unwrap()
+    .is_none());
     assert!(!systems_repository::delete_system_by_id(state, SYSTEM_ID).unwrap());
 }
