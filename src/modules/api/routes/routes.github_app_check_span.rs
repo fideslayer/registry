@@ -62,6 +62,10 @@ mod tests {
         let text = String::from_utf8(logs.0.lock().expect("log buffer").clone()).expect("utf8 log");
         assert!(text.contains("ERROR"), "log level: {text}");
         assert!(
+            text.contains("otel.status_code=ERROR") || text.contains("otel.status_code=\"ERROR\""),
+            "span status: {text}"
+        );
+        assert!(
             text.contains("GitHub App config missing: webhook accepted but no check posted"),
             "log message: {text}"
         );
