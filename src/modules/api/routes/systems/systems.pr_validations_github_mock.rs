@@ -12,7 +12,7 @@ pub(super) async fn github_app(head: Option<&'static str>) -> &'static GithubApp
     github_app_seen(head).await.0
 }
 
-/// Starts a fake GitHub API that also keeps the `traceparent` header of every request.
+/// Starts a fake GitHub API that also keeps the `traceparent` header of every request, or "missing".
 pub(super) async fn github_app_seen(
     head: Option<&'static str>,
 ) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
@@ -23,11 +23,12 @@ pub(super) async fn github_app_seen(
     let router = Router::new().fallback(move |request: Request| {
         let kept = Arc::clone(&kept);
         async move {
-            if let Some(value) = request.headers().get("traceparent") {
-                kept.lock()
-                    .unwrap()
-                    .push(value.to_str().unwrap_or_default().to_string());
-            }
+            // A request without the header is kept as "missing", so a test failure names it.
+            let traceparent = request
+                .headers()
+                .get("traceparent")
+                .map_or("missing", |value| value.to_str().unwrap_or_default());
+            kept.lock().unwrap().push(traceparent.to_string());
             github_route(&request, head)
         }
     });

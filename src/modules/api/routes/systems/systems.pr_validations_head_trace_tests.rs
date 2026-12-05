@@ -80,4 +80,15 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
         span.status
     );
     assert_eq!(attribute(&span, "pr_number").as_deref(), Some("7"));
+    assert_eq!(
+        attribute(&span, "repository").as_deref(),
+        Some("owner/name")
+    );
+    assert!(
+        span.events
+            .iter()
+            .any(|event| event.name.contains("head lookup failed")),
+        "the ERROR log is exported on the span: {:?}",
+        span.events
+    );
 }
