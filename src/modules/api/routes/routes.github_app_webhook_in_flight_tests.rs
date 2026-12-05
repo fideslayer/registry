@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use opentelemetry::metrics::MeterProvider as _;
-use opentelemetry_sdk::metrics::data::{ResourceMetrics, ScopeMetrics};
+use opentelemetry_sdk::metrics::data::{
+    AggregatedMetrics, MetricData, ResourceMetrics, ScopeMetrics, SumDataPoint,
+};
 use opentelemetry_sdk::metrics::{InMemoryMetricExporter, PeriodicReader, SdkMeterProvider};
 use tokio::sync::Semaphore;
 
@@ -32,11 +34,18 @@ fn a_check_past_the_limit_is_dropped_and_counted() {
     assert!(take().is_none(), "check past the limit");
     provider.force_flush().expect("flush metrics");
     let metrics = exporter.get_finished_metrics().expect("finished metrics");
-    let counted = metrics
+    let count: u64 = metrics
         .iter()
         .flat_map(ResourceMetrics::scope_metrics)
         .flat_map(ScopeMetrics::metrics)
-        .any(|metric| metric.name() == "registry.github_app.webhook_check.dropped");
-    assert!(counted, "drop counter exported: {metrics:?}");
+        .filter(|metric| metric.name() == "registry.github_app.webhook_check.dropped")
+        .map(|metric| match metric.data() {
+            AggregatedMetrics::U64(MetricData::Sum(sum)) => {
+                sum.data_points().map(SumDataPoint::value).sum()
+            }
+            _ => 0,
+        })
+        .sum();
+    assert_eq!(count, 1, "one drop counted: {metrics:?}");
     drop(held);
 }

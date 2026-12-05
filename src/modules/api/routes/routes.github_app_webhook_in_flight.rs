@@ -20,6 +20,7 @@ fn in_flight() -> &'static Arc<Semaphore> {
 }
 
 /// Counts webhook checks dropped because too many are in flight, on the global meter.
+/// The counter binds the meter of its first call, so call it only after telemetry init.
 fn dropped_checks() -> &'static Counter<u64> {
     static DROPPED: OnceLock<Counter<u64>> = OnceLock::new();
     DROPPED.get_or_init(|| dropped_counter(&global::meter("fideslayer-registry")))

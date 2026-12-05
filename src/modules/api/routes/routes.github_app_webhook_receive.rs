@@ -15,7 +15,8 @@ fn header<'headers>(headers: &'headers HeaderMap, name: &str) -> Option<&'header
 /// Receives one GitHub webhook delivery. The signature is checked before anything else.
 /// `publish` runs once for a pull request commit that must get a check. The delivery span
 /// carries the HTTP route, method and the status of the answer, and ends with the answer. The
-/// background publish gets its own root span, linked to the delivery span.
+/// background publish gets its own root span, linked to the delivery span. The sender-controlled
+/// delivery id is recorded only after the signature verifies.
 pub(crate) fn receive(
     secret: Option<&str>,
     headers: &HeaderMap,
@@ -25,7 +26,7 @@ pub(crate) fn receive(
     let delivery = header(headers, "x-github-delivery").unwrap_or("-");
     let span = tracing::info_span!(
         "github_webhook_check",
-        delivery = %delivery,
+        delivery = Empty,
         http.route = "/github/webhook",
         http.request.method = "POST",
         http.response.status_code = Empty,
@@ -50,13 +51,11 @@ fn answer(
     let signature = header(headers, "x-hub-signature-256");
     if let Err(status) = check_signature(secret, signature, body) {
         if status == StatusCode::UNAUTHORIZED {
-            tracing::warn!(
-                delivery,
-                "GitHub webhook rejected: bad or missing signature"
-            );
+            tracing::warn!("GitHub webhook rejected: bad or missing signature");
         }
         return status;
     }
+    span.record("delivery", delivery);
     match classify(header(headers, "x-github-event"), delivery, body) {
         Ok(Delivery::Ping) => StatusCode::OK,
         Ok(Delivery::Commit(target)) => {

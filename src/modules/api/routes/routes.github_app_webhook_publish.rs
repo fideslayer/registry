@@ -5,7 +5,7 @@ use tracing::Instrument;
 
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::require_app_config;
+use super::github_app_check_span::{record_failure, require_app_config};
 use super::github_app_http::{app_jwt, post_check_body};
 use super::github_app_webhook_delivery::PullTarget;
 use super::github_app_webhook_in_flight::acquire;
@@ -65,8 +65,7 @@ pub(crate) fn publish_target(state: &Arc<AppState>, target: PullTarget, span: tr
             .await
             .unwrap_or_else(|_| Err("timed out after 30 seconds".to_string()));
         if let Err(error) = outcome {
-            failure_span.record("otel.status_code", "ERROR");
-            tracing::error!(parent: &failure_span, %error, "GitHub App webhook check publish failed");
+            record_failure(&failure_span, &error);
         }
     };
     tokio::spawn(task.instrument(span));

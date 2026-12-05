@@ -45,8 +45,12 @@ fn init_otlp_subscriber(
         .with_timeout(Duration::from_secs(5))
         .build()?;
     let logger = logs::logger_provider(resource.clone())?;
-    let meter = metrics::meter_provider(resource.clone())?;
-    global::set_meter_provider(meter.clone());
+    let meter = metrics::enabled()
+        .then(|| metrics::meter_provider(resource.clone()))
+        .transpose()?;
+    if let Some(meter) = &meter {
+        global::set_meter_provider(meter.clone());
+    }
     let provider = SdkTracerProvider::builder()
         .with_resource(resource)
         .with_batch_exporter(exporter)
@@ -62,7 +66,7 @@ fn init_otlp_subscriber(
     Ok(TelemetryGuard {
         provider: Some(provider),
         logger: Some(logger),
-        meter: Some(meter),
+        meter,
     })
 }
 

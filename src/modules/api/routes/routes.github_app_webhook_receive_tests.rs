@@ -61,11 +61,11 @@ fn webhook_span_carries_the_http_route_method_and_status() {
         ("http.route", Value::from("/github/webhook")),
         ("http.request.method", Value::from("POST")),
         ("http.response.status_code", Value::I64(401)),
-        ("delivery", Value::from("delivery-1")),
     ];
     for (key, value) in expected {
         assert_eq!(attribute(span, key), Some(value), "{key}");
     }
+    assert_eq!(attribute(span, "delivery"), None, "unsigned");
 }
 
 #[test]
@@ -87,5 +87,6 @@ fn background_publish_gets_its_own_span_linked_to_the_delivery() {
         .iter()
         .any(|link| link.span_context.span_id() == delivery.span_context.span_id());
     assert!(linked, "publish span links the delivery span");
+    assert_eq!(attribute(delivery, "delivery"), Some("delivery-1".into()));
     assert!(attribute(publish, "http.route").is_none(), "no HTTP");
 }
