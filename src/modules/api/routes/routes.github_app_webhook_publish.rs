@@ -5,7 +5,7 @@ use tracing::Instrument;
 
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::record_missing_config;
+use super::github_app_check_span::require_app_config;
 use super::github_app_http::{app_jwt, post_check_body};
 use super::github_app_webhook_delivery::PullTarget;
 use super::github_app_webhook_in_flight::acquire;
@@ -45,8 +45,7 @@ async fn publish_locked(
 /// covers the wait for the lock. The span carries the delivery, repository and commit. A failure
 /// marks the span as an error.
 pub(crate) fn publish_target(state: &Arc<AppState>, target: PullTarget, span: tracing::Span) {
-    let Some(app) = github_app_config() else {
-        record_missing_config(&span);
+    let Some(app) = require_app_config(github_app_config(), &span) else {
         return;
     };
     let Some(permit) = acquire(&target, &span) else {

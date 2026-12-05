@@ -11,13 +11,17 @@ pub(crate) fn run_publish_span(run_id: &str) -> Span {
     )
 }
 
-/// Logs that the App settings are missing, so an accepted webhook posts no check.
-pub(crate) fn record_missing_config(span: &Span) {
-    span.record("otel.status_code", "ERROR");
-    tracing::error!(
-        parent: span,
-        "GitHub App config missing: webhook accepted but no check posted"
-    );
+/// Passes the App settings through. Without them an accepted webhook posts no check, so the span
+/// is marked as an error and the gap is logged in it.
+pub(crate) fn require_app_config<T>(config: Option<T>, span: &Span) -> Option<T> {
+    if config.is_none() {
+        span.record("otel.status_code", "ERROR");
+        tracing::error!(
+            parent: span,
+            "GitHub App config missing: webhook accepted but no check posted"
+        );
+    }
+    config
 }
 
 /// Marks a publish span as an error and logs the failure.

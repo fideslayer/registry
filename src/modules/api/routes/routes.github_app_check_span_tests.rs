@@ -1,4 +1,4 @@
-use super::{record_failure, record_missing_config};
+use super::{record_failure, require_app_config};
 use std::sync::{Arc, Mutex};
 
 /// Log writer that keeps the output in memory, so a test can read it.
@@ -48,7 +48,7 @@ fn logged(record: impl FnOnce(&tracing::Span)) -> String {
 
 #[test]
 fn missing_config_is_logged_as_error() {
-    let text = logged(record_missing_config);
+    let text = logged(|span| assert!(require_app_config(None::<()>, span).is_none()));
     assert!(
         text.contains("GitHub App config missing: webhook accepted but no check posted"),
         "log message: {text}"
@@ -59,4 +59,10 @@ fn missing_config_is_logged_as_error() {
 fn failure_is_logged_in_the_span() {
     let text = logged(|span| record_failure(span, "boom"));
     assert!(text.contains("error=boom"), "log message: {text}");
+}
+
+#[test]
+fn present_config_passes_through() {
+    let span = tracing::Span::none();
+    assert_eq!(require_app_config(Some(7), &span), Some(7));
 }
