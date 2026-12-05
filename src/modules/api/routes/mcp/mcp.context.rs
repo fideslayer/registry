@@ -3,7 +3,14 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
-use super::{mcp_error, McpError};
+use super::McpError;
+
+/// Header parsing and the accepted fact values for the gateway context.
+#[path = "mcp.context.headers.rs"]
+mod headers;
+use headers::{
+    enum_header, forbidden, required_header, ACTOR_UNVERIFIED, CHANNELS, CREDENTIAL_TYPES, NO_CLIENT, UNKNOWN,
+};
 
 /// Defines the `CONTEXT_VERSION_V1` internal constant.
 const CONTEXT_VERSION_V1: &str = "v1";
@@ -11,16 +18,6 @@ const CONTEXT_VERSION_V1: &str = "v1";
 const CONTEXT_VERSION_V2: &str = "v2";
 /// Defines the `MAX_CONTEXT_AGE_SECONDS` internal constant.
 const MAX_CONTEXT_AGE_SECONDS: i64 = 60;
-/// Defines the `CHANNELS` internal constant.
-const CHANNELS: [&str; 3] = ["ui", "mcp", "api"];
-/// Defines the `CREDENTIAL_TYPES` internal constant.
-const CREDENTIAL_TYPES: [&str; 3] = ["session", "mcp_oauth", "api_token"];
-/// Fact value for a v1 context, which does not carry it.
-const UNKNOWN: &str = "unknown";
-/// Client value for a browser session, and for every v1 context.
-const NO_CLIENT: &str = "-";
-/// Actor value for every request until the passkey step-up slice.
-const ACTOR_UNVERIFIED: &str = "unverified";
 /// Defines the `HmacSha256` internal type.
 type HmacSha256 = Hmac<Sha256>;
 
@@ -92,44 +89,4 @@ pub(crate) fn verify_gateway_context(
         client: client.to_string(),
         actor: ACTOR_UNVERIFIED,
     })
-}
-
-/// Reads a v2 fact that must be one of the allowed values.
-fn enum_header(
-    headers: &HeaderMap,
-    name: &str,
-    allowed: &[&'static str],
-) -> Result<&'static str, McpError> {
-    let value = required_header(headers, name)?;
-    allowed
-        .iter()
-        .copied()
-        .find(|allowed_value| *allowed_value == value)
-        .ok_or_else(forbidden)
-}
-
-/// Reads a nonempty identifier-like gateway header without unsafe characters.
-fn required_header<'headers>(
-    headers: &'headers HeaderMap,
-    name: &str,
-) -> Result<&'headers str, McpError> {
-    let value = headers
-        .get(name)
-        .and_then(|value| value.to_str().ok())
-        .filter(|value| is_safe_value(value))
-        .ok_or_else(forbidden)?;
-    Ok(value)
-}
-
-/// Accepts stable identifier values only, excluding whitespace and delimiters.
-fn is_safe_value(value: &str) -> bool {
-    !value.is_empty()
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':' | b'@' | b'|')
-        })
-}
-
-/// Returns the generic error used for all gateway context failures.
-fn forbidden() -> McpError {
-    mcp_error(-32000, "MCP authorization failed")
 }

@@ -11,6 +11,7 @@ use sha2::Sha256;
 use std::sync::Arc;
 
 include!("api_workspace_export_test_support.rs");
+include!("api_gateway_signed_rest_auth_signing_core.rs");
 include!("api_gateway_signed_rest_auth_signing_support.rs");
 include!("api_gateway_signed_rest_auth_harness_support.rs");
 include!("api_gateway_signed_rest_auth_export_authorization_tests.rs");
@@ -26,3 +27,4 @@ include!("api_gateway_signed_rest_auth_scope_update_tests.rs");
 include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");
 include!("api_gateway_signed_rest_auth_context_v2_tests.rs");
+include!("api_gateway_signed_rest_auth_context_enum_tests.rs");
