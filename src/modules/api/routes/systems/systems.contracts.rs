@@ -1,5 +1,10 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "systems.approval_scope.rs"]
+/// Defines the approval scope contract.
+mod approval_scope;
+pub(crate) use approval_scope::ApprovalScope;
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Defines the `CreateSystemRequest` internal type.
 pub(crate) struct CreateSystemRequest {
@@ -7,6 +12,10 @@ pub(crate) struct CreateSystemRequest {
     pub(crate) name: String,
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: String,
+    /// Approval scope. Omit for `head_commit`.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -17,6 +26,10 @@ pub(crate) struct UpdateSystemRequest {
     /// PR gate rule. Omit to keep the current rule.
     #[serde(default)]
     pub(crate) pr_gate_approval: Option<PrGateApproval>,
+    /// Approval scope. Omit to keep the current scope.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
 }
 
 #[derive(
@@ -43,6 +56,8 @@ pub(crate) struct System {
     pub(crate) workspace_id: String,
     /// PR gate rule for this System.
     pub(crate) pr_gate_approval: PrGateApproval,
+    /// Approval scope for this System.
+    pub(crate) approval_scope: ApprovalScope,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -51,6 +66,16 @@ pub(crate) struct System {
 pub(crate) struct ListSystemsQuery {
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: Option<String>,
+}
+
+impl UpdateSystemRequest {
+    /// Refuses `human_review` and parses the approval scope before any write.
+    pub(crate) fn validated_approval_scope(
+        &self,
+    ) -> Result<Option<ApprovalScope>, crate::modules::api::service::ApiError> {
+        PrGateApproval::refuse_human_review(self.pr_gate_approval)?;
+        self.approval_scope.as_deref().map(ApprovalScope::parse).transpose()
+    }
 }
 
 impl PrGateApproval {

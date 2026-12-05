@@ -6,7 +6,7 @@ pub(crate) mod pr_validations;
 /// Provides System-to-GitHub repository links.
 #[path = "systems.github_repository.rs"]
 pub(crate) mod system_github_repository;
-use super::systems_route::{CreateSystemRequest, PrGateApproval, System, UpdateSystemRequest};
+use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
     can_view_system, flows_route_service::access_policy::SystemAction, normalized_system_id,
     require_system_action, require_workspace_membership, ApiError, AppState,
@@ -70,8 +70,8 @@ pub(crate) async fn update_system(
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
-    PrGateApproval::refuse_human_review(request.pr_gate_approval)?;
-    update_system_name_and_gate(state, &system_id, &name, request.pr_gate_approval)?
+    let scope = request.validated_approval_scope()?;
+    update_system_name_and_gate(state, &system_id, &name, request.pr_gate_approval, scope)?
         .ok_or(ApiError::NotFound)
 }
 

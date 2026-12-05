@@ -31,6 +31,7 @@ async fn two_systems_may_name_the_same_repository() {
         name: "Other".into(),
         workspace_id: "workspace-main".into(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
     };
     save_system_for_test(&state, &other).expect("second system");
     let body = json!({"repository_id": "456", "repository": "owner/shared"});
