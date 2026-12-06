@@ -43,7 +43,7 @@ async fn signed_mcp_report_create_records_and_returns_mcp_origin() {
     assert_eq!(created.origin.actor, "unverified");
     let stored = state
         .with_db(|db| {
-            crate::modules::api::action_origin_store::load_origin(
+            crate::modules::api::action_origin_read::load_origin(
                 db,
                 crate::modules::api::action_origin::RecordType::Report,
                 &created.report.id,

@@ -1,7 +1,7 @@
-use sea_query::{Alias, Expr, ExprTrait, Query};
+use sea_query::{Alias, OnConflict, Query};
 
 use super::action_origin::{RecordType, WriteOrigin};
-use super::query::{execute, query_optional};
+use super::query::execute;
 use super::service::{ApiError, AppState};
 
 /// Defines the `ACTION_ORIGINS` internal constant.
@@ -40,43 +40,21 @@ pub(crate) fn insert_origin(
                 subject.to_string().into(),
                 created_at.to_string().into(),
             ])
+            .on_conflict(
+                OnConflict::columns([Alias::new("record_type"), Alias::new("record_id")])
+                    .update_columns([
+                        Alias::new("channel"),
+                        Alias::new("credential_type"),
+                        Alias::new("client"),
+                        Alias::new("actor"),
+                        Alias::new("subject"),
+                        Alias::new("created_at"),
+                    ])
+                    .to_owned(),
+            )
             .to_owned(),
     )?;
     Ok(())
-}
-
-/// Reads the stored origin of one record, if one was recorded.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read path used by get handlers in PR 2b-ii")
-)]
-pub(crate) fn load_origin(
-    db: &mut postgres::Client,
-    record: RecordType,
-    record_id: &str,
-) -> Result<Option<WriteOrigin>, ApiError> {
-    query_optional(
-        db,
-        Query::select()
-            .columns([
-                Alias::new("channel"),
-                Alias::new("credential_type"),
-                Alias::new("client"),
-                Alias::new("actor"),
-            ])
-            .from(Alias::new(ACTION_ORIGINS))
-            .and_where(Expr::col(Alias::new("record_type")).eq(record.as_str()))
-            .and_where(Expr::col(Alias::new("record_id")).eq(record_id))
-            .to_owned(),
-        |row| {
-            Ok(WriteOrigin {
-                channel: row.try_get(0)?,
-                credential_type: row.try_get(1)?,
-                client: row.try_get(2)?,
-                actor: row.try_get(3)?,
-            })
-        },
-    )
 }
 
 /// Records the origin of one write in its own database call.

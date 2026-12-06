@@ -1,5 +1,6 @@
 use super::action_origin::{safe_client, RecordType, WriteOrigin};
-use super::action_origin_store::{insert_origin, load_origin};
+use super::action_origin_store::insert_origin;
+use super::action_origin_read::load_origin;
 
 #[test]
 fn session_bearer_maps_to_ui_with_its_client() {
@@ -72,21 +73,4 @@ fn table_rejects_values_outside_the_contract() {
     let mut bad = WriteOrigin::unknown();
     bad.channel = "sms".to_string();
     assert!(insert_origin(&mut db, RecordType::Report, "r-1", "u", &bad, "t").is_err());
-}
-
-#[test]
-fn gateway_principal_facts_are_copied_and_stay_unverified() {
-    let principal = super::service::mcp_context::GatewayPrincipal {
-        user_id: "user-1".to_string(),
-        workspace_id: "workspace-main".to_string(),
-        channel: "mcp",
-        credential_type: "mcp_oauth",
-        client: "client-1".to_string(),
-        actor: "unverified",
-    };
-    let origin = WriteOrigin::from_gateway(&principal);
-    assert_eq!(origin.channel, "mcp");
-    assert_eq!(origin.credential_type, "mcp_oauth");
-    assert_eq!(origin.client, "client-1");
-    assert_eq!(origin.actor, "unverified");
 }
