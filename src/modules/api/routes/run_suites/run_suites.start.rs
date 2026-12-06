@@ -6,6 +6,7 @@ use super::{
     StartRunSuiteResponse,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
+use crate::modules::api::service::systems_service::load_system;
 pub(crate) use super::run_suites_start_environment::validate_selected_environment;
 use super::run_suites_start_response::{run_suite_for_request, stored_runs_from_runs};
 use super::run_suites_start_execution::{load_requested_flows, start_runs};
@@ -64,7 +65,10 @@ fn validate_environment_ref(
     reference: &super::EnvironmentRef,
 ) -> Result<super::EnvironmentRef, super::ApiError> {
     super::normalized_system_id(reference.scoped_system_id().unwrap_or_default())?;
-    let settings = state.with_db(load_environment_settings)?;
+    let workspace_id = load_system(state, reference.scoped_system_id().unwrap_or_default())?
+        .map(|system| system.workspace_id)
+        .unwrap_or_default();
+    let settings = state.with_db(|db| load_environment_settings(db, &workspace_id))?;
     validate_selected_environment(&settings, reference)
 }
 

@@ -1155,8 +1155,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Loads predefined system environment settings.",
+        "summary": "Loads a workspace's predefined environment settings: its System environments and shared defaults.",
         "operationId": "get_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Environment settings",
@@ -1174,8 +1185,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Replaces predefined system environment settings.",
+        "summary": "Replaces a workspace's predefined environment settings. Only its owners change shared defaults.",
         "operationId": "update_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1192,7 +1214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
+                  "$ref": "#/components/schemas/EnvironmentSettingsSaved"
                 }
               }
             }
@@ -3145,6 +3167,30 @@
               "$ref": "#/components/schemas/DeploymentEnvironment"
             },
             "description": "Predefined System-scoped deployment Environments."
+          }
+        }
+      },
+      "EnvironmentSettingsSaved": {
+        "type": "object",
+        "description": "The saved environment list, with a notice for any part that was not saved.",
+        "required": [
+          "environments",
+          "notices"
+        ],
+        "properties": {
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentEnvironment"
+            },
+            "description": "Environments as saved, shared entries included."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plain-language notices, such as shared entries that were not saved."
           }
         }
       },
