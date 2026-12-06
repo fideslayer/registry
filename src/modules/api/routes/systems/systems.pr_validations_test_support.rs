@@ -1,4 +1,6 @@
 use super::pr_validations_auth_mock::auth_routes;
+#[path = "systems.pr_validations_user_auth_mock.rs"]
+mod user_auth_mock;
 use super::*;
 use reqwest::StatusCode;
 use serde_json::Value;
@@ -30,18 +32,22 @@ pub(super) async fn get(
 }
 
 /// Starts Auth Service and Registry on loopback and seeds two Systems in one workspace.
-pub(super) async fn fixture() -> (Arc<AppState>, String) {
+pub(crate) async fn fixture() -> (Arc<AppState>, String) {
     fixture_with_web_app_url(None, Some("webhook-test-secret")).await
 }
 
 /// Like `fixture`, with `WEB_APP_URL` passed through the same validation the server applies.
-pub(super) async fn fixture_with_web_app_url(
+pub(crate) async fn fixture_with_web_app_url(
     web_app_url: Option<&str>,
     secret: Option<&str>,
 ) -> (Arc<AppState>, String) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let auth = listener.local_addr().unwrap();
-    tokio::spawn(async move { axum::serve(listener, auth_routes()).await.unwrap() });
+    tokio::spawn(async move {
+        axum::serve(listener, auth_routes().merge(user_auth_mock::user_routes()))
+            .await
+            .unwrap();
+    });
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: test_database_url(),

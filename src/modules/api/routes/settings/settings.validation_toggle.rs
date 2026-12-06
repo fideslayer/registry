@@ -1,0 +1,79 @@
+//! Workspace switch for "not applicable" PR validation. Only a workspace owner may change it.
+use axum::extract::Path;
+use axum::http::HeaderMap;
+use serde::{Deserialize, Serialize};
+
+use super::validation_store::{auth_service_confirms_owner, is_workspace_owner, load_switch, save_switch};
+use super::{ApiError, AppState, Arc, Json, State};
+use crate::modules::api::service::system_access::require_workspace_membership;
+use crate::modules::api::service::user_management::authenticated_principal;
+
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+/// Workspace setting for "not applicable" PR validation. Off by default.
+pub(crate) struct NotApplicableSetting {
+    /// On: a System member with edit access may record "not applicable" for a pull request.
+    pub(crate) allow_not_applicable_validation: bool,
+}
+
+/// Reads the workspace's "not applicable" switch. Any workspace member may read it.
+#[utoipa::path(
+    get,
+    path = "/api/v1/workspaces/{workspace_id}/settings/not-applicable",
+    params(("workspace_id" = String, Path, description = "Workspace identifier")),
+    responses(
+        (status = 200, description = "Switch state", body = NotApplicableSetting),
+        (status = 401, description = "Bearer token rejected"),
+        (status = 403, description = "Not a member of the workspace")
+    )
+)]
+pub(crate) async fn get_not_applicable_setting(
+    State(state): State<Arc<AppState>>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+) -> Result<Json<NotApplicableSetting>, ApiError> {
+    require_workspace_membership(&state, &headers, &workspace_id).await?;
+    let allow_not_applicable_validation =
+        state.with_db(|db| load_switch(db, &workspace_id))?;
+    Ok(Json(NotApplicableSetting {
+        allow_not_applicable_validation,
+    }))
+}
+
+/// Turns the "not applicable" switch on or off. Only a workspace owner may change it.
+#[utoipa::path(
+    put,
+    path = "/api/v1/workspaces/{workspace_id}/settings/not-applicable",
+    params(("workspace_id" = String, Path, description = "Workspace identifier")),
+    request_body = NotApplicableSetting,
+    responses(
+        (status = 200, description = "Saved switch state", body = NotApplicableSetting),
+        (status = 401, description = "Bearer token rejected"),
+        (status = 403, description = "Caller is not an owner of this workspace")
+    )
+)]
+pub(crate) async fn put_not_applicable_setting(
+    State(state): State<Arc<AppState>>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+    Json(setting): Json<NotApplicableSetting>,
+) -> Result<Json<NotApplicableSetting>, ApiError> {
+    let principal = authenticated_principal(
+        &headers,
+        &state.client,
+        &state.settings.user_management,
+    )
+    .await?;
+    // The token claim decides first; Auth Service must confirm it too.
+    if !is_workspace_owner(&principal.workspace_roles, &workspace_id)
+        || !auth_service_confirms_owner(&state, &principal.auth0_sub, &workspace_id).await?
+    {
+        return Err(ApiError::Forbidden);
+    }
+    let allow = setting.allow_not_applicable_validation;
+    state.with_db(|db| save_switch(db, &workspace_id, allow, &principal.user_id))?;
+    Ok(Json(setting))
+}
+
+#[cfg(test)]
+#[path = "settings.validation_toggle_tests.rs"]
+mod tests;

@@ -2193,6 +2193,90 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/settings/not-applicable": {
+      "get": {
+        "tags": [
+          "settings_route::validation_toggle"
+        ],
+        "summary": "Reads the workspace's \"not applicable\" switch. Any workspace member may read it.",
+        "operationId": "get_not_applicable_setting",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Switch state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "Not a member of the workspace"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings_route::validation_toggle"
+        ],
+        "summary": "Turns the \"not applicable\" switch on or off. Only a workspace owner may change it.",
+        "operationId": "put_not_applicable_setting",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotApplicableSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved switch state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
+          }
+        }
+      }
+    },
     "/artifacts/{path}": {
       "get": {
         "tags": [
@@ -3581,6 +3665,19 @@
       "MermaidFlowchart": {
         "type": "string",
         "description": "Safe Mermaid flowchart source that documents a Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
+      },
+      "NotApplicableSetting": {
+        "type": "object",
+        "description": "Workspace setting for \"not applicable\" PR validation. Off by default.",
+        "required": [
+          "allow_not_applicable_validation"
+        ],
+        "properties": {
+          "allow_not_applicable_validation": {
+            "type": "boolean",
+            "description": "On: a System member with edit access may record \"not applicable\" for a pull request."
+          }
+        }
       },
       "ParallelismReview": {
         "type": "object",
