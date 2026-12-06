@@ -9,3 +9,6 @@ mod environment_prompt_normalization_tests;
 #[path = "environment_settings_contract_tests.rs"]
 /// Verifies environment settings configuration and persistence contracts.
 mod environment_settings_contract_tests;
+#[path = "environment_settings_storage_tests.rs"]
+/// Verifies environment settings persistence through server storage.
+mod environment_settings_storage_tests;

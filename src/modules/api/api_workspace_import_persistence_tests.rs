@@ -71,11 +71,11 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
     );
     assert_eq!(flows[0].tags.as_ref(), ["checkout", "smoke"]);
     let environments = state
-        .with_db(load_environment_settings_for_test)
+        .with_db(|db| load_environment_settings_for_test(db, "workspace-main"))
         .expect("load environments");
     assert!(environments.environments.iter().any(|environment| {
         environment.reference.key().as_str() == "staging"
-            && environment.reference.system_id() == imported.systems[0].id
+            && environment.reference.scoped_system_id() == Some(imported.systems[0].id.as_str())
     }));
     auth_server.abort();
     std::thread::spawn(move || drop(state))

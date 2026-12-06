@@ -30,3 +30,12 @@ impl Default for EnvironmentSettings {
         Self { environments }
     }
 }
+
+/// The saved environment list, with a notice for any part that was not saved.
+#[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
+pub(crate) struct EnvironmentSettingsSaved {
+    /// Environments as saved, shared entries included.
+    pub(crate) environments: Vec<DeploymentEnvironment>,
+    /// Plain-language notices, such as shared entries that were not saved.
+    pub(crate) notices: Vec<String>,
+}

@@ -33,7 +33,7 @@ mod pr_validations_seed;
 #[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
 mod pr_validations_selection_tests;
 #[path = "routes/systems/systems.pr_validations_test_support.rs"]
-mod pr_validations_test_support;
+pub(crate) mod pr_validations_test_support;
 #[path = "routes/systems/systems.pr_validations_tests.rs"]
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]

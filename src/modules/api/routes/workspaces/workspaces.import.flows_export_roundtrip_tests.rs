@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use super::super::super::super::export::export_systems;
 use super::imported_flow;
 use crate::modules::api::service::{
-    systems_route::{PrGateApproval, System},
+    systems_route::{ApprovalScope, PrGateApproval, System},
     Flow,
 };
 use crate::modules::api::tags::Tags;
@@ -17,6 +17,8 @@ fn exported_flow_content_survives_import_reconciliation() {
         name: "System".to_string(),
         workspace_id: "workspace-1".to_string(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     let original = Flow {
         id: "flow-1".to_string(),
@@ -53,6 +55,8 @@ fn exported_flow_reimported_into_matching_flow_preserves_identity() {
         name: "System".to_string(),
         workspace_id: "workspace-1".to_string(),
         pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     let original = Flow {
         id: "flow-1".to_string(),
