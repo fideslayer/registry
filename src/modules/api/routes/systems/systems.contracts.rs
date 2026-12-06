@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 mod approval_scope;
 pub(crate) use approval_scope::ApprovalScope;
 
+#[path = "systems.contracts.validation.rs"]
+/// Validates the System request contracts.
+mod validation;
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Defines the `CreateSystemRequest` internal type.
 pub(crate) struct CreateSystemRequest {
@@ -71,26 +75,4 @@ pub(crate) struct System {
 pub(crate) struct ListSystemsQuery {
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: Option<String>,
-}
-
-impl UpdateSystemRequest {
-    /// Refuses `human_review` and parses the approval scope before any write.
-    pub(crate) fn validated_approval_scope(
-        &self,
-    ) -> Result<Option<ApprovalScope>, crate::modules::api::service::ApiError> {
-        PrGateApproval::refuse_human_review(self.pr_gate_approval)?;
-        self.approval_scope.as_deref().map(ApprovalScope::parse).transpose()
-    }
-}
-
-impl PrGateApproval {
-    /// Refuses `human_review` until Auth Service returns the principal kind (#290).
-    pub(crate) fn refuse_human_review(approval: Option<Self>) -> Result<(), crate::modules::api::service::ApiError> {
-        if matches!(approval, Some(Self::HumanReview)) {
-            return Err(crate::modules::api::service::ApiError::UnprocessableEntity(
-                "human_review needs reviewer identity, see #290".to_string(),
-            ));
-        }
-        Ok(())
-    }
 }
