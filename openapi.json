@@ -1161,8 +1161,8 @@
           {
             "name": "workspace_id",
             "in": "query",
-            "description": "Workspace identifier",
-            "required": true,
+            "description": "Workspace identifier; defaults to the caller's only workspace",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -1191,8 +1191,8 @@
           {
             "name": "workspace_id",
             "in": "query",
-            "description": "Workspace identifier",
-            "required": true,
+            "description": "Workspace identifier; defaults to the caller's only workspace",
+            "required": false,
             "schema": {
               "type": "string"
             }
