@@ -35,6 +35,10 @@ pub(crate) async fn get_pr_validation(
     let app = github_app_config();
     let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref(), app).await? {
         Lookup::Found(validation) => return Ok(Json(validation).into_response()),
+        Lookup::NotApplicable(reason) => {
+            let validation = PrValidation::not_applicable(reason);
+            return Ok(Json(validation).into_response());
+        }
         Lookup::NotLinked { repository } => {
             json!({"reason": "repository_not_linked", "repository": repository})
         }

@@ -2,7 +2,7 @@ use axum::http::HeaderMap;
 
 use super::{
     auth, carry_over, commit::verdict_for_commit, head_sha::valid_head_sha,
-    pr_ref::pr_number_from_ref, PrValidation,
+    not_applicable_read::not_applicable_for, pr_ref::pr_number_from_ref, PrValidation,
 };
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, github_app_auth::GithubAppConfig,
@@ -19,6 +19,8 @@ pub(crate) enum Lookup {
         /// GitHub full repository name from the verified token.
         repository: String,
     },
+    /// No Run of the System records the commit, but a recorded "not applicable" decision does.
+    NotApplicable(String),
     /// No Run of the System records the commit.
     NoRun,
 }
@@ -107,9 +109,8 @@ pub(crate) fn commit_verdict(
             repository: repository.to_string(),
         });
     }
-    let approval = load_system(state, &system_id)?
-        .ok_or(ApiError::NotFound)?
-        .pr_gate_approval;
+    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    let approval = system.pr_gate_approval;
     if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
         return Ok(Lookup::Found(validation));
     }
@@ -122,5 +123,9 @@ pub(crate) fn commit_verdict(
         pr_head,
         approval,
     )?;
-    Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
+    if let Some(validation) = earlier {
+        return Ok(Lookup::Found(validation));
+    }
+    let reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
+    Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }

@@ -1,6 +1,7 @@
 use serde_json::Value;
 
 use super::github_app_check_body::{check_run_body, no_run_check_body, PendingCheck};
+use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
 use super::routes_web_app_url::home_page_link;
 use crate::modules::api::service::{
@@ -63,6 +64,7 @@ pub(crate) fn check_body_for(
             approval,
             run_url: validation.report_url,
         }),
+        Lookup::NotApplicable(reason) => green_not_applicable_body(&target.head_sha, &reason),
         Lookup::NoRun => no_run_check_body(
             &link.repository,
             &target.head_sha,
