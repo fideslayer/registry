@@ -37,7 +37,7 @@ pub(crate) async fn replace_environment_settings(
     headers: &HeaderMap,
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let normalized = validate_environment_settings(settings)?;
+    let mut normalized = validate_environment_settings(settings)?;
     for environment in &normalized.environments {
         if let Some(system_id) = environment.reference.scoped_system_id() {
             let system_id = normalized_system_id(system_id)?;
@@ -45,13 +45,24 @@ pub(crate) async fn replace_environment_settings(
                 .await?;
         }
     }
+    // Shared rows are read-only until the workspace-owner rule lands: a request may repeat
+    // the stored list or omit it, and the stored shared rows are kept either way.
     let stored = state.with_db(load_environment_settings)?;
-    if shared_entries(&normalized) != shared_entries(&stored) {
-        // Shared entries need the workspace-owner rule, which lands in the next part.
+    let requested = shared_entries(&normalized);
+    if !requested.is_empty() && requested != shared_entries(&stored) {
         return Err(ApiError::BadRequest(
             "shared environments cannot be changed yet".to_string(),
         ));
     }
+    normalized
+        .environments
+        .retain(|environment| environment.reference.scoped_system_id().is_some());
+    normalized.environments.extend(
+        stored
+            .environments
+            .into_iter()
+            .filter(|environment| environment.reference.scoped_system_id().is_none()),
+    );
     state.with_db(|db| save_environment_settings(db, &normalized))?;
     Ok(normalized)
 }

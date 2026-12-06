@@ -49,6 +49,10 @@ fn load_environment_settings_in_worker(
             .scoped_system_id()
             .is_none_or(|system_id| !deleted_ids.iter().any(|id| id == system_id))
     });
+    // Pre-V4 JSON may hold shared entries too; the relational shared rows win.
+    settings
+        .environments
+        .retain(|environment| environment.reference.scoped_system_id().is_some());
     settings.environments.extend(shared);
     Ok(settings)
 }

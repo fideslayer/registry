@@ -16,10 +16,9 @@ pub(super) fn replace_environment_rows(
     )?;
     for environment in &settings.environments {
         let key = environment.reference.key().as_str().to_string();
+        // Shared rows are preserved as stored, so this replace never writes or deletes them.
         let Some(system_id) = environment.reference.scoped_system_id() else {
-            return Err(ApiError::BadRequest(
-                "shared environments cannot be stored yet".to_string(),
-            ));
+            continue;
         };
         let system_id = uuid::Uuid::parse_str(system_id).map_err(|_parse_error| {
             ApiError::BadRequest("environment system_id must be a UUID".to_string())
