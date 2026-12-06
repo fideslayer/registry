@@ -27,6 +27,15 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     );
     let system_id = "00000000-0000-0000-0000-000000000001";
     seed_workspace_export_data(&state, system_id);
+    state
+        .with_db(|db| {
+            Ok(db.execute(
+                "INSERT INTO shared_environments (environment_key, initial_prompt, created_at) VALUES ('staging', 'go test staging', '2026-12-05')",
+                &[],
+            ))
+        })
+        .expect("shared row")
+        .expect("insert shared row");
     let Json(export) = export_workspace(
         axum::extract::State(Arc::clone(&state)),
         Path("workspace-main".to_string()),
@@ -59,7 +68,12 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
                         "prompt": "Use staging checkout."
                     }
                 }
-            }]
+            }],
+            "shared_environments": {
+                "staging": {
+                    "prompt": "go test staging"
+                }
+            }
         }),
     );
 

@@ -21,7 +21,12 @@ pub(super) fn persist_imported_resources(
         let mut environments = load_environment_settings(db)?
             .environments
             .into_iter()
-            .filter(|environment| persisted_system_ids.contains(environment.reference.system_id()))
+            .filter(|environment| {
+                environment
+                    .reference
+                    .scoped_system_id()
+                    .is_some_and(|id| persisted_system_ids.contains(id))
+            })
             .collect::<Vec<_>>();
         for (_, system_data) in prepared {
             for flow in &system_data.flows {

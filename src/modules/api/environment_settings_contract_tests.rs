@@ -34,43 +34,28 @@ fn environment_contract_keeps_system_identity_separate_from_display_name() {
     }))
     .expect("environment contract");
 
-    assert_eq!(environment.reference.system_id(), SYSTEM_ID);
+    assert_eq!(environment.reference.scoped_system_id(), Some(SYSTEM_ID));
     assert_eq!(environment.system_name.as_deref(), Some("Checkout website"));
     let serialized = serde_json::to_value(environment).expect("serialize environment");
     assert!(serialized.get("access_policy").is_none());
 }
 
 #[test]
-fn environment_settings_round_trip_through_server_storage() {
-    let mut db = test_database();
-    run_migrations_for_test(&mut db).expect("schema migration");
-    let system_id = uuid::Uuid::parse_str(SYSTEM_ID).expect("system UUID");
-    db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-        &[
-            &system_id,
-            &"Marketing website",
-            &"default",
-            &"2026-01-01T00:00:00Z",
-        ],
-    )
-    .expect("seed system");
+fn environment_settings_reject_duplicate_shared_keys() {
+    let shared = |prompt: &str| DeploymentEnvironment {
+        reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
+        system_name: None,
+        prompt: prompt.to_string(),
+    };
     let settings = EnvironmentSettings {
-        environments: vec![environment(
-            "qa",
-            Some("Marketing website"),
-            "Go to https://qa.x.com with shared QA data.",
-        )],
+        environments: vec![shared("First"), shared("Second")],
     };
 
-    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
+    let error = validate_environment_settings_for_test(settings).expect_err("duplicate shared key");
 
-    assert_eq!(loaded, settings);
-    assert_eq!(
-        loaded.environments[0].system_name.as_deref(),
-        Some("Marketing website")
-    );
+    assert!(error
+        .to_string()
+        .contains("shared environment 'prod' is duplicated"));
 }
 
 #[test]

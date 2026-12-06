@@ -18,7 +18,7 @@ pub(crate) fn run_suite_for_create_request(
     request: CreateRunSuiteRequest,
 ) -> Result<RunSuite, ApiError> {
     let environment = request.environment;
-    normalized_system_id(environment.system_id())?;
+    normalized_system_id(environment.scoped_system_id().unwrap_or_default())?;
     let flow_ids = normalize_ids(request.flow_ids, "run_suite requires at least one flow")?;
     let run_ids = normalize_optional_ids(request.run_ids);
     let now = super::now_iso();
