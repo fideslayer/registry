@@ -32,7 +32,8 @@ pub(crate) async fn start_run_suite_runs(
         "run trigger requires at least one flow",
     )?;
     let flows = load_requested_flows(&state, &flow_ids)?;
-    let environment_system_id = normalized_system_id(environment.system_id())?;
+    let environment_system_id =
+        normalized_system_id(environment.scoped_system_id().unwrap_or_default())?;
     for flow in &flows {
         let system_id = required_flow_system_id(flow)?;
         if system_id != environment_system_id {
@@ -62,7 +63,7 @@ fn validate_environment_ref(
     state: &super::AppState,
     reference: &super::EnvironmentRef,
 ) -> Result<super::EnvironmentRef, super::ApiError> {
-    super::normalized_system_id(reference.system_id())?;
+    super::normalized_system_id(reference.scoped_system_id().unwrap_or_default())?;
     let settings = state.with_db(load_environment_settings)?;
     validate_selected_environment(&settings, reference)
 }

@@ -31,12 +31,39 @@ pub(super) fn load_relational_environments(
             .to_owned(),
         |row| Ok((row.try_get(0)?, row.try_get(1)?, row.try_get(2)?, row.try_get(3)?)),
     )?;
-    rows.into_iter()
+    let mut environments = rows
+        .into_iter()
         .map(|(key, system_id, system_name, prompt)| {
             Ok(DeploymentEnvironment {
                 reference: EnvironmentRef::parse(system_id.to_string(), key)
                     .map_err(ApiError::BadRequest)?,
                 system_name: Some(system_name),
+                prompt,
+            })
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    environments.extend(load_shared_environments(db)?);
+    Ok(environments)
+}
+
+/// Loads shared default environments, which carry no owning System.
+fn load_shared_environments(
+    db: &mut postgres::Client,
+) -> Result<Vec<DeploymentEnvironment>, ApiError> {
+    let rows: Vec<(String, String)> = crate::modules::api::query::query_map(
+        db,
+        Query::select()
+            .columns([Alias::new("environment_key"), Alias::new("initial_prompt")])
+            .from(Alias::new("shared_environments"))
+            .order_by(Alias::new("environment_key"), Order::Asc)
+            .to_owned(),
+        |row| Ok((row.try_get(0)?, row.try_get(1)?)),
+    )?;
+    rows.into_iter()
+        .map(|(key, prompt)| {
+            Ok(DeploymentEnvironment {
+                reference: EnvironmentRef::parse_scoped(None, key).map_err(ApiError::BadRequest)?,
+                system_name: None,
                 prompt,
             })
         })

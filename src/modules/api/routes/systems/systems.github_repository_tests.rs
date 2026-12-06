@@ -68,6 +68,8 @@ async fn deleting_the_system_removes_its_link() {
     put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }
 
+#[path = "systems.github_webhook_approval_tests.rs"]
+mod github_webhook_approval_tests;
 #[path = "systems.github_webhook_found_tests.rs"]
 mod github_webhook_found_tests;
 #[path = "systems.github_webhook_route_tests.rs"]
