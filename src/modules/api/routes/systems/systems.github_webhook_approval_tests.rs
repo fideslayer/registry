@@ -15,6 +15,7 @@ async fn no_run_check_for_human_review_says_a_person_approves() {
         workspace_id: "workspace-main".into(),
         pr_gate_approval: PrGateApproval::HumanReview,
         approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     save_system_for_test(&state, &system).expect("system");
     link(&base, &system.id, "880401", "owner/human").await;

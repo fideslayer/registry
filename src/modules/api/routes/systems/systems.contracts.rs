@@ -30,6 +30,9 @@ pub(crate) struct UpdateSystemRequest {
     #[serde(default)]
     #[schema(value_type = Option<ApprovalScope>)]
     pub(crate) approval_scope: Option<String>,
+    /// PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value.
+    #[serde(default)]
+    pub(crate) pr_gate_enforcement: Option<bool>,
 }
 
 #[derive(
@@ -58,6 +61,8 @@ pub(crate) struct System {
     pub(crate) pr_gate_approval: PrGateApproval,
     /// Approval scope for this System.
     pub(crate) approval_scope: ApprovalScope,
+    /// When `false`, the PR gate approves every pull request without a run.
+    pub(crate) pr_gate_enforcement: bool,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]

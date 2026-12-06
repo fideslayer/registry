@@ -1651,7 +1651,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Gate verdict",
+            "description": "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4563,7 +4563,8 @@
           "name",
           "workspace_id",
           "pr_gate_approval",
-          "approval_scope"
+          "approval_scope",
+          "pr_gate_enforcement"
         ],
         "properties": {
           "approval_scope": {
@@ -4581,6 +4582,10 @@
           "pr_gate_approval": {
             "$ref": "#/components/schemas/PrGateApproval",
             "description": "PR gate rule for this System."
+          },
+          "pr_gate_enforcement": {
+            "type": "boolean",
+            "description": "When `false`, the PR gate approves every pull request without a run."
           },
           "workspace_id": {
             "type": "string",
@@ -4873,6 +4878,13 @@
                 "description": "PR gate rule. Omit to keep the current rule."
               }
             ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value."
           }
         }
       },
