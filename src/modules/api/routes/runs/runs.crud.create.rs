@@ -19,8 +19,8 @@ pub(crate) async fn create_run(
     let environment = request
         .environment
         .map(|reference| {
-            normalized_system_id(reference.system_id())?;
-            if reference.system_id() != system_id {
+            normalized_system_id(reference.scoped_system_id().unwrap_or_default())?;
+            if reference.scoped_system_id().unwrap_or_default() != system_id {
                 return Err(ApiError::BadRequest(
                     "run environment must belong to the selected flow system".to_string(),
                 ));
