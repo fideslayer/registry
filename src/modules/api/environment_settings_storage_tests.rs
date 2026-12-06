@@ -23,8 +23,8 @@ fn environment_settings_round_trip_through_server_storage() {
         )],
     };
 
-    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
+    save_environment_settings_for_test(&mut db, "default", &settings).expect("save settings");
+    let loaded = load_environment_settings_for_test(&mut db, "default").expect("load settings");
 
     assert_eq!(loaded, settings);
     assert_eq!(
@@ -48,8 +48,8 @@ fn system_save_keeps_existing_shared_rows() {
     )
     .expect("seed system");
     db.execute(
-        "INSERT INTO shared_environments (environment_key, initial_prompt, created_at) VALUES ($1, $2, $3)",
-        &[&"prod", &"Shared production.", &"2026-01-01T00:00:00Z"],
+        "INSERT INTO shared_environments (workspace_id, environment_key, initial_prompt, created_at) VALUES ($1, $2, $3, $4)",
+        &[&"default", &"prod", &"Shared production.", &"2026-01-01T00:00:00Z"],
     )
     .expect("seed shared row");
     let settings = EnvironmentSettings {
@@ -61,11 +61,31 @@ fn system_save_keeps_existing_shared_rows() {
         }],
     };
 
-    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
+    save_environment_settings_for_test(&mut db, "default", &settings).expect("save settings");
+    let loaded = load_environment_settings_for_test(&mut db, "default").expect("load settings");
 
     assert!(loaded.environments.iter().any(|environment| {
         environment.reference.scoped_system_id().is_none()
             && environment.reference.key().as_str() == "prod"
     }));
+}
+
+#[test]
+fn shared_environments_stay_in_the_workspace_that_saved_them() {
+    let mut db = test_database();
+    run_migrations_for_test(&mut db).expect("schema migration");
+    let shared = EnvironmentSettings {
+        environments: vec![DeploymentEnvironment {
+            reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
+            system_name: None,
+            prompt: "Use production.".to_string(),
+        }],
+    };
+
+    save_environment_settings_for_test(&mut db, "ws-a", &shared).expect("save workspace a");
+
+    let own = load_environment_settings_for_test(&mut db, "ws-a").expect("load workspace a");
+    let other = load_environment_settings_for_test(&mut db, "ws-b").expect("load workspace b");
+    assert_eq!(own, shared);
+    assert_eq!(other.environments, Vec::<DeploymentEnvironment>::new());
 }

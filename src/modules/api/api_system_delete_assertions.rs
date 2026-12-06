@@ -22,7 +22,9 @@ pub(super) async fn assert_status(method: Method, url: &str, token: &str, expect
 }
 
 pub(super) fn assert_name_reusable(state: &AppState) {
-    let environments = state.with_db(load_environment_settings_for_test).unwrap();
+    let environments = state
+        .with_db(|db| load_environment_settings_for_test(db, "default"))
+        .unwrap();
     assert!(environments
         .environments
         .iter()

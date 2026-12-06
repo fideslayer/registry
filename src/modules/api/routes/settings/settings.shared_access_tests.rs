@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeMap;
 use crate::modules::api::service::EnvironmentRef;
 
 fn shared(key: &str, prompt: &str) -> DeploymentEnvironment {
@@ -11,6 +12,14 @@ fn shared(key: &str, prompt: &str) -> DeploymentEnvironment {
 
 fn settings(environments: Vec<DeploymentEnvironment>) -> EnvironmentSettings {
     EnvironmentSettings { environments }
+}
+
+#[test]
+fn owner_of_another_workspace_is_not_owner_here() {
+    let roles = BTreeMap::from([("ws-2".to_string(), "owner".to_string())]);
+
+    assert!(is_workspace_owner(&roles, "ws-2"));
+    assert!(!is_workspace_owner(&roles, "ws-1"));
 }
 
 #[test]
@@ -68,7 +77,7 @@ async fn auth_service_database_check_confirms_owner_with_the_service_key() {
                 let key_ok = headers.get("x-auth-service-key").and_then(|value| value.to_str().ok())
                     == Some("registry-key");
                 let role = if key_ok && body["user_id"] == "auth0|owner" { "owner" } else { "member" };
-                Json(serde_json::json!({ "workspace_roles": { "default": role } }))
+                Json(serde_json::json!({ "workspace_roles": { "ws-1": role } }))
             }),
         );
         axum::serve(listener, app).await.expect("serve");
@@ -76,7 +85,7 @@ async fn auth_service_database_check_confirms_owner_with_the_service_key() {
     let client = reqwest::Client::new();
     let url = format!("http://{address}");
 
-    assert!(auth_service_confirms_owner(&client, &url, "registry-key", "auth0|owner").await.expect("owner"));
-    assert!(!auth_service_confirms_owner(&client, &url, "registry-key", "auth0|member").await.expect("member"));
-    assert!(auth_service_confirms_owner(&client, &url, "wrong-key", "auth0|owner").await.is_ok_and(|owner| !owner));
+    assert!(auth_service_confirms_owner(&client, &url, "registry-key", "auth0|owner", "ws-1").await.expect("owner"));
+    assert!(!auth_service_confirms_owner(&client, &url, "registry-key", "auth0|member", "ws-1").await.expect("member"));
+    assert!(auth_service_confirms_owner(&client, &url, "wrong-key", "auth0|owner", "ws-1").await.is_ok_and(|owner| !owner));
 }

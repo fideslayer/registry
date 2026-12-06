@@ -70,6 +70,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             )?;
             save_environment_settings_for_test(
                 db,
+                "default",
                 &EnvironmentSettings {
                     environments: vec![DeploymentEnvironment {
                         reference: EnvironmentRef::parse(system_id, "staging")

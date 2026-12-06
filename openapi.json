@@ -1155,8 +1155,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Loads predefined system environment settings.",
+        "summary": "Loads a workspace's predefined environment settings: its System environments and shared defaults.",
         "operationId": "get_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Environment settings",
@@ -1174,8 +1185,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Replaces predefined system environment settings.",
+        "summary": "Replaces a workspace's predefined environment settings. Only its owners change shared defaults.",
         "operationId": "update_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

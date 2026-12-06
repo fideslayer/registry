@@ -12,18 +12,21 @@ use super::{
 mod settings_validation;
 pub(crate) use settings_validation::validate_environment_settings;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
+use crate::modules::api::service::require_workspace_membership;
 #[path = "settings.shared_access.rs"]
 /// Decides who may write shared environments and what a save reports.
 mod settings_shared_access;
 use settings_shared_access::{caller_can_write_shared, pick_shared_rows, shared_change_requested};
 use super::settings_types::EnvironmentSettingsSaved;
 
-/// Lists environment settings visible to the request principal.
+/// Lists one workspace's environment settings visible to the request principal.
 pub(crate) async fn visible_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
+    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let settings = state.with_db(load_environment_settings)?;
+    require_workspace_membership(state, headers, workspace_id).await?;
+    let settings = state.with_db(|db| load_environment_settings(db, workspace_id))?;
     let mut environments = Vec::new();
     for environment in settings.environments {
         let visible = match environment.reference.scoped_system_id() {
@@ -40,12 +43,14 @@ pub(crate) async fn visible_environment_settings(
     Ok(EnvironmentSettings { environments })
 }
 
-/// Validates, authorizes, and persists replacement environment settings.
+/// Validates, authorizes, and persists one workspace's replacement environment settings.
 pub(crate) async fn replace_environment_settings(
     state: &AppState,
     headers: &HeaderMap,
+    workspace_id: &str,
     settings: EnvironmentSettings,
 ) -> Result<EnvironmentSettingsSaved, ApiError> {
+    require_workspace_membership(state, headers, workspace_id).await?;
     let mut normalized = validate_environment_settings(settings)?;
     for environment in &normalized.environments {
         if let Some(system_id) = environment.reference.scoped_system_id() {
@@ -54,7 +59,7 @@ pub(crate) async fn replace_environment_settings(
                 .await?;
         }
     }
-    let stored = state.with_db(load_environment_settings)?;
+    let stored = state.with_db(|db| load_environment_settings(db, workspace_id))?;
     // A PUT replaces every System's rows, so the caller must manage each System it drops.
     let kept: BTreeSet<&str> = normalized
         .environments
@@ -70,13 +75,13 @@ pub(crate) async fn replace_environment_settings(
         }
     }
     let may_write = shared_change_requested(&normalized, &stored)
-        && caller_can_write_shared(state, headers).await?;
+        && caller_can_write_shared(state, headers, workspace_id).await?;
     let (shared, notices) = pick_shared_rows(&normalized, &stored, may_write);
     normalized
         .environments
         .retain(|environment| environment.reference.scoped_system_id().is_some());
     normalized.environments.extend(shared);
-    state.with_db(|db| save_environment_settings(db, &normalized))?;
+    state.with_db(|db| save_environment_settings(db, workspace_id, &normalized))?;
     Ok(EnvironmentSettingsSaved {
         environments: normalized.environments,
         notices,

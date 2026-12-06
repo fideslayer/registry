@@ -8,15 +8,17 @@ use super::super::{load_optional_json, ENVIRONMENT_SETTINGS_KEY, SETTINGS};
 /// Loads relational environments, preserving legacy JSON before V4 data exists.
 pub(crate) fn load_environment_settings(
     db: &mut postgres::Client,
+    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
-    run_db(|| load_environment_settings_in_worker(db))
+    run_db(|| load_environment_settings_in_worker(db, workspace_id))
 }
 
 /// Performs the relational-first environment-settings read.
 fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
+    workspace_id: &str,
 ) -> Result<EnvironmentSettings, ApiError> {
-    let environments = load_relational_environments(db)?;
+    let environments = load_relational_environments(db, workspace_id)?;
     let (shared, system): (Vec<_>, Vec<_>) = environments
         .into_iter()
         .partition(|environment| environment.reference.scoped_system_id().is_none());
