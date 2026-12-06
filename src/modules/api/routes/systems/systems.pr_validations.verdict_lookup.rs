@@ -1,6 +1,8 @@
 use axum::http::HeaderMap;
 
-use super::super::{carry_over, commit::verdict_for_commit};
+use super::super::{
+    carry_over, commit::verdict_for_commit, not_applicable_read::not_applicable_for,
+};
 use super::Lookup;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
@@ -69,5 +71,9 @@ pub(crate) fn commit_verdict(
         pr_head,
         approval,
     )?;
-    Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
+    if let Some(validation) = earlier {
+        return Ok(Lookup::Found(validation));
+    }
+    let reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
+    Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }

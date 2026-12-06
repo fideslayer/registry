@@ -24,6 +24,8 @@ pub(crate) enum Lookup {
     },
     /// The System turned enforcement off: the gate approves without a Run.
     EnforcementOff,
+    /// No Run of the System records the commit, but a recorded "not applicable" decision does.
+    NotApplicable(String),
     /// No Run of the System records the commit.
     NoRun,
 }
