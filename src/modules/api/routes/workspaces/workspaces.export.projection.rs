@@ -61,7 +61,7 @@ pub(super) fn export_system(
         },
         environments: environments
             .iter()
-            .filter(|environment| environment.reference.system_id() == id.as_str())
+            .filter(|environment| environment.reference.scoped_system_id() == Some(id.as_str()))
             .map(|environment| {
                 (
                     environment.reference.key().as_str().to_string(),

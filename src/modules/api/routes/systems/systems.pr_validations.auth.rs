@@ -1,4 +1,4 @@
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap};
 use serde::Deserialize;
 
 use crate::modules::api::service::{bearer_token, ApiError, AppState};
@@ -44,7 +44,8 @@ pub(super) async fn verify(
             unavailable()
         })?;
     let status = response.status();
-    if status == StatusCode::UNAUTHORIZED {
+    // Any Auth Service 4xx means the token was refused: a caller error, not a 500.
+    if status.is_client_error() {
         return Err(ApiError::Unauthorized);
     }
     if !status.is_success() {
