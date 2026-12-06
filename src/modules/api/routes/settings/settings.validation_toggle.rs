@@ -3,8 +3,11 @@ use axum::extract::Path;
 use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 
-use super::validation_store::{auth_service_confirms_owner, is_workspace_owner, load_switch, save_switch};
+use super::validation_store::{load_switch, save_switch};
 use super::{ApiError, AppState, Arc, Json, State};
+use crate::modules::api::service::settings_service::settings_shared_access::{
+    auth_service_confirms_owner, is_workspace_owner,
+};
 use crate::modules::api::service::system_access::require_workspace_membership;
 use crate::modules::api::service::user_management::authenticated_principal;
 
@@ -64,9 +67,17 @@ pub(crate) async fn put_not_applicable_setting(
     )
     .await?;
     // The token claim decides first; Auth Service must confirm it too.
-    if !is_workspace_owner(&principal.workspace_roles, &workspace_id)
-        || !auth_service_confirms_owner(&state, &principal.auth0_sub, &workspace_id).await?
-    {
+    let auth = &state.settings.user_management;
+    let confirmed = is_workspace_owner(&principal.workspace_roles, &workspace_id)
+        && auth_service_confirms_owner(
+            &state.client,
+            &auth.auth_service_url,
+            &auth.auth_service_api_key,
+            &principal.auth0_sub,
+            &workspace_id,
+        )
+        .await?;
+    if !confirmed {
         return Err(ApiError::Forbidden);
     }
     let allow = setting.allow_not_applicable_validation;

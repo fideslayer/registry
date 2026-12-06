@@ -12,6 +12,7 @@ async fn update_system_rejects_unknown_approval_scope_as_bad_request() {
             workspace_id: "workspace-main".to_string(),
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::HeadCommit,
+            pr_gate_enforcement: true,
         },
     )
     .expect("seed system");
@@ -24,6 +25,7 @@ async fn update_system_rejects_unknown_approval_scope_as_bad_request() {
             name: "Renamed".to_string(),
             pr_gate_approval: None,
             approval_scope: Some("every_commit".to_string()),
+            pr_gate_enforcement: None,
         }),
     )
     .await;

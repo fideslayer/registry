@@ -21,6 +21,8 @@ pub(crate) enum Lookup {
     },
     /// No Run of the System records the commit, but a recorded "not applicable" decision does.
     NotApplicable(String),
+    /// The System turned enforcement off: the gate approves without a Run.
+    EnforcementOff,
     /// No Run of the System records the commit.
     NoRun,
 }
@@ -110,6 +112,9 @@ pub(crate) fn commit_verdict(
         });
     }
     let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    if !system.pr_gate_enforcement {
+        return Ok(Lookup::EnforcementOff);
+    }
     let approval = system.pr_gate_approval;
     if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
         return Ok(Lookup::Found(validation));

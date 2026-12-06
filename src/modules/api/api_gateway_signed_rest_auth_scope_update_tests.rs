@@ -12,6 +12,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             workspace_id: "workspace-main".to_string(),
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::HeadCommit,
+            pr_gate_enforcement: true,
         },
     )
     .expect("seed system");
@@ -24,6 +25,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             name: "Scoped".to_string(),
             pr_gate_approval: None,
             approval_scope: Some("pull_request".to_string()),
+            pr_gate_enforcement: None,
         }),
     )
     .await
@@ -39,6 +41,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             name: "Renamed".to_string(),
             pr_gate_approval: None,
             approval_scope: None,
+            pr_gate_enforcement: None,
         }),
     )
     .await

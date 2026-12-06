@@ -22,7 +22,9 @@ pub(super) async fn assert_status(method: Method, url: &str, token: &str, expect
 }
 
 pub(super) fn assert_name_reusable(state: &AppState) {
-    let environments = state.with_db(load_environment_settings_for_test).unwrap();
+    let environments = state
+        .with_db(|db| load_environment_settings_for_test(db, "default"))
+        .unwrap();
     assert!(environments
         .environments
         .iter()
@@ -45,6 +47,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         workspace_id: "workspace-main".to_string(),
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     save_system_for_test(state, &replacement).expect("deleted name reusable with new identity");
     assert_eq!(
@@ -67,7 +70,7 @@ pub(super) fn assert_name_reusable(state: &AppState) {
         "active names remain unique"
     );
     assert!(systems_repository::update_system_name_and_gate(
-        state, SYSTEM_ID, "Revived", None, None
+        state, SYSTEM_ID, "Revived", None, None, None
     )
     .unwrap()
     .is_none());

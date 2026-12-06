@@ -14,8 +14,8 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
         .with_db(|db| {
             save_flow_for_test(db, &flow)?;
             save_run_for_test(db, &stored_run_for_test())?;
-            let environments = load_environment_settings_for_test(db)?;
-            save_environment_settings_for_test(db, &environments)?;
+            let environments = load_environment_settings_for_test(db, "default")?;
+            save_environment_settings_for_test(db, "default", &environments)?;
             Ok(())
         })
         .unwrap();
@@ -62,7 +62,7 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
     }
     assert!(
         state
-            .with_db(load_environment_settings_for_test)
+            .with_db(|db| load_environment_settings_for_test(db, "default"))
             .unwrap()
             .environments
             .is_empty(),

@@ -9,7 +9,19 @@ use axum::{
 use serde_json::json;
 
 use super::{service, service::Lookup, PrValidation, PrValidationQuery};
+use crate::modules::api::service::github_app_check_body::ENFORCEMENT_OFF_TITLE;
 use crate::modules::api::service::{github_app_auth::github_app_config, ApiError, AppState};
+
+/// Body of an approved verdict that no Run produced because the System turned enforcement off.
+fn enforcement_off_body() -> serde_json::Value {
+    json!({
+        "status": "approved",
+        "run_id": null,
+        "report_url": null,
+        "enforcement": "off",
+        "title": ENFORCEMENT_OFF_TITLE,
+    })
+}
 
 /// Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.
 #[utoipa::path(
@@ -20,7 +32,7 @@ use crate::modules::api::service::{github_app_auth::github_app_config, ApiError,
         PrValidationQuery
     ),
     responses(
-        (status = 200, description = "Gate verdict", body = PrValidation),
+        (status = 200, description = "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.", body = PrValidation),
         (status = 400, description = "Invalid System identifier or commit"),
         (status = 401, description = "GitHub Actions token rejected"),
         (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`.")
@@ -42,6 +54,7 @@ pub(crate) async fn get_pr_validation(
         Lookup::NotLinked { repository } => {
             json!({"reason": "repository_not_linked", "repository": repository})
         }
+        Lookup::EnforcementOff => return Ok(Json(enforcement_off_body()).into_response()),
         Lookup::NoRun => json!({"reason": "no_run"}),
     };
     Ok((StatusCode::NOT_FOUND, Json(body)).into_response())
