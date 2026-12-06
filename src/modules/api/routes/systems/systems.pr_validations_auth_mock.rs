@@ -8,10 +8,15 @@ pub(super) fn auth_routes() -> Router {
         .route(
             "/v1/authorize",
             post(|headers: HeaderMap| async move {
-                let allow = headers
+                let bearer = headers
                     .get("authorization")
-                    .is_some_and(|value| value == "Bearer allowed");
-                Json(json!({"allow": allow}))
+                    .and_then(|value| value.to_str().ok());
+                // Auth Service refuses a token it cannot verify at all.
+                if bearer == Some("Bearer gha-denied") {
+                    return Err(StatusCode::UNAUTHORIZED);
+                }
+                let allow = bearer == Some("Bearer allowed");
+                Ok(Json(json!({"allow": allow})))
             }),
         )
         .route("/v1/github-actions/verify", post(verify))
