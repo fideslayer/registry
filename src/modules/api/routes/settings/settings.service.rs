@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use axum::http::HeaderMap;
 
@@ -48,6 +48,20 @@ pub(crate) async fn replace_environment_settings(
     // Shared rows are read-only until the workspace-owner rule lands: a request may repeat
     // the stored list or omit it, and the stored shared rows are kept either way.
     let stored = state.with_db(load_environment_settings)?;
+    // A PUT replaces every System's rows, so the caller must manage each System it drops.
+    let kept: BTreeSet<&str> = normalized
+        .environments
+        .iter()
+        .filter_map(|environment| environment.reference.scoped_system_id())
+        .collect();
+    for environment in &stored.environments {
+        if let Some(system_id) = environment.reference.scoped_system_id() {
+            if !kept.contains(system_id) {
+                require_system_action(state, headers, system_id, SystemAction::ManageEnvironments)
+                    .await?;
+            }
+        }
+    }
     let requested = shared_entries(&normalized);
     if !requested.is_empty() && requested != shared_entries(&stored) {
         return Err(ApiError::BadRequest(
@@ -123,7 +137,7 @@ fn shared_entries(settings: &EnvironmentSettings) -> BTreeMap<String, String> {
         .map(|environment| {
             (
                 environment.reference.key().as_str().to_string(),
-                environment.prompt.clone(),
+                environment.prompt.trim().to_string(),
             )
         })
         .collect()
