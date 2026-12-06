@@ -16,6 +16,9 @@ mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.not_applicable_read.rs"]
+/// Finds the "not applicable" record that passes a commit.
+mod not_applicable_read;
 #[path = "systems.pr_validations.not_applicable.rs"]
 /// Records "not applicable" for one pull request head commit.
 mod not_applicable;
@@ -63,4 +66,19 @@ pub(crate) struct PrValidation {
     pub(crate) run_id: String,
     /// Report location. Null until Registry has a web base URL setting.
     pub(crate) report_url: Option<String>,
+    /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) not_applicable_reason: Option<String>,
+}
+
+impl PrValidation {
+    /// A passing verdict for a commit with a recorded "not applicable" decision.
+    pub(crate) const fn not_applicable(reason: String) -> Self {
+        Self {
+            status: Verdict::Approved,
+            run_id: String::new(),
+            report_url: None,
+            not_applicable_reason: Some(reason),
+        }
+    }
 }

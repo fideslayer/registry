@@ -3960,6 +3960,13 @@
           "run_id"
         ],
         "properties": {
+          "not_applicable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit."
+          },
           "report_url": {
             "type": [
               "string",

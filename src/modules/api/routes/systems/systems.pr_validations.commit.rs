@@ -35,6 +35,7 @@ pub(super) fn verdict_for_commit(
             worst = Some(PrValidation {
                 status: verdict,
                 report_url: run_page_link(state, &stored.run.id),
+                not_applicable_reason: None,
                 run_id: stored.run.id,
             });
         }
