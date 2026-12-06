@@ -21,7 +21,7 @@ pub(super) fn load_existing_environments(
         .filter(|environment| {
             persisted_systems
                 .iter()
-                .any(|system| system.id == environment.reference.system_id())
+                .any(|system| environment.reference.scoped_system_id() == Some(system.id.as_str()))
         })
         .collect::<Vec<_>>();
     Ok(environments)
