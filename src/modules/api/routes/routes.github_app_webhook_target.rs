@@ -1,6 +1,9 @@
 use serde_json::Value;
 
-use super::github_app_check_body::{check_run_body, no_run_check_body, PendingCheck};
+use super::github_app_check_body::{
+    check_run_body, enforcement_off_check_body, no_run_check_body, PendingCheck,
+};
+use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
 use super::routes_web_app_url::home_page_link;
 use crate::modules::api::service::{
@@ -54,6 +57,7 @@ pub(crate) fn check_body_for(
         .ok_or(ApiError::NotFound)?
         .pr_gate_approval;
     let body = match lookup {
+        Lookup::EnforcementOff => enforcement_off_check_body(&target.head_sha),
         Lookup::Found(validation) => check_run_body(&PendingCheck {
             repository: link.repository.clone(),
             repository_id: numeric_id,
@@ -63,6 +67,7 @@ pub(crate) fn check_body_for(
             approval,
             run_url: validation.report_url,
         }),
+        Lookup::NotApplicable(reason) => green_not_applicable_body(&target.head_sha, &reason),
         Lookup::NoRun => no_run_check_body(
             &link.repository,
             &target.head_sha,

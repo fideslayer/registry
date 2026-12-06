@@ -3,10 +3,19 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
-use super::{mcp_error, McpError};
+use super::McpError;
 
-/// Defines the `CONTEXT_VERSION` internal constant.
-const CONTEXT_VERSION: &str = "v1";
+/// Header parsing and the accepted fact values for the gateway context.
+#[path = "mcp.context.headers.rs"]
+mod headers;
+use headers::{
+    enum_header, forbidden, required_header, ACTOR_UNVERIFIED, CHANNELS, CREDENTIAL_TYPES, NO_CLIENT, UNKNOWN,
+};
+
+/// Defines the `CONTEXT_VERSION_V1` internal constant.
+const CONTEXT_VERSION_V1: &str = "v1";
+/// Defines the `CONTEXT_VERSION_V2` internal constant.
+const CONTEXT_VERSION_V2: &str = "v2";
 /// Defines the `MAX_CONTEXT_AGE_SECONDS` internal constant.
 const MAX_CONTEXT_AGE_SECONDS: i64 = 60;
 /// Defines the `HmacSha256` internal type.
@@ -19,9 +28,17 @@ pub(crate) struct GatewayPrincipal {
     pub(crate) user_id: String,
     /// Workspace boundary from the gateway.
     pub(crate) workspace_id: String,
+    /// How the request arrived: `ui`, `mcp`, `api`, or `unknown` for v1.
+    pub(crate) channel: &'static str,
+    /// Credential kind: `session`, `mcp_oauth`, `api_token`, or `unknown` for v1.
+    pub(crate) credential_type: &'static str,
+    /// OAuth client id or API token id, or `-` for a browser session.
+    pub(crate) client: String,
+    /// Derived actor. Always `unverified` until the passkey step-up slice.
+    pub(crate) actor: &'static str,
 }
 
-/// Verifies a signed v1 gateway context with a bounded issue timestamp.
+/// Verifies a signed v1 or v2 gateway context with a bounded issue timestamp.
 pub(crate) fn verify_gateway_context(
     headers: &HeaderMap,
     secret: &str,
@@ -34,10 +51,30 @@ pub(crate) fn verify_gateway_context(
     let nonce = required_header(headers, "x-fideslayer-context-nonce")?;
     let signature = required_header(headers, "x-fideslayer-context-signature")?;
     let issued_at = issued_at.parse::<i64>().map_err(|_error| forbidden())?;
-    if version != CONTEXT_VERSION || now < issued_at || now - issued_at > MAX_CONTEXT_AGE_SECONDS {
+    if now < issued_at || now - issued_at > MAX_CONTEXT_AGE_SECONDS {
         return Err(forbidden());
     }
-    let payload = format!("{version}\n{user_id}\n{workspace_id}\n{issued_at}\n{nonce}");
+    let (channel, credential_type, client) = if version == CONTEXT_VERSION_V2 {
+        (
+            enum_header(headers, "x-fideslayer-context-channel", &CHANNELS)?,
+            enum_header(
+                headers,
+                "x-fideslayer-context-credential-type",
+                &CREDENTIAL_TYPES,
+            )?,
+            required_header(headers, "x-fideslayer-context-client")?,
+        )
+    } else if version == CONTEXT_VERSION_V1 {
+        (UNKNOWN, UNKNOWN, NO_CLIENT)
+    } else {
+        return Err(forbidden());
+    };
+    let base = format!("{version}\n{user_id}\n{workspace_id}\n{issued_at}\n{nonce}");
+    let payload = if version == CONTEXT_VERSION_V2 {
+        format!("{base}\n{channel}\n{credential_type}\n{client}")
+    } else {
+        base
+    };
     let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).map_err(|_error| forbidden())?;
     mac.update(payload.as_bytes());
     let expected = hex::encode(mac.finalize().into_bytes());
@@ -47,31 +84,9 @@ pub(crate) fn verify_gateway_context(
     Ok(GatewayPrincipal {
         user_id: user_id.to_string(),
         workspace_id: workspace_id.to_string(),
+        channel,
+        credential_type,
+        client: client.to_string(),
+        actor: ACTOR_UNVERIFIED,
     })
-}
-
-/// Reads a nonempty identifier-like gateway header without unsafe characters.
-fn required_header<'headers>(
-    headers: &'headers HeaderMap,
-    name: &str,
-) -> Result<&'headers str, McpError> {
-    let value = headers
-        .get(name)
-        .and_then(|value| value.to_str().ok())
-        .filter(|value| is_safe_value(value))
-        .ok_or_else(forbidden)?;
-    Ok(value)
-}
-
-/// Accepts stable identifier values only, excluding whitespace and delimiters.
-fn is_safe_value(value: &str) -> bool {
-    !value.is_empty()
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':' | b'@' | b'|')
-        })
-}
-
-/// Returns the generic error used for all gateway context failures.
-fn forbidden() -> McpError {
-    mcp_error(-32000, "MCP authorization failed")
 }

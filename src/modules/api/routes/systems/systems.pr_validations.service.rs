@@ -2,10 +2,11 @@ use axum::http::HeaderMap;
 
 use super::{
     auth, carry_over, commit::verdict_for_commit, head_sha::valid_head_sha,
-    pr_ref::pr_number_from_ref, PrValidation,
+    not_applicable_read::not_applicable_for, pr_ref::pr_number_from_ref, PrValidation,
 };
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, normalized_system_id, systems_service::load_system,
+    flows_route_service::access_policy::SystemAction, github_app_auth::GithubAppConfig,
+    normalized_system_id, require_system_action, systems_service::load_system,
     systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
@@ -18,6 +19,10 @@ pub(crate) enum Lookup {
         /// GitHub full repository name from the verified token.
         repository: String,
     },
+    /// No Run of the System records the commit, but a recorded "not applicable" decision does.
+    NotApplicable(String),
+    /// The System turned enforcement off: the gate approves without a Run.
+    EnforcementOff,
     /// No Run of the System records the commit.
     NoRun,
 }
@@ -35,7 +40,14 @@ pub(crate) async fn lookup(
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
-    let identity = auth::verify(state, headers).await?;
+    let identity = match auth::verify(state, headers).await {
+        Ok(identity) => identity,
+        // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
+        Err(ApiError::Unauthorized) => {
+            return user_lookup(state, headers, &system_id, sha).await;
+        }
+        Err(error) => return Err(error),
+    };
     let pr_number = pr_number_from_ref(&identity.git_ref);
     let (repo, repo_id) = (&identity.repository, &identity.repository_id);
     let direct = commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, None)?;
@@ -44,7 +56,39 @@ pub(crate) async fn lookup(
     }
     // The GitHub App is asked only when no Run records the requested commit.
     let pr_head = carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
-    commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, pr_head.as_deref())
+    commit_verdict(
+        state,
+        &system_id,
+        repo,
+        repo_id,
+        sha,
+        pr_number,
+        pr_head.as_deref(),
+    )
+}
+
+/// Reads the verdict for a user caller. System ABAC decides access; the repository is the System's link.
+async fn user_lookup(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    sha: &str,
+) -> Result<Lookup, ApiError> {
+    require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
+    let Some(link) = load_link(state, system_id)? else {
+        return Ok(Lookup::NotLinked {
+            repository: String::new(),
+        });
+    };
+    commit_verdict(
+        state,
+        system_id,
+        &link.repository,
+        &link.repository_id,
+        sha,
+        None,
+        None,
+    )
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a
@@ -67,9 +111,11 @@ pub(crate) fn commit_verdict(
             repository: repository.to_string(),
         });
     }
-    let approval = load_system(state, &system_id)?
-        .ok_or(ApiError::NotFound)?
-        .pr_gate_approval;
+    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    if !system.pr_gate_enforcement {
+        return Ok(Lookup::EnforcementOff);
+    }
+    let approval = system.pr_gate_approval;
     if let Some(validation) = verdict_for_commit(state, &system_id, repository_id, sha, approval)? {
         return Ok(Lookup::Found(validation));
     }
@@ -82,5 +128,9 @@ pub(crate) fn commit_verdict(
         pr_head,
         approval,
     )?;
-    Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
+    if let Some(validation) = earlier {
+        return Ok(Lookup::Found(validation));
+    }
+    let reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
+    Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }

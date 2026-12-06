@@ -16,6 +16,7 @@ fn extra_system(state: &AppState, id: &str) -> String {
         workspace_id: "workspace-main".into(),
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     save_system_for_test(state, &system).expect("system");
     id.to_string()
