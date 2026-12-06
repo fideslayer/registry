@@ -40,21 +40,27 @@ pub(crate) fn insert_origin(
                 subject.to_string().into(),
                 created_at.to_string().into(),
             ])
-            .on_conflict(
-                OnConflict::columns([Alias::new("record_type"), Alias::new("record_id")])
-                    .update_columns([
-                        Alias::new("channel"),
-                        Alias::new("credential_type"),
-                        Alias::new("client"),
-                        Alias::new("actor"),
-                        Alias::new("subject"),
-                        Alias::new("created_at"),
-                    ])
-                    .to_owned(),
-            )
+            .on_conflict(on_conflict(record))
             .to_owned(),
     )?;
     Ok(())
+}
+
+/// A later review replaces the stored review origin. Creation origins are kept.
+fn on_conflict(record: RecordType) -> OnConflict {
+    let mut conflict = OnConflict::columns([Alias::new("record_type"), Alias::new("record_id")]);
+    match record {
+        RecordType::RunReview => conflict.update_columns([
+            Alias::new("channel"),
+            Alias::new("credential_type"),
+            Alias::new("client"),
+            Alias::new("actor"),
+            Alias::new("subject"),
+            Alias::new("created_at"),
+        ]),
+        _ => conflict.do_nothing(),
+    };
+    conflict
 }
 
 /// Records the origin of one write in its own database call.
