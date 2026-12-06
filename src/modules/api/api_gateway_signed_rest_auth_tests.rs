@@ -31,3 +31,4 @@ include!("api_gateway_signed_rest_auth_context_v2_tests.rs");
 include!("api_gateway_signed_rest_auth_context_enum_tests.rs");
 include!("api_gateway_signed_rest_auth_switch_tests.rs");
 include!("api_gateway_signed_rest_auth_switch_denial_tests.rs");
+include!("api_gateway_signed_rest_auth_record_tests.rs");

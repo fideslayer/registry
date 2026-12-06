@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Path, State},
-    http::HeaderMap,
+    http::{header, HeaderMap},
     Json,
 };
 
@@ -19,6 +19,7 @@ use crate::modules::api::service::{
     require_system_action,
     settings_route::validation_store::load_switch,
     systems_service::{load_system, system_github_repository::load_link},
+    system_access::verified_gateway_principal,
     user_management::authenticated_principal,
     ApiError, AppState,
 };
@@ -46,12 +47,14 @@ pub(crate) async fn record_not_applicable(
     headers: HeaderMap,
     Json(request): Json<NotApplicableRequest>,
 ) -> Result<Json<NotApplicableRecord>, ApiError> {
-    let principal = authenticated_principal(
-        &headers,
-        &state.client,
-        &state.settings.user_management,
-    )
-    .await?;
+    // Bearer callers are authenticated by Auth Service; the Gateway sends a signed identity instead.
+    let recorded_by = if headers.contains_key(header::AUTHORIZATION) {
+        authenticated_principal(&headers, &state.client, &state.settings.user_management)
+            .await?
+            .user_id
+    } else {
+        verified_gateway_principal(&state, &headers)?.user_id
+    };
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(&state, &headers, &system_id, SystemAction::EditSystem).await?;
     let reason = checked_request(&request)?;
@@ -69,7 +72,7 @@ pub(crate) async fn record_not_applicable(
         pr_number: request.pr_number,
         head_sha: request.head_sha,
         reason,
-        recorded_by: principal.user_id,
+        recorded_by,
         recorded_at: now_rfc3339(),
         check_updated: false,
     };
