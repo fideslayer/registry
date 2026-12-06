@@ -7,7 +7,7 @@ fn export_storage_snapshot(state: &AppState) -> serde_json::Value {
             Ok(serde_json::json!({
                 "systems": systems,
                 "flows": load_flows(db)?,
-                "environments": load_environment_settings(db)?,
+                "environments": load_environment_settings(db, "workspace-main")?,
             }))
         })
         .expect("stored resources")

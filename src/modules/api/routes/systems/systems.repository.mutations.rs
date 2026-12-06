@@ -2,7 +2,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::super::systems_route::System;
 use super::systems_repository_gate_approval::gate_value;
-use super::systems_repository_projection::{system_from_row, system_id_as_text, SYSTEMS};
+use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
     service::{ApiError, AppState},
@@ -23,6 +23,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     Alias::new("name"),
                     Alias::new("workspace_id"),
                     Alias::new("pr_gate_approval"),
+                    Alias::new("dismiss_stale_approvals"),
                     Alias::new("created_at"),
                 ])
                 .values_panic([
@@ -30,6 +31,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     system.name.clone().into(),
                     system.workspace_id.clone().into(),
                     gate_value(system.pr_gate_approval).into(),
+                    system.approval_scope.dismisses_stale_approvals().into(),
                     crate::modules::api::clock::now_rfc3339().into(),
                 ])
                 .to_owned(),
@@ -51,12 +53,7 @@ pub(crate) fn rename_system(
             .value(Alias::new("name"), name)
             .and_where(Expr::col(Alias::new("deleted_at")).is_null())
             .and_where(Expr::col(Alias::new("id")).eq(system_id))
-            .returning(Query::returning().exprs([
-                system_id_as_text(),
-                Expr::col(Alias::new("name")),
-                Expr::col(Alias::new("workspace_id")),
-                Expr::col(Alias::new("pr_gate_approval")),
-            ]))
+            .returning(system_returning())
             .to_owned(),
         system_from_row,
     )

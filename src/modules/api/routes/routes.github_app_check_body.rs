@@ -1,9 +1,18 @@
+use super::github_app_check_text::{approval_sentence, check_state, verdict_label};
+use crate::modules::api::service::systems_route::PrGateApproval;
+use crate::modules::api::service::systems_service::pr_validations::Verdict;
 use serde_json::{json, Value};
 
-use crate::modules::api::service::systems_service::pr_validations::Verdict;
+#[path = "routes.github_app_check_body.no_run.rs"]
+/// Builds the check bodies for a System with no Run or enforcement off.
+mod no_run;
+pub(crate) use no_run::{enforcement_off_check_body, no_run_check_body};
 
 /// Check run name. It must equal the `FidesLayer` GitHub Action job name.
 pub(crate) const CHECK_NAME: &str = "validation";
+
+/// Title of the check and of the API verdict when the System turned enforcement off.
+pub(crate) const ENFORCEMENT_OFF_TITLE: &str = "FidesLayer: enforcement off";
 
 /// A check run that the verdict of one Run decides.
 pub(crate) struct PendingCheck {
@@ -17,27 +26,10 @@ pub(crate) struct PendingCheck {
     pub(crate) run_id: String,
     /// Gate verdict to publish.
     pub(crate) verdict: Verdict,
+    /// Whether the agent's result or a person approves, from the System.
+    pub(crate) approval: PrGateApproval,
     /// `FidesLayer` run page link, when `WEB_APP_URL` is set.
     pub(crate) run_url: Option<String>,
-}
-
-/// Maps a verdict to the check-run `status` and `conclusion`.
-pub(crate) const fn check_state(verdict: Verdict) -> (&'static str, Option<&'static str>) {
-    match verdict {
-        Verdict::Pending => ("in_progress", None),
-        Verdict::Approved => ("completed", Some("success")),
-        Verdict::Failed | Verdict::Rejected => ("completed", Some("failure")),
-    }
-}
-
-/// Names a verdict for the check-run output.
-const fn verdict_label(verdict: Verdict) -> &'static str {
-    match verdict {
-        Verdict::Pending => "pending",
-        Verdict::Approved => "approved",
-        Verdict::Failed => "failed",
-        Verdict::Rejected => "rejected",
-    }
 }
 
 /// Builds the JSON body of `POST /repos/{owner}/{repo}/check-runs`.
@@ -45,10 +37,11 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     let (status, conclusion) = check_state(check.verdict);
     let label = verdict_label(check.verdict);
     let sentence = format!("FidesLayer run {} is {label}.", check.run_id);
-    let summary = match &check.run_url {
-        Some(url) => format!("{sentence}\nView the FidesLayer run: {url}"),
-        None => sentence,
-    };
+    let who = approval_sentence(check.approval);
+    let summary = check.run_url.as_ref().map_or_else(
+        || format!("{sentence}\n{who}"),
+        |url| format!("{sentence}\nView the FidesLayer run: {url}\n{who}"),
+    );
     let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": check.head_sha,
@@ -68,22 +61,9 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
     body
 }
 
-/// Builds the `validation` failure that tells an agent to create a `FidesLayer` run for one commit.
-pub(crate) fn no_run_check_body(repository: &str, head_sha: &str) -> Value {
-    json!({
-        "name": CHECK_NAME,
-        "head_sha": head_sha,
-        "status": "completed",
-        "conclusion": "failure",
-        "output": {
-            "title": "FidesLayer: no run",
-            "summary": format!(
-                "No FidesLayer run for {repository}@{head_sha}. Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {{repository_id, repository, pr_number, head_sha}}), run it, and submit it with submit_run_result. The check updates by itself."
-            ),
-        },
-    })
-}
-
+#[cfg(test)]
+#[path = "routes.github_app_check_approval_tests.rs"]
+mod approval_tests;
 #[cfg(test)]
 #[path = "routes.github_app_check_body_tests.rs"]
 mod tests;

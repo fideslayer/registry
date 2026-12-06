@@ -43,6 +43,7 @@ async fn create_system_returns_existing_system_without_recreating_product_data()
     let request = CreateSystemRequest {
         name: "Google".to_string(),
         workspace_id: "workspace-main".to_string(),
+        approval_scope: None,
     };
 
     let _created = create_system(
@@ -58,6 +59,7 @@ async fn create_system_returns_existing_system_without_recreating_product_data()
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await
@@ -70,6 +72,7 @@ async fn create_system_returns_existing_system_without_recreating_product_data()
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-secondary".to_string(),
+            approval_scope: None,
         }),
     )
     .await

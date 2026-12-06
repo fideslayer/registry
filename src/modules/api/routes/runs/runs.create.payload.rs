@@ -44,7 +44,7 @@ pub(crate) fn manager_start_payload(
             "FIDESLAYER_ENVIRONMENT_SYSTEM_ID",
             run.environment
                 .as_ref()
-                .map(super::super::environment_ref::EnvironmentRef::system_id),
+                .and_then(super::super::environment_ref::EnvironmentRef::scoped_system_id),
         ),
         ("FIDESLAYER_ENVIRONMENT_KEY", environment_key),
         ("FIDESLAYER_API_BASE_URL", Some(api_base_url.trim_end_matches('/'))),
