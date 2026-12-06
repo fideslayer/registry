@@ -3,17 +3,14 @@ use std::collections::BTreeMap;
 use axum::http::HeaderMap;
 use serde::Deserialize;
 
-use super::settings_validation::{shared_entries, shared_rows};
+use super::settings_validation::{shared_entries, shared_rows, SHARED_NOT_SAVED};
 use super::{ApiError, AppState, DeploymentEnvironment, EnvironmentSettings};
 use crate::modules::api::service::user_management::authenticated_principal;
 
-/// Notice for a save whose shared entries were not written: only owners may change them.
-pub(crate) const SHARED_NOT_SAVED: &str = "Shared environments were not saved: only workspace owners can change them. Your System environments were saved.";
-
-/// Auth Service reply to the service-only workspace roles lookup.
+/// Auth Service reply to the workspace roles lookup.
 #[derive(Deserialize)]
 struct WorkspaceRolesResponse {
-    /// Active workspace roles keyed by workspace id.
+    /// Roles keyed by workspace id.
     workspace_roles: BTreeMap<String, String>,
 }
 
@@ -44,21 +41,30 @@ pub(crate) async fn auth_service_confirms_owner(
     Ok(has_owner(&response.workspace_roles))
 }
 
+/// Returns whether the request asks to change the shared list: it has entries that differ.
+pub(crate) fn shared_change_requested(requested: &EnvironmentSettings, stored: &EnvironmentSettings) -> bool {
+    !shared_rows(requested).is_empty() && shared_entries(requested) != shared_entries(stored)
+}
+
 /// Returns whether the caller may write shared entries: the token claim and the database agree.
+/// A caller without a bearer token (such as the Gateway) cannot write them.
 pub(crate) async fn caller_can_write_shared(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<bool, ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
+    let user_management = &state.settings.user_management;
+    let principal = match authenticated_principal(headers, &state.client, user_management).await {
+        Ok(principal) => principal,
+        Err(ApiError::Unauthorized) => return Ok(false),
+        Err(error) => return Err(error),
+    };
     if !has_owner(&principal.workspace_roles) {
         return Ok(false);
     }
-    let settings = &state.settings.user_management;
     auth_service_confirms_owner(
         &state.client,
-        &settings.auth_service_url,
-        &settings.auth_service_api_key,
+        &user_management.auth_service_url,
+        &user_management.auth_service_api_key,
         &principal.auth0_sub,
     )
     .await

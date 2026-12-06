@@ -73,3 +73,6 @@ pub(crate) fn shared_rows(settings: &EnvironmentSettings) -> Vec<DeploymentEnvir
         .cloned()
         .collect()
 }
+
+/// Notice for a save whose shared entries were not written: only owners may change them.
+pub(crate) const SHARED_NOT_SAVED: &str = "Shared environments were not saved: only workspace owners can change them. Your System environments were saved.";

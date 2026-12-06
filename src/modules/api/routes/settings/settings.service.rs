@@ -10,13 +10,12 @@ use super::{
 #[path = "settings.validation.rs"]
 /// Validates and normalizes environment settings.
 mod settings_validation;
-use settings_validation::shared_entries;
 pub(crate) use settings_validation::validate_environment_settings;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 #[path = "settings.shared_access.rs"]
 /// Decides who may write shared environments and what a save reports.
 mod settings_shared_access;
-use settings_shared_access::{caller_can_write_shared, pick_shared_rows};
+use settings_shared_access::{caller_can_write_shared, pick_shared_rows, shared_change_requested};
 use super::settings_types::EnvironmentSettingsSaved;
 
 /// Lists environment settings visible to the request principal.
@@ -70,8 +69,8 @@ pub(crate) async fn replace_environment_settings(
             }
         }
     }
-    let changed = shared_entries(&normalized) != shared_entries(&stored);
-    let may_write = changed && caller_can_write_shared(state, headers).await?;
+    let may_write = shared_change_requested(&normalized, &stored)
+        && caller_can_write_shared(state, headers).await?;
     let (shared, notices) = pick_shared_rows(&normalized, &stored, may_write);
     normalized
         .environments
