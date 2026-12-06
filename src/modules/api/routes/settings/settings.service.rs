@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use axum::http::HeaderMap;
 
@@ -45,11 +45,8 @@ pub(crate) async fn replace_environment_settings(
                 .await?;
         }
     }
-    if normalized
-        .environments
-        .iter()
-        .any(|environment| environment.reference.scoped_system_id().is_none())
-    {
+    let stored = state.with_db(load_environment_settings)?;
+    if shared_entries(&normalized) != shared_entries(&stored) {
         // Shared entries need the workspace-owner rule, which lands in the next part.
         return Err(ApiError::BadRequest(
             "shared environments cannot be changed yet".to_string(),
@@ -104,4 +101,19 @@ pub(crate) fn validate_environment_settings(
     } else {
         Err(ApiError::BadRequest(errors.join("; ")))
     }
+}
+
+/// Returns the shared entries keyed by environment key, for comparing saves.
+fn shared_entries(settings: &EnvironmentSettings) -> BTreeMap<String, String> {
+    settings
+        .environments
+        .iter()
+        .filter(|environment| environment.reference.scoped_system_id().is_none())
+        .map(|environment| {
+            (
+                environment.reference.key().as_str().to_string(),
+                environment.prompt.clone(),
+            )
+        })
+        .collect()
 }

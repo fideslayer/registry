@@ -17,8 +17,13 @@ fn load_environment_settings_in_worker(
     db: &mut postgres::Client,
 ) -> Result<EnvironmentSettings, ApiError> {
     let environments = load_relational_environments(db)?;
-    if !environments.is_empty() {
-        return Ok(EnvironmentSettings { environments });
+    let (shared, system): (Vec<_>, Vec<_>) = environments
+        .into_iter()
+        .partition(|environment| environment.reference.scoped_system_id().is_none());
+    if !system.is_empty() {
+        return Ok(EnvironmentSettings {
+            environments: [system, shared].concat(),
+        });
     }
     let mut settings: EnvironmentSettings = load_optional_json(
         db,
@@ -44,5 +49,6 @@ fn load_environment_settings_in_worker(
             .scoped_system_id()
             .is_none_or(|system_id| !deleted_ids.iter().any(|id| id == system_id))
     });
+    settings.environments.extend(shared);
     Ok(settings)
 }

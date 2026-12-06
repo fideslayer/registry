@@ -74,41 +74,6 @@ fn environment_settings_round_trip_through_server_storage() {
 }
 
 #[test]
-fn shared_environments_round_trip_beside_system_environments() {
-    let mut db = test_database();
-    run_migrations_for_test(&mut db).expect("schema migration");
-    let system_id = uuid::Uuid::parse_str(SYSTEM_ID).expect("system UUID");
-    db.execute(
-        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
-        &[
-            &system_id,
-            &"Marketing website",
-            &"default",
-            &"2026-01-01T00:00:00Z",
-        ],
-    )
-    .expect("seed system");
-    let shared = DeploymentEnvironment {
-        reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
-        system_name: None,
-        prompt: "Use the shared production target.".to_string(),
-    };
-    let settings = EnvironmentSettings {
-        environments: vec![
-            environment("qa", Some("Marketing website"), "Go to https://qa.x.com."),
-            shared,
-        ],
-    };
-
-    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
-    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
-
-    assert_eq!(loaded.environments.len(), 2);
-    assert!(loaded.environments.contains(&settings.environments[0]));
-    assert!(loaded.environments.contains(&settings.environments[1]));
-}
-
-#[test]
 fn environment_settings_reject_duplicate_shared_keys() {
     let shared = |prompt: &str| DeploymentEnvironment {
         reference: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
@@ -135,4 +100,41 @@ fn environment_settings_reject_blank_prompts() {
     let error = validate_environment_settings_for_test(settings).expect_err("invalid settings");
 
     assert!(error.to_string().contains("prompt is required"));
+}
+
+#[test]
+fn system_save_keeps_existing_shared_rows() {
+    let mut db = test_database();
+    run_migrations_for_test(&mut db).expect("schema migration");
+    db.execute(
+        "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+        &[
+            &uuid::Uuid::parse_str("00000000-0000-0000-0000-000000000002").expect("system UUID"),
+            &"Checkout website",
+            &"default",
+            &"2026-01-01T00:00:00Z",
+        ],
+    )
+    .expect("seed system");
+    db.execute(
+        "INSERT INTO shared_environments (environment_key, initial_prompt, created_at) VALUES ($1, $2, $3)",
+        &[&"prod", &"Shared production.", &"2026-01-01T00:00:00Z"],
+    )
+    .expect("seed shared row");
+    let settings = EnvironmentSettings {
+        environments: vec![DeploymentEnvironment {
+            reference: EnvironmentRef::parse("00000000-0000-0000-0000-000000000002", "qa")
+                .expect("system reference"),
+            system_name: None,
+            prompt: "Go to qa.".to_string(),
+        }],
+    };
+
+    save_environment_settings_for_test(&mut db, &settings).expect("save settings");
+    let loaded = load_environment_settings_for_test(&mut db).expect("load settings");
+
+    assert!(loaded.environments.iter().any(|environment| {
+        environment.reference.scoped_system_id().is_none()
+            && environment.reference.key().as_str() == "prod"
+    }));
 }
