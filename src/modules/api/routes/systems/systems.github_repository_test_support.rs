@@ -19,7 +19,7 @@ pub(super) async fn bare(method: Method, url: &str, token: &str, code: StatusCod
 }
 
 /// Links a System to a GitHub repository through the existing link endpoint.
-pub(super) async fn link(base: &str, system_id: &str, repository_id: &str, repository: &str) {
+pub(crate) async fn link(base: &str, system_id: &str, repository_id: &str, repository: &str) {
     let url = format!("{base}/systems/{system_id}/github-repository");
     let body = json!({"repository_id": repository_id, "repository": repository});
     put(&url, "allowed", body, reqwest::StatusCode::OK).await;

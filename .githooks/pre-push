@@ -9,6 +9,10 @@ cd "$repo_root"
 # cargo-install puts cargo-deny here; hook shells often lack it on PATH.
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
+echo "== migration versions =="
+scripts/check-migration-versions-test.sh
+scripts/check-migration-versions.sh
+
 echo "== cargo fmt =="
 cargo fmt -- --check
 
