@@ -33,7 +33,7 @@ mod runs_status;
 mod startup_task;
 #[path = "routes/settings/settings.controller.rs"]
 /// Provides internal `settings_route` behavior.
-mod settings_route;
+pub(crate) mod settings_route;
 #[path = "routes/settings/settings.service.rs"]
 /// Provides internal `settings_service` behavior.
 mod settings_service;

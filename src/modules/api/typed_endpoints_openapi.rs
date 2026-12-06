@@ -50,6 +50,8 @@
     systems_service::pr_validations::get_pr_validation,
     settings_route::get_environment_settings,
     settings_route::update_environment_settings,
+    settings_route::validation_toggle::get_not_applicable_setting,
+    settings_route::validation_toggle::put_not_applicable_setting,
     token_attribute_profile::get_token_attribute_profile,
     token_attribute_profile::put_token_attribute_profile,
     run_suites_create_controller::create_run_suite,
