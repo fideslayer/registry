@@ -50,15 +50,22 @@ pub(super) async fn request_system_authorization(
         .error_for_status()?
         .json::<AuthorizationDecision>()
         .await?;
-    // shortcut: Auth Service may omit the facts until auth-service#188 ships; absent means unknown.
+    // Absent facts and subject mean unknown and "-" until auth-service#188 ships.
     Ok(Authorization {
         allow: decision.allow,
         origin: WriteOrigin::from_bearer(
             decision.credential_type.as_deref(),
             decision.client_id.as_deref(),
         ),
-        subject: "-".to_string(),
+        subject: bearer_subject(decision.user_id),
     })
+}
+
+/// Uses the Auth Service user id as the subject, or `-` when it is absent or empty.
+fn bearer_subject(user_id: Option<String>) -> String {
+    user_id
+        .filter(|user_id| !user_id.is_empty())
+        .unwrap_or_else(|| "-".to_string())
 }
 
 #[derive(Deserialize)]
@@ -72,6 +79,9 @@ struct AuthorizationDecision {
     /// Credential kind of the caller's token, when Auth Service sends it.
     #[serde(default)]
     credential_type: Option<String>,
+    /// Internal user identifier of the caller, when Auth Service sends it.
+    #[serde(default)]
+    user_id: Option<String>,
 }
 
 #[cfg(test)]

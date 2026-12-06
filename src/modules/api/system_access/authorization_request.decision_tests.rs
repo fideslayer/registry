@@ -19,3 +19,14 @@ fn decision_without_facts_still_parses() {
     assert_eq!(decision.client_id, None);
     assert_eq!(decision.credential_type, None);
 }
+
+#[test]
+fn bearer_subject_uses_the_user_id_when_auth_service_sends_it() {
+    assert_eq!(super::bearer_subject(Some("user-1".to_string())), "user-1");
+}
+
+#[test]
+fn bearer_subject_is_dash_when_absent_or_empty() {
+    assert_eq!(super::bearer_subject(None), "-");
+    assert_eq!(super::bearer_subject(Some(String::new())), "-");
+}
