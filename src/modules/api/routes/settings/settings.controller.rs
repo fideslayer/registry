@@ -1,6 +1,7 @@
 use axum::http::HeaderMap;
 
 use super::{ApiError, AppState, Arc, EnvironmentSettings, Json, State};
+use super::settings_types::EnvironmentSettingsSaved;
 use crate::modules::api::service::settings_service::{
     replace_environment_settings, visible_environment_settings,
 };
@@ -23,13 +24,13 @@ pub(crate) async fn get_environment_settings(
     put,
     path = "/api/v1/settings/environments",
     request_body = EnvironmentSettings,
-    responses((status = 200, description = "Updated environment settings", body = EnvironmentSettings))
+    responses((status = 200, description = "Updated environment settings", body = EnvironmentSettingsSaved))
 )]
 pub(crate) async fn update_environment_settings(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(settings): Json<EnvironmentSettings>,
-) -> Result<Json<EnvironmentSettings>, ApiError> {
+) -> Result<Json<EnvironmentSettingsSaved>, ApiError> {
     Ok(Json(
         replace_environment_settings(&state, &headers, settings).await?,
     ))

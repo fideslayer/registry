@@ -63,3 +63,13 @@ pub(crate) fn shared_entries(settings: &EnvironmentSettings) -> BTreeMap<String,
         })
         .collect()
 }
+
+/// Returns the shared entries (no owning System) of the settings, as saved rows.
+pub(crate) fn shared_rows(settings: &EnvironmentSettings) -> Vec<DeploymentEnvironment> {
+    settings
+        .environments
+        .iter()
+        .filter(|environment| environment.reference.scoped_system_id().is_none())
+        .cloned()
+        .collect()
+}

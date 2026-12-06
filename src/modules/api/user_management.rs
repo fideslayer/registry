@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use axum::http::{header, HeaderMap, StatusCode};
 use serde::Deserialize;
 
@@ -16,6 +18,9 @@ pub struct AuthenticatedPrincipal {
     pub email_verified: bool,
     /// Workspace identifiers derived from trusted token claims.
     pub workspace_ids: Vec<String>,
+    /// Workspace roles from the token claim, keyed by workspace id (`owner` or `member`).
+    #[serde(default)]
+    pub workspace_roles: BTreeMap<String, String>,
 }
 
 /// Extracts a bearer token from request headers.

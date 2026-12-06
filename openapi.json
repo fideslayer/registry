@@ -1192,7 +1192,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
+                  "$ref": "#/components/schemas/EnvironmentSettingsSaved"
                 }
               }
             }
@@ -3145,6 +3145,30 @@
               "$ref": "#/components/schemas/DeploymentEnvironment"
             },
             "description": "Predefined System-scoped deployment Environments."
+          }
+        }
+      },
+      "EnvironmentSettingsSaved": {
+        "type": "object",
+        "description": "The saved environment list, with a notice for any part that was not saved.",
+        "required": [
+          "environments",
+          "notices"
+        ],
+        "properties": {
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentEnvironment"
+            },
+            "description": "Environments as saved, shared entries included."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plain-language notices, such as shared entries that were not saved."
           }
         }
       },
