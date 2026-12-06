@@ -1,6 +1,6 @@
 //! Workspace switch for "not applicable" PR validation. Only a workspace owner may change it.
 use axum::extract::Path;
-use axum::http::HeaderMap;
+use axum::http::{header, HeaderMap};
 use serde::{Deserialize, Serialize};
 
 use super::validation_store::{load_switch, save_switch};
@@ -8,7 +8,9 @@ use super::{ApiError, AppState, Arc, Json, State};
 use crate::modules::api::service::settings_service::settings_shared_access::{
     auth_service_confirms_owner, is_workspace_owner,
 };
-use crate::modules::api::service::system_access::require_workspace_membership;
+use crate::modules::api::service::system_access::{
+    require_workspace_membership, verified_gateway_principal,
+};
 use crate::modules::api::service::user_management::authenticated_principal;
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
@@ -60,28 +62,28 @@ pub(crate) async fn put_not_applicable_setting(
     headers: HeaderMap,
     Json(setting): Json<NotApplicableSetting>,
 ) -> Result<Json<NotApplicableSetting>, ApiError> {
-    let principal = authenticated_principal(
-        &headers,
-        &state.client,
-        &state.settings.user_management,
-    )
-    .await?;
-    // The token claim decides first; Auth Service must confirm it too.
     let auth = &state.settings.user_management;
-    let confirmed = is_workspace_owner(&principal.workspace_roles, &workspace_id)
-        && auth_service_confirms_owner(
-            &state.client,
-            &auth.auth_service_url,
-            &auth.auth_service_api_key,
-            &principal.auth0_sub,
-            &workspace_id,
-        )
-        .await?;
-    if !confirmed {
+    // (actor, Auth0 sub). The Gateway sends no bearer, so its signed sub is the Auth0 sub.
+    let (actor, auth0_sub) = if headers.contains_key(header::AUTHORIZATION) {
+        let principal = authenticated_principal(&headers, &state.client, auth).await?;
+        // The token claim decides first; Auth Service must confirm it too.
+        if !is_workspace_owner(&principal.workspace_roles, &workspace_id) {
+            return Err(ApiError::Forbidden);
+        }
+        (principal.user_id, principal.auth0_sub)
+    } else {
+        let principal = verified_gateway_principal(&state, &headers)?;
+        if principal.workspace_id != workspace_id {
+            return Err(ApiError::Forbidden);
+        }
+        (principal.user_id.clone(), principal.user_id)
+    };
+    let (url, key) = (&auth.auth_service_url, &auth.auth_service_api_key);
+    if !auth_service_confirms_owner(&state.client, url, key, &auth0_sub, &workspace_id).await? {
         return Err(ApiError::Forbidden);
     }
     let allow = setting.allow_not_applicable_validation;
-    state.with_db(|db| save_switch(db, &workspace_id, allow, &principal.user_id))?;
+    state.with_db(|db| save_switch(db, &workspace_id, allow, &actor))?;
     Ok(Json(setting))
 }
 
