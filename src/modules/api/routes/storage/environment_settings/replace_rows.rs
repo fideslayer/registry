@@ -15,7 +15,12 @@ pub(super) fn replace_environment_rows(
             .to_owned(),
     )?;
     for environment in &settings.environments {
-        let system_id = uuid::Uuid::parse_str(environment.reference.system_id()).map_err(|_parse_error| {
+        let key = environment.reference.key().as_str().to_string();
+        // Shared rows are preserved as stored, so this replace never writes or deletes them.
+        let Some(system_id) = environment.reference.scoped_system_id() else {
+            continue;
+        };
+        let system_id = uuid::Uuid::parse_str(system_id).map_err(|_parse_error| {
             ApiError::BadRequest("environment system_id must be a UUID".to_string())
         })?;
         json_insert(
@@ -30,9 +35,9 @@ pub(super) fn replace_environment_rows(
                     Alias::new("created_at"),
                 ])
                 .values_panic([
-                    environment.reference.key().as_str().to_string().into(),
+                    key.clone().into(),
                     system_id.into(),
-                    environment.reference.key().as_str().to_string().into(),
+                    key.into(),
                     environment.prompt.clone().into(),
                     "1970-01-01T00:00:00Z".into(),
                 ])

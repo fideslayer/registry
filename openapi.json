@@ -1885,7 +1885,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceExport"
+                  "$ref": "#/components/schemas/WorkspaceExportDocument"
                 }
               }
             }
@@ -3117,9 +3117,8 @@
       },
       "EnvironmentRef": {
         "type": "object",
-        "description": "Canonical Registry-owned reference to one System-scoped deployment environment.\n\nThis reference is intentionally distinct from the agent execution layer.",
+        "description": "Canonical Registry-owned reference to one deployment environment.\n\nA null `system_id` marks a shared default environment owned by no System.\nThis reference is intentionally distinct from the agent execution layer.",
         "required": [
-          "system_id",
           "key"
         ],
         "properties": {
@@ -3128,8 +3127,11 @@
             "description": "Canonical deployment environment identifier within the owning System."
           },
           "system_id": {
-            "type": "string",
-            "description": "Stable owning System identifier."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable owning System identifier, or `null` for a shared environment."
           }
         }
       },
@@ -4880,6 +4882,30 @@
             "description": "Semantic Version 2.0.0 of the workspace-transfer document."
           }
         }
+      },
+      "WorkspaceExportDocument": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WorkspaceExport",
+            "description": "Flattened `version` and `systems` of the workspace transfer document."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shared_environments": {
+                "type": "object",
+                "description": "Shared Environments by key. Omitted when none exist.",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/WorkspaceExportEnvironment"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Workspace export document plus the shared default Environments of the Registry."
       },
       "WorkspaceExportEnvironment": {
         "type": "object",
