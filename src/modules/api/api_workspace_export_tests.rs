@@ -30,7 +30,7 @@ async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environ
     state
         .with_db(|db| {
             Ok(db.execute(
-                "INSERT INTO shared_environments (environment_key, initial_prompt, created_at) VALUES ('staging', 'go test staging', '2026-12-05')",
+                "INSERT INTO shared_environments (workspace_id, environment_key, initial_prompt, created_at) VALUES ('workspace-main', 'staging', 'go test staging', '2026-12-05')",
                 &[],
             ))
         })

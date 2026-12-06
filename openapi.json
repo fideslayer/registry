@@ -1155,8 +1155,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Loads predefined system environment settings.",
+        "summary": "Loads a workspace's predefined environment settings: its System environments and shared defaults.",
         "operationId": "get_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Environment settings",
@@ -1174,8 +1185,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Replaces predefined system environment settings.",
+        "summary": "Replaces a workspace's predefined environment settings. Only its owners change shared defaults.",
         "operationId": "update_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1192,7 +1214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
+                  "$ref": "#/components/schemas/EnvironmentSettingsSaved"
                 }
               }
             }
@@ -1629,7 +1651,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Gate verdict",
+            "description": "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3289,6 +3311,30 @@
           }
         }
       },
+      "EnvironmentSettingsSaved": {
+        "type": "object",
+        "description": "The saved environment list, with a notice for any part that was not saved.",
+        "required": [
+          "environments",
+          "notices"
+        ],
+        "properties": {
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentEnvironment"
+            },
+            "description": "Environments as saved, shared entries included."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plain-language notices, such as shared entries that were not saved."
+          }
+        }
+      },
       "Evidence": {
         "type": "object",
         "description": "Evidence data used by the product API server.",
@@ -4741,7 +4787,8 @@
           "name",
           "workspace_id",
           "pr_gate_approval",
-          "approval_scope"
+          "approval_scope",
+          "pr_gate_enforcement"
         ],
         "properties": {
           "approval_scope": {
@@ -4759,6 +4806,10 @@
           "pr_gate_approval": {
             "$ref": "#/components/schemas/PrGateApproval",
             "description": "PR gate rule for this System."
+          },
+          "pr_gate_enforcement": {
+            "type": "boolean",
+            "description": "When `false`, the PR gate approves every pull request without a run."
           },
           "workspace_id": {
             "type": "string",
@@ -5051,6 +5102,13 @@
                 "description": "PR gate rule. Omit to keep the current rule."
               }
             ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value."
           }
         }
       },
