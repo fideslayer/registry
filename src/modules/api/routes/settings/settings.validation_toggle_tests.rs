@@ -54,3 +54,18 @@ async fn missing_token_cannot_change_the_switch() {
     let (_state, base) = fixture().await;
     assert_eq!(write(&base, None, true).await, StatusCode::UNAUTHORIZED);
 }
+
+#[tokio::test]
+async fn owner_of_another_workspace_cannot_change_the_switch() {
+    let (_state, base) = fixture().await;
+    assert_eq!(write(&base, Some("Bearer other-owner"), true).await, StatusCode::FORBIDDEN);
+    assert_eq!(read(&base, "Bearer allowed").await["allow_not_applicable_validation"], false);
+}
+
+#[tokio::test]
+async fn auth_service_roles_failure_refuses_the_write() {
+    let (_state, base) = fixture().await;
+    let status = write(&base, Some("Bearer broken-roles"), true).await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(read(&base, "Bearer allowed").await["allow_not_applicable_validation"], false);
+}
