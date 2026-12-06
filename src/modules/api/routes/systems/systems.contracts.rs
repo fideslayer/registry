@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 /// Defines the approval scope contract.
 mod approval_scope;
 pub(crate) use approval_scope::ApprovalScope;
+#[path = "systems.contracts_query.rs"]
+/// Defines the `ListSystemsQuery` query contract.
+mod contracts_query;
+pub(crate) use contracts_query::ListSystemsQuery;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Defines the `CreateSystemRequest` internal type.
@@ -63,14 +67,6 @@ pub(crate) struct System {
     pub(crate) approval_scope: ApprovalScope,
     /// When `false`, the PR gate approves every pull request without a run.
     pub(crate) pr_gate_enforcement: bool,
-}
-
-#[derive(Debug, Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-/// Defines the `ListSystemsQuery` internal type.
-pub(crate) struct ListSystemsQuery {
-    /// Holds the `workspace_id` value.
-    pub(crate) workspace_id: Option<String>,
 }
 
 impl UpdateSystemRequest {

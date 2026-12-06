@@ -12,6 +12,10 @@ use crate::modules::api::service::{
     require_system_action, require_workspace_membership, ApiError, AppState,
 };
 pub(crate) use crate::modules::api::service::{systems_create::*, systems_repository::*};
+#[path = "systems.service_delete.rs"]
+/// Authorizes and soft-deletes a persisted System.
+mod service_delete;
+pub(crate) use service_delete::delete_system;
 
 /// Lists persisted Systems visible to the authenticated principal, optionally scoped to a workspace.
 pub(crate) async fn list_visible_systems(
@@ -80,20 +84,4 @@ pub(crate) async fn update_system(
         request.pr_gate_enforcement,
     )?
         .ok_or(ApiError::NotFound)
-}
-
-/// Authorizes and soft-deletes an active System, retaining dependent audit records.
-pub(crate) async fn delete_system(
-    state: &AppState,
-    headers: &HeaderMap,
-    system_id: &str,
-) -> Result<bool, ApiError> {
-    let system_id = normalized_system_id(system_id)?;
-    require_system_action(state, headers, &system_id, SystemAction::DeleteSystem).await?;
-    let deleted = delete_system_by_id(state, &system_id)?;
-    if deleted {
-        // A deleted System must not stay linked: the PR gate reads links directly.
-        system_github_repository::delete_link(state, &system_id)?;
-    }
-    Ok(deleted)
 }

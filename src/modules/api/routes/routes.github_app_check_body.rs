@@ -2,32 +2,20 @@ use super::github_app_check_text::{
     approval_sentence, check_state, no_run_summary, verdict_label, AGENT_INSTRUCTION,
 };
 use crate::modules::api::service::systems_route::PrGateApproval;
+#[cfg(test)]
 use crate::modules::api::service::systems_service::pr_validations::Verdict;
 use serde_json::{json, Value};
+
+#[path = "routes.github_app_check_pending.rs"]
+/// Defines the check run that one Run decides.
+mod pending;
+pub(crate) use pending::PendingCheck;
 
 /// Check run name. It must equal the `FidesLayer` GitHub Action job name.
 pub(crate) const CHECK_NAME: &str = "validation";
 
 /// Title of the check and of the API verdict when the System turned enforcement off.
 pub(crate) const ENFORCEMENT_OFF_TITLE: &str = "FidesLayer: enforcement off";
-
-/// A check run that the verdict of one Run decides.
-pub(crate) struct PendingCheck {
-    /// GitHub full repository name in `owner/name` form, taken from the System link.
-    pub(crate) repository: String,
-    /// GitHub numeric repository identifier of the linked repository.
-    pub(crate) repository_id: u64,
-    /// Pull request head commit.
-    pub(crate) head_sha: String,
-    /// Run that produced the verdict, sent as the external id.
-    pub(crate) run_id: String,
-    /// Gate verdict to publish.
-    pub(crate) verdict: Verdict,
-    /// Whether the agent's result or a person approves, from the System.
-    pub(crate) approval: PrGateApproval,
-    /// `FidesLayer` run page link, when `WEB_APP_URL` is set.
-    pub(crate) run_url: Option<String>,
-}
 
 /// Builds the JSON body of `POST /repos/{owner}/{repo}/check-runs`.
 pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
