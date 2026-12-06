@@ -15,7 +15,7 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 use crate::modules::api::service::require_workspace_membership;
 #[path = "settings.shared_access.rs"]
 /// Decides who may write shared environments and what a save reports.
-mod settings_shared_access;
+pub(crate) mod settings_shared_access;
 use settings_shared_access::{caller_can_write_shared, pick_shared_rows, shared_change_requested};
 use super::settings_types::EnvironmentSettingsSaved;
 

@@ -15,7 +15,10 @@ pub(super) fn auth_routes() -> Router {
                 if bearer == Some("Bearer gha-denied") {
                     return Err(StatusCode::UNAUTHORIZED);
                 }
-                let allow = bearer == Some("Bearer allowed");
+                let allow = matches!(
+                    bearer,
+                    Some("Bearer allowed" | "Bearer owner-token" | "Bearer stale-owner")
+                );
                 Ok(Json(json!({"allow": allow})))
             }),
         )
