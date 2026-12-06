@@ -1650,6 +1650,63 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/pr-validations/not-applicable": {
+      "post": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Records that no `FidesLayer` flow applies to one pull request head commit.\nUse this only after `list_flows` shows that no flow fits the pull request.\nNeeds the workspace switch on and edit access to the System.",
+        "operationId": "record_not_applicable",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotApplicableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded. `check_updated` tells whether the validation check is green.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pull request number, commit, or reason"
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "System not found"
+          },
+          "409": {
+            "description": "Not-applicable validation is off for the workspace, or the System has no linked repository"
+          }
+        }
+      }
+    },
     "/api/v1/token-attribute-profile": {
       "get": {
         "tags": [
@@ -3665,6 +3722,76 @@
       "MermaidFlowchart": {
         "type": "string",
         "description": "Safe Mermaid flowchart source that documents a Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
+      },
+      "NotApplicableRecord": {
+        "type": "object",
+        "description": "A recorded \"not applicable\" decision for one pull request head commit.",
+        "required": [
+          "repository",
+          "pr_number",
+          "head_sha",
+          "reason",
+          "recorded_by",
+          "recorded_at",
+          "check_updated"
+        ],
+        "properties": {
+          "check_updated": {
+            "type": "boolean",
+            "description": "True when GitHub's `validation` check was set to green for this commit."
+          },
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit that the record covers."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no flow fits."
+          },
+          "recorded_at": {
+            "type": "string",
+            "description": "When it was recorded, RFC 3339."
+          },
+          "recorded_by": {
+            "type": "string",
+            "description": "Registry user who recorded it."
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name that the System links."
+          }
+        }
+      },
+      "NotApplicableRequest": {
+        "type": "object",
+        "description": "Body of a not-applicable record.",
+        "required": [
+          "pr_number",
+          "head_sha",
+          "reason"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number in the repository that the System links.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no `FidesLayer` flow fits this pull request. Required; shown on the GitHub check."
+          }
+        }
       },
       "NotApplicableSetting": {
         "type": "object",

@@ -6,9 +6,9 @@ use reqwest::StatusCode;
 use serde_json::Value;
 use std::sync::Arc;
 
-pub(super) const SYSTEM_ID: &str = "00000000-0000-0000-0000-0000000000a1";
-pub(super) const OTHER_SYSTEM_ID: &str = "00000000-0000-0000-0000-0000000000a2";
-pub(super) const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+pub(crate) const SYSTEM_ID: &str = "00000000-0000-0000-0000-0000000000a1";
+pub(crate) const OTHER_SYSTEM_ID: &str = "00000000-0000-0000-0000-0000000000a2";
+pub(crate) const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
 /// Calls the verdict endpoint for one System with a GitHub Actions token and query string.
 pub(super) async fn get(
@@ -87,4 +87,4 @@ pub(crate) async fn fixture_with_web_app_url(
     (state, format!("http://{address}/api/v1"))
 }
 
-pub(super) use super::system_github_repository_test_support::link;
+pub(crate) use super::system_github_repository_test_support::link;
