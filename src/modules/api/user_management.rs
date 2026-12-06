@@ -18,7 +18,7 @@ pub struct AuthenticatedPrincipal {
     pub email_verified: bool,
     /// Workspace identifiers derived from trusted token claims.
     pub workspace_ids: Vec<String>,
-    /// Workspace roles keyed by workspace id, from the token claim. Empty on older Auth Service versions.
+    /// Workspace roles from the token claim, keyed by workspace id (`owner` or `member`).
     #[serde(default)]
     pub workspace_roles: BTreeMap<String, String>,
     /// OAuth client id from the token `azp` claim, absent on older Auth Service versions.

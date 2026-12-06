@@ -5,7 +5,7 @@ use axum::{
     http::HeaderMap,
     Json,
 };
-use sea_query::{Alias, Query};
+use sea_query::{Alias, Expr, ExprTrait, Query};
 use serde::Serialize;
 
 use crate::modules::api::{
@@ -55,12 +55,13 @@ pub(crate) async fn export_workspace(
     let (flows, environments, shared_rows) = state.with_db(|db| {
         Ok((
             load_flows(db)?,
-            load_environment_settings(db)?.environments,
+            load_environment_settings(db, &workspace_id)?.environments,
             query_map(
                 db,
                 Query::select()
                     .columns([Alias::new("environment_key"), Alias::new("initial_prompt")])
                     .from(Alias::new("shared_environments"))
+                    .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id.as_str()))
                     .to_owned(),
                 |row| Ok((row.try_get::<_, String>(0)?, row.try_get::<_, String>(1)?)),
             )?,

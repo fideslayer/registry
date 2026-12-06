@@ -17,7 +17,7 @@ pub(crate) fn build_workspace_import_plan(
 ) -> Result<(WorkspaceImportPlan, String), ApiError> {
     validate_import_version(&request.version)?;
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
-    let existing_environments = load_existing_environments(state)?;
+    let existing_environments = load_existing_environments(state, workspace_id)?;
     let existing_flows = state.with_db(crate::modules::api::service::load_flows)?;
     let mut summary = WorkspaceImportPlanSummary::default();
     let mut systems = Vec::with_capacity(prepared.len());

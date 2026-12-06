@@ -77,6 +77,7 @@ pub(crate) async fn fixture_with_web_app_url(
             workspace_id: "workspace-main".into(),
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
         };
         save_system_for_test(&state, &system).expect("system");
     }

@@ -8,6 +8,9 @@ use serde_json::{json, Value};
 /// Check run name. It must equal the `FidesLayer` GitHub Action job name.
 pub(crate) const CHECK_NAME: &str = "validation";
 
+/// Title of the check and of the API verdict when the System turned enforcement off.
+pub(crate) const ENFORCEMENT_OFF_TITLE: &str = "FidesLayer: enforcement off";
+
 /// A check run that the verdict of one Run decides.
 pub(crate) struct PendingCheck {
     /// GitHub full repository name in `owner/name` form, taken from the System link.
@@ -53,6 +56,20 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
         body["details_url"] = json!(url);
     }
     body
+}
+
+/// Builds the `validation` success for a System with enforcement off. It records no Run.
+pub(crate) fn enforcement_off_check_body(head_sha: &str) -> Value {
+    json!({
+        "name": CHECK_NAME,
+        "head_sha": head_sha,
+        "status": "completed",
+        "conclusion": "success",
+        "output": {
+            "title": ENFORCEMENT_OFF_TITLE,
+            "summary": "FidesLayer enforcement is off for this System, so no run was needed. This pull request was not tested.",
+        },
+    })
 }
 
 /// Builds the `validation` failure that asks an agent for a run; `link` (web app home) is its `details_url`.

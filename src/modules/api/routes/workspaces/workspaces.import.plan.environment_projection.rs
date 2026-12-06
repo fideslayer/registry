@@ -12,10 +12,11 @@ use crate::modules::api::service::{
 /// Loads stored Environments whose owning System still exists.
 pub(super) fn load_existing_environments(
     state: &AppState,
+    workspace_id: &str,
 ) -> Result<Vec<DeploymentEnvironment>, ApiError> {
     let persisted_systems = crate::modules::api::service::systems_repository::load_systems(state)?;
     let environments = state
-        .with_db(load_environment_settings)?
+        .with_db(|db| load_environment_settings(db, workspace_id))?
         .environments
         .into_iter()
         .filter(|environment| {

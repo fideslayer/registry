@@ -14,6 +14,7 @@ pub(crate) fn system_for_create_request(
         workspace_id: required_workspace_id(&request.workspace_id)?,
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: approval_scope(request.approval_scope.as_deref())?,
+        pr_gate_enforcement: true,
     })
 }
 

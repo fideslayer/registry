@@ -10,6 +10,7 @@ use crate::modules::api::service::{
 /// Persists reconciled children on the caller-owned import transaction.
 pub(super) fn persist_imported_resources(
     state: &AppState,
+    workspace_id: &str,
     prepared: &[(System, PreparedImportSystem)],
     unchanged_flow_ids: &HashSet<String>,
 ) -> Result<(), ApiError> {
@@ -18,7 +19,7 @@ pub(super) fn persist_imported_resources(
         .map(|system| system.id)
         .collect::<HashSet<_>>();
     state.with_db(|db| {
-        let mut environments = load_environment_settings(db)?
+        let mut environments = load_environment_settings(db, workspace_id)?
             .environments
             .into_iter()
             .filter(|environment| {
@@ -38,7 +39,7 @@ pub(super) fn persist_imported_resources(
                 merge_imported_environment(&mut environments, environment)?;
             }
         }
-        save_environment_settings(db, &EnvironmentSettings { environments })
+        save_environment_settings(db, workspace_id, &EnvironmentSettings { environments })
     })?;
     Ok(())
 }
