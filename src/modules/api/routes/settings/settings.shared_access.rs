@@ -70,10 +70,11 @@ pub(crate) fn pick_shared_rows(
     stored: &EnvironmentSettings,
     may_write: bool,
 ) -> (Vec<DeploymentEnvironment>, Vec<String>) {
-    if shared_entries(requested) == shared_entries(stored) {
+    let requested_rows = shared_rows(requested);
+    if requested_rows.is_empty() || shared_entries(requested) == shared_entries(stored) {
         (shared_rows(stored), Vec::new())
     } else if may_write {
-        (shared_rows(requested), Vec::new())
+        (requested_rows, Vec::new())
     } else {
         (shared_rows(stored), vec![SHARED_NOT_SAVED.to_string()])
     }

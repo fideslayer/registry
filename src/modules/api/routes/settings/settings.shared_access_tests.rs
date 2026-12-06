@@ -46,6 +46,15 @@ fn non_owner_change_keeps_stored_rows_and_says_why() {
     assert_eq!(notices, vec![SHARED_NOT_SAVED.to_string()]);
 }
 
+#[test]
+fn omitted_shared_list_keeps_stored_rows_for_owner_and_non_owner() {
+    let stored = settings(vec![shared("prod", "Stored.")]);
+    let requested = settings(Vec::new());
+
+    assert_eq!(pick_shared_rows(&requested, &stored, true), (vec![shared("prod", "Stored.")], Vec::new()));
+    assert_eq!(pick_shared_rows(&requested, &stored, false), (vec![shared("prod", "Stored.")], Vec::new()));
+}
+
 #[tokio::test]
 async fn auth_service_database_check_confirms_owner_with_the_service_key() {
     use axum::{http::HeaderMap, routing::post, Json, Router};
