@@ -5,6 +5,7 @@ use crate::modules::api::service::{ApiError, DeploymentEnvironment, EnvironmentR
 /// Loads and projects relational environment rows into API environments.
 pub(super) fn load_relational_environments(
     db: &mut postgres::Client,
+    workspace_id: &str,
 ) -> Result<Vec<DeploymentEnvironment>, ApiError> {
     let rows: Vec<(String, uuid::Uuid, String, String)> = crate::modules::api::query::query_map(
         db,
@@ -22,6 +23,7 @@ pub(super) fn load_relational_environments(
                 Expr::col((Alias::new("systems"), Alias::new("id")))
                     .equals((Alias::new("environments"), Alias::new("system_id"))),
             )
+            .and_where(Expr::col((Alias::new("systems"), Alias::new("workspace_id"))).eq(workspace_id))
             .and_where(Expr::col((Alias::new("systems"), Alias::new("deleted_at"))).is_null())
             .order_by((Alias::new("environments"), Alias::new("system_id")), Order::Asc)
             .order_by(
@@ -42,19 +44,21 @@ pub(super) fn load_relational_environments(
             })
         })
         .collect::<Result<Vec<_>, ApiError>>()?;
-    environments.extend(load_shared_environments(db)?);
+    environments.extend(load_shared_environments(db, workspace_id)?);
     Ok(environments)
 }
 
-/// Loads shared default environments, which carry no owning System.
+/// Loads one workspace's shared default environments, which carry no owning System.
 fn load_shared_environments(
     db: &mut postgres::Client,
+    workspace_id: &str,
 ) -> Result<Vec<DeploymentEnvironment>, ApiError> {
     let rows: Vec<(String, String)> = crate::modules::api::query::query_map(
         db,
         Query::select()
             .columns([Alias::new("environment_key"), Alias::new("initial_prompt")])
             .from(Alias::new("shared_environments"))
+            .and_where(Expr::col(Alias::new("workspace_id")).eq(workspace_id))
             .order_by(Alias::new("environment_key"), Order::Asc)
             .to_owned(),
         |row| Ok((row.try_get(0)?, row.try_get(1)?)),
