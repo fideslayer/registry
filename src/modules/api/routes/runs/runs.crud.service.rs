@@ -1,7 +1,15 @@
 use axum::http::HeaderMap;
+
+/// Creates Runs for the REST path.
+#[path = "runs.crud.create.rs"]
+mod create;
+pub(crate) use create::create_run;
+
+use crate::modules::api::action_origin::{RecordType, WriteOrigin};
+use crate::modules::api::action_origin_store::record_origin;
 use super::{
     create_stored_run_for_flow, load_flow, normalized_system_id, now_iso,
-    require_system_action, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
+    require_system_action_origin, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
     update_run_locked, CreateRunRequest, Run, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
@@ -14,34 +22,6 @@ pub(crate) use review_update_projection::apply_review_update as apply_update;
 #[cfg(test)]
 #[path = "runs.crud.service_tests.rs"]
 mod runs_crud_service_tests;
-
-/// Creates a Run after authorizing execution for the selected Flow's System.
-pub(crate) async fn create_run(
-    state: &AppState,
-    headers: &HeaderMap,
-    request: CreateRunRequest,
-) -> Result<Run, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, &request.flow_id)?.ok_or(ApiError::NotFound))?;
-    let system_id = required_flow_system_id(&flow)?;
-    require_system_action(state, headers, system_id, SystemAction::TriggerRun).await?;
-    let environment = request
-        .environment
-        .map(|reference| {
-            normalized_system_id(reference.system_id())?;
-            if reference.system_id() != system_id {
-                return Err(ApiError::BadRequest(
-                    "run environment must belong to the selected flow system".to_string(),
-                ));
-            }
-            Ok(reference)
-        })
-        .transpose()?;
-    let stored = create_stored_run_for_flow(state, &flow, CreateRunOptions {
-        environment,
-        github: None,
-    }).await?;
-    Ok(stored.run)
-}
 
 /// Reads a Run after authorizing report visibility for the owning System.
 pub(crate) async fn get_run(

@@ -16,20 +16,10 @@ pub(crate) mod clock;
 
 #[path = "action_origin.rs"]
 /// Records and reads how each Run, Run review and Report write arrived.
-// shortcut: no write path calls this module until PR 2b; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "no write path calls it until PR 2b")
-)]
 pub(crate) mod action_origin;
 
 /// Stores and reads the origin rows; only this module touches the table.
 #[path = "action_origin_store.rs"]
-// shortcut: no write path calls this module until PR 2b; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "no write path calls it until PR 2b")
-)]
 pub(crate) mod action_origin_store;
 
 #[path = "tags.rs"]

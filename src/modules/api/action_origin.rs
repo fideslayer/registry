@@ -20,8 +20,6 @@ pub(crate) struct WriteOrigin {
 pub(crate) enum RecordType {
     /// A created Run.
     Run,
-    /// A review recorded on a Run.
-    RunReview,
     /// A created Report template.
     Report,
 }
@@ -31,7 +29,6 @@ impl RecordType {
     pub(crate) const fn as_str(self) -> &'static str {
         match self {
             Self::Run => "run",
-            Self::RunReview => "run_review",
             Self::Report => "report",
         }
     }
