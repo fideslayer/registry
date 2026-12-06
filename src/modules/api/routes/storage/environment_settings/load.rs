@@ -39,7 +39,10 @@ fn load_environment_settings_in_worker(
         |row| row.try_get(0),
     )?;
     settings.environments.retain(|environment| {
-        !deleted_ids.iter().any(|id| id == environment.reference.system_id())
+        environment
+            .reference
+            .scoped_system_id()
+            .is_none_or(|system_id| !deleted_ids.iter().any(|id| id == system_id))
     });
     Ok(settings)
 }
