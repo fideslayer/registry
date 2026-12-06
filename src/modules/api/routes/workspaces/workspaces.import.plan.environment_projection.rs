@@ -44,7 +44,9 @@ pub(super) fn project_environment(
             summary.environments_create += 1;
             WorkspaceImportPlanAction::Create
         }
-        Some(existing) if existing.reference.system_id() != proposed.reference.system_id() => {
+        Some(existing)
+            if existing.reference.scoped_system_id() != proposed.reference.scoped_system_id() =>
+        {
             summary.conflicts += 1;
             blockers.push(environment_blocker(&key, system_name, existing.system_name.as_deref()));
             WorkspaceImportPlanAction::Conflict
