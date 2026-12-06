@@ -23,6 +23,7 @@ pub(super) fn load_relational_environments(
                 Expr::col((Alias::new("systems"), Alias::new("id")))
                     .equals((Alias::new("environments"), Alias::new("system_id"))),
             )
+            .and_where(Expr::col((Alias::new("systems"), Alias::new("workspace_id"))).eq(workspace_id))
             .and_where(Expr::col((Alias::new("systems"), Alias::new("deleted_at"))).is_null())
             .order_by((Alias::new("environments"), Alias::new("system_id")), Order::Asc)
             .order_by(

@@ -35,10 +35,13 @@ pub(crate) async fn auth_service_confirms_owner(
         .headers(trace_headers)
         .json(&serde_json::json!({ "user_id": auth0_sub }))
         .send()
-        .await?
-        .error_for_status()?
-        .json::<WorkspaceRolesResponse>()
         .await?;
+    if let Err(error) = response.error_for_status_ref() {
+        // Logs the status only: the request carries the service key and the user id.
+        tracing::warn!(status = ?error.status(), "workspace-role check refused by Auth Service");
+        return Err(error.into());
+    }
+    let response = response.json::<WorkspaceRolesResponse>().await?;
     Ok(is_workspace_owner(&response.workspace_roles, workspace_id))
 }
 
