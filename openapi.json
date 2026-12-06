@@ -757,7 +757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatedRunResponse"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -789,7 +789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -1068,7 +1068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -3068,27 +3068,6 @@
         ],
         "description": "A created report template with how the request that created it arrived."
       },
-      "CreatedRunResponse": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Run",
-            "description": "The created Run, flattened so existing clients keep the same fields."
-          },
-          {
-            "type": "object",
-            "required": [
-              "origin"
-            ],
-            "properties": {
-              "origin": {
-                "$ref": "#/components/schemas/WriteOrigin",
-                "description": "How the create request arrived."
-              }
-            }
-          }
-        ],
-        "description": "A created Run with how the request that created it arrived."
-      },
       "DeploymentEnvironment": {
         "type": "object",
         "description": "Registry-owned deployment Environment configuration.",
@@ -4200,6 +4179,27 @@
           "pending",
           "blocked"
         ]
+      },
+      "RunResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Run",
+            "description": "The Run, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the write arrived."
+              }
+            }
+          }
+        ],
+        "description": "A Run response with how the write that produced it arrived."
       },
       "RunStatus": {
         "type": "string",
