@@ -21,6 +21,12 @@ pub struct AuthenticatedPrincipal {
     /// Workspace roles from the token claim, keyed by workspace id (`owner` or `member`).
     #[serde(default)]
     pub workspace_roles: BTreeMap<String, String>,
+    /// OAuth client id from the token `azp` claim, absent on older Auth Service versions.
+    #[serde(default)]
+    pub client_id: Option<String>,
+    /// Credential kind from Auth Service: `session` or `api_token`, absent on older versions.
+    #[serde(default)]
+    pub credential_type: Option<String>,
 }
 
 /// Extracts a bearer token from request headers.
@@ -70,3 +76,7 @@ pub(crate) async fn authenticated_principal(
 pub(crate) use authenticated_principal as authenticated_principal_for_test;
 #[cfg(test)]
 pub(crate) use bearer_token as bearer_token_for_test;
+
+#[cfg(test)]
+#[path = "user_management.verify_response_tests.rs"]
+mod verify_response_tests;
