@@ -19,17 +19,19 @@ async fn verify_user(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
     let bearer = headers
         .get("authorization")
         .and_then(|value| value.to_str().ok());
-    let (sub, role) = match bearer {
-        Some("Bearer allowed") => ("auth0|editor", "member"),
-        Some("Bearer owner-token") => ("auth0|owner", "owner"),
-        Some("Bearer stale-owner") => ("auth0|stale", "owner"),
-        Some("Bearer viewer") => ("auth0|viewer", "member"),
+    let (sub, role, workspace) = match bearer {
+        Some("Bearer allowed") => ("auth0|editor", "member", "workspace-main"),
+        Some("Bearer owner-token") => ("auth0|owner", "owner", "workspace-main"),
+        Some("Bearer stale-owner") => ("auth0|stale", "owner", "workspace-main"),
+        Some("Bearer viewer") => ("auth0|viewer", "member", "workspace-main"),
+        Some("Bearer other-owner") => ("auth0|other", "owner", "other-workspace"),
+        Some("Bearer broken-roles") => ("auth0|broken", "owner", "workspace-main"),
         _ => return Err(StatusCode::UNAUTHORIZED),
     };
     Ok(Json(json!({
         "user_id": sub, "auth0_sub": sub, "email": null, "email_verified": true,
-        "workspace_ids": ["workspace-main"],
-        "workspace_roles": {"workspace-main": role}
+        "workspace_ids": [workspace],
+        "workspace_roles": {workspace: role}
     })))
 }
 
@@ -43,6 +45,9 @@ async fn workspace_roles(
         .and_then(|value| value.to_str().ok());
     if key != Some("registry-secret") {
         return Err(StatusCode::UNAUTHORIZED);
+    }
+    if body["user_id"] == "auth0|broken" {
+        return Err(StatusCode::INTERNAL_SERVER_ERROR);
     }
     let role = if body["user_id"] == "auth0|owner" {
         "owner"
