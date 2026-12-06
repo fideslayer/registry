@@ -29,3 +29,5 @@ include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");
 include!("api_gateway_signed_rest_auth_context_v2_tests.rs");
 include!("api_gateway_signed_rest_auth_context_enum_tests.rs");
+include!("api_gateway_signed_rest_auth_switch_tests.rs");
+include!("api_gateway_signed_rest_auth_switch_denial_tests.rs");
