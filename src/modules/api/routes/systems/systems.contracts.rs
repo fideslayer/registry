@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "systems.approval_scope.rs"]
+/// Defines the approval scope contract.
+mod approval_scope;
+pub(crate) use approval_scope::ApprovalScope;
+
+#[path = "systems.contracts.validation.rs"]
+/// Validates the System request contracts.
+mod validation;
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Defines the `CreateSystemRequest` internal type.
 pub(crate) struct CreateSystemRequest {
@@ -7,6 +16,10 @@ pub(crate) struct CreateSystemRequest {
     pub(crate) name: String,
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: String,
+    /// Approval scope. Omit for `head_commit`.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -17,6 +30,13 @@ pub(crate) struct UpdateSystemRequest {
     /// PR gate rule. Omit to keep the current rule.
     #[serde(default)]
     pub(crate) pr_gate_approval: Option<PrGateApproval>,
+    /// Approval scope. Omit to keep the current scope.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
+    /// PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value.
+    #[serde(default)]
+    pub(crate) pr_gate_enforcement: Option<bool>,
 }
 
 #[derive(
@@ -43,6 +63,10 @@ pub(crate) struct System {
     pub(crate) workspace_id: String,
     /// PR gate rule for this System.
     pub(crate) pr_gate_approval: PrGateApproval,
+    /// Approval scope for this System.
+    pub(crate) approval_scope: ApprovalScope,
+    /// When `false`, the PR gate approves every pull request without a run.
+    pub(crate) pr_gate_enforcement: bool,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]
@@ -51,16 +75,4 @@ pub(crate) struct System {
 pub(crate) struct ListSystemsQuery {
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: Option<String>,
-}
-
-impl PrGateApproval {
-    /// Refuses `human_review` until Auth Service returns the principal kind (#290).
-    pub(crate) fn refuse_human_review(approval: Option<Self>) -> Result<(), crate::modules::api::service::ApiError> {
-        if matches!(approval, Some(Self::HumanReview)) {
-            return Err(crate::modules::api::service::ApiError::UnprocessableEntity(
-                "human_review needs reviewer identity, see #290".to_string(),
-            ));
-        }
-        Ok(())
-    }
 }

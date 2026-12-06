@@ -33,16 +33,15 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
         web_app_url: None,
     };
     let state = Arc::new(AppState::new(settings).expect("state"));
-    save_system_for_test(
-        &state,
-        &System {
-            id: SYSTEM_ID.to_string(),
-            name: "Disposable".to_string(),
-            workspace_id: "workspace-main".to_string(),
-            pr_gate_approval: PrGateApproval::default(),
-        },
-    )
-    .expect("system");
+    let system = System {
+        id: SYSTEM_ID.to_string(),
+        name: "Disposable".to_string(),
+        workspace_id: "workspace-main".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
+    };
+    save_system_for_test(&state, &system).expect("system");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let router = crate::modules::api::routes::router::build_router(Arc::clone(&state));

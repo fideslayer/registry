@@ -36,7 +36,7 @@ pub(crate) fn apply_workspace_import_in_transaction(
     }
     let prepared = prepare_import(state, workspace_id, &request.systems)?;
     let systems = persist_imported_systems(state, workspace_id, &prepared)?;
-    persist_imported_resources(state, &prepared, &plan.unchanged_flow_ids())?;
+    persist_imported_resources(state, workspace_id, &prepared, &plan.unchanged_flow_ids())?;
     Ok(WorkspaceImportResult {
         workspace_id: workspace_id.to_string(),
         systems,

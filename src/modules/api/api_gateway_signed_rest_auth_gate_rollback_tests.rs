@@ -11,6 +11,8 @@ async fn failed_gate_update_rolls_back_the_rename() {
             name: "Original".to_string(),
             workspace_id: "workspace-main".to_string(),
             pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
         },
     )
     .expect("seed system");
@@ -38,6 +40,8 @@ async fn failed_gate_update_rolls_back_the_rename() {
         system_id,
         "rollback-probe",
         Some(PrGateApproval::HumanReview),
+        None,
+        None,
     );
 
     assert!(result.is_err(), "{result:?}");
