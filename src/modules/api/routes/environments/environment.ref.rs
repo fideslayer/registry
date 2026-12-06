@@ -42,6 +42,11 @@ impl EnvironmentRef {
         &self.system_id
     }
 
+    /// Returns the owning System identifier, or `None` for a shared Environment.
+    pub(crate) fn scoped_system_id(&self) -> Option<&str> {
+        Some(&self.system_id)
+    }
+
     /// Returns the canonical deployment Environment key.
     pub(crate) const fn key(&self) -> &EnvironmentKey {
         &self.key
