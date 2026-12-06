@@ -27,6 +27,23 @@ async fn rejects_token_that_auth_service_does_not_verify() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn user_without_system_access_is_forbidden() {
+    let (_state, base) = fixture().await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    let (status, _) = get(&base, SYSTEM_ID, "denied-user", &format!("?sha={SHA}")).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn user_with_system_access_reads_the_linked_repository() {
+    let (_state, base) = fixture().await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    let (status, body) = get(&base, SYSTEM_ID, "allowed", &format!("?sha={SHA}")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(body, json!({"reason": "no_run"}));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn reports_repository_not_linked_to_system() {
     let (_state, base) = fixture().await;
     let (status, body) = get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await;
