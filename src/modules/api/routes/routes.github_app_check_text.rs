@@ -1,6 +1,8 @@
 use crate::modules::api::service::{
-    systems_route::PrGateApproval, systems_service::pr_validations::Verdict,
+    github_app_check_body::CHECK_NAME, systems_route::PrGateApproval,
+    systems_service::pr_validations::Verdict,
 };
+use serde_json::{json, Value};
 
 /// Agent instruction for the no-run check, shown in `output.text`.
 pub(crate) const AGENT_INSTRUCTION: &str = "Agent: pick the matching flows with list_flows and get_flow on the FidesLayer MCP server, create a run with create_run_for_flow (flow_id plus github {repository_id, repository, pr_number, head_sha}), run it, and submit it with submit_run_result. The check updates by itself.";
@@ -35,6 +37,20 @@ pub(crate) const fn verdict_label(verdict: Verdict) -> &'static str {
         Verdict::Failed => "failed",
         Verdict::Rejected => "rejected",
     }
+}
+
+/// Green check for a recorded "not applicable" decision; the summary names the reason.
+pub(crate) fn green_not_applicable_body(head_sha: &str, reason: &str) -> Value {
+    json!({
+        "name": CHECK_NAME,
+        "head_sha": head_sha,
+        "status": "completed",
+        "conclusion": "success",
+        "output": {
+            "title": "FidesLayer: not applicable",
+            "summary": format!("No FidesLayer flow applies: {reason}"),
+        },
+    })
 }
 
 #[cfg(test)]

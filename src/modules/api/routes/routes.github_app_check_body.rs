@@ -1,12 +1,18 @@
-use super::github_app_check_text::{
-    approval_sentence, check_state, no_run_summary, verdict_label, AGENT_INSTRUCTION,
-};
+use super::github_app_check_text::{approval_sentence, check_state, verdict_label};
 use crate::modules::api::service::systems_route::PrGateApproval;
 use crate::modules::api::service::systems_service::pr_validations::Verdict;
 use serde_json::{json, Value};
 
+#[path = "routes.github_app_check_body.no_run.rs"]
+/// Builds the check bodies for a System with no Run or enforcement off.
+mod no_run;
+pub(crate) use no_run::{enforcement_off_check_body, no_run_check_body};
+
 /// Check run name. It must equal the `FidesLayer` GitHub Action job name.
 pub(crate) const CHECK_NAME: &str = "validation";
+
+/// Title of the check and of the API verdict when the System turned enforcement off.
+pub(crate) const ENFORCEMENT_OFF_TITLE: &str = "FidesLayer: enforcement off";
 
 /// A check run that the verdict of one Run decides.
 pub(crate) struct PendingCheck {
@@ -50,30 +56,6 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
         body["conclusion"] = json!(conclusion);
     }
     if let Some(url) = &check.run_url {
-        body["details_url"] = json!(url);
-    }
-    body
-}
-
-/// Builds the `validation` failure that asks an agent for a run; `link` (web app home) is its `details_url`.
-pub(crate) fn no_run_check_body(
-    repository: &str,
-    head_sha: &str,
-    approval: PrGateApproval,
-    link: Option<&str>,
-) -> Value {
-    let mut body = json!({
-        "name": CHECK_NAME,
-        "head_sha": head_sha,
-        "status": "completed",
-        "conclusion": "failure",
-        "output": {
-            "title": "FidesLayer: no run",
-            "summary": no_run_summary(repository, head_sha, approval),
-            "text": AGENT_INSTRUCTION,
-        },
-    });
-    if let Some(url) = link {
         body["details_url"] = json!(url);
     }
     body
