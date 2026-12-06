@@ -23,6 +23,7 @@ async fn verify_user(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
         Some("Bearer allowed") => ("auth0|editor", "member", "workspace-main"),
         Some("Bearer owner-token") => ("auth0|owner", "owner", "workspace-main"),
         Some("Bearer stale-owner") => ("auth0|stale", "owner", "workspace-main"),
+        Some("Bearer viewer") => ("auth0|viewer", "member", "workspace-main"),
         Some("Bearer other-owner") => ("auth0|other", "owner", "other-workspace"),
         Some("Bearer broken-roles") => ("auth0|broken", "owner", "workspace-main"),
         _ => return Err(StatusCode::UNAUTHORIZED),

@@ -16,6 +16,15 @@ mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.not_applicable.rs"]
+/// Records "not applicable" for one pull request head commit.
+mod not_applicable;
+#[path = "systems.pr_validations.not_applicable_store.rs"]
+/// Stores a "not applicable" record and sets the check.
+mod not_applicable_store;
+#[path = "systems.pr_validations.not_applicable_types.rs"]
+/// Request and record types of the "not applicable" decision.
+mod not_applicable_types;
 #[path = "systems.pr_validations.pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
@@ -34,6 +43,7 @@ mod storage;
 mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
+pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
 pub(crate) use status::Verdict;
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
