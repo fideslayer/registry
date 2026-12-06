@@ -29,9 +29,12 @@ pub(crate) async fn auth_service_confirms_owner(
     api_key: &str,
     auth0_sub: &str,
 ) -> Result<bool, ApiError> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let response = client
         .post(format!("{auth_service_url}/v1/workspace-roles"))
         .header("X-Auth-Service-Key", api_key)
+        .headers(trace_headers)
         .json(&serde_json::json!({ "user_id": auth0_sub }))
         .send()
         .await?
