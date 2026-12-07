@@ -28,14 +28,6 @@ pub(crate) mod action_origin;
 
 /// Maps verified gateway principals to write origins.
 #[path = "action_origin_principal.rs"]
-// shortcut: no write path calls this module until the caller parts land; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no write path calls it until the caller parts land"
-    )
-)]
 pub(crate) mod action_origin_principal;
 
 /// Reads the stored origin rows; only this module reads the table.
