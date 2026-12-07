@@ -16,14 +16,6 @@ pub(crate) mod clock;
 
 #[path = "action_origin.rs"]
 /// Records and reads how each Run, Run review and Report write arrived.
-// shortcut: no write path calls this module until the caller parts land; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no write path calls it until the caller parts land"
-    )
-)]
 pub(crate) mod action_origin;
 
 /// Provides the Run response with its write origin.

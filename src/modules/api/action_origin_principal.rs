@@ -26,4 +26,12 @@ impl WriteOrigin {
             actor: "unverified".to_string(),
         }
     }
+
+    /// The origin and subject for an MCP write, from the verified principal when there is one.
+    pub(crate) fn for_principal(principal: Option<&GatewayPrincipal>) -> (Self, String) {
+        principal.map_or_else(
+            || (Self::unknown(), "-".to_string()),
+            |principal| (Self::from_gateway(principal), principal.user_id.clone()),
+        )
+    }
 }
