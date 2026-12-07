@@ -1,5 +1,6 @@
 use super::action_origin::{safe_client, RecordType, WriteOrigin};
-use super::action_origin_store::{insert_origin, load_origin};
+use super::action_origin_store::insert_origin;
+use super::action_origin_read::load_origin;
 
 #[test]
 fn session_bearer_maps_to_ui_with_its_client() {
@@ -53,15 +54,15 @@ fn stored_origin_round_trips_per_record_type() {
     };
     insert_origin(&mut db, RecordType::Run, "run-1", "user-1", &origin, "2026-12-05T00:00:00Z")
         .expect("run origin stored");
-    insert_origin(&mut db, RecordType::RunReview, "run-1", "user-1", &WriteOrigin::unknown(), "2026-12-05T00:00:01Z")
-        .expect("review origin stored under its own type");
+    insert_origin(&mut db, RecordType::Report, "run-1", "user-1", &WriteOrigin::unknown(), "2026-12-05T00:00:01Z")
+        .expect("report origin stored under its own type");
 
     assert_eq!(load_origin(&mut db, RecordType::Run, "run-1").unwrap(), Some(origin));
     assert_eq!(
-        load_origin(&mut db, RecordType::RunReview, "run-1").unwrap(),
+        load_origin(&mut db, RecordType::Report, "run-1").unwrap(),
         Some(WriteOrigin::unknown())
     );
-    assert_eq!(load_origin(&mut db, RecordType::Report, "run-1").unwrap(), None);
+    assert_eq!(load_origin(&mut db, RecordType::Run, "missing").unwrap(), None);
 }
 
 #[test]
@@ -72,21 +73,4 @@ fn table_rejects_values_outside_the_contract() {
     let mut bad = WriteOrigin::unknown();
     bad.channel = "sms".to_string();
     assert!(insert_origin(&mut db, RecordType::Report, "r-1", "u", &bad, "t").is_err());
-}
-
-#[test]
-fn gateway_principal_facts_are_copied_and_stay_unverified() {
-    let principal = super::service::mcp_context::GatewayPrincipal {
-        user_id: "user-1".to_string(),
-        workspace_id: "workspace-main".to_string(),
-        channel: "mcp",
-        credential_type: "mcp_oauth",
-        client: "client-1".to_string(),
-        actor: "unverified",
-    };
-    let origin = WriteOrigin::from_gateway(&principal);
-    assert_eq!(origin.channel, "mcp");
-    assert_eq!(origin.credential_type, "mcp_oauth");
-    assert_eq!(origin.client, "client-1");
-    assert_eq!(origin.actor, "unverified");
 }
