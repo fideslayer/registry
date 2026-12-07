@@ -27,6 +27,8 @@ include!("api_gateway_signed_rest_auth_scope_update_tests.rs");
 include!("api_gateway_signed_rest_auth_enforcement_update_tests.rs");
 include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");
+include!("api_gateway_signed_rest_auth_origin_tests.rs");
+include!("api_gateway_signed_rest_auth_origin_ui_tests.rs");
 include!("api_gateway_signed_rest_auth_context_v2_tests.rs");
 include!("api_gateway_signed_rest_auth_context_enum_tests.rs");
 include!("api_gateway_signed_rest_auth_switch_tests.rs");
