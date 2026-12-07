@@ -3,6 +3,10 @@ use axum::http::HeaderMap;
 use super::{
     ApiError, AppState, Arc, AxumPath, CreateRunRequest, Json, Run, State, UpdateRunRequest,
 };
+/// Response wrappers for the Run create handler.
+#[path = "runs.crud.response.rs"]
+mod response;
+pub(crate) use response::CreatedRunResponse;
 use crate::modules::api::service::runs_crud_service::{
     create_run as create_run_service, delete_run as delete_run_service, get_run as get_run_service,
     update_run as update_run_service,
@@ -13,14 +17,15 @@ use crate::modules::api::service::runs_crud_service::{
     post,
     path = "/api/v1/runs",
     request_body = CreateRunRequest,
-    responses((status = 200, description = "Created run", body = Run))
+    responses((status = 200, description = "Created run", body = CreatedRunResponse))
 )]
 pub(crate) async fn create_run(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(request): Json<CreateRunRequest>,
-) -> Result<Json<Run>, ApiError> {
-    Ok(Json(create_run_service(&state, &headers, request).await?))
+) -> Result<Json<CreatedRunResponse>, ApiError> {
+    let (run, origin) = create_run_service(&state, &headers, request).await?;
+    Ok(Json(CreatedRunResponse { run, origin }))
 }
 
 /// Reads one non-deleted Run after authorization for its owning System.

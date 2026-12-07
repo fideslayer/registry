@@ -1,9 +1,8 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::query::{execute, query_optional};
-use super::service::ApiError;
-
 use super::action_origin::{RecordType, WriteOrigin};
+use super::query::{execute, query_optional};
+use super::service::{ApiError, AppState};
 
 /// Defines the `ACTION_ORIGINS` internal constant.
 const ACTION_ORIGINS: &str = "action_origins";
@@ -47,6 +46,10 @@ pub(crate) fn insert_origin(
 }
 
 /// Reads the stored origin of one record, if one was recorded.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "read path used by get handlers in PR 2b-ii")
+)]
 pub(crate) fn load_origin(
     db: &mut postgres::Client,
     record: RecordType,
@@ -74,4 +77,16 @@ pub(crate) fn load_origin(
             })
         },
     )
+}
+
+/// Records the origin of one write in its own database call.
+pub(crate) fn record_origin(
+    state: &AppState,
+    record: RecordType,
+    record_id: &str,
+    subject: &str,
+    origin: &WriteOrigin,
+    created_at: &str,
+) -> Result<(), ApiError> {
+    state.with_db(|db| insert_origin(db, record, record_id, subject, origin, created_at))
 }

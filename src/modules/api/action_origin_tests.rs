@@ -53,15 +53,15 @@ fn stored_origin_round_trips_per_record_type() {
     };
     insert_origin(&mut db, RecordType::Run, "run-1", "user-1", &origin, "2026-12-05T00:00:00Z")
         .expect("run origin stored");
-    insert_origin(&mut db, RecordType::RunReview, "run-1", "user-1", &WriteOrigin::unknown(), "2026-12-05T00:00:01Z")
-        .expect("review origin stored under its own type");
+    insert_origin(&mut db, RecordType::Report, "run-1", "user-1", &WriteOrigin::unknown(), "2026-12-05T00:00:01Z")
+        .expect("report origin stored under its own type");
 
     assert_eq!(load_origin(&mut db, RecordType::Run, "run-1").unwrap(), Some(origin));
     assert_eq!(
-        load_origin(&mut db, RecordType::RunReview, "run-1").unwrap(),
+        load_origin(&mut db, RecordType::Report, "run-1").unwrap(),
         Some(WriteOrigin::unknown())
     );
-    assert_eq!(load_origin(&mut db, RecordType::Report, "run-1").unwrap(), None);
+    assert_eq!(load_origin(&mut db, RecordType::Run, "missing").unwrap(), None);
 }
 
 #[test]
