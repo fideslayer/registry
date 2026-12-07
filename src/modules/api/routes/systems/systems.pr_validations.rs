@@ -4,12 +4,36 @@
 #[path = "systems.pr_validations.auth.rs"]
 /// Verifies the GitHub Actions bearer token through Auth Service.
 mod auth;
+#[path = "systems.pr_validations.carry_over.rs"]
+/// Reuses an approval from an earlier commit of the same pull request.
+mod carry_over;
+#[path = "systems.pr_validations.commit.rs"]
+/// Verdict of one System for one exact commit.
+mod commit;
 #[path = "systems.pr_validations.controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
+#[path = "systems.pr_validations.sha.rs"]
+/// Validates the pull request head commit id.
+mod head_sha;
+#[path = "systems.pr_validations.not_applicable_read.rs"]
+/// Finds the "not applicable" record that passes a commit.
+mod not_applicable_read;
+#[path = "systems.pr_validations.not_applicable.rs"]
+/// Records "not applicable" for one pull request head commit.
+mod not_applicable;
+#[path = "systems.pr_validations.not_applicable_store.rs"]
+/// Stores a "not applicable" record and sets the check.
+mod not_applicable_store;
+#[path = "systems.pr_validations.not_applicable_types.rs"]
+/// Request and record types of the "not applicable" decision.
+mod not_applicable_types;
+#[path = "systems.pr_validations.pr_ref.rs"]
+/// Reads the pull request number from the verified OIDC ref.
+mod pr_ref;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
-mod service;
+pub(crate) mod service;
 #[path = "systems.pr_validations.status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
@@ -17,7 +41,12 @@ mod status;
 /// Run lookup for one repository identity and commit.
 mod storage;
 
+#[cfg(test)]
+#[path = "systems.pr_validations_pr_ref_tests.rs"]
+mod pr_ref_tests;
+
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
+pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
 pub(crate) use status::Verdict;
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
@@ -37,4 +66,19 @@ pub(crate) struct PrValidation {
     pub(crate) run_id: String,
     /// Report location. Null until Registry has a web base URL setting.
     pub(crate) report_url: Option<String>,
+    /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) not_applicable_reason: Option<String>,
+}
+
+impl PrValidation {
+    /// A passing verdict for a commit with a recorded "not applicable" decision.
+    pub(crate) const fn not_applicable(reason: String) -> Self {
+        Self {
+            status: Verdict::Approved,
+            run_id: String::new(),
+            report_url: None,
+            not_applicable_reason: Some(reason),
+        }
+    }
 }

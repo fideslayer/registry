@@ -424,7 +424,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/CreatedReportResponse"
                 }
               }
             }
@@ -757,7 +757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -789,7 +789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -986,6 +986,54 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/result": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records the one-time local-agent result for a Run.",
+        "operationId": "submit_run_result",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitRunResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded local-agent result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Run is not a ready local_agent Run"
+          },
+          "409": {
+            "description": "Run already has a result"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/review": {
       "post": {
         "tags": [
@@ -1020,7 +1068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -1107,8 +1155,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Loads predefined system environment settings.",
+        "summary": "Loads a workspace's predefined environment settings: its System environments and shared defaults.",
         "operationId": "get_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Environment settings",
@@ -1126,8 +1185,19 @@
         "tags": [
           "settings_route"
         ],
-        "summary": "Replaces predefined system environment settings.",
+        "summary": "Replaces a workspace's predefined environment settings. Only its owners change shared defaults.",
         "operationId": "update_environment_settings",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1144,7 +1214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EnvironmentSettings"
+                  "$ref": "#/components/schemas/EnvironmentSettingsSaved"
                 }
               }
             }
@@ -1581,7 +1651,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Gate verdict",
+            "description": "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1598,6 +1668,63 @@
           },
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/pr-validations/not-applicable": {
+      "post": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Records that no `FidesLayer` flow applies to one pull request head commit.\nUse this only after `list_flows` shows that no flow fits the pull request.\nNeeds the workspace switch on and edit access to the System.",
+        "operationId": "record_not_applicable",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotApplicableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded. `check_updated` tells whether the validation check is green.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pull request number, commit, or reason"
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "System not found"
+          },
+          "409": {
+            "description": "Not-applicable validation is off for the workspace, or the System has no linked repository"
           }
         }
       }
@@ -1837,7 +1964,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WorkspaceExport"
+                  "$ref": "#/components/schemas/WorkspaceExportDocument"
                 }
               }
             }
@@ -2141,6 +2268,90 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/settings/not-applicable": {
+      "get": {
+        "tags": [
+          "settings_route::validation_toggle"
+        ],
+        "summary": "Reads the workspace's \"not applicable\" switch. Any workspace member may read it.",
+        "operationId": "get_not_applicable_setting",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Switch state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "Not a member of the workspace"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "settings_route::validation_toggle"
+        ],
+        "summary": "Turns the \"not applicable\" switch on or off. Only a workspace owner may change it.",
+        "operationId": "put_not_applicable_setting",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotApplicableSetting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved switch state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableSetting"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token rejected"
+          },
+          "403": {
+            "description": "Caller is not an owner of this workspace"
           }
         }
       }
@@ -2488,6 +2699,14 @@
             "description": "Role name for this child agent."
           }
         }
+      },
+      "ApprovalScope": {
+        "type": "string",
+        "description": "What one approved run covers: the head commit, or the whole pull request.",
+        "enum": [
+          "head_commit",
+          "pull_request"
+        ]
       },
       "ArtifactPurpose": {
         "type": "string",
@@ -2970,6 +3189,17 @@
           "workspace_id"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope. Omit for `head_commit`."
+              }
+            ]
+          },
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
@@ -2979,6 +3209,27 @@
             "description": "Holds the `workspace_id` value."
           }
         }
+      },
+      "CreatedReportResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Report",
+            "description": "The created report template, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the create request arrived."
+              }
+            }
+          }
+        ],
+        "description": "A created report template with how the request that created it arrived."
       },
       "DeploymentEnvironment": {
         "type": "object",
@@ -3050,9 +3301,8 @@
       },
       "EnvironmentRef": {
         "type": "object",
-        "description": "Canonical Registry-owned reference to one System-scoped deployment environment.\n\nThis reference is intentionally distinct from the agent execution layer.",
+        "description": "Canonical Registry-owned reference to one deployment environment.\n\nA null `system_id` marks a shared default environment owned by no System.\nThis reference is intentionally distinct from the agent execution layer.",
         "required": [
-          "system_id",
           "key"
         ],
         "properties": {
@@ -3061,8 +3311,11 @@
             "description": "Canonical deployment environment identifier within the owning System."
           },
           "system_id": {
-            "type": "string",
-            "description": "Stable owning System identifier."
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable owning System identifier, or `null` for a shared environment."
           }
         }
       },
@@ -3076,6 +3329,30 @@
               "$ref": "#/components/schemas/DeploymentEnvironment"
             },
             "description": "Predefined System-scoped deployment Environments."
+          }
+        }
+      },
+      "EnvironmentSettingsSaved": {
+        "type": "object",
+        "description": "The saved environment list, with a notice for any part that was not saved.",
+        "required": [
+          "environments",
+          "notices"
+        ],
+        "properties": {
+          "environments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentEnvironment"
+            },
+            "description": "Environments as saved, shared entries included."
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plain-language notices, such as shared entries that were not saved."
           }
         }
       },
@@ -3513,6 +3790,89 @@
         "type": "string",
         "description": "Safe Mermaid flowchart source that documents a Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
       },
+      "NotApplicableRecord": {
+        "type": "object",
+        "description": "A recorded \"not applicable\" decision for one pull request head commit.",
+        "required": [
+          "repository",
+          "pr_number",
+          "head_sha",
+          "reason",
+          "recorded_by",
+          "recorded_at",
+          "check_updated"
+        ],
+        "properties": {
+          "check_updated": {
+            "type": "boolean",
+            "description": "True when GitHub's `validation` check was set to green for this commit."
+          },
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit that the record covers."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no flow fits."
+          },
+          "recorded_at": {
+            "type": "string",
+            "description": "When it was recorded, RFC 3339."
+          },
+          "recorded_by": {
+            "type": "string",
+            "description": "Registry user who recorded it."
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name that the System links."
+          }
+        }
+      },
+      "NotApplicableRequest": {
+        "type": "object",
+        "description": "Body of a not-applicable record.",
+        "required": [
+          "pr_number",
+          "head_sha",
+          "reason"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number in the repository that the System links.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no `FidesLayer` flow fits this pull request. Required; shown on the GitHub check."
+          }
+        }
+      },
+      "NotApplicableSetting": {
+        "type": "object",
+        "description": "Workspace setting for \"not applicable\" PR validation. Off by default.",
+        "required": [
+          "allow_not_applicable_validation"
+        ],
+        "properties": {
+          "allow_not_applicable_validation": {
+            "type": "boolean",
+            "description": "On: a System member with edit access may record \"not applicable\" for a pull request."
+          }
+        }
+      },
       "ParallelismReview": {
         "type": "object",
         "description": "Review status for child agents under one parent run.",
@@ -3605,6 +3965,14 @@
           "needs_human_review"
         ]
       },
+      "PrGateApproval": {
+        "type": "string",
+        "description": "Whether a PR gate passes on the agent's result alone or needs a human review.",
+        "enum": [
+          "agent_result",
+          "human_review"
+        ]
+      },
       "PrValidation": {
         "type": "object",
         "description": "Gate verdict for one System and commit.",
@@ -3613,6 +3981,13 @@
           "run_id"
         ],
         "properties": {
+          "not_applicable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit."
+          },
           "report_url": {
             "type": [
               "string",
@@ -3729,6 +4104,14 @@
           }
         }
       },
+      "ReviewerKind": {
+        "type": "string",
+        "description": "Who recorded a review decision on a Run.",
+        "enum": [
+          "agent",
+          "human"
+        ]
+      },
       "Run": {
         "type": "object",
         "description": "Run data used by the product API server.",
@@ -3798,6 +4181,13 @@
               }
             ]
           },
+          "evidence_strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Evidence strength derived from the submitted steps."
+          },
           "execution_target": {
             "oneOf": [
               {
@@ -3860,9 +4250,30 @@
             ],
             "description": "Reviewed at value for this API data type."
           },
+          "reviewer_kind": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewerKind",
+                "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/RunStatus",
             "description": "Status value for this API data type."
+          },
+          "steps": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Verification steps reported by a local agent; set once."
           },
           "trigger": {
             "$ref": "#/components/schemas/RunTrigger",
@@ -4048,6 +4459,27 @@
           "blocked"
         ]
       },
+      "RunResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Run",
+            "description": "The Run, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the write arrived."
+              }
+            }
+          }
+        ],
+        "description": "A Run response with how the write that produced it arrived."
+      },
       "RunStatus": {
         "type": "string",
         "description": "Canonical lifecycle states for a Run.",
@@ -4060,6 +4492,47 @@
           "stopped",
           "failed"
         ]
+      },
+      "RunStepResult": {
+        "type": "object",
+        "description": "One verification step result submitted by a local agent for a Run.",
+        "required": [
+          "key",
+          "status"
+        ],
+        "properties": {
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Wall-clock duration of the step in milliseconds.",
+            "minimum": 0
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence references that support the step outcome."
+          },
+          "key": {
+            "type": "string",
+            "description": "Stable identifier of the step."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Free-text note about the step."
+          },
+          "status": {
+            "$ref": "#/components/schemas/StepStatus",
+            "description": "Outcome of the step."
+          }
+        }
       },
       "RunSuite": {
         "type": "object",
@@ -4306,9 +4779,54 @@
           }
         }
       },
+      "StepStatus": {
+        "type": "string",
+        "description": "Outcome of one verification step that a local agent reports.",
+        "enum": [
+          "passed",
+          "failed",
+          "skipped"
+        ]
+      },
       "StopRequest": {
         "type": "object",
         "description": "Stop request data used by the product API server."
+      },
+      "SubmitRunResultRequest": {
+        "type": "object",
+        "description": "Request body for submitting the one-time local-agent result of a Run.",
+        "required": [
+          "steps",
+          "report_answers"
+        ],
+        "properties": {
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Optional confidence score reported by the local agent."
+          },
+          "report": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional human-readable report text."
+          },
+          "report_answers": {
+            "type": "object",
+            "description": "Optional structured report answers."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Step results produced by the local agent."
+          }
+        }
       },
       "System": {
         "type": "object",
@@ -4316,9 +4834,16 @@
         "required": [
           "id",
           "name",
-          "workspace_id"
+          "workspace_id",
+          "pr_gate_approval",
+          "approval_scope",
+          "pr_gate_enforcement"
         ],
         "properties": {
+          "approval_scope": {
+            "$ref": "#/components/schemas/ApprovalScope",
+            "description": "Approval scope for this System."
+          },
           "id": {
             "type": "string",
             "description": "Holds the `id` value."
@@ -4326,6 +4851,14 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule for this System."
+          },
+          "pr_gate_enforcement": {
+            "type": "boolean",
+            "description": "When `false`, the PR gate approves every pull request without a run."
           },
           "workspace_id": {
             "type": "string",
@@ -4593,9 +5126,38 @@
           "name"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope. Omit to keep the current scope."
+              }
+            ]
+          },
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PrGateApproval",
+                "description": "PR gate rule. Omit to keep the current rule."
+              }
+            ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value."
           }
         }
       },
@@ -4652,6 +5214,30 @@
           }
         }
       },
+      "WorkspaceExportDocument": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/WorkspaceExport",
+            "description": "Flattened `version` and `systems` of the workspace transfer document."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "shared_environments": {
+                "type": "object",
+                "description": "Shared Environments by key. Omitted when none exist.",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/WorkspaceExportEnvironment"
+                },
+                "propertyNames": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Workspace export document plus the shared default Environments of the Registry."
+      },
       "WorkspaceExportEnvironment": {
         "type": "object",
         "description": "Portable Environment data which is scoped by its containing System.",
@@ -4703,6 +5289,11 @@
           "flows"
         ],
         "properties": {
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Whether a new commit dismisses the PR approval, like GitHub's \"Dismiss stale pull\nrequest approvals when new commits are pushed\". Omitted means `true`.",
+            "default": true
+          },
           "environments": {
             "type": "object",
             "description": "Holds the `environments` value.",
@@ -4723,6 +5314,10 @@
           "name": {
             "type": "string",
             "description": "Holds the `name` value."
+          },
+          "pr_gate_approval": {
+            "$ref": "#/components/schemas/PrGateApproval",
+            "description": "PR gate rule of the System. Written only when it is not the default; absent means the default."
           }
         }
       },
@@ -5070,6 +5665,10 @@
             "$ref": "#/components/schemas/WorkspaceImportPlanAction",
             "description": "Holds the `action` value."
           },
+          "dismiss_stale_approvals": {
+            "type": "boolean",
+            "description": "Proposed stale PR approval choice; included in approval identity."
+          },
           "id": {
             "type": [
               "string",
@@ -5149,6 +5748,34 @@
           "workspace_id": {
             "type": "string",
             "description": "Holds the `workspace_id` value."
+          }
+        }
+      },
+      "WriteOrigin": {
+        "type": "object",
+        "description": "How one write arrived: channel, credential type, client and derived actor.",
+        "required": [
+          "channel",
+          "credential_type",
+          "client",
+          "actor"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string",
+            "description": "`person_verified` or `unverified`. Always `unverified` before the passkey slice."
+          },
+          "channel": {
+            "type": "string",
+            "description": "`ui`, `mcp`, `api`, or `unknown`."
+          },
+          "client": {
+            "type": "string",
+            "description": "OAuth client id or API token id, or `-`."
+          },
+          "credential_type": {
+            "type": "string",
+            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
           }
         }
       }

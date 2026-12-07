@@ -1,4 +1,4 @@
-use axum::http::{header, HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap};
 use serde::Deserialize;
 
 use crate::modules::api::service::{bearer_token, ApiError, AppState};
@@ -10,6 +10,9 @@ pub(super) struct GithubActionIdentity {
     pub(super) repository: String,
     /// GitHub numeric repository identifier.
     pub(super) repository_id: String,
+    /// Git ref of the run, such as `refs/pull/7/merge` for a pull request event.
+    #[serde(rename = "ref", default)]
+    pub(super) git_ref: String,
 }
 
 /// Asks Auth Service to verify the caller's GitHub Actions token.
@@ -41,7 +44,8 @@ pub(super) async fn verify(
             unavailable()
         })?;
     let status = response.status();
-    if status == StatusCode::UNAUTHORIZED {
+    // Any Auth Service 4xx means the token was refused: a caller error, not a 500.
+    if status.is_client_error() {
         return Err(ApiError::Unauthorized);
     }
     if !status.is_success() {

@@ -27,11 +27,14 @@ fn startup_task_includes_report_template_for_agent_answers() {
         created_at: now_iso(),
         finished_at: None,
         reviewed_at: None,
+        reviewer_kind: None,
         archived_at: None,
         deleted_at: None,
         trigger: RunTrigger::Manual,
         environment: None,
         execution_target: None,
+        steps: None,
+        evidence_strength: None,
     };
     let reports = vec![Report {
         id: "report-checkout".to_string(),

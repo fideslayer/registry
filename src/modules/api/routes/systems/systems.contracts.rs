@@ -1,5 +1,14 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "systems.approval_scope.rs"]
+/// Defines the approval scope contract.
+mod approval_scope;
+pub(crate) use approval_scope::ApprovalScope;
+
+#[path = "systems.contracts.validation.rs"]
+/// Validates the System request contracts.
+mod validation;
+
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Defines the `CreateSystemRequest` internal type.
 pub(crate) struct CreateSystemRequest {
@@ -7,6 +16,10 @@ pub(crate) struct CreateSystemRequest {
     pub(crate) name: String,
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: String,
+    /// Approval scope. Omit for `head_commit`.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
 }
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
@@ -14,6 +27,29 @@ pub(crate) struct CreateSystemRequest {
 pub(crate) struct UpdateSystemRequest {
     /// Holds the `name` value.
     pub(crate) name: String,
+    /// PR gate rule. Omit to keep the current rule.
+    #[serde(default)]
+    pub(crate) pr_gate_approval: Option<PrGateApproval>,
+    /// Approval scope. Omit to keep the current scope.
+    #[serde(default)]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: Option<String>,
+    /// PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value.
+    #[serde(default)]
+    pub(crate) pr_gate_enforcement: Option<bool>,
+}
+
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, utoipa::ToSchema,
+)]
+#[serde(rename_all = "snake_case")]
+/// Whether a PR gate passes on the agent's result alone or needs a human review.
+pub(crate) enum PrGateApproval {
+    /// The newest Done run with a Pass or Exception review is enough.
+    #[default]
+    AgentResult,
+    /// The review must come from a person.
+    HumanReview,
 }
 
 #[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
@@ -25,6 +61,12 @@ pub(crate) struct System {
     pub(crate) name: String,
     /// Holds the `workspace_id` value.
     pub(crate) workspace_id: String,
+    /// PR gate rule for this System.
+    pub(crate) pr_gate_approval: PrGateApproval,
+    /// Approval scope for this System.
+    pub(crate) approval_scope: ApprovalScope,
+    /// When `false`, the PR gate approves every pull request without a run.
+    pub(crate) pr_gate_enforcement: bool,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]

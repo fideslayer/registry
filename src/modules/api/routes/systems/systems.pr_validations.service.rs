@@ -1,15 +1,20 @@
-use std::collections::HashSet;
-
 use axum::http::HeaderMap;
 
-use super::{auth, status, storage, PrValidation};
+use super::{
+    auth, carry_over, head_sha::valid_head_sha, pr_ref::pr_number_from_ref, PrValidation,
+};
 use crate::modules::api::service::{
-    load_flow, normalized_system_id, systems_service::system_github_repository::load_link,
-    ApiError, AppState,
+    github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
 };
 
+#[path = "systems.pr_validations.verdict_lookup.rs"]
+/// Finds the verdict of one System for one commit.
+mod verdict_lookup;
+pub(crate) use verdict_lookup::commit_verdict;
+use verdict_lookup::user_lookup;
+
 /// Result of one verdict lookup, before HTTP mapping.
-pub(super) enum Lookup {
+pub(crate) enum Lookup {
     /// The worst verdict among the newest Run of each Flow of the System for the commit.
     Found(PrValidation),
     /// The verified repository is not linked to the System.
@@ -17,60 +22,50 @@ pub(super) enum Lookup {
         /// GitHub full repository name from the verified token.
         repository: String,
     },
+    /// The System turned enforcement off: the gate approves without a Run.
+    EnforcementOff,
+    /// No Run of the System records the commit, but a recorded "not applicable" decision does.
+    NotApplicable(String),
     /// No Run of the System records the commit.
     NoRun,
 }
 
 /// Verifies the token, then finds the verdict of one System for one commit.
-pub(super) async fn lookup(
+/// `app` is the GitHub App that confirms the PR head for a carried-over approval.
+pub(crate) async fn lookup(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
     sha: Option<&str>,
+    app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
-    let identity = auth::verify(state, headers).await?;
-    let linked = load_link(state, &system_id)?;
-    if linked.is_none_or(|link| link.repository_id != identity.repository_id) {
-        return Ok(Lookup::NotLinked {
-            repository: identity.repository,
-        });
+    let identity = match auth::verify(state, headers).await {
+        Ok(identity) => identity,
+        // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
+        Err(ApiError::Unauthorized) => {
+            return user_lookup(state, headers, &system_id, sha).await;
+        }
+        Err(error) => return Err(error),
+    };
+    let pr_number = pr_number_from_ref(&identity.git_ref);
+    let (repo, repo_id) = (&identity.repository, &identity.repository_id);
+    let direct = commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, None)?;
+    if !matches!(direct, Lookup::NoRun) {
+        return Ok(direct);
     }
-    // Never look a System up by repository id alone: another account may link the same repository.
-    // Only the newest Run of each Flow counts; the worst of those verdicts decides.
-    let mut seen_flows = HashSet::new();
-    let mut worst: Option<PrValidation> = None;
-    for stored in storage::runs_for_commit(state, &identity.repository_id, sha)? {
-        if !seen_flows.insert(stored.run.flow_id.clone()) {
-            continue;
-        }
-        let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id))?;
-        if flow.and_then(|flow| flow.system_id).as_deref() != Some(system_id.as_str()) {
-            continue;
-        }
-        let verdict = status::verdict(&stored.run);
-        // Strictly worse only: on a tie the newest Run keeps the answer.
-        if worst
-            .as_ref()
-            .is_none_or(|current| status::severity(verdict) > status::severity(current.status))
-        {
-            worst = Some(PrValidation {
-                status: verdict,
-                run_id: stored.run.id,
-                report_url: None,
-            });
-        }
-    }
-    Ok(worst.map_or(Lookup::NoRun, Lookup::Found))
-}
-
-/// Accepts a 40-character lowercase hexadecimal commit id.
-fn valid_head_sha(value: &str) -> bool {
-    value.len() == 40
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    // The GitHub App is asked only when no Run records the requested commit.
+    let pr_head = carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
+    commit_verdict(
+        state,
+        &system_id,
+        repo,
+        repo_id,
+        sha,
+        pr_number,
+        pr_head.as_deref(),
+    )
 }

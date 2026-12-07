@@ -22,6 +22,7 @@ async fn signed_rest_rejects_missing_wrong_key_and_malformed_bearer_without_down
             Json(CreateSystemRequest {
                 name: "RejectedAuthMode".to_string(),
                 workspace_id: "workspace-main".to_string(),
+                approval_scope: None,
             }),
         ).await;
         assert!(matches!(result, Err(ApiError::Unauthorized)), "{name}: {result:?}");

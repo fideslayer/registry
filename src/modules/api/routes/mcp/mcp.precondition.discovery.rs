@@ -12,7 +12,7 @@ pub(crate) fn discovery_headers(
     flows: &[Flow],
 ) -> Option<(HeaderValue, HeaderValue)> {
     let principal = gateway_principal(state, headers).ok()?;
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::modules::api::clock::now_unix();
     let expires_at = now + TOKEN_TTL_SECONDS;
     let capability_token = mint_token(
         state,

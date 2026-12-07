@@ -1,8 +1,8 @@
-use chrono::Utc;
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::super::systems_route::System;
-use super::systems_repository_projection::{system_from_row, system_id_as_text, SYSTEMS};
+use super::systems_repository_gate_approval::gate_value;
+use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
     service::{ApiError, AppState},
@@ -22,13 +22,17 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     Alias::new("id"),
                     Alias::new("name"),
                     Alias::new("workspace_id"),
+                    Alias::new("pr_gate_approval"),
+                    Alias::new("dismiss_stale_approvals"),
                     Alias::new("created_at"),
                 ])
                 .values_panic([
                     system_id.into(),
                     system.name.clone().into(),
                     system.workspace_id.clone().into(),
-                    Utc::now().to_rfc3339().into(),
+                    gate_value(system.pr_gate_approval).into(),
+                    system.approval_scope.dismisses_stale_approvals().into(),
+                    crate::modules::api::clock::now_rfc3339().into(),
                 ])
                 .to_owned(),
         )?;
@@ -36,30 +40,23 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
     })
 }
 
-/// Updates a persisted System's display name.
-pub(crate) fn update_system_name(
-    state: &AppState,
-    system_id: &str,
+/// Sets a System's display name on an open connection or transaction.
+pub(crate) fn rename_system(
+    db: &mut impl postgres::GenericClient,
+    system_id: uuid::Uuid,
     name: &str,
 ) -> Result<Option<System>, ApiError> {
-    let system_id = parsed_system_id(system_id)?;
-    state.with_db(|db| {
-        query_optional(
-            db,
-            Query::update()
-                .table(Alias::new(SYSTEMS))
-                .value(Alias::new("name"), name)
-                .and_where(Expr::col(Alias::new("deleted_at")).is_null())
-                .and_where(Expr::col(Alias::new("id")).eq(system_id))
-                .returning(Query::returning().exprs([
-                    system_id_as_text(),
-                    Expr::col(Alias::new("name")),
-                    Expr::col(Alias::new("workspace_id")),
-                ]))
-                .to_owned(),
-            system_from_row,
-        )
-    })
+    query_optional(
+        db,
+        Query::update()
+            .table(Alias::new(SYSTEMS))
+            .value(Alias::new("name"), name)
+            .and_where(Expr::col(Alias::new("deleted_at")).is_null())
+            .and_where(Expr::col(Alias::new("id")).eq(system_id))
+            .returning(system_returning())
+            .to_owned(),
+        system_from_row,
+    )
 }
 
 /// Tombstones a System while retaining its identity and dependent audit records.
@@ -70,7 +67,7 @@ pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<b
             db,
             Query::update()
                 .table(Alias::new(SYSTEMS))
-                .value(Alias::new("deleted_at"), Utc::now().to_rfc3339())
+                .value(Alias::new("deleted_at"), crate::modules::api::clock::now_rfc3339())
                 .and_where(Expr::col(Alias::new("deleted_at")).is_null())
                 .and_where(Expr::col(Alias::new("id")).eq(system_id))
                 .to_owned(),

@@ -1,4 +1,4 @@
-use super::systems_route::{CreateSystemRequest, System};
+use super::systems_route::{ApprovalScope, CreateSystemRequest, PrGateApproval, System};
 use crate::modules::api::{
     service::{systems_create_validation::required_system_name, ApiError},
     service::systems_create_validation::required_workspace_id,
@@ -12,7 +12,15 @@ pub(crate) fn system_for_create_request(
         id: system_id(),
         name: required_system_name(&request.name)?,
         workspace_id: required_workspace_id(&request.workspace_id)?,
+        pr_gate_approval: PrGateApproval::default(),
+        approval_scope: approval_scope(request.approval_scope.as_deref())?,
+        pr_gate_enforcement: true,
     })
+}
+
+/// Parses an optional approval scope request value. Omitted means `head_commit`.
+pub(crate) fn approval_scope(value: Option<&str>) -> Result<ApprovalScope, ApiError> {
+    value.map_or(Ok(ApprovalScope::default()), ApprovalScope::parse)
 }
 
 /// Generates an immutable opaque System identifier independent from mutable System attributes.

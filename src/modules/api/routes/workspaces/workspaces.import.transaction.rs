@@ -13,7 +13,7 @@ pub(crate) fn import_transaction<T>(
             db.batch_execute("BEGIN ISOLATION LEVEL SERIALIZABLE")?;
             let transaction = AppState {
                 db: Mutex::new(DatabaseConnection::pinned(db)),
-                settings: state.settings.clone(), client: state.client.clone(),
+                settings: state.settings.clone(), client: state.client.clone(), webhook_secret: state.webhook_secret.clone(),
             };
             let result = operation(&transaction)?;
             transaction.with_db(|db| { db.batch_execute("COMMIT")?; Ok(()) })?;

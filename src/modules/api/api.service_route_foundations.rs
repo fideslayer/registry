@@ -57,6 +57,9 @@ mod routes_service;
 #[path = "routes/routes.settings_environment.rs"]
 /// Provides environment-backed API settings parsing.
 mod routes_settings_environment;
+#[path = "routes/routes.web_app_url.rs"]
+/// Provides the validated web app base for run page links.
+mod routes_web_app_url;
 #[path = "routes/routes.state.rs"]
 /// Provides internal `routes_state` behavior.
 mod routes_state;
@@ -81,6 +84,9 @@ mod run_state_service;
 #[path = "routes/runs/run_status.rs"]
 /// Provides internal `run_status` behavior.
 mod run_status;
+#[path = "routes/runs/runs.stored.types.rs"]
+/// Isolates persisted Run records from public Run API contracts.
+mod stored_types;
 #[path = "routes/runs/runs.types.rs"]
 /// Provides internal `run_types` behavior.
 mod run_types;

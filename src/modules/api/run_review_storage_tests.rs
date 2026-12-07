@@ -19,3 +19,35 @@ fn stored_run_deserializes_every_review_decision() {
         assert_eq!(stored.run.review_decision, Some(decision));
     }
 }
+
+#[test]
+fn mcp_review_records_agent_reviewer_kind() {
+    let root =
+        std::env::temp_dir().join(format!("fideslayer-reviewer-kind-{}", std::process::id()));
+    let settings = Settings {
+        bind_addr: "127.0.0.1:0".to_string(),
+        database_url: test_database_url(),
+        artifacts_dir: root.join("artifacts"),
+        manager_base_url: "http://127.0.0.1:5790".to_string(),
+        api_base_url: "http://127.0.0.1:8787".to_string(),
+        langsmith_api_key: None,
+        langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
+        mcp_readonly_tools_enabled: true,
+        mcp_mutating_tools_enabled: true,
+        mcp_require_auth: false,
+        mcp_api_key: None,
+        mcp_gateway_context_secret: None,
+        user_management: UserManagementSettings::default(),
+        cors_allowed_origins: Vec::new(),
+        web_app_url: None,
+    };
+    let state = AppState::new(settings).expect("app state created");
+    {
+        let mut db = state.lock_db().expect("db lock");
+        save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
+        save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
+    }
+    let run =
+        review_run_state(&state, "run-1", ReviewDecision::Pass, None).expect("MCP review recorded");
+    assert_eq!(run.reviewer_kind, Some(ReviewerKind::Agent));
+}

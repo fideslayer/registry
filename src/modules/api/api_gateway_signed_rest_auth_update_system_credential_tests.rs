@@ -11,6 +11,9 @@ async fn update_system_rejects_when_internal_service_credential_is_wrong_and_lea
             id: system_id.to_string(),
             name: "Original".to_string(),
             workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
         },
     )
     .expect("seed system");
@@ -21,6 +24,9 @@ async fn update_system_rejects_when_internal_service_credential_is_wrong_and_lea
         signed_gateway_headers(GATEWAY_SECRET, "gw-user-3", "workspace-main", now(), "n10"),
         Json(UpdateSystemRequest {
             name: "ShouldNotApply".to_string(),
+            pr_gate_approval: None,
+            approval_scope: None,
+            pr_gate_enforcement: None,
         }),
     )
     .await;

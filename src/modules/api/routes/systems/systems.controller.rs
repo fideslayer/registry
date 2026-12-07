@@ -6,7 +6,7 @@ mod reads;
 mod mutations;
 
 pub(crate) use super::systems_contracts::{
-    CreateSystemRequest, System, UpdateSystemRequest,
+    ApprovalScope, CreateSystemRequest, PrGateApproval, System, UpdateSystemRequest,
 };
 #[cfg(test)]
 pub(crate) use super::systems_contracts::ListSystemsQuery;

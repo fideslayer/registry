@@ -29,6 +29,11 @@ mod system_projection;
 /// Transitions persisted workspace-import plan decisions.
 mod transition;
 
+#[cfg(test)]
+#[path = "workspaces.import.plan.identity_tests.rs"]
+/// Covers import-plan fingerprint inputs.
+mod identity_tests;
+
 #[path = "workspaces.import.plan.budget.rs"]
 /// Validates only authoritative writes and binds validation to the applied snapshot.
 mod budget;

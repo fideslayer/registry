@@ -5,7 +5,28 @@ use super::{
     },
     identity::environment_blocker,
 };
-use crate::modules::api::service::DeploymentEnvironment;
+use crate::modules::api::service::{
+    load_environment_settings, ApiError, AppState, DeploymentEnvironment,
+};
+
+/// Loads stored Environments whose owning System still exists.
+pub(super) fn load_existing_environments(
+    state: &AppState,
+    workspace_id: &str,
+) -> Result<Vec<DeploymentEnvironment>, ApiError> {
+    let persisted_systems = crate::modules::api::service::systems_repository::load_systems(state)?;
+    let environments = state
+        .with_db(|db| load_environment_settings(db, workspace_id))?
+        .environments
+        .into_iter()
+        .filter(|environment| {
+            persisted_systems
+                .iter()
+                .any(|system| environment.reference.scoped_system_id() == Some(system.id.as_str()))
+        })
+        .collect::<Vec<_>>();
+    Ok(environments)
+}
 
 /// Projects one imported Environment and records its planned action or ownership blocker.
 pub(super) fn project_environment(
@@ -24,7 +45,9 @@ pub(super) fn project_environment(
             summary.environments_create += 1;
             WorkspaceImportPlanAction::Create
         }
-        Some(existing) if existing.reference.system_id() != proposed.reference.system_id() => {
+        Some(existing)
+            if existing.reference.scoped_system_id() != proposed.reference.scoped_system_id() =>
+        {
             summary.conflicts += 1;
             blockers.push(environment_blocker(&key, system_name, existing.system_name.as_deref()));
             WorkspaceImportPlanAction::Conflict

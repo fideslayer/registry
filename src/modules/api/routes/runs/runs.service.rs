@@ -13,6 +13,9 @@ mod stop;
 #[path = "runs.request.creation.rs"]
 /// Request DTO for creating a persisted Run.
 mod creation;
+#[path = "runs.request.result.rs"]
+/// Request DTO for submitting a local-agent Run result.
+mod result;
 #[path = "runs.request.update.rs"]
 /// Request DTO for changing editable Run review fields.
 mod update;
@@ -20,6 +23,7 @@ mod update;
 pub use creation::CreateRunRequest;
 pub use execution::ExecuteRunRequest;
 pub use flow_creation::{CreateRunForFlowRequest, RunGithubContext};
+pub use result::SubmitRunResultRequest;
 pub use review::ReviewRequest;
 pub use stop::StopRequest;
 pub use update::UpdateRunRequest;

@@ -1,4 +1,3 @@
-use chrono::Utc;
 use postgres::Client;
 use sea_query::{Alias, Expr, ExprTrait, OnConflict, Query};
 
@@ -21,7 +20,7 @@ pub(super) fn save_system_member_in_worker(db: &mut Client, member: &SystemMembe
                 system_id.into(),
                 member.user_id.clone().into(),
                 serde_json::to_string(&member.role)?.into(),
-                Utc::now().to_rfc3339().into(),
+                crate::modules::api::clock::now_rfc3339().into(),
             ])
             .on_conflict(OnConflict::columns([Alias::new("system_id"), Alias::new("user_id")]).update_column(Alias::new("role")).to_owned())
             .to_owned(),

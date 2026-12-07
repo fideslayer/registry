@@ -1,0 +1,37 @@
+use super::*;
+
+fn local_agent_run() -> Run {
+    Run {
+        execution_target: Some(RunExecutionTarget::LocalAgent),
+        status: RunStatus::Ready,
+        ..run_for_test()
+    }
+}
+
+fn step(key: &str, status: StepStatus, evidence: Vec<&str>) -> RunStepResult {
+    RunStepResult {
+        key: key.to_string(),
+        status,
+        duration_ms: Some(10),
+        note: None,
+        evidence: evidence.into_iter().map(str::to_string).collect(),
+    }
+}
+
+fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
+    SubmitRunResultRequest {
+        steps,
+        report: Some("checked".to_string()),
+        report_answers: None,
+        confidence: Some(0.9),
+    }
+}
+
+#[path = "api_runs_result_tests/concurrent_submit.rs"]
+mod concurrent_submit;
+#[path = "api_runs_result_tests/result_outcomes.rs"]
+mod result_outcomes;
+#[path = "api_runs_result_tests/result_rejections.rs"]
+mod result_rejections;
+#[path = "api_runs_result_tests/update_keeps_result.rs"]
+mod update_keeps_result;

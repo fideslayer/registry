@@ -1,6 +1,15 @@
-use crate::modules::api::service::{systems_route::System, DeploymentEnvironment, EnvironmentRef};
+use std::collections::HashSet;
 
-use super::{projection::export_systems, WorkspaceExport, WORKSPACE_TRANSFER_VERSION};
+use crate::modules::api::service::{
+    systems_route::{ApprovalScope, PrGateApproval, System},
+    DeploymentEnvironment, EnvironmentRef,
+};
+
+use std::collections::BTreeMap;
+
+use super::{
+    projection::export_systems, WorkspaceExport, WorkspaceExportSystem, WORKSPACE_TRANSFER_VERSION,
+};
 
 /// Exports equivalent data with reversed source order and regenerated System IDs.
 fn bytes(reversed: bool) -> Vec<u8> {
@@ -16,6 +25,9 @@ fn bytes(reversed: bool) -> Vec<u8> {
             id: id.to_string(),
             name: name.to_string(),
             workspace_id: "ignored".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
         });
         for key in ["zulu", "alpha"] {
             environments.push(DeploymentEnvironment {
@@ -31,7 +43,7 @@ fn bytes(reversed: bool) -> Vec<u8> {
     }
     serde_json::to_vec(&WorkspaceExport {
         version: WORKSPACE_TRANSFER_VERSION,
-        systems: export_systems(systems, &[], &environments),
+        systems: export_systems(systems, &[], &environments, &HashSet::new()),
     })
     .unwrap()
 }
@@ -54,9 +66,27 @@ fn empty_workspace_has_stable_exact_bytes() {
     assert_eq!(
         serde_json::to_vec(&WorkspaceExport {
             version: WORKSPACE_TRANSFER_VERSION,
-            systems: export_systems(Vec::new(), &[], &[]),
+            systems: export_systems(Vec::new(), &[], &[], &HashSet::new()),
         })
         .unwrap(),
         br#"{"version":"2.0.0","systems":[]}"#
     );
+}
+
+#[test]
+fn gate_rule_is_written_only_when_not_default() {
+    use crate::modules::api::service::systems_route::PrGateApproval;
+    let mut system = WorkspaceExportSystem {
+        name: "Gated".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
+        environments: BTreeMap::new(),
+        dismiss_stale_approvals: true,
+        flows: Vec::new(),
+    };
+    system.pr_gate_approval = PrGateApproval::HumanReview;
+    let gated = serde_json::to_value(&system).expect("export JSON");
+    assert_eq!(gated["pr_gate_approval"], "human_review");
+    system.pr_gate_approval = PrGateApproval::AgentResult;
+    let default = serde_json::to_value(&system).expect("export JSON");
+    assert!(default.get("pr_gate_approval").is_none());
 }

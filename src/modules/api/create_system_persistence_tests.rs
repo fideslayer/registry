@@ -26,6 +26,7 @@ async fn create_system_persists_product_data_after_workspace_authorization() {
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
     let system = create_system(
@@ -34,6 +35,7 @@ async fn create_system_persists_product_data_after_workspace_authorization() {
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await

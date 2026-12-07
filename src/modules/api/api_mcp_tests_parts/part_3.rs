@@ -31,10 +31,7 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
         .expect("member saved");
         drop(db);
     }
-    let principal = GatewayPrincipal {
-        user_id: "viewer".to_string(),
-        workspace_id: "workspace-main".to_string(),
-    };
+    let principal = gateway_principal("viewer", "workspace-main");
 
     for (name, args) in [
         ("list_flows", serde_json::json!({})),
@@ -52,10 +49,7 @@ fn signed_gateway_principal_requires_matching_workspace_and_membership_for_read_
         );
     }
 
-    let outsider = GatewayPrincipal {
-        user_id: "viewer".to_string(),
-        workspace_id: "other-workspace".to_string(),
-    };
+    let outsider = gateway_principal("viewer", "other-workspace");
     let denied = mcp_read_tool(
         &state,
         "get_run_status",
@@ -83,5 +77,6 @@ fn mcp_test_settings(artifacts_dir: std::path::PathBuf) -> Settings {
         mcp_gateway_context_secret: Some("gateway-secret".to_string()),
         user_management: UserManagementSettings::default(),
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     }
 }

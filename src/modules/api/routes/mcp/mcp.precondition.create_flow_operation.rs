@@ -30,7 +30,7 @@ pub(crate) async fn create_flow_after_discovery(
     let claims = super::verify_token(
         &state,
         &request.capability_token,
-        chrono::Utc::now().timestamp(),
+        crate::modules::api::clock::now_unix(),
     )
     .map_err(|_error| ApiError::Forbidden)?;
     if claims.principal != principal.user_id

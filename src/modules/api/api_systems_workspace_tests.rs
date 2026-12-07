@@ -53,6 +53,7 @@ async fn create_system_checks_the_supplied_workspace_with_auth_service_before_pe
             auth_service_api_key: "registry-secret".to_string(),
         },
         cors_allowed_origins: Vec::new(),
+        web_app_url: None,
     };
     let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
 
@@ -62,6 +63,7 @@ async fn create_system_checks_the_supplied_workspace_with_auth_service_before_pe
         axum::Json(CreateSystemRequest {
             name: "Google".to_string(),
             workspace_id: "workspace-main".to_string(),
+            approval_scope: None,
         }),
     )
     .await

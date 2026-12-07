@@ -10,6 +10,30 @@ pub mod migrations;
 /// Module containing the application query-builder boundary.
 pub mod query;
 
+#[path = "clock.rs"]
+/// Provides the current time as Unix seconds and RFC 3339 text.
+pub(crate) mod clock;
+
+#[path = "action_origin.rs"]
+/// Records and reads how each Run, Run review and Report write arrived.
+pub(crate) mod action_origin;
+
+/// Provides the Run response with its write origin.
+#[path = "routes/runs/runs.crud.response.rs"]
+pub(crate) mod run_response;
+
+/// Maps verified gateway principals to write origins.
+#[path = "action_origin_principal.rs"]
+pub(crate) mod action_origin_principal;
+
+/// Reads the stored origin rows; only this module reads the table.
+#[path = "action_origin_read.rs"]
+pub(crate) mod action_origin_read;
+
+/// Stores and reads the origin rows; only this module touches the table.
+#[path = "action_origin_store.rs"]
+pub(crate) mod action_origin_store;
+
 #[path = "tags.rs"]
 /// Provides reusable validated user-assigned labels.
 pub(crate) mod tags;

@@ -30,6 +30,9 @@ async fn two_systems_may_name_the_same_repository() {
         id: OTHER_SYSTEM_ID.into(),
         name: "Other".into(),
         workspace_id: "workspace-main".into(),
+        pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     save_system_for_test(&state, &other).expect("second system");
     let body = json!({"repository_id": "456", "repository": "owner/shared"});
@@ -65,3 +68,12 @@ async fn deleting_the_system_removes_its_link() {
     assert!(link.expect("link query").is_none());
     put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }
+
+#[path = "systems.github_webhook_approval_tests.rs"]
+mod github_webhook_approval_tests;
+#[path = "systems.github_webhook_found_tests.rs"]
+mod github_webhook_found_tests;
+#[path = "systems.github_webhook_route_tests.rs"]
+mod github_webhook_route_tests;
+#[path = "systems.github_webhook_tests.rs"]
+mod github_webhook_tests;
