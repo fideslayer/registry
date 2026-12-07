@@ -2,7 +2,7 @@ use sea_query::{Alias, OnConflict, Query};
 
 use super::action_origin::{RecordType, WriteOrigin};
 use super::query::execute;
-use super::service::ApiError;
+use super::service::{ApiError, AppState};
 
 /// Defines the `ACTION_ORIGINS` internal constant.
 const ACTION_ORIGINS: &str = "action_origins";
@@ -61,4 +61,16 @@ fn on_conflict(record: RecordType) -> OnConflict {
         _ => conflict.do_nothing(),
     };
     conflict
+}
+
+/// Records the origin of one write in its own database call.
+pub(crate) fn record_origin(
+    state: &AppState,
+    record: RecordType,
+    record_id: &str,
+    subject: &str,
+    origin: &WriteOrigin,
+    created_at: &str,
+) -> Result<(), ApiError> {
+    state.with_db(|db| insert_origin(db, record, record_id, subject, origin, created_at))
 }

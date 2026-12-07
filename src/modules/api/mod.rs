@@ -44,14 +44,6 @@ pub(crate) mod action_origin_read;
 
 /// Stores and reads the origin rows; only this module touches the table.
 #[path = "action_origin_store.rs"]
-// shortcut: no write path calls this module until the caller parts land; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no write path calls it until the caller parts land"
-    )
-)]
 pub(crate) mod action_origin_store;
 
 #[path = "tags.rs"]
