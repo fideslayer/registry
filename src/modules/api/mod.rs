@@ -26,20 +26,16 @@ pub(crate) mod clock;
 )]
 pub(crate) mod action_origin;
 
+/// Provides the Run response with its write origin.
+#[path = "routes/runs/runs.crud.response.rs"]
+pub(crate) mod run_response;
+
 /// Maps verified gateway principals to write origins.
 #[path = "action_origin_principal.rs"]
 pub(crate) mod action_origin_principal;
 
 /// Reads the stored origin rows; only this module reads the table.
 #[path = "action_origin_read.rs"]
-// shortcut: no write path calls this module until the caller parts land; remove this expectation there.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "no write path calls it until the caller parts land"
-    )
-)]
 pub(crate) mod action_origin_read;
 
 /// Stores and reads the origin rows; only this module touches the table.
