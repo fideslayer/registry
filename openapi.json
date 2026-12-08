@@ -424,7 +424,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/CreatedReportResponse"
                 }
               }
             }
@@ -757,7 +757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -789,7 +789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -1068,7 +1068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -3210,6 +3210,27 @@
           }
         }
       },
+      "CreatedReportResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Report",
+            "description": "The created report template, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the create request arrived."
+              }
+            }
+          }
+        ],
+        "description": "A created report template with how the request that created it arrived."
+      },
       "DeploymentEnvironment": {
         "type": "object",
         "description": "Registry-owned deployment Environment configuration.",
@@ -4437,6 +4458,27 @@
           "pending",
           "blocked"
         ]
+      },
+      "RunResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Run",
+            "description": "The Run, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the write arrived."
+              }
+            }
+          }
+        ],
+        "description": "A Run response with how the write that produced it arrived."
       },
       "RunStatus": {
         "type": "string",
@@ -5706,6 +5748,34 @@
           "workspace_id": {
             "type": "string",
             "description": "Holds the `workspace_id` value."
+          }
+        }
+      },
+      "WriteOrigin": {
+        "type": "object",
+        "description": "How one write arrived: channel, credential type, client and derived actor.",
+        "required": [
+          "channel",
+          "credential_type",
+          "client",
+          "actor"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string",
+            "description": "`person_verified` or `unverified`. Always `unverified` before the passkey slice."
+          },
+          "channel": {
+            "type": "string",
+            "description": "`ui`, `mcp`, `api`, or `unknown`."
+          },
+          "client": {
+            "type": "string",
+            "description": "OAuth client id or API token id, or `-`."
+          },
+          "credential_type": {
+            "type": "string",
+            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
           }
         }
       }
