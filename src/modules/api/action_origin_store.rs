@@ -1,9 +1,8 @@
-use sea_query::{Alias, Expr, ExprTrait, Query};
-
-use super::query::{execute, query_optional};
-use super::service::ApiError;
+use sea_query::{Alias, OnConflict, Query};
 
 use super::action_origin::{RecordType, WriteOrigin};
+use super::query::execute;
+use super::service::{ApiError, AppState};
 
 /// Defines the `ACTION_ORIGINS` internal constant.
 const ACTION_ORIGINS: &str = "action_origins";
@@ -41,37 +40,37 @@ pub(crate) fn insert_origin(
                 subject.to_string().into(),
                 created_at.to_string().into(),
             ])
+            .on_conflict(on_conflict(record))
             .to_owned(),
     )?;
     Ok(())
 }
 
-/// Reads the stored origin of one record, if one was recorded.
-pub(crate) fn load_origin(
-    db: &mut postgres::Client,
+/// A later review replaces the stored review origin. Creation origins are kept.
+fn on_conflict(record: RecordType) -> OnConflict {
+    let mut conflict = OnConflict::columns([Alias::new("record_type"), Alias::new("record_id")]);
+    match record {
+        RecordType::RunReview => conflict.update_columns([
+            Alias::new("channel"),
+            Alias::new("credential_type"),
+            Alias::new("client"),
+            Alias::new("actor"),
+            Alias::new("subject"),
+            Alias::new("created_at"),
+        ]),
+        _ => conflict.do_nothing(),
+    };
+    conflict
+}
+
+/// Records the origin of one write in its own database call.
+pub(crate) fn record_origin(
+    state: &AppState,
     record: RecordType,
     record_id: &str,
-) -> Result<Option<WriteOrigin>, ApiError> {
-    query_optional(
-        db,
-        Query::select()
-            .columns([
-                Alias::new("channel"),
-                Alias::new("credential_type"),
-                Alias::new("client"),
-                Alias::new("actor"),
-            ])
-            .from(Alias::new(ACTION_ORIGINS))
-            .and_where(Expr::col(Alias::new("record_type")).eq(record.as_str()))
-            .and_where(Expr::col(Alias::new("record_id")).eq(record_id))
-            .to_owned(),
-        |row| {
-            Ok(WriteOrigin {
-                channel: row.try_get(0)?,
-                credential_type: row.try_get(1)?,
-                client: row.try_get(2)?,
-                actor: row.try_get(3)?,
-            })
-        },
-    )
+    subject: &str,
+    origin: &WriteOrigin,
+    created_at: &str,
+) -> Result<(), ApiError> {
+    state.with_db(|db| insert_origin(db, record, record_id, subject, origin, created_at))
 }
