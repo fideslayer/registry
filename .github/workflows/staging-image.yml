@@ -38,7 +38,6 @@ jobs:
           creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           mkdir -p -m 700 "$creds/docker" "$creds/gcloud"
           {
-            echo "CREDS_DIR=$creds"
             echo "DOCKER_CONFIG=$creds/docker"
             echo "CLOUDSDK_CONFIG=$creds/gcloud"
           } >> "$GITHUB_ENV"
@@ -99,6 +98,8 @@ jobs:
           package-type: container
           min-versions-to-keep: 90
 
+      # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
+      # remove the builder container.
       - name: Remove the credentials of this run
         if: always()
-        run: rm -rf "$CREDS_DIR"
+        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
