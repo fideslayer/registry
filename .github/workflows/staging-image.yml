@@ -88,9 +88,16 @@ jobs:
           min-versions-to-keep: 90
 
       # This job runs on a shared, persistent runner. Drop the registry
-      # logins this run stored in the Docker config.
-      - name: Log out of the registries
+      # logins in the Docker config and the gcloud credentials and
+      # credential-helper setup that this run stored.
+      - name: Clean up the registry and gcloud credentials
         if: always()
         run: |
           docker logout ghcr.io || true
           docker logout us-east4-docker.pkg.dev || true
+          gcloud auth revoke --all || true
+          rm -rf "${CLOUDSDK_CONFIG:-$HOME/.config/gcloud}"
+          if [ -f "$HOME/.docker/config.json" ]; then
+            jq 'del(.credHelpers)' "$HOME/.docker/config.json" > "$RUNNER_TEMP/docker-config.json" \
+              && mv "$RUNNER_TEMP/docker-config.json" "$HOME/.docker/config.json" || true
+          fi
