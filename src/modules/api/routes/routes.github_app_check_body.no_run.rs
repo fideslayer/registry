@@ -5,7 +5,7 @@ use super::{CHECK_NAME, ENFORCEMENT_OFF_TITLE};
 use crate::modules::api::service::systems_route::PrGateApproval;
 
 /// Builds the `validation` success for a System with enforcement off. It records no Run.
-/// `link` (web enforcement-off page) is its `details_url`.
+/// `link` (the enforcement-off page) is its `details_url`.
 pub(crate) fn enforcement_off_check_body(head_sha: &str, link: Option<&str>) -> Value {
     let mut body = json!({
         "name": CHECK_NAME,
