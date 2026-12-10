@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::action_origin::{actor_via, RecordType, WriteOrigin};
+use super::action_origin::{ActorNames, RecordType, WriteOrigin, actor_via};
 use super::query::query_optional;
 use super::service::ApiError;
 
@@ -32,6 +32,7 @@ pub(crate) fn load_origin(
                 credential_type: row.try_get(1)?,
                 client: row.try_get(2)?,
                 actor: row.try_get(3)?,
+                names: ActorNames::default(),
             })
         },
     )
@@ -44,6 +45,8 @@ pub(crate) struct RecordActor {
     pub(crate) subject: String,
     /// `person`, `agent`, or `None` when the channel is unknown.
     pub(crate) via: Option<&'static str>,
+    /// The person's name for `person`, the client name for `agent`; null otherwise.
+    pub(crate) display_name: Option<String>,
 }
 
 /// Reads who made one record's write, if one was recorded.
@@ -55,16 +58,30 @@ pub(crate) fn load_record_actor(
     query_optional(
         db,
         Query::select()
-            .columns([Alias::new("subject"), Alias::new("channel")])
+            .columns([
+                Alias::new("subject"),
+                Alias::new("channel"),
+                Alias::new("subject_name"),
+                Alias::new("client_name"),
+            ])
             .from(Alias::new(ACTION_ORIGINS))
             .and_where(Expr::col(Alias::new("record_type")).eq(record.as_str()))
             .and_where(Expr::col(Alias::new("record_id")).eq(record_id))
             .to_owned(),
         |row| {
             let channel: String = row.try_get(1)?;
+            let via = actor_via(&channel);
+            let subject_name: Option<String> = row.try_get(2)?;
+            let client_name: Option<String> = row.try_get(3)?;
+            let display_name = match via {
+                Some("person") => subject_name,
+                Some("agent") => client_name,
+                _ => None,
+            };
             Ok(RecordActor {
                 subject: row.try_get(0)?,
-                via: actor_via(&channel),
+                via,
+                display_name,
             })
         },
     )

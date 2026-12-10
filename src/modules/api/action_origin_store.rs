@@ -28,6 +28,8 @@ pub(crate) fn insert_origin(
                 Alias::new("client"),
                 Alias::new("actor"),
                 Alias::new("subject"),
+                Alias::new("subject_name"),
+                Alias::new("client_name"),
                 Alias::new("created_at"),
             ])
             .values_panic([
@@ -38,6 +40,8 @@ pub(crate) fn insert_origin(
                 origin.client.clone().into(),
                 origin.actor.clone().into(),
                 subject.to_string().into(),
+                origin.names.subject.clone().into(),
+                origin.names.client.clone().into(),
                 created_at.to_string().into(),
             ])
             .on_conflict(on_conflict(record))
@@ -56,6 +60,8 @@ fn on_conflict(record: RecordType) -> OnConflict {
             Alias::new("client"),
             Alias::new("actor"),
             Alias::new("subject"),
+            Alias::new("subject_name"),
+            Alias::new("client_name"),
             Alias::new("created_at"),
         ]),
         _ => conflict.do_nothing(),

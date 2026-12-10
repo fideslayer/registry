@@ -1,4 +1,4 @@
-use super::action_origin::{safe_client, WriteOrigin};
+use super::action_origin::{ActorNames, WriteOrigin, safe_client};
 use crate::modules::api::service::mcp_context::GatewayPrincipal;
 
 impl WriteOrigin {
@@ -9,6 +9,10 @@ impl WriteOrigin {
             credential_type: principal.credential_type.to_string(),
             client: principal.client.clone(),
             actor: principal.actor.to_string(),
+            names: ActorNames {
+                subject: principal.subject_name.clone(),
+                client: principal.client_name.clone(),
+            },
         }
     }
 
@@ -24,6 +28,7 @@ impl WriteOrigin {
             credential_type: credential_type.to_string(),
             client: safe_client(client_id),
             actor: "unverified".to_string(),
+            names: ActorNames::default(),
         }
     }
 

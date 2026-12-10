@@ -4305,7 +4305,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the reviewer; always null until the gateway supplies a verified name."
+            "description": "The reviewer's name for `person`, or the client name for `agent`; null when not sent."
           },
           "reviewed_via": {
             "type": [
@@ -4326,7 +4326,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the starter; always null until the gateway supplies a verified name."
+            "description": "The starter's name for `person`, or the client name for `agent`; null when not sent."
           },
           "started_via": {
             "type": [

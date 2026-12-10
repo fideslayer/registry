@@ -7,5 +7,7 @@ fn gateway_principal(user_id: &str, workspace_id: &str) -> GatewayPrincipal {
         credential_type: "session",
         client: "-".to_string(),
         actor: "unverified",
+        subject_name: None,
+        client_name: None,
     }
 }
