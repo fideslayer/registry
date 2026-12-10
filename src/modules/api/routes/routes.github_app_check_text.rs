@@ -40,8 +40,8 @@ pub(crate) const fn verdict_label(verdict: Verdict) -> &'static str {
 }
 
 /// Green check for a recorded "not applicable" decision; the summary names the reason.
-pub(crate) fn green_not_applicable_body(head_sha: &str, reason: &str) -> Value {
-    json!({
+pub(crate) fn green_not_applicable_body(head_sha: &str, reason: &str, link: Option<&str>) -> Value {
+    let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": head_sha,
         "status": "completed",
@@ -50,7 +50,11 @@ pub(crate) fn green_not_applicable_body(head_sha: &str, reason: &str) -> Value {
             "title": "FidesLayer: not applicable",
             "summary": format!("No FidesLayer flow applies: {reason}"),
         },
-    })
+    });
+    if let Some(url) = link {
+        body["details_url"] = json!(url);
+    }
+    body
 }
 
 #[cfg(test)]
