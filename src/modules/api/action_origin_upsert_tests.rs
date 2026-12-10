@@ -13,7 +13,7 @@ fn a_later_review_replaces_the_stored_review_origin() {
         credential_type: "api_token".to_string(),
         client: "tok-1".to_string(),
         actor: "unverified".to_string(),
-        names: ActorNames::default(),
+        names: super::action_origin::ActorNames::default(),
     };
     insert_origin(&mut db, RecordType::RunReview, "run-9", "u", &first, "t1")
         .expect("first review");
@@ -44,7 +44,7 @@ fn a_second_create_write_keeps_the_first_creation_origin() {
         credential_type: "api_token".to_string(),
         client: "tok-1".to_string(),
         actor: "unverified".to_string(),
-        names: ActorNames::default(),
+        names: super::action_origin::ActorNames::default(),
     };
     insert_origin(&mut db, RecordType::Run, "run-9", "u", &first, "t1").expect("first create");
     insert_origin(&mut db, RecordType::Run, "run-9", "u", &second, "t2").expect("second create");
