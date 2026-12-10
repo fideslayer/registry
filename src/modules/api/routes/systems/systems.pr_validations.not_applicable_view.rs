@@ -52,6 +52,7 @@ pub(crate) struct NotApplicableView {
         (status = 404, description = "No not-applicable record passes this commit")
     )
 )]
+#[tracing::instrument(err, skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
