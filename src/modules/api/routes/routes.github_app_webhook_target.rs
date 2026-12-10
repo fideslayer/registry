@@ -61,7 +61,14 @@ pub(crate) fn check_body_for(
     let body = match lookup {
         Lookup::EnforcementOff => enforcement_off_check_body(
             &target.head_sha,
-            enforcement_off_page_link(state, &link.system_id, &link.repository, target.pr_number, &target.head_sha).as_deref(),
+            enforcement_off_page_link(
+                state,
+                &link.system_id,
+                &link.repository,
+                target.pr_number,
+                &target.head_sha,
+            )
+            .as_deref(),
         ),
         Lookup::Found(validation) => check_run_body(&PendingCheck {
             repository: link.repository.clone(),

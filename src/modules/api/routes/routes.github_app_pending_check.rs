@@ -14,11 +14,14 @@ use crate::modules::api::{
     },
 };
 
+/// System, repository, head sha and pull request number of a Run.
+type RunGithubContext = (String, String, String, Option<u64>);
+
 /// Reads the System and the GitHub head commit of a Run. `None` when either is missing.
 fn github_context(
     db: &mut postgres::Client,
     run_id: &str,
-) -> Result<Option<(String, String, String, Option<u64>)>, ApiError> {
+) -> Result<Option<RunGithubContext>, ApiError> {
     let Some(stored) = load_run(db, run_id)? else {
         return Ok(None);
     };
@@ -92,16 +95,16 @@ pub(crate) fn pending_check(
                 &head_sha,
             );
             Ok(Some(PendingCheck {
-            repository,
-            repository_id,
-            head_sha,
-            run_url,
-            run_id: validation.run_id,
-            verdict: validation.status,
-            approval: load_system(state, &system_id)?
-                .ok_or(ApiError::NotFound)?
-                .pr_gate_approval,
-        }))
+                repository,
+                repository_id,
+                head_sha,
+                run_url,
+                run_id: validation.run_id,
+                verdict: validation.status,
+                approval: load_system(state, &system_id)?
+                    .ok_or(ApiError::NotFound)?
+                    .pr_gate_approval,
+            }))
         }
         _ => Ok(None),
     }
