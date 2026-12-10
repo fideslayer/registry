@@ -35,7 +35,7 @@ async fn enforcement_off_approves_without_a_run_and_on_restores_the_gate() {
 
 #[test]
 fn enforcement_off_check_is_a_success_that_names_the_reason_and_has_no_run() {
-    let body = enforcement_off_check_body(SHA);
+    let body = enforcement_off_check_body(SHA, None);
     assert_eq!(body["conclusion"], "success");
     assert_eq!(body["output"]["title"], "FidesLayer: enforcement off");
     assert!(body.get("external_id").is_none());

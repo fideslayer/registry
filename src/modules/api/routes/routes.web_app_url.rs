@@ -25,19 +25,81 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     Some(raw.to_string())
 }
 
+/// Builds the verdict page link `<base>/systems/<system>/runs/<run>/verdict`, or `None` when no base is set.
+pub(crate) fn verdict_page_url(base: Option<&str>, system_id: &str, run_id: &str) -> Option<String> {
+    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs/{run_id}/verdict"))
+}
+
+/// Builds the enforcement-off page link that names the pull request, or `None` when no base is set.
+pub(crate) fn enforcement_off_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    repository: &str,
+    pr: u64,
+    head_sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/enforcement-off?repository={repository}&pr={pr}&sha={head_sha}")
+    })
+}
+
+/// Builds the System runs list link `<base>/systems/<system>/runs`, used when no Run exists.
+pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Option<String> {
+    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
+}
+
+/// Builds the web app verdict page link from the validated `web_app_url` setting.
+pub(crate) fn verdict_page_link(state: &AppState, system_id: &str, run_id: &str) -> Option<String> {
+    verdict_page_url(state.settings.web_app_url.as_deref(), system_id, run_id)
+}
+
+/// Builds the web app enforcement-off page link from the validated `web_app_url` setting.
+pub(crate) fn enforcement_off_page_link(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+    pr: u64,
+    head_sha: &str,
+) -> Option<String> {
+    enforcement_off_page_url(state.settings.web_app_url.as_deref(), system_id, repository, pr, head_sha)
+}
+
+/// Builds the web app System runs list link from the validated `web_app_url` setting.
+pub(crate) fn system_runs_page_link(state: &AppState, system_id: &str) -> Option<String> {
+    system_runs_page_url(state.settings.web_app_url.as_deref(), system_id)
+}
+
 /// Builds the web app run page link from the validated `web_app_url` setting.
 pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
     run_page_url(state.settings.web_app_url.as_deref(), run_id)
 }
 
-/// Builds the web app home link from the validated `web_app_url` setting.
-pub(crate) fn home_page_link(state: &AppState) -> Option<String> {
-    home_page_url(state.settings.web_app_url.as_deref())
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{home_page_url, run_page_url, web_app_base};
+    use super::{
+        enforcement_off_page_url, home_page_url, run_page_url, system_runs_page_url,
+        verdict_page_url, web_app_base,
+    };
+
+    #[test]
+    fn page_links_use_the_web_routes_and_need_a_base() {
+        assert_eq!(verdict_page_url(None, "sys-1", "run-1"), None);
+        assert_eq!(
+            verdict_page_url(Some("https://app.example.com/"), "sys-1", "run-1"),
+            Some("https://app.example.com/systems/sys-1/runs/run-1/verdict".to_string())
+        );
+        assert_eq!(
+            enforcement_off_page_url(Some("https://app.example.com"), "sys-1", "acme/web", 803, "4b326d5"),
+            Some(
+                "https://app.example.com/systems/sys-1/enforcement-off?repository=acme/web&pr=803&sha=4b326d5"
+                    .to_string()
+            )
+        );
+        assert_eq!(
+            system_runs_page_url(Some("https://app.example.com"), "sys-1"),
+            Some("https://app.example.com/systems/sys-1/runs".to_string())
+        );
+    }
     #[test]
     fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
         assert_eq!(run_page_url(None, "run-1"), None);
