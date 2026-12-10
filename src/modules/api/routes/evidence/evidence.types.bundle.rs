@@ -6,6 +6,7 @@ use super::{
     evidence_types_artifact_status::EvidenceArtifactStatus,
     evidence_types_artifact_summary::EvidenceArtifactSummary,
 };
+use crate::modules::api::run_response::RunActorFields;
 use crate::modules::api::service::{
     AdapterStatusSnapshot, EvidenceManager, ParallelismReview, ParentReviewResult, Run,
     RunComparison, RunProgressItem, RunTimelineEvent, TraceReviewStatus,
@@ -44,6 +45,9 @@ pub struct Evidence {
     /// Langsmith value for this API data type.
     #[schema(value_type = Object)]
     pub(crate) langsmith: Option<Value>,
+    /// Who started and reviewed the run.
+    #[serde(flatten)]
+    pub(crate) actors: RunActorFields,
     /// Manager value for this API data type.
     pub(crate) manager: EvidenceManager,
 }
