@@ -1,5 +1,6 @@
 use axum::http::HeaderMap;
 
+use super::evidence_run_actors::run_actor_fields;
 use super::{
     artifact_manifest, artifact_status, artifact_summary, enrich_langsmith_trace_url,
     extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
@@ -66,11 +67,11 @@ pub(crate) async fn evidence_bundle(
     .await?;
     let parallelism = parallelism_review(&flow, &stored);
     let parent_review = parent_review_result(&stored, &comparison, &parallelism);
-    let adapter_status = adapter_status_snapshot(&stored);
-    let run = stored.run;
-
+    let actors = run_actor_fields(state, &stored.run.id)?;
     Ok(Evidence {
-        run,
+        adapter_status: adapter_status_snapshot(&stored),
+        run: stored.run,
+        actors,
         logs,
         artifacts,
         artifact_summary,
@@ -82,7 +83,6 @@ pub(crate) async fn evidence_bundle(
         comparison,
         parallelism,
         parent_review,
-        adapter_status,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
