@@ -5,7 +5,9 @@ use super::github_app_check_body::{
 };
 use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
-use super::routes_web_app_url::{enforcement_off_page_link, system_runs_page_link, verdict_page_link};
+use super::routes_web_app_url::{
+    enforcement_off_page_link, not_applicable_page_link, system_runs_page_link, verdict_page_link,
+};
 use crate::modules::api::service::{
     systems_service::load_system,
     systems_service::pr_validations::service::{commit_verdict, Lookup},
@@ -65,12 +67,30 @@ pub(crate) fn check_body_for(
             repository: link.repository.clone(),
             repository_id: numeric_id,
             head_sha: target.head_sha.clone(),
-            run_url: verdict_page_link(state, &link.system_id, &validation.run_id),
+            run_url: verdict_page_link(
+                state,
+                &link.system_id,
+                &validation.run_id,
+                &link.repository,
+                Some(target.pr_number),
+                &target.head_sha,
+            ),
             run_id: validation.run_id,
             verdict: validation.status,
             approval,
         }),
-        Lookup::NotApplicable(reason) => green_not_applicable_body(&target.head_sha, &reason),
+        Lookup::NotApplicable(reason) => green_not_applicable_body(
+            &target.head_sha,
+            &reason,
+            not_applicable_page_link(
+                state,
+                &link.system_id,
+                &link.repository,
+                Some(target.pr_number),
+                &target.head_sha,
+            )
+            .as_deref(),
+        ),
         Lookup::NoRun => no_run_check_body(
             &link.repository,
             &target.head_sha,

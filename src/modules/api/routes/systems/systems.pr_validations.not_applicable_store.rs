@@ -3,6 +3,7 @@ use super::not_applicable_types::NotApplicableRecord;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     github_app_check_text::green_not_applicable_body,
+    routes_web_app_url::not_applicable_page_link,
     github_app_http::{app_jwt, post_check_body},
     ApiError, AppState,
 };
@@ -43,6 +44,7 @@ pub(super) async fn publish(
     app: &GithubAppConfig,
     record: &NotApplicableRecord,
     repository_id: &str,
+    system_id: &str,
 ) -> Result<(), ApiError> {
     let unposted = || {
         ApiError::Configuration(
@@ -55,7 +57,14 @@ pub(super) async fn publish(
         tracing::warn!(%error, "GitHub App token was not signed");
         unposted()
     })?;
-    let body = green_not_applicable_body(&record.head_sha, &record.reason);
+    let link = not_applicable_page_link(
+        state,
+        system_id,
+        &record.repository,
+        Some(record.pr_number),
+        &record.head_sha,
+    );
+    let body = green_not_applicable_body(&record.head_sha, &record.reason, link.as_deref());
     post_check_body(
         &state.client,
         &app.api_url,
@@ -81,7 +90,7 @@ mod green_check_tests {
 
     #[test]
     fn green_check_says_no_flow_applies() {
-        let body = green_not_applicable_body("0123456789abcdef0123456789abcdef01234567", "docs only");
+        let body = green_not_applicable_body("0123456789abcdef0123456789abcdef01234567", "docs only", None);
         assert_eq!(body["name"], "validation");
         assert_eq!(body["conclusion"], "success");
         assert_eq!(body["output"]["summary"], "No FidesLayer flow applies: docs only");

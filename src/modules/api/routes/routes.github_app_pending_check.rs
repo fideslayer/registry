@@ -18,7 +18,7 @@ use crate::modules::api::{
 fn github_context(
     db: &mut postgres::Client,
     run_id: &str,
-) -> Result<Option<(String, String, String)>, ApiError> {
+) -> Result<Option<(String, String, String, Option<u64>)>, ApiError> {
     let Some(stored) = load_run(db, run_id)? else {
         return Ok(None);
     };
@@ -30,6 +30,7 @@ fn github_context(
         .columns([
             Alias::new("github_repository_id"),
             Alias::new("github_head_sha"),
+            Alias::new("github_pr_number"),
         ])
         .from(Alias::new("runs"))
         .and_where(Expr::col(Alias::new("id")).eq(run_id))
@@ -39,10 +40,16 @@ fn github_context(
         Ok((
             row.try_get::<_, Option<String>>(0)?,
             row.try_get::<_, Option<String>>(1)?,
+            row.try_get::<_, Option<i64>>(2)?,
         ))
     })?;
     Ok(match rows.into_iter().next() {
-        Some((Some(repository_id), Some(head_sha))) => Some((system_id, repository_id, head_sha)),
+        Some((Some(repository_id), Some(head_sha), pr_number)) => Some((
+            system_id,
+            repository_id,
+            head_sha,
+            pr_number.and_then(|number| u64::try_from(number).ok()),
+        )),
         _ => None,
     })
 }
@@ -52,7 +59,7 @@ pub(crate) fn pending_check(
     state: &AppState,
     run_id: &str,
 ) -> Result<Option<PendingCheck>, ApiError> {
-    let Some((system_id, run_repository_id, head_sha)) =
+    let Some((system_id, run_repository_id, head_sha, pr_number)) =
         state.with_db(|db| github_context(db, run_id))?
     else {
         tracing::debug!(run_id, "run has no GitHub context; no check run");
@@ -75,17 +82,27 @@ pub(crate) fn pending_check(
         None,
     )?;
     match verdict {
-        Lookup::Found(validation) => Ok(Some(PendingCheck {
+        Lookup::Found(validation) => {
+            let run_url = verdict_page_link(
+                state,
+                &system_id,
+                &validation.run_id,
+                &repository,
+                pr_number,
+                &head_sha,
+            );
+            Ok(Some(PendingCheck {
             repository,
             repository_id,
             head_sha,
-            run_url: verdict_page_link(state, &system_id, &validation.run_id),
+            run_url,
             run_id: validation.run_id,
             verdict: validation.status,
             approval: load_system(state, &system_id)?
                 .ok_or(ApiError::NotFound)?
                 .pr_gate_approval,
-        })),
+        }))
+        }
         _ => Ok(None),
     }
 }

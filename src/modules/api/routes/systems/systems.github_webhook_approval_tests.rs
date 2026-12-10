@@ -28,7 +28,7 @@ async fn no_run_check_for_human_review_says_a_person_approves() {
     let (_, _, body) = check_body_for(&state, &target)
         .unwrap()
         .expect("one System links the repository");
-    assert_eq!(body["details_url"], "https://app.example.com");
+    assert_eq!(body["details_url"], "https://app.example.com/systems/00000000-0000-0000-0000-0000000000c1/runs");
     assert!(body["output"]["summary"].as_str().unwrap().ends_with(
         "\nThis System needs a person to approve the run; the agent's own result is not enough."
     ));

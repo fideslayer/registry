@@ -25,9 +25,36 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     Some(raw.to_string())
 }
 
-/// Builds the verdict page link `<base>/systems/<system>/runs/<run>/verdict`, or `None` when no base is set.
-pub(crate) fn verdict_page_url(base: Option<&str>, system_id: &str, run_id: &str) -> Option<String> {
-    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs/{run_id}/verdict"))
+/// Query string that names the pull request, or empty when the PR number is unknown.
+fn pull_request_query(repository: &str, pr: Option<u64>, sha: &str) -> String {
+    pr.map_or_else(String::new, |pr| format!("?repository={repository}&pr={pr}&sha={sha}"))
+}
+
+/// Builds the verdict page link `<base>/systems/<system>/runs/<run>/verdict?repository=&pr=&sha=`.
+pub(crate) fn verdict_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    run_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/runs/{run_id}/verdict{}", pull_request_query(repository, pr, sha))
+    })
+}
+
+/// Builds the not-applicable page link `<base>/systems/<system>/not-applicable?repository=&pr=&sha=`.
+pub(crate) fn not_applicable_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/not-applicable{}", pull_request_query(repository, pr, sha))
+    })
 }
 
 /// Builds the enforcement-off page link that names the pull request, or `None` when no base is set.
@@ -49,8 +76,26 @@ pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Optio
 }
 
 /// Builds the web app verdict page link from the validated `web_app_url` setting.
-pub(crate) fn verdict_page_link(state: &AppState, system_id: &str, run_id: &str) -> Option<String> {
-    verdict_page_url(state.settings.web_app_url.as_deref(), system_id, run_id)
+pub(crate) fn verdict_page_link(
+    state: &AppState,
+    system_id: &str,
+    run_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    verdict_page_url(state.settings.web_app_url.as_deref(), system_id, run_id, repository, pr, sha)
+}
+
+/// Builds the web app not-applicable page link from the validated `web_app_url` setting.
+pub(crate) fn not_applicable_page_link(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    not_applicable_page_url(state.settings.web_app_url.as_deref(), system_id, repository, pr, sha)
 }
 
 /// Builds the web app enforcement-off page link from the validated `web_app_url` setting.
@@ -77,16 +122,24 @@ pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        enforcement_off_page_url, home_page_url, run_page_url, system_runs_page_url,
-        verdict_page_url, web_app_base,
+        enforcement_off_page_url, home_page_url, not_applicable_page_url, run_page_url,
+        system_runs_page_url, verdict_page_url, web_app_base,
     };
 
     #[test]
     fn page_links_use_the_web_routes_and_need_a_base() {
-        assert_eq!(verdict_page_url(None, "sys-1", "run-1"), None);
+        assert_eq!(verdict_page_url(None, "sys-1", "run-1", "acme/web", Some(803), "4b326d5"), None);
         assert_eq!(
-            verdict_page_url(Some("https://app.example.com/"), "sys-1", "run-1"),
+            verdict_page_url(Some("https://app.example.com/"), "sys-1", "run-1", "acme/web", Some(803), "4b326d5"),
+            Some("https://app.example.com/systems/sys-1/runs/run-1/verdict?repository=acme/web&pr=803&sha=4b326d5".to_string())
+        );
+        assert_eq!(
+            verdict_page_url(Some("https://app.example.com"), "sys-1", "run-1", "acme/web", None, "4b326d5"),
             Some("https://app.example.com/systems/sys-1/runs/run-1/verdict".to_string())
+        );
+        assert_eq!(
+            not_applicable_page_url(Some("https://app.example.com"), "sys-1", "acme/web", Some(7), "4b326d5"),
+            Some("https://app.example.com/systems/sys-1/not-applicable?repository=acme/web&pr=7&sha=4b326d5".to_string())
         );
         assert_eq!(
             enforcement_off_page_url(Some("https://app.example.com"), "sys-1", "acme/web", 803, "4b326d5"),
