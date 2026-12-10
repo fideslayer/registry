@@ -1,6 +1,7 @@
 use super::{
     ApiError, AppState, Arc, AxumPath, HeaderMap, Json, ReviewRequest, State,
 };
+use crate::modules::api::action_origin_read::load_run_actors;
 use crate::modules::api::run_response::RunResponse;
 use crate::modules::api::service::runs_lifecycle_service::review_run as review_run_service;
 
@@ -19,5 +20,6 @@ pub(crate) async fn review_run(
     Json(request): Json<ReviewRequest>,
 ) -> Result<Json<RunResponse>, ApiError> {
     let (run, origin) = review_run_service(&state, &headers, run_id, request).await?;
-    Ok(Json(RunResponse { run, origin }))
+    let actors = state.with_db(|db| load_run_actors(db, &run.id))?;
+    Ok(Json(RunResponse::new(run, origin, actors)))
 }

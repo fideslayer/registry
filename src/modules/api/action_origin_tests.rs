@@ -74,3 +74,30 @@ fn table_rejects_values_outside_the_contract() {
     bad.channel = "sms".to_string();
     assert!(insert_origin(&mut db, RecordType::Report, "r-1", "u", &bad, "t").is_err());
 }
+
+#[test]
+fn mcp_channel_is_agent_and_ui_or_api_is_person() {
+    assert_eq!(super::action_origin::actor_via("mcp"), Some("agent"));
+    assert_eq!(super::action_origin::actor_via("ui"), Some("person"));
+    assert_eq!(super::action_origin::actor_via("api"), Some("person"));
+}
+
+#[test]
+fn unknown_channel_has_no_actor_kind() {
+    assert_eq!(super::action_origin::actor_via("unknown"), None);
+}
+
+#[test]
+fn run_actor_fields_carry_via_and_leave_display_name_null() {
+    let fields = crate::modules::api::run_response::RunActorFields::new((
+        Some(crate::modules::api::action_origin_read::RecordActor {
+            subject: "user-1".to_string(),
+            via: Some("agent"),
+        }),
+        None,
+    ));
+    assert_eq!(fields.started_by.as_deref(), Some("user-1"));
+    assert_eq!(fields.started_via.as_deref(), Some("agent"));
+    assert_eq!(fields.started_display_name, None);
+    assert_eq!(fields.reviewed_by, None);
+}

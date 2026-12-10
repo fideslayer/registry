@@ -5,7 +5,7 @@ use super::{
 };
 use crate::modules::api::run_response::RunResponse;
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
-use crate::modules::api::action_origin_read::load_origin;
+use crate::modules::api::action_origin_read::{load_origin, load_run_actors};
 use crate::modules::api::service::runs_crud_service::{
     create_run as create_run_service, delete_run as delete_run_service, get_run as get_run_service,
     update_run as update_run_service,
@@ -24,7 +24,8 @@ pub(crate) async fn create_run(
     Json(request): Json<CreateRunRequest>,
 ) -> Result<Json<RunResponse>, ApiError> {
     let (run, origin) = create_run_service(&state, &headers, request).await?;
-    Ok(Json(RunResponse { run, origin }))
+    let actors = state.with_db(|db| load_run_actors(db, &run.id))?;
+    Ok(Json(RunResponse::new(run, origin, actors)))
 }
 
 /// Reads one non-deleted Run after authorization for its owning System.
@@ -46,7 +47,8 @@ pub(crate) async fn get_run(
     let origin = state
         .with_db(|db| load_origin(db, RecordType::Run, &run_id))?
         .unwrap_or_else(WriteOrigin::unknown);
-    Ok(Json(RunResponse { run, origin }))
+    let actors = state.with_db(|db| load_run_actors(db, &run_id))?;
+    Ok(Json(RunResponse::new(run, origin, actors)))
 }
 
 /// Updates the editable human-review fields of one non-deleted Run.

@@ -3357,105 +3357,113 @@
         }
       },
       "Evidence": {
-        "type": "object",
-        "description": "Evidence data used by the product API server.",
-        "required": [
-          "run",
-          "logs",
-          "artifacts",
-          "artifact_summary",
-          "artifact_manifest",
-          "artifact_status",
-          "run_timeline",
-          "run_progress",
-          "trace",
-          "comparison",
-          "parallelism",
-          "parent_review",
-          "adapter_status",
-          "langsmith",
-          "manager"
-        ],
-        "properties": {
-          "adapter_status": {
-            "$ref": "#/components/schemas/AdapterStatusSnapshot",
-            "description": "Product-normalized adapter/runtime status snapshot."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RunActorFields",
+            "description": "Who started and reviewed the run."
           },
-          "artifact_manifest": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtifactReference"
-            },
-            "description": "Durable artifact manifest with object-store references."
-          },
-          "artifact_status": {
-            "$ref": "#/components/schemas/EvidenceArtifactStatus",
-            "description": "Overall artifact persistence status for reviewability."
-          },
-          "artifact_summary": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EvidenceArtifactSummary"
-            },
-            "description": "Artifact summary value for this API data type."
-          },
-          "artifacts": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            },
-            "description": "Artifacts value for this API data type."
-          },
-          "comparison": {
-            "$ref": "#/components/schemas/RunComparison",
-            "description": "Canonical current-vs-baseline comparison for this run."
-          },
-          "langsmith": {
+          {
             "type": "object",
-            "description": "Langsmith value for this API data type."
-          },
-          "logs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Logs value for this API data type."
-          },
-          "manager": {
-            "$ref": "#/components/schemas/EvidenceManager",
-            "description": "Manager value for this API data type."
-          },
-          "parallelism": {
-            "$ref": "#/components/schemas/ParallelismReview",
-            "description": "Parallel child-agent merge status for the parent run."
-          },
-          "parent_review": {
-            "$ref": "#/components/schemas/ParentReviewResult",
-            "description": "Compact parent review result merged from comparison and child agents."
-          },
-          "run": {
-            "$ref": "#/components/schemas/Run",
-            "description": "Run value for this API data type."
-          },
-          "run_progress": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunProgressItem"
-            },
-            "description": "Goal-language progress phases for live Run review."
-          },
-          "run_timeline": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunTimelineEvent"
-            },
-            "description": "Review-oriented timeline derived from useful trace and fallback events."
-          },
-          "trace": {
-            "$ref": "#/components/schemas/TraceReviewStatus",
-            "description": "Trace availability and correlation status for this run."
+            "required": [
+              "run",
+              "logs",
+              "artifacts",
+              "artifact_summary",
+              "artifact_manifest",
+              "artifact_status",
+              "run_timeline",
+              "run_progress",
+              "trace",
+              "comparison",
+              "parallelism",
+              "parent_review",
+              "adapter_status",
+              "langsmith",
+              "manager"
+            ],
+            "properties": {
+              "adapter_status": {
+                "$ref": "#/components/schemas/AdapterStatusSnapshot",
+                "description": "Product-normalized adapter/runtime status snapshot."
+              },
+              "artifact_manifest": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtifactReference"
+                },
+                "description": "Durable artifact manifest with object-store references."
+              },
+              "artifact_status": {
+                "$ref": "#/components/schemas/EvidenceArtifactStatus",
+                "description": "Overall artifact persistence status for reviewability."
+              },
+              "artifact_summary": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceArtifactSummary"
+                },
+                "description": "Artifact summary value for this API data type."
+              },
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Artifacts value for this API data type."
+              },
+              "comparison": {
+                "$ref": "#/components/schemas/RunComparison",
+                "description": "Canonical current-vs-baseline comparison for this run."
+              },
+              "langsmith": {
+                "type": "object",
+                "description": "Langsmith value for this API data type."
+              },
+              "logs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Logs value for this API data type."
+              },
+              "manager": {
+                "$ref": "#/components/schemas/EvidenceManager",
+                "description": "Manager value for this API data type."
+              },
+              "parallelism": {
+                "$ref": "#/components/schemas/ParallelismReview",
+                "description": "Parallel child-agent merge status for the parent run."
+              },
+              "parent_review": {
+                "$ref": "#/components/schemas/ParentReviewResult",
+                "description": "Compact parent review result merged from comparison and child agents."
+              },
+              "run": {
+                "$ref": "#/components/schemas/Run",
+                "description": "Run value for this API data type."
+              },
+              "run_progress": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RunProgressItem"
+                },
+                "description": "Goal-language progress phases for live Run review."
+              },
+              "run_timeline": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RunTimelineEvent"
+                },
+                "description": "Review-oriented timeline derived from useful trace and fallback events."
+              },
+              "trace": {
+                "$ref": "#/components/schemas/TraceReviewStatus",
+                "description": "Trace availability and correlation status for this run."
+              }
+            }
           }
-        }
+        ],
+        "description": "Evidence data used by the product API server."
       },
       "EvidenceArtifactStatus": {
         "type": "string",
@@ -4281,6 +4289,54 @@
           }
         }
       },
+      "RunActorFields": {
+        "type": "object",
+        "description": "Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.",
+        "properties": {
+          "reviewed_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable user id that recorded the review."
+          },
+          "reviewed_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name of the reviewer; always null until the gateway supplies a verified name."
+          },
+          "reviewed_via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`person` or `agent`; null when the review channel is unknown."
+          },
+          "started_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable user id that started the Run."
+          },
+          "started_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name of the starter; always null until the gateway supplies a verified name."
+          },
+          "started_via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`person` or `agent`; null when the start channel is unknown."
+          }
+        }
+      },
       "RunComparison": {
         "type": "object",
         "description": "Canonical comparison result for a current run and selected baseline.",
@@ -4466,6 +4522,10 @@
             "description": "The Run, flattened so existing clients keep the same fields."
           },
           {
+            "$ref": "#/components/schemas/RunActorFields",
+            "description": "Who started and reviewed the Run."
+          },
+          {
             "type": "object",
             "required": [
               "origin"
@@ -4478,7 +4538,7 @@
             }
           }
         ],
-        "description": "A Run response with how the write that produced it arrived."
+        "description": "A Run response with how the write that produced it arrived, and who started and reviewed it."
       },
       "RunStatus": {
         "type": "string",
