@@ -1673,6 +1673,62 @@
       }
     },
     "/api/v1/systems/{system_id}/pr-validations/not-applicable": {
+      "get": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Reads the \"not applicable\" reason for one commit of the System's linked repository.",
+        "operationId": "get_not_applicable",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pr_number",
+            "in": "query",
+            "description": "Pull request number.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "404": {
+            "description": "No not-applicable record passes this commit"
+          }
+        }
+      },
       "post": {
         "tags": [
           "systems_service::pr_validations"
@@ -3878,6 +3934,31 @@
           "allow_not_applicable_validation": {
             "type": "boolean",
             "description": "On: a System member with edit access may record \"not applicable\" for a pull request."
+          }
+        }
+      },
+      "NotApplicableView": {
+        "type": "object",
+        "description": "The recorded reason that makes one pull request commit not applicable.",
+        "required": [
+          "pr_number",
+          "head_sha",
+          "reason"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no flow fits."
           }
         }
       },
