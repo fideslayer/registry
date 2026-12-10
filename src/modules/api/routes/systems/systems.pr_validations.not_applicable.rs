@@ -78,7 +78,7 @@ pub(crate) async fn record_not_applicable(
     };
     state.with_db(|db| store(db, &link.repository_id, &system_id, &record))?;
     if let Some(app) = github_app_config() {
-        publish(&state, app, &record, &link.repository_id).await?;
+        publish(&state, app, &record, &link.repository_id, &system_id).await?;
         record.check_updated = true;
     }
     Ok(Json(record))
