@@ -17,6 +17,8 @@ mod migration_system_delete;
 include!("system_name_uniqueness_tests.rs");
 include!("system_uuid_migration_tests.rs");
 include!("action_origin_tests.rs");
+include!("action_origin_store_tests.rs");
+include!("action_origin_run_actor_tests.rs");
 include!("action_origin_upsert_tests.rs");
 include!("action_origin_principal_tests.rs");
 

@@ -1,5 +1,6 @@
 use axum::http::HeaderMap;
 
+use super::evidence_run_actors::run_actor_fields;
 use super::{
     artifact_manifest, artifact_status, artifact_summary, enrich_langsmith_trace_url,
     extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
@@ -7,8 +8,6 @@ use super::{
     run_progress, run_timeline, runtime_failure, trace_review_status, ApiError, AppState, Arc,
     Evidence, EvidenceManager,
 };
-use crate::modules::api::action_origin_read::load_run_actors;
-use crate::modules::api::run_response::RunActorFields;
 use crate::modules::api::service::{
     evidence_adapter_status::adapter_status_snapshot,
     flows_route_service::access_policy::SystemAction, runs_status::refresh_running_run,
@@ -68,14 +67,10 @@ pub(crate) async fn evidence_bundle(
     .await?;
     let parallelism = parallelism_review(&flow, &stored);
     let parent_review = parent_review_result(&stored, &comparison, &parallelism);
-    let adapter_status = adapter_status_snapshot(&stored);
-    let actors = RunActorFields::new(
-        state.with_db(|db| load_run_actors(db, &stored.run.id))?,
-    );
-    let run = stored.run;
-
+    let actors = run_actor_fields(state, &stored.run.id)?;
     Ok(Evidence {
-        run,
+        adapter_status: adapter_status_snapshot(&stored),
+        run: stored.run,
         actors,
         logs,
         artifacts,
@@ -88,7 +83,6 @@ pub(crate) async fn evidence_bundle(
         comparison,
         parallelism,
         parent_review,
-        adapter_status,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,
