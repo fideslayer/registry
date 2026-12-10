@@ -72,6 +72,15 @@ pub(crate) mod github_app_webhook_signature;
 #[path = "routes/routes.github_app_webhook_target.rs"]
 /// Decides the check for one pull request commit from the linked System.
 pub(crate) mod github_app_webhook_target;
+#[path = "routes/routes.github_app_check_for_commit.rs"]
+/// Builds the check body for one commit of a linked repository.
+mod routes_github_app_check_for_commit;
+#[path = "routes/routes.github_app_lookup_body.rs"]
+/// Builds the check body from a commit verdict lookup.
+mod routes_github_app_lookup_body;
+#[path = "routes/routes.github_app_run_context.rs"]
+/// Reads the System and GitHub head of a Run for its check.
+mod routes_github_app_run_context;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.

@@ -62,3 +62,12 @@ fn is_safe_client(value: &str) -> bool {
             byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b':' | b'@' | b'|')
         })
 }
+
+/// Maps a write channel to who acted: `agent` for MCP, `person` for UI or API, `None` when unknown.
+pub(crate) fn actor_via(channel: &str) -> Option<&'static str> {
+    match channel {
+        "mcp" => Some("agent"),
+        "ui" | "api" => Some("person"),
+        _ => None,
+    }
+}
