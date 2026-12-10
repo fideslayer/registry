@@ -2,6 +2,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::github_app_check_body::PendingCheck;
 use super::github_app_checks::linked_target;
+use super::routes_web_app_url::verdict_page_link;
 use crate::modules::api::{
     query::query_map,
     service::{
@@ -78,7 +79,7 @@ pub(crate) fn pending_check(
             repository,
             repository_id,
             head_sha,
-            run_url: validation.report_url,
+            run_url: verdict_page_link(state, &system_id, &validation.run_id),
             run_id: validation.run_id,
             verdict: validation.status,
             approval: load_system(state, &system_id)?

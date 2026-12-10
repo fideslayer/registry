@@ -47,7 +47,7 @@ async fn passing_run_on_the_commit_gets_the_success_check() {
     assert_eq!(body["status"], "completed");
     assert_eq!(
         body["details_url"],
-        "https://app.example.com/runs/run-found"
+        "https://app.example.com/systems/00000000-0000-0000-0000-0000000000a1/runs/run-found/verdict"
     );
 }
 
