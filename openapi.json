@@ -4278,6 +4278,17 @@
           "trigger": {
             "$ref": "#/components/schemas/RunTrigger",
             "description": "Source that created the run."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunUsage",
+                "description": "Usage the local agent self-reported with its result; absent when not reported."
+              }
+            ]
           }
         }
       },
@@ -4724,6 +4735,30 @@
         "enum": [
           "manual"
         ]
+      },
+      "RunUsage": {
+        "type": "object",
+        "description": "Usage that a local agent reports about its own Run; each counter is optional.",
+        "properties": {
+          "tokens": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tokens the agent used during the Run.",
+            "minimum": 0
+          },
+          "tool_calls": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tool calls the agent made during the Run.",
+            "minimum": 0
+          }
+        }
       },
       "StartRunSuiteRequest": {
         "type": "object",

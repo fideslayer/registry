@@ -27,6 +27,7 @@ fn update_changes_only_human_review_fields() {
         execution_target: None,
         steps: None,
         evidence_strength: None,
+        usage: None,
     };
 
     apply_update(
@@ -72,6 +73,7 @@ fn put_review_records_agent_reviewer_kind() {
         execution_target: None,
         steps: None,
         evidence_strength: None,
+        usage: None,
     };
     apply_update(
         &mut run,
