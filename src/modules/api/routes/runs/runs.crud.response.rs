@@ -11,28 +11,28 @@ pub(crate) struct RunActorFields {
     pub(crate) started_by: Option<String>,
     /// `person` or `agent`; null when the start channel is unknown.
     pub(crate) started_via: Option<String>,
-    /// Display name of the starter; always null until the gateway supplies a verified name.
+    /// The starter's name for `person`, or the client name for `agent`; null when not sent.
     pub(crate) started_display_name: Option<String>,
     /// Stable user id that recorded the review.
     pub(crate) reviewed_by: Option<String>,
     /// `person` or `agent`; null when the review channel is unknown.
     pub(crate) reviewed_via: Option<String>,
-    /// Display name of the reviewer; always null until the gateway supplies a verified name.
+    /// The reviewer's name for `person`, or the client name for `agent`; null when not sent.
     pub(crate) reviewed_display_name: Option<String>,
 }
 
 impl RunActorFields {
     /// Builds the fields from the recorded start and review actors.
     pub(crate) fn new(actors: (Option<RecordActor>, Option<RecordActor>)) -> Self {
-        let (started_by, started_via) = split_actor(actors.0);
-        let (reviewed_by, reviewed_via) = split_actor(actors.1);
+        let (started_by, started_via, started_display_name) = split_actor(actors.0);
+        let (reviewed_by, reviewed_via, reviewed_display_name) = split_actor(actors.1);
         Self {
             started_by,
             started_via,
-            started_display_name: None,
+            started_display_name,
             reviewed_by,
             reviewed_via,
-            reviewed_display_name: None,
+            reviewed_display_name,
         }
     }
 }
@@ -65,9 +65,13 @@ impl RunResponse {
     }
 }
 
-/// Splits a recorded actor into its id and its `via` value.
-fn split_actor(actor: Option<RecordActor>) -> (Option<String>, Option<String>) {
-    actor.map_or((None, None), |actor| {
-        (Some(actor.subject), actor.via.map(str::to_string))
+/// Splits a recorded actor into its id, its `via` value and its display name.
+fn split_actor(actor: Option<RecordActor>) -> (Option<String>, Option<String>, Option<String>) {
+    actor.map_or((None, None, None), |actor| {
+        (
+            Some(actor.subject),
+            actor.via.map(str::to_string),
+            actor.display_name,
+        )
     })
 }
