@@ -83,6 +83,8 @@ set +a
 cargo nextest run --locked
 ```
 
+The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the pre-push hook picks one from `PATH`.
+
 Every schema change must add a versioned migration and be verified against both
 a clean database and a database containing existing data.
 
