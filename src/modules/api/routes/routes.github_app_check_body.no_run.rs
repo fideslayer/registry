@@ -5,8 +5,9 @@ use super::{CHECK_NAME, ENFORCEMENT_OFF_TITLE};
 use crate::modules::api::service::systems_route::PrGateApproval;
 
 /// Builds the `validation` success for a System with enforcement off. It records no Run.
-pub(crate) fn enforcement_off_check_body(head_sha: &str) -> Value {
-    json!({
+/// `link` (web enforcement-off page) is its `details_url`.
+pub(crate) fn enforcement_off_check_body(head_sha: &str, link: Option<&str>) -> Value {
+    let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": head_sha,
         "status": "completed",
@@ -15,7 +16,11 @@ pub(crate) fn enforcement_off_check_body(head_sha: &str) -> Value {
             "title": ENFORCEMENT_OFF_TITLE,
             "summary": "FidesLayer enforcement is off for this System, so no run was needed. This pull request was not tested.",
         },
-    })
+    });
+    if let Some(url) = link {
+        body["details_url"] = json!(url);
+    }
+    body
 }
 
 /// Builds the `validation` failure that asks an agent for a run; `link` (web app home) is its `details_url`.
