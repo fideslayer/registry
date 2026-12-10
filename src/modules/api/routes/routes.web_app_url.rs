@@ -46,9 +46,19 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     Some(raw.to_string())
 }
 
-/// Builds the web app run page link from the validated `web_app_url` setting.
-pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
-    run_page_url(state.settings.web_app_url.as_deref(), run_id)
+/// Builds the verdict page link `<base>/systems/<system>/runs/<run>/verdict`, or `None` when no base is set.
+pub(crate) fn verdict_page_url(base: Option<&str>, system_id: &str, run_id: &str) -> Option<String> {
+    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs/{run_id}/verdict"))
+}
+
+/// Builds the System runs list link `<base>/systems/<system>/runs`, used when no Run exists.
+pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Option<String> {
+    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
+}
+
+/// Builds the web app verdict page link from the validated `web_app_url` setting.
+pub(crate) fn verdict_page_link(state: &AppState, system_id: &str, run_id: &str) -> Option<String> {
+    verdict_page_url(state.settings.web_app_url.as_deref(), system_id, run_id)
 }
 
 /// Builds the enforcement-off page link from the validated `web_app_url` setting.
@@ -67,9 +77,14 @@ pub(crate) fn enforcement_off_page_link(
     )
 }
 
-/// Builds the web app home link from the validated `web_app_url` setting.
-pub(crate) fn home_page_link(state: &AppState) -> Option<String> {
-    home_page_url(state.settings.web_app_url.as_deref())
+/// Builds the web app System runs list link from the validated `web_app_url` setting.
+pub(crate) fn system_runs_page_link(state: &AppState, system_id: &str) -> Option<String> {
+    system_runs_page_url(state.settings.web_app_url.as_deref(), system_id)
+}
+
+/// Builds the web app run page link from the validated `web_app_url` setting.
+pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
+    run_page_url(state.settings.web_app_url.as_deref(), run_id)
 }
 
 #[cfg(test)]
