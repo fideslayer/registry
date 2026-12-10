@@ -6,9 +6,7 @@ pub(crate) fn validate_selected_environment(
     reference: &EnvironmentRef,
 ) -> Result<EnvironmentRef, ApiError> {
     let environment = settings
-        .environments
-        .iter()
-        .find(|environment| environment.reference == *reference)
+        .resolve(reference)
         .ok_or_else(|| {
             ApiError::BadRequest(format!(
                 "system environment '{}:{}' is not configured",
@@ -23,5 +21,5 @@ pub(crate) fn validate_selected_environment(
             reference.key().as_str()
         )));
     }
-    Ok(environment.reference.clone())
+    Ok(reference.clone())
 }

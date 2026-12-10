@@ -9,6 +9,16 @@ cd "$repo_root"
 # cargo-install puts cargo-deny here; hook shells often lack it on PATH.
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
+# The flow layout tests need a browser; only the Docker image provides it at this path.
+if [[ -z "${FLOW_BUDGET_CHROMIUM:-}" && ! -e /usr/local/bin/flow-budget-browser ]]; then
+  for browser in google-chrome chromium chromium-browser; do
+    if command -v "$browser" >/dev/null 2>&1; then
+      export FLOW_BUDGET_CHROMIUM="$(command -v "$browser")"
+      break
+    fi
+  done
+fi
+
 echo "== migration versions =="
 scripts/check-migration-versions-test.sh
 scripts/check-migration-versions.sh
