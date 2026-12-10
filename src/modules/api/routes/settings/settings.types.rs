@@ -10,6 +10,22 @@ pub(crate) struct EnvironmentSettings {
     pub(crate) environments: Vec<DeploymentEnvironment>,
 }
 
+impl EnvironmentSettings {
+    /// Resolves a System-scoped reference from its System's own list, else from the shared list.
+    pub(crate) fn resolve(&self, reference: &EnvironmentRef) -> Option<&DeploymentEnvironment> {
+        let system_id = reference.scoped_system_id()?;
+        let system_has_entries = self
+            .environments
+            .iter()
+            .any(|environment| environment.reference.scoped_system_id() == Some(system_id));
+        let scope = system_has_entries.then_some(system_id);
+        self.environments.iter().find(|environment| {
+            environment.reference.scoped_system_id() == scope
+                && environment.reference.key() == reference.key()
+        })
+    }
+}
+
 impl Default for EnvironmentSettings {
     fn default() -> Self {
         let system_id = "00000000-0000-0000-0000-000000000001";

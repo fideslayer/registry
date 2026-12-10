@@ -45,12 +45,9 @@ fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
 ) -> Option<&'settings DeploymentEnvironment> {
-    run.environment.as_ref().and_then(|reference| {
-        settings
-            .environments
-            .iter()
-            .find(|environment| environment.reference == *reference)
-    })
+    run.environment
+        .as_ref()
+        .and_then(|reference| settings.resolve(reference))
 }
 
 /// Prepends the selected Environment instruction to the Flow instructions.
