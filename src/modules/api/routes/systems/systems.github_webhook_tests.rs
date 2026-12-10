@@ -63,7 +63,7 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
     assert_eq!(repository_id, 880_201);
     assert_eq!(body["name"], "validation");
     assert_eq!(body["output"]["title"], "FidesLayer: no run");
-    assert_eq!(body["details_url"], "https://app.example.com");
+    assert_eq!(body["details_url"], "https://app.example.com/systems/00000000-0000-0000-0000-0000000000b3/runs");
     assert_eq!(
         body["output"]["summary"],
         format!("No FidesLayer run checked this commit yet (owner/linked@{SHA}). An AI agent must run the matching FidesLayer flows on this pull request.\nThis System lets the agent's own run approve this pull request; no person needs to approve.")
