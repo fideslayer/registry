@@ -1,4 +1,4 @@
-use super::action_origin::{ActorNames, WriteOrigin, safe_client};
+use super::action_origin::{safe_client, ActorNames, WriteOrigin};
 use crate::modules::api::service::mcp_context::GatewayPrincipal;
 
 impl WriteOrigin {
