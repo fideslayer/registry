@@ -5,7 +5,7 @@ use super::github_app_check_body::{
 };
 use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
-use super::routes_web_app_url::home_page_link;
+use super::routes_web_app_url::{enforcement_off_page_link, home_page_link};
 use crate::modules::api::service::{
     systems_service::load_system,
     systems_service::pr_validations::service::{commit_verdict, Lookup},
@@ -57,7 +57,10 @@ pub(crate) fn check_body_for(
         .ok_or(ApiError::NotFound)?
         .pr_gate_approval;
     let body = match lookup {
-        Lookup::EnforcementOff => enforcement_off_check_body(&target.head_sha),
+        Lookup::EnforcementOff => enforcement_off_check_body(
+            &target.head_sha,
+            enforcement_off_page_link(state, &link, target.pr_number, &target.head_sha).as_deref(),
+        ),
         Lookup::Found(validation) => check_run_body(&PendingCheck {
             repository: link.repository.clone(),
             repository_id: numeric_id,
