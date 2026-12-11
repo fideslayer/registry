@@ -1,4 +1,4 @@
-use super::{enforcement_off_page_url, home_page_url, run_page_url, web_app_base};
+use super::{enforcement_off_page_url, home_page_url, run_page_url, system_runs_page_url, verdict_page_url, web_app_base};
 #[test]
 fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
     assert_eq!(run_page_url(None, "run-1"), None);
@@ -6,6 +6,18 @@ fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
     assert_eq!(
         run_page_url(Some("https://app.example.com/"), "run-1"),
         Some("https://app.example.com/runs/run-1".to_string())
+    );
+}
+#[test]
+fn verdict_and_system_runs_page_urls_need_a_base() {
+    assert_eq!(verdict_page_url(None, "sys-1", "run-1"), None);
+    assert_eq!(
+        verdict_page_url(Some("https://app.example.com/"), "sys-1", "run-1"),
+        Some("https://app.example.com/systems/sys-1/runs/run-1/verdict".to_string())
+    );
+    assert_eq!(
+        system_runs_page_url(Some("https://app.example.com"), "sys-1"),
+        Some("https://app.example.com/systems/sys-1/runs".to_string())
     );
 }
 #[test]

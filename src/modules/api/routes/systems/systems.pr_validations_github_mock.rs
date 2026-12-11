@@ -16,12 +16,21 @@ pub(super) async fn github_app(head: Option<&'static str>) -> &'static GithubApp
 pub(super) async fn github_app_seen(
     head: Option<&'static str>,
 ) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
+    github_app_expiring(head, "2099-01-01T00:00:00Z".to_string()).await
+}
+
+/// Like `github_app_seen`, with installation tokens that expire at `expires_at` (RFC 3339).
+pub(super) async fn github_app_expiring(
+    head: Option<&'static str>,
+    expires_at: String,
+) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let kept = Arc::clone(&seen);
     let router = Router::new().fallback(move |request: Request| {
         let kept = Arc::clone(&kept);
+        let expires_at = expires_at.clone();
         async move {
             // A request without the header is kept as "missing", so a test failure names it.
             let traceparent = request
@@ -29,7 +38,7 @@ pub(super) async fn github_app_seen(
                 .get("traceparent")
                 .map_or("missing", |value| value.to_str().unwrap_or_default());
             kept.lock().unwrap().push(traceparent.to_string());
-            github_route(&request, head)
+            github_route(&request, head, &expires_at)
         }
     });
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
@@ -42,13 +51,20 @@ pub(super) async fn github_app_seen(
 }
 
 /// Answers the installation, token and pull request routes that the head lookup calls.
-fn github_route(request: &Request, head: Option<&str>) -> (StatusCode, Json<Value>) {
+fn github_route(
+    request: &Request,
+    head: Option<&str>,
+    expires_at: &str,
+) -> (StatusCode, Json<Value>) {
     let path = request.uri().path();
     if path.ends_with("/installation") {
         return (StatusCode::OK, Json(json!({"id": 9})));
     }
     if path == "/app/installations/9/access_tokens" {
-        return (StatusCode::OK, Json(json!({"token": "installation-token"})));
+        return (
+            StatusCode::OK,
+            Json(json!({"token": "installation-token", "expires_at": expires_at})),
+        );
     }
     let authorized = request
         .headers()
