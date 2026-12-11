@@ -4538,8 +4538,7 @@
             "type": "string",
             "description": "GitHub numeric repository identifier as a string."
           }
-        },
-        "additionalProperties": false
+        }
       },
       "RunProgressItem": {
         "type": "object",

@@ -4,4 +4,7 @@ include!("api_mcp_tests_parts/part_2.rs");
 include!("api_mcp_tests_parts/part_3.rs");
 include!("api_mcp_tests_parts/part_4.rs");
 include!("api_mcp_tests_parts/part_5.rs");
-include!("api_mcp_create_run_github_tests.rs");
+include!("api_mcp_github_fixtures.rs");
+include!("api_mcp_create_run_github_accept_tests.rs");
+include!("api_mcp_create_run_github_reject_tests.rs");
+include!("api_mcp_retry_run_github_tests.rs");
