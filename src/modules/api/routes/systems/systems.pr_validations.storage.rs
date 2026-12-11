@@ -2,11 +2,8 @@ use sea_query::{Alias, Expr, ExprTrait, Order, Query};
 
 use crate::modules::api::{
     query::query_map,
-    service::{ApiError, AppState, StoredRun},
+    service::{ApiError, AppState, StoredRun, FLOWS},
 };
-
-/// The Flows table, named once for the raw JSON filter and its typed columns.
-const FLOWS: &str = "flows";
 
 /// Loads non-deleted Runs that recorded one repository identity and commit, newest first.
 pub(super) fn runs_for_commit(
