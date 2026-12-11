@@ -16,6 +16,9 @@ mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.linked_system.rs"]
+/// Loads the linked System once and reads the verdict of the exact commit.
+mod linked_system;
 #[path = "systems.pr_validations.not_applicable_read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;
@@ -28,6 +31,8 @@ mod not_applicable_store;
 #[path = "systems.pr_validations.not_applicable_types.rs"]
 /// Request and record types of the "not applicable" decision.
 mod not_applicable_types;
+#[path = "systems.pr_validations.not_applicable_view.rs"]
+mod not_applicable_view;
 #[path = "systems.pr_validations.pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
@@ -47,6 +52,7 @@ mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
 pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
+pub(crate) use not_applicable_view::{__path_get_not_applicable, get_not_applicable};
 pub(crate) use status::Verdict;
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]

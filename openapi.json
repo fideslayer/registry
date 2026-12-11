@@ -424,7 +424,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Report"
+                  "$ref": "#/components/schemas/CreatedReportResponse"
                 }
               }
             }
@@ -757,7 +757,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -789,7 +789,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -1068,7 +1068,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Run"
+                  "$ref": "#/components/schemas/RunResponse"
                 }
               }
             }
@@ -1673,6 +1673,62 @@
       }
     },
     "/api/v1/systems/{system_id}/pr-validations/not-applicable": {
+      "get": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Reads the \"not applicable\" reason for one commit of the System's linked repository.",
+        "operationId": "get_not_applicable",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pr_number",
+            "in": "query",
+            "description": "Pull request number.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotApplicableView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "404": {
+            "description": "No not-applicable record passes this commit"
+          }
+        }
+      },
       "post": {
         "tags": [
           "systems_service::pr_validations"
@@ -3210,6 +3266,27 @@
           }
         }
       },
+      "CreatedReportResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Report",
+            "description": "The created report template, flattened so existing clients keep the same fields."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the create request arrived."
+              }
+            }
+          }
+        ],
+        "description": "A created report template with how the request that created it arrived."
+      },
       "DeploymentEnvironment": {
         "type": "object",
         "description": "Registry-owned deployment Environment configuration.",
@@ -3336,105 +3413,113 @@
         }
       },
       "Evidence": {
-        "type": "object",
-        "description": "Evidence data used by the product API server.",
-        "required": [
-          "run",
-          "logs",
-          "artifacts",
-          "artifact_summary",
-          "artifact_manifest",
-          "artifact_status",
-          "run_timeline",
-          "run_progress",
-          "trace",
-          "comparison",
-          "parallelism",
-          "parent_review",
-          "adapter_status",
-          "langsmith",
-          "manager"
-        ],
-        "properties": {
-          "adapter_status": {
-            "$ref": "#/components/schemas/AdapterStatusSnapshot",
-            "description": "Product-normalized adapter/runtime status snapshot."
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RunActorFields",
+            "description": "Who started and reviewed the run."
           },
-          "artifact_manifest": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ArtifactReference"
-            },
-            "description": "Durable artifact manifest with object-store references."
-          },
-          "artifact_status": {
-            "$ref": "#/components/schemas/EvidenceArtifactStatus",
-            "description": "Overall artifact persistence status for reviewability."
-          },
-          "artifact_summary": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EvidenceArtifactSummary"
-            },
-            "description": "Artifact summary value for this API data type."
-          },
-          "artifacts": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            },
-            "description": "Artifacts value for this API data type."
-          },
-          "comparison": {
-            "$ref": "#/components/schemas/RunComparison",
-            "description": "Canonical current-vs-baseline comparison for this run."
-          },
-          "langsmith": {
+          {
             "type": "object",
-            "description": "Langsmith value for this API data type."
-          },
-          "logs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Logs value for this API data type."
-          },
-          "manager": {
-            "$ref": "#/components/schemas/EvidenceManager",
-            "description": "Manager value for this API data type."
-          },
-          "parallelism": {
-            "$ref": "#/components/schemas/ParallelismReview",
-            "description": "Parallel child-agent merge status for the parent run."
-          },
-          "parent_review": {
-            "$ref": "#/components/schemas/ParentReviewResult",
-            "description": "Compact parent review result merged from comparison and child agents."
-          },
-          "run": {
-            "$ref": "#/components/schemas/Run",
-            "description": "Run value for this API data type."
-          },
-          "run_progress": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunProgressItem"
-            },
-            "description": "Goal-language progress phases for live Run review."
-          },
-          "run_timeline": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RunTimelineEvent"
-            },
-            "description": "Review-oriented timeline derived from useful trace and fallback events."
-          },
-          "trace": {
-            "$ref": "#/components/schemas/TraceReviewStatus",
-            "description": "Trace availability and correlation status for this run."
+            "required": [
+              "run",
+              "logs",
+              "artifacts",
+              "artifact_summary",
+              "artifact_manifest",
+              "artifact_status",
+              "run_timeline",
+              "run_progress",
+              "trace",
+              "comparison",
+              "parallelism",
+              "parent_review",
+              "adapter_status",
+              "langsmith",
+              "manager"
+            ],
+            "properties": {
+              "adapter_status": {
+                "$ref": "#/components/schemas/AdapterStatusSnapshot",
+                "description": "Product-normalized adapter/runtime status snapshot."
+              },
+              "artifact_manifest": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ArtifactReference"
+                },
+                "description": "Durable artifact manifest with object-store references."
+              },
+              "artifact_status": {
+                "$ref": "#/components/schemas/EvidenceArtifactStatus",
+                "description": "Overall artifact persistence status for reviewability."
+              },
+              "artifact_summary": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceArtifactSummary"
+                },
+                "description": "Artifact summary value for this API data type."
+              },
+              "artifacts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Artifacts value for this API data type."
+              },
+              "comparison": {
+                "$ref": "#/components/schemas/RunComparison",
+                "description": "Canonical current-vs-baseline comparison for this run."
+              },
+              "langsmith": {
+                "type": "object",
+                "description": "Langsmith value for this API data type."
+              },
+              "logs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Logs value for this API data type."
+              },
+              "manager": {
+                "$ref": "#/components/schemas/EvidenceManager",
+                "description": "Manager value for this API data type."
+              },
+              "parallelism": {
+                "$ref": "#/components/schemas/ParallelismReview",
+                "description": "Parallel child-agent merge status for the parent run."
+              },
+              "parent_review": {
+                "$ref": "#/components/schemas/ParentReviewResult",
+                "description": "Compact parent review result merged from comparison and child agents."
+              },
+              "run": {
+                "$ref": "#/components/schemas/Run",
+                "description": "Run value for this API data type."
+              },
+              "run_progress": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RunProgressItem"
+                },
+                "description": "Goal-language progress phases for live Run review."
+              },
+              "run_timeline": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RunTimelineEvent"
+                },
+                "description": "Review-oriented timeline derived from useful trace and fallback events."
+              },
+              "trace": {
+                "$ref": "#/components/schemas/TraceReviewStatus",
+                "description": "Trace availability and correlation status for this run."
+              }
+            }
           }
-        }
+        ],
+        "description": "Evidence data used by the product API server."
       },
       "EvidenceArtifactStatus": {
         "type": "string",
@@ -3852,6 +3937,31 @@
           }
         }
       },
+      "NotApplicableView": {
+        "type": "object",
+        "description": "The recorded reason that makes one pull request commit not applicable.",
+        "required": [
+          "pr_number",
+          "head_sha",
+          "reason"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Pull request head commit."
+          },
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no flow fits."
+          }
+        }
+      },
       "ParallelismReview": {
         "type": "object",
         "description": "Review status for child agents under one parent run.",
@@ -4260,6 +4370,54 @@
           }
         }
       },
+      "RunActorFields": {
+        "type": "object",
+        "description": "Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.",
+        "properties": {
+          "reviewed_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable user id that recorded the review."
+          },
+          "reviewed_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name of the reviewer; always null until the gateway supplies a verified name."
+          },
+          "reviewed_via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`person` or `agent`; null when the review channel is unknown."
+          },
+          "started_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Stable user id that started the Run."
+          },
+          "started_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name of the starter; always null until the gateway supplies a verified name."
+          },
+          "started_via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`person` or `agent`; null when the start channel is unknown."
+          }
+        }
+      },
       "RunComparison": {
         "type": "object",
         "description": "Canonical comparison result for a current run and selected baseline.",
@@ -4437,6 +4595,31 @@
           "pending",
           "blocked"
         ]
+      },
+      "RunResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Run",
+            "description": "The Run, flattened so existing clients keep the same fields."
+          },
+          {
+            "$ref": "#/components/schemas/RunActorFields",
+            "description": "Who started and reviewed the Run."
+          },
+          {
+            "type": "object",
+            "required": [
+              "origin"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/WriteOrigin",
+                "description": "How the write arrived."
+              }
+            }
+          }
+        ],
+        "description": "A Run response with how the write that produced it arrived, and who started and reviewed it."
       },
       "RunStatus": {
         "type": "string",
@@ -5706,6 +5889,34 @@
           "workspace_id": {
             "type": "string",
             "description": "Holds the `workspace_id` value."
+          }
+        }
+      },
+      "WriteOrigin": {
+        "type": "object",
+        "description": "How one write arrived: channel, credential type, client and derived actor.",
+        "required": [
+          "channel",
+          "credential_type",
+          "client",
+          "actor"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string",
+            "description": "`person_verified` or `unverified`. Always `unverified` before the passkey slice."
+          },
+          "channel": {
+            "type": "string",
+            "description": "`ui`, `mcp`, `api`, or `unknown`."
+          },
+          "client": {
+            "type": "string",
+            "description": "OAuth client id or API token id, or `-`."
+          },
+          "credential_type": {
+            "type": "string",
+            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
           }
         }
       }

@@ -1,4 +1,3 @@
-use crate::modules::api::service::AppState;
 
 /// Builds the web app home link `<base>` (it picks the workspace), or `None` when no base is set.
 pub(crate) fn home_page_url(base: Option<&str>) -> Option<String> {
@@ -25,47 +24,64 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     Some(raw.to_string())
 }
 
-/// Builds the web app run page link from the validated `web_app_url` setting.
-pub(crate) fn run_page_link(state: &AppState, run_id: &str) -> Option<String> {
-    run_page_url(state.settings.web_app_url.as_deref(), run_id)
+/// Query string that names the pull request, or empty when the PR number is unknown.
+fn pull_request_query(repository: &str, pr: Option<u64>, sha: &str) -> String {
+    pr.map_or_else(String::new, |pr| format!("?repository={repository}&pr={pr}&sha={sha}"))
 }
 
-/// Builds the web app home link from the validated `web_app_url` setting.
-pub(crate) fn home_page_link(state: &AppState) -> Option<String> {
-    home_page_url(state.settings.web_app_url.as_deref())
+/// Builds the verdict page link `<base>/systems/<system>/runs/<run>/verdict?repository=&pr=&sha=`.
+pub(crate) fn verdict_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    run_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/runs/{run_id}/verdict{}", pull_request_query(repository, pr, sha))
+    })
 }
+
+/// Builds the not-applicable page link `<base>/systems/<system>/not-applicable?repository=&pr=&sha=`.
+pub(crate) fn not_applicable_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/not-applicable{}", pull_request_query(repository, pr, sha))
+    })
+}
+
+/// Builds the enforcement-off page link that names the pull request, or `None` when no base is set.
+pub(crate) fn enforcement_off_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    repository: &str,
+    pr: u64,
+    head_sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/enforcement-off?repository={repository}&pr={pr}&sha={head_sha}")
+    })
+}
+
+/// Builds the System runs list link `<base>/systems/<system>/runs`, used when no Run exists.
+pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Option<String> {
+    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
+}
+
+#[path = "routes.web_app_page_links.rs"]
+/// Provides the web app page link builders that read the validated setting.
+mod page_links;
+pub(crate) use page_links::{
+    enforcement_off_page_link, not_applicable_page_link, run_page_link, system_runs_page_link,
+    verdict_page_link,
+};
 
 #[cfg(test)]
-mod tests {
-    use super::{home_page_url, run_page_url, web_app_base};
-    #[test]
-    fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
-        assert_eq!(run_page_url(None, "run-1"), None);
-        assert_eq!(run_page_url(Some("  "), "run-1"), None);
-        assert_eq!(
-            run_page_url(Some("https://app.example.com/"), "run-1"),
-            Some("https://app.example.com/runs/run-1".to_string())
-        );
-    }
-    #[test]
-    fn home_page_url_needs_a_base_and_trims_trailing_slashes() {
-        assert_eq!(home_page_url(None), None);
-        assert_eq!(home_page_url(Some("  ")), None);
-        assert_eq!(
-            home_page_url(Some("https://app.example.com/")),
-            Some("https://app.example.com".to_string())
-        );
-    }
-    #[test]
-    fn web_app_base_accepts_only_absolute_https_urls() {
-        assert_eq!(web_app_base(None), None);
-        assert_eq!(web_app_base(Some("  ")), None);
-        assert_eq!(
-            web_app_base(Some(" https://app.example.com/ ")),
-            Some("https://app.example.com/".to_string())
-        );
-        for invalid in ["http://app.example.com", "app.example.com", "https://", "ftp://app.example.com"] {
-            assert_eq!(web_app_base(Some(invalid)), None, "{invalid}");
-        }
-    }
-}
+#[path = "routes.web_app_url_link_tests.rs"]
+mod tests;
