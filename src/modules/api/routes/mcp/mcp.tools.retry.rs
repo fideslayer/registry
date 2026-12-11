@@ -3,7 +3,7 @@ use serde_json::Value;
 use super::{mcp_error, AppState, GatewayPrincipal, McpError};
 use super::super::mcp_arguments::{api_error, arg_str};
 
-/// Starts a retry run for the same flow through MCP.
+/// Starts a retry run for the same flow and GitHub context through MCP.
 pub(super) async fn retry_run_tool(
     state: &AppState,
     args: &Value,
@@ -16,5 +16,23 @@ pub(super) async fn retry_run_tool(
         .ok_or_else(|| mcp_error(-32004, "run not found"))?
         .run
         .flow_id;
-    super::create_run_for_flow_tool(state, &serde_json::json!({ "flow_id": flow_id }), principal).await
+    let github = state
+        .with_db(|db| {
+            let row = db.query_one(
+                "SELECT github_repository_id, github_repository, github_pr_number, github_head_sha FROM runs WHERE id = $1",
+                &[&run_id],
+            )?;
+            Ok((row.get::<_, Option<String>>(0), row.get::<_, Option<String>>(1), row.get::<_, Option<i64>>(2), row.get::<_, Option<String>>(3)))
+        })
+        .map_err(|error| api_error(&error))?;
+    let mut retry_args = serde_json::json!({ "flow_id": flow_id });
+    if let (Some(repository_id), Some(repository), Some(pr_number), Some(head_sha)) = github {
+        retry_args["github"] = serde_json::json!({
+            "repository_id": repository_id,
+            "repository": repository,
+            "pr_number": pr_number,
+            "head_sha": head_sha,
+        });
+    }
+    super::create_run_for_flow_tool(state, &retry_args, principal).await
 }
