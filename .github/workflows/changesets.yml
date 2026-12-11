@@ -4,7 +4,7 @@ on:
     types: [opened, synchronize, reopened]
 jobs:
   changeset-check:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, nixos]
     timeout-minutes: 10
     steps:
       # Pinned to a full commit SHA: this repository requires sha_pinning_required=true.
