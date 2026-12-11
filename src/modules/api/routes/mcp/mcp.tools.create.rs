@@ -7,6 +7,9 @@ use super::{
 use super::super::mcp_arguments::{api_error, arg_str, opt_arg_str};
 use super::super::mcp_errors::mcp_error;
 use super::super::mcp_github_context::github_context_arg;
+use super::super::flows_route_service::access_policy::SystemAction;
+use super::super::mcp_read_authorization::require_access;
+use crate::modules::api::service::systems_service::system_github_repository::load_link;
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
 use crate::modules::api::action_origin_store::record_origin;
 
@@ -21,6 +24,18 @@ pub(super) async fn create_run_for_flow_tool(
         .with_db(|db| load_flow(db, flow_id))
         .map_err(|error| api_error(&error))?
         .ok_or_else(|| mcp_error(-32004, "flow not found"))?;
+    state.with_db_mapped(
+        |db| require_access(db, &flow, principal, SystemAction::TriggerRun),
+        |error| api_error(&error),
+    )?;
+    let github = github_context_arg(args)?;
+    if let Some(context) = &github {
+        let system_id = required_flow_system_id(&flow).map_err(|error| api_error(&error))?;
+        let linked = load_link(state, system_id).map_err(|error| api_error(&error))?;
+        if linked.map(|link| link.repository_id) != Some(context.repository_id.clone()) {
+            return Err(mcp_error(-32602, "github repository is not linked to the flow System"));
+        }
+    }
     let environment = opt_arg_str(args, "environment_key")
         .map(|key| {
             EnvironmentRef::parse(
@@ -30,7 +45,7 @@ pub(super) async fn create_run_for_flow_tool(
             .map_err(|error: String| mcp_error(-32602, &error))
         })
         .transpose()?;
-    let options = CreateRunOptions { environment, github: github_context_arg(args)? };
+    let options = CreateRunOptions { environment, github };
     let stored = create_stored_run_for_flow(state, &flow, options)
         .await
         .map_err(|error| api_error(&error))?;

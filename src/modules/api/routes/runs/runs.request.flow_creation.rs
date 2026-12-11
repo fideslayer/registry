@@ -16,7 +16,6 @@ pub struct CreateRunForFlowRequest {
 }
 
 #[derive(Clone, Debug, Deserialize, utoipa::ToSchema)]
-#[serde(deny_unknown_fields)]
 /// GitHub pull request context that a Run records for PR validation lookups.
 pub struct RunGithubContext {
     /// GitHub numeric repository identifier as a string.
