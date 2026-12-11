@@ -16,6 +16,8 @@ mod head_trace_tests;
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
 mod keep_approval_tests;
+#[path = "systems.pr_validations_token_cache_tests.rs"]
+mod token_cache_tests;
 #[path = "systems.pr_validations_web_app_url_tests.rs"]
 mod web_app_url_tests;
 
