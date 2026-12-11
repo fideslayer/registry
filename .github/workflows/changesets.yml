@@ -5,20 +5,22 @@ on:
 jobs:
   changeset-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: changes
+      # Pinned to a full commit SHA: this repository requires sha_pinning_required=true.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          filters: |
-            src:
-              - '**'
-              - '!.changeset/**'
-              - '!.github/**'
-            changeset:
-              - '.changeset/*.md'
+          fetch-depth: 0
       - name: Require changeset
-        if: steps.changes.outputs.src == 'true' && steps.changes.outputs.changeset == 'false'
+        # Inline replacement for dorny/paths-filter (outside the allowed action
+        # patterns) built on git diff --name-only against the base branch.
         run: |
-          echo '::error::Source files changed but no .changeset/*.md file was added. Run `npx changeset add` (or `npx changeset add --empty` if the change needs no release note).'
-          exit 1
+          base="refs/remotes/origin/$GITHUB_BASE_REF"
+          git fetch --no-tags origin "+refs/heads/$GITHUB_BASE_REF:$base"
+          changed=$(git diff --name-only "$base...HEAD")
+          src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
+          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' || true)
+          if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
+            echo '::error::Source files changed but no .changeset/*.md file was added. Run `npx changeset add` (or `npx changeset add --empty` if the change needs no release note).'
+            exit 1
+          fi
