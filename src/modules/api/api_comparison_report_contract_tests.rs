@@ -1,3 +1,5 @@
+use super::super::*;
+
 #[test]
 fn comparison_marks_changed_report_questions_partial() {
     let current = StoredRun {

@@ -8,7 +8,6 @@ use axum::{
 };
 use serde_json::Value;
 use uuid::Uuid;
-
 include!("api.service_foundation_route_registrations.rs");
 include!("api.service_evidence_route_registrations.rs");
 include!("api.service_report_and_flow_registrations.rs");

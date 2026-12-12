@@ -1,5 +1,4 @@
 use super::*;
-
 pub(super) fn stored_run_for_test() -> StoredRun {
     StoredRun {
         run: Run {
