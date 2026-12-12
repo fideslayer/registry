@@ -3,7 +3,6 @@ use super::{
 };
 use reqwest::StatusCode;
 use serde_json::json;
-
 #[tokio::test(flavor = "multi_thread")]
 async fn keeping_system_does_not_reuse_failed_or_rejected_earlier_commit() {
     let cases = [
