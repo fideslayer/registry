@@ -9,7 +9,6 @@ use crate::modules::api::service::{
 use axum::http::{header::AUTHORIZATION, HeaderMap};
 use serde_json::json;
 use std::sync::Arc;
-
 #[path = "systems.pr_validations_carry_system_scope_tests.rs"]
 mod system_scope_tests;
 

@@ -38,10 +38,9 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
         ] {
             assert!(description.contains(expected), "{name}: {expected}");
         }
-        assert!(shared.get("pattern").is_none());
-        assert!(shared.get("minLength").is_none());
-        assert!(shared.get("maxLength").is_none());
-        assert!(shared.get("enum").is_none());
+        for key in ["pattern", "minLength", "maxLength", "enum"] {
+            assert!(shared.get(key).is_none());
+        }
         assert!(schema["required"]
             .as_array()
             .is_none_or(|required| !required.contains(&serde_json::json!("mermaid_flowchart"))));
