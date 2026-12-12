@@ -1,4 +1,6 @@
 //! Proves the GitHub App head lookup sends trace context and exports its span fields and errors.
+use super::github_mock::github_app_seen;
+use crate::modules::api::service::github_app_pull_head::pull_request_head;
 use opentelemetry::trace::{Status, TraceContextExt, TraceId, TracerProvider as _};
 use opentelemetry::Value;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
@@ -6,9 +8,6 @@ use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData
 use tracing::Instrument;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::layer::SubscriberExt;
-
-use super::github_mock::github_app_seen;
-use crate::modules::api::service::github_app_pull_head::pull_request_head;
 
 const HEAD: &str = "fedcba9876543210fedcba9876543210fedcba98";
 

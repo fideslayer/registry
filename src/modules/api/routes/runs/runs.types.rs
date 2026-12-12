@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-
 use super::{EnvironmentRef, RunStatus};
 
 #[path = "runs.execution_target.rs"]

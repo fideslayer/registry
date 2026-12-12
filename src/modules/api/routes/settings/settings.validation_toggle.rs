@@ -2,7 +2,6 @@
 use axum::extract::Path;
 use axum::http::{header, HeaderMap};
 use serde::{Deserialize, Serialize};
-
 use super::validation_store::{load_switch, save_switch};
 use super::{ApiError, AppState, Arc, Json, State};
 use crate::modules::api::service::settings_service::settings_shared_access::{
