@@ -7,21 +7,8 @@ pub(crate) fn home_page_url(base: Option<&str>) -> Option<String> {
 
 /// Builds the run page link `<base>/runs/<run_id>`, or `None` when no base is set.
 pub(crate) fn run_page_url(base: Option<&str>, run_id: &str) -> Option<String> {
+    let run_id = path_segment(run_id);
     home_page_url(base).map(|base| format!("{base}/runs/{run_id}"))
-}
-
-/// Keeps `WEB_APP_URL` only when it is an absolute https URL with a host. Otherwise it is unset.
-pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
-    let raw = value?.trim();
-    if raw.is_empty() {
-        return None;
-    }
-    let valid = url::Url::parse(raw).is_ok_and(|url| url.scheme() == "https" && url.host_str().is_some());
-    if !valid {
-        tracing::warn!("WEB_APP_URL is not an absolute https URL; run links are disabled");
-        return None;
-    }
-    Some(raw.to_string())
 }
 
 /// Query string that names the pull request, or empty when the PR number is unknown.
@@ -73,6 +60,11 @@ pub(crate) fn enforcement_off_page_url(
 pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Option<String> {
     home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
 }
+
+#[path = "routes.web_app_base.rs"]
+/// Validates the `WEB_APP_URL` setting and encodes link path segments.
+mod base;
+pub(crate) use base::{path_segment, web_app_base};
 
 #[path = "routes.web_app_page_links.rs"]
 /// Provides the web app page link builders that read the validated setting.
