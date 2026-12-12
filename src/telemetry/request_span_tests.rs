@@ -15,12 +15,12 @@ use tracing_subscriber::layer::SubscriberExt;
 use super::trace_layer;
 
 /// Sends one request through the Registry trace layer and returns its exported span.
-async fn exported_request_span(path: &str) -> SpanData {
+pub(super) async fn exported_request_span(path: &str) -> SpanData {
     exported_request_span_with(Request::get(path)).await
 }
 
 /// Same as `exported_request_span`, for a request the caller has already given headers.
-async fn exported_request_span_with(builder: axum::http::request::Builder) -> SpanData {
+pub(super) async fn exported_request_span_with(builder: axum::http::request::Builder) -> SpanData {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -48,7 +48,7 @@ async fn exported_request_span_with(builder: axum::http::request::Builder) -> Sp
         .expect("request span")
 }
 
-fn attribute(span: &SpanData, key: &str) -> Option<String> {
+pub(super) fn attribute(span: &SpanData, key: &str) -> Option<String> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)
@@ -70,41 +70,4 @@ async fn server_error_exports_an_error_span_with_the_status_code() {
         .map(|kv| kv.value.clone());
     assert_eq!(status_code, Some(Value::I64(500)), "numeric for TraceQL");
     assert_eq!(attribute(&span, "http.route").as_deref(), Some("/fail"));
-}
-
-#[tokio::test]
-async fn success_leaves_the_span_status_unset() {
-    let span = exported_request_span("/ok").await;
-    assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("200")
-    );
-}
-
-#[tokio::test]
-async fn client_error_is_not_a_span_error() {
-    let span = exported_request_span("/missing").await;
-    assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("404")
-    );
-}
-
-#[tokio::test]
-async fn incoming_traceparent_becomes_the_parent_of_the_request_span() {
-    opentelemetry::global::set_text_map_propagator(
-        opentelemetry_sdk::propagation::TraceContextPropagator::new(),
-    );
-    let span = exported_request_span_with(Request::get("/ok").header(
-        "traceparent",
-        "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01",
-    ))
-    .await;
-    assert_eq!(
-        span.span_context.trace_id().to_string(),
-        "0af7651916cd43dd8448eb211c80319c"
-    );
-    assert_eq!(span.parent_span_id.to_string(), "b7ad6b7169203331");
 }
