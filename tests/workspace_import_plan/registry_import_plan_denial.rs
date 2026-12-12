@@ -1,4 +1,5 @@
 #[expect(
+    clippy::missing_assert_message,
     clippy::needless_borrow,
     reason = "the extracted assertion sequence retains its established integration-test diagnostics"
 )]
