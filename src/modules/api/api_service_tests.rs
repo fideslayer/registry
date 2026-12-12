@@ -1,7 +1,6 @@
 use super::service::*;
 use serde_json::Value;
 use std::path::PathBuf;
-
 #[path = "api_test_database_support.rs"]
 mod api_test_database_support;
 use api_test_database_support::test_database_url;
