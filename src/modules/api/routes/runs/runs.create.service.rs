@@ -79,6 +79,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            usage: None,
         },
         manager_current: None,
         manager_last_result: None,

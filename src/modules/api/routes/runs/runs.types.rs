@@ -16,8 +16,7 @@ mod review;
 #[path = "runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
-pub use result_step::{RunStepResult, StepStatus};
-
+pub use result_step::{RunStepResult, RunUsage, StepStatus};
 pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -80,6 +79,8 @@ pub struct Run {
     /// Evidence strength derived from the submitted steps.
     #[serde(default)]
     pub(crate) evidence_strength: Option<String>,
+    /// Usage the local agent self-reported with its result; absent when not reported.
+    pub(crate) usage: Option<RunUsage>,
 }
 
 pub(crate) use super::stored_types::StoredRun;
