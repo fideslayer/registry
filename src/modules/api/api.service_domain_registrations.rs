@@ -43,9 +43,7 @@ mod settings_types;
 #[path = "routes/storage/mod.rs"]
 /// Provides internal `storage_service` behavior.
 mod storage_service;
-#[path = "system_access.rs"]
-/// Provides internal `system_access` behavior.
-mod system_access;
+include!("api.service_access_registrations.rs");
 #[path = "routes/system_members/mod.rs"]
 /// Provides internal `system_members` behavior.
 mod system_members;

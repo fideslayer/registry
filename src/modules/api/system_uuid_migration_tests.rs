@@ -1,3 +1,9 @@
+use super::{scalar_string, test_database};
+
+#[path = "system_uuid_migration_projections.rs"]
+/// Verifies migrated UUID references remain consistent across projections.
+mod projections;
+
 #[test]
 fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projections() {
     let mut db = test_database();
@@ -66,27 +72,5 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
         "SELECT id::text FROM systems WHERE name = 'Checkout'",
     );
     assert_eq!(system_id.len(), 36);
-    assert_eq!(
-        scalar_string(
-            &mut db,
-            "SELECT system_id::text FROM environments WHERE id = 'checkout-staging'"
-        ),
-        system_id
-    );
-    assert_eq!(
-        scalar_string(
-            &mut db,
-            "SELECT system_id::text FROM system_members WHERE user_id = 'owner'"
-        ),
-        system_id
-    );
-    assert_eq!(
-        scalar_string(
-            &mut db,
-            "SELECT data::jsonb ->> 'system_id' FROM flows WHERE id = 'flow-1'"
-        ),
-        system_id
-    );
-
-    assert_eq!(scalar_string(&mut db, "SELECT data::jsonb #>> '{environments,checkout-staging,system_id}' FROM settings WHERE key = 'environment_settings'"), system_id);
+    projections::assert_system_reference_projections(&mut db, &system_id);
 }
