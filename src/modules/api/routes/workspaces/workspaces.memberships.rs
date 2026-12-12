@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
+    response::Response,
     Json,
 };
 use serde_json::Value;
@@ -23,7 +24,7 @@ pub(crate) async fn list_workspace_memberships(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
     headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(&state, &headers, reqwest::Method::GET, &membership_path(&workspace_id, None), None).await
 }
 
@@ -40,7 +41,7 @@ pub(crate) async fn create_workspace_membership(
     Path(workspace_id): Path<String>,
     headers: HeaderMap,
     Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(&state, &headers, reqwest::Method::POST, &membership_path(&workspace_id, None), Some(request)).await
 }
 
@@ -60,7 +61,7 @@ pub(crate) async fn update_workspace_membership(
     Path((workspace_id, user_id)): Path<(String, String)>,
     headers: HeaderMap,
     Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(&state, &headers, reqwest::Method::PATCH, &membership_path(&workspace_id, Some(&user_id)), Some(request)).await
 }
 
@@ -78,6 +79,6 @@ pub(crate) async fn delete_workspace_membership(
     State(state): State<Arc<AppState>>,
     Path((workspace_id, user_id)): Path<(String, String)>,
     headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(&state, &headers, reqwest::Method::DELETE, &membership_path(&workspace_id, Some(&user_id)), None).await
 }

@@ -20,6 +20,12 @@ pub(crate) use import::apply_workspace_import as apply_import_for_test;
 #[path = "workspaces.memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;
+#[path = "workspaces.invitation_paths.rs"]
+/// Builds Auth Service paths for Workspace invitations.
+mod invitation_paths;
+#[path = "workspaces.invitations.rs"]
+/// Provides Workspace invitation route behavior.
+mod invitations;
 #[path = "workspaces.reads.rs"]
 /// Provides Workspace read route behavior.
 mod reads;
@@ -32,6 +38,11 @@ pub(crate) use export::{
 pub(crate) use import::{__path_import_workspace, import_workspace};
 pub(crate) use import_decision::{__path_decide_workspace_import, decide_workspace_import};
 pub(crate) use import_plan::{__path_plan_workspace_import, plan_workspace_import};
+pub(crate) use invitations::{
+    __path_create_workspace_invitation, __path_delete_workspace_invitation,
+    __path_list_workspace_invitations, create_workspace_invitation, delete_workspace_invitation,
+    list_workspace_invitations,
+};
 pub(crate) use memberships::{
     __path_create_workspace_membership, __path_delete_workspace_membership,
     __path_list_workspace_memberships, __path_update_workspace_membership,

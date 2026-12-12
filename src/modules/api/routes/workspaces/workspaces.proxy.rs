@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     http::{header, HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
     Json,
 };
 use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};
@@ -36,14 +37,14 @@ pub(crate) fn membership_path(workspace_id: &str, user_id: Option<&str>) -> Stri
 /// The caller bearer token is forwarded so Auth Service makes the authorization
 /// decision; the shared service key stays server-side and is never returned to
 /// the caller. Auth Service status codes are mapped onto the documented product
-/// API errors.
+/// API errors; success keeps the upstream status code.
 pub(crate) async fn proxy_workspace_request(
     state: &Arc<AppState>,
     headers: &HeaderMap,
     method: reqwest::Method,
     path: &str,
     body: Option<Value>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     state.settings.user_management.validate_for_startup()?;
     let token = bearer_token(headers)?;
     let mut trace_headers = HeaderMap::new();
@@ -73,6 +74,10 @@ pub(crate) async fn proxy_workspace_request(
         StatusCode::NOT_FOUND => Err(ApiError::NotFound),
         StatusCode::CONFLICT => Err(ApiError::Conflict(response.text().await?)),
         StatusCode::BAD_REQUEST => Err(ApiError::BadRequest(response.text().await?)),
-        _ => Ok(Json(response.error_for_status()?.json().await?)),
+        _ => {
+            let status = response.status();
+            let body: Value = response.error_for_status()?.json().await?;
+            Ok((status, Json(body)).into_response())
+        }
     }
 }

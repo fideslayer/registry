@@ -3,9 +3,8 @@ use std::sync::Arc;
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
-    Json,
+    response::Response,
 };
-use serde_json::Value;
 
 use crate::modules::api::service::{
     workspaces_proxy::{proxy_workspace_request, workspace_path},
@@ -21,7 +20,7 @@ use crate::modules::api::service::{
 pub(crate) async fn list_workspaces(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(
         &state,
         &headers,
@@ -43,7 +42,7 @@ pub(crate) async fn get_workspace(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
     headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(
         &state,
         &headers,

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
+    response::Response,
     Json,
 };
 use serde_json::Value;
@@ -23,7 +24,7 @@ pub(crate) async fn create_workspace(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(
         &state,
         &headers,
@@ -47,7 +48,7 @@ pub(crate) async fn update_workspace(
     Path(workspace_id): Path<String>,
     headers: HeaderMap,
     Json(request): Json<Value>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(
         &state,
         &headers,
@@ -76,7 +77,7 @@ pub(crate) async fn archive_workspace(
     State(state): State<Arc<AppState>>,
     Path(workspace_id): Path<String>,
     headers: HeaderMap,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     proxy_workspace_request(
         &state,
         &headers,
