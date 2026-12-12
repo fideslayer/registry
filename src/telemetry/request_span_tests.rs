@@ -43,46 +43,39 @@ async fn exported_request_span(path: &str) -> SpanData {
         .expect("request span")
 }
 
-fn attribute(span: &SpanData, key: &str) -> Option<String> {
+fn attribute_value(span: &SpanData, key: &str) -> Option<Value> {
     span.attributes
         .iter()
         .find(|kv| kv.key.as_str() == key)
-        .map(|kv| kv.value.to_string())
+        .map(|kv| kv.value.clone())
+}
+
+/// The status code must be an integer so `TraceQL` can compare it numerically.
+fn status_code(span: &SpanData) -> Option<Value> {
+    attribute_value(span, "http.response.status_code")
 }
 
 #[tokio::test]
 async fn server_error_exports_an_error_span_with_the_status_code() {
     let span = exported_request_span("/fail").await;
     assert_eq!(span.status, Status::error(""));
+    assert_eq!(status_code(&span), Some(Value::I64(500)));
     assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("500")
+        attribute_value(&span, "http.route"),
+        Some(Value::from("/fail"))
     );
-    let status_code = span
-        .attributes
-        .iter()
-        .find(|kv| kv.key.as_str() == "http.response.status_code")
-        .map(|kv| kv.value.clone());
-    assert_eq!(status_code, Some(Value::I64(500)), "numeric for TraceQL");
-    assert_eq!(attribute(&span, "http.route").as_deref(), Some("/fail"));
 }
 
 #[tokio::test]
 async fn success_leaves_the_span_status_unset() {
     let span = exported_request_span("/ok").await;
     assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("200")
-    );
+    assert_eq!(status_code(&span), Some(Value::I64(200)));
 }
 
 #[tokio::test]
 async fn client_error_is_not_a_span_error() {
     let span = exported_request_span("/missing").await;
     assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("404")
-    );
+    assert_eq!(status_code(&span), Some(Value::I64(404)));
 }
