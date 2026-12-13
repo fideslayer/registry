@@ -3,7 +3,6 @@ use super::{
     AppState, DeploymentEnvironment, EnvironmentRef, EnvironmentSettings, Flow, Report, Run,
     RunStatus, RunTrigger, StoredRun, Uuid,
 };
-
 /// Provides selected deployment-environment lookup for run creation.
 #[path = "runs.create.environment.rs"]
 mod create_environment;
@@ -79,6 +78,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            usage: None,
         },
         manager_current: None,
         manager_last_result: None,

@@ -16,6 +16,9 @@ mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "systems.pr_validations.linked_system.rs"]
+/// Loads the linked System once and reads the verdict of the exact commit.
+mod linked_system;
 #[path = "systems.pr_validations.not_applicable_read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;

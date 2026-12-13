@@ -1,7 +1,14 @@
+use std::ops::ControlFlow;
+
 use axum::http::HeaderMap;
 
 use super::{
-    auth, carry_over, head_sha::valid_head_sha, pr_ref::pr_number_from_ref, PrValidation,
+    auth, carry_over,
+    head_sha::valid_head_sha,
+    linked_system::direct_verdict,
+    not_applicable_read::{earlier_not_applicable, not_applicable_for},
+    pr_ref::pr_number_from_ref,
+    PrValidation,
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
@@ -53,19 +60,30 @@ pub(crate) async fn lookup(
     };
     let pr_number = pr_number_from_ref(&identity.git_ref);
     let (repo, repo_id) = (&identity.repository, &identity.repository_id);
-    let direct = commit_verdict(state, &system_id, repo, repo_id, sha, pr_number, None)?;
-    if !matches!(direct, Lookup::NoRun) {
-        return Ok(direct);
+    // The linked System is loaded once and serves every step below.
+    let system = match direct_verdict(state, &system_id, repo, repo_id, sha)? {
+        ControlFlow::Break(found) => return Ok(found),
+        ControlFlow::Continue(system) => system,
+    };
+    if let Some(reason) = not_applicable_for(state, &system, repo_id, pr_number, sha)? {
+        return Ok(Lookup::NotApplicable(reason));
     }
     // The GitHub App is asked only when no Run records the requested commit.
-    let pr_head = carry_over::confirmed_head(state, app, &system_id, &identity, pr_number).await?;
-    commit_verdict(
+    let scope = system.approval_scope;
+    let pr_head = carry_over::confirmed_head(state, app, &identity, pr_number, scope).await?;
+    let earlier = carry_over::earlier_approval(
         state,
         &system_id,
-        repo,
         repo_id,
-        sha,
         pr_number,
+        sha,
         pr_head.as_deref(),
-    )
+        &system,
+    )?;
+    if let Some(validation) = earlier {
+        return Ok(Lookup::Found(validation));
+    }
+    let reason =
+        earlier_not_applicable(state, &system, repo_id, pr_number, sha, pr_head.as_deref())?;
+    Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }

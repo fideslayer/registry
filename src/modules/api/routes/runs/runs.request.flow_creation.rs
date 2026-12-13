@@ -32,9 +32,14 @@ pub struct RunGithubContext {
 impl RunGithubContext {
     /// Rejects malformed GitHub context at the request boundary.
     pub(crate) fn validate(&self) -> Result<(), ApiError> {
-        if !valid_repository_id(&self.repository_id) || !valid_repository_name(&self.repository) {
+        if !valid_repository_id(&self.repository_id) {
             return Err(ApiError::BadRequest(
-                "github repository identity is invalid".to_string(),
+                "github.repository_id must be a numeric GitHub repository id".to_string(),
+            ));
+        }
+        if !valid_repository_name(&self.repository) {
+            return Err(ApiError::BadRequest(
+                "github.repository must be in owner/name form".to_string(),
             ));
         }
         if self.pr_number == 0 || i64::try_from(self.pr_number).is_err() {

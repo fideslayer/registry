@@ -7,6 +7,9 @@ mod service;
 #[path = "system_members.membership_policy.rs"]
 /// Provides System-member ownership and authorization decisions.
 mod membership_policy;
+#[path = "system_members.principal.rs"]
+/// Resolves authenticated principals for System-member operations.
+mod principal;
 #[path = "system_members.storage.rs"]
 /// Provides System-member persistence façades.
 mod storage;

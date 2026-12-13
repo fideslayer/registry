@@ -14,6 +14,9 @@ pub(crate) mod mcp_authorization;
 #[path = "routes/mcp/mcp.arguments.rs"]
 /// Decodes and maps MCP tool arguments.
 pub(crate) mod mcp_arguments;
+#[path = "routes/mcp/mcp.github_context.rs"]
+/// Parses the optional GitHub context of an MCP run request.
+pub(crate) mod mcp_github_context;
 #[path = "routes/mcp/mcp.context.rs"]
 /// Provides internal `mcp_context` behavior.
 pub(crate) mod mcp_context;

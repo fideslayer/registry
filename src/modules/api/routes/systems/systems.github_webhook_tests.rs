@@ -5,7 +5,6 @@ use crate::modules::api::service::github_app_webhook_delivery::PullTarget;
 use crate::modules::api::service::github_app_webhook_target::check_body_for;
 use crate::modules::api::service::systems_service::system_github_repository::load_links_by_repository_id;
 use reqwest::{Method, StatusCode};
-
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
 /// Saves one more System in this test's database and returns its id.
