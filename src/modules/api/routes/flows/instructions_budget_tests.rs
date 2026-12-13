@@ -53,16 +53,15 @@ async fn concurrent_valid_drafts_share_bounded_render_capacity() {
 
 #[tokio::test]
 async fn wraps_paragraphs_words_emoji_rtl_and_references_with_real_fonts() {
-    tokio::join!(
-        checks_wrapping("Verify the result. "),
-        checks_wrapping("abcdefghij"),
-        checks_wrapping("\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}\u{200d}\u{1f466} \u{1f44d}\u{1f3fd} \u{1f1ee}\u{1f1f1} "),
-        checks_wrapping("\u{5d1}\u{5d3}\u{5d9}\u{5e7}\u{5ea} \u{5ea}\u{5d5}\u{5e6}\u{5d0}\u{5ea} \u{5d4}\u{5ea}\u{5e9}\u{5dc}\u{5d5}\u{5dd} "),
-        checks_wrapping("/ReusableCheckout "),
-    );
+    // Sequential: concurrent chains queue behind the 2-slot renderer and hit QUEUE_TIMEOUT on loaded hosts.
+    checks_wrapping("Verify the result. ").await;
+    checks_wrapping("abcdefghij").await;
+    checks_wrapping("\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}\u{200d}\u{1f466} \u{1f44d}\u{1f3fd} \u{1f1ee}\u{1f1f1} ").await;
+    checks_wrapping("\u{5d1}\u{5d3}\u{5d9}\u{5e7}\u{5ea} \u{5ea}\u{5d5}\u{5e6}\u{5d0}\u{5ea} \u{5d4}\u{5ea}\u{5e9}\u{5dc}\u{5d5}\u{5dd} ").await;
+    checks_wrapping("/ReusableCheckout ").await;
 }
 
-/// Each token runs its own boundary search, so five chains overlap on the host.
+/// Each token runs its own boundary search with real browser renders.
 async fn checks_wrapping(token: &str) {
     let (accepted, rejected) = wrapped_boundary(token).await;
     assert!(!accepted.contains('\n'));
