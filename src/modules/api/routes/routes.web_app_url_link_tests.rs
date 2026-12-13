@@ -29,6 +29,11 @@ fn page_links_use_the_web_routes_and_need_a_base() {
         no_run_page_url(Some("https://app.example.com"), "sys-1", "acme/web", None, "4b326d5"),
         Some("https://app.example.com/systems/sys-1/no-run".to_string())
     );
+    assert_eq!(no_run_page_url(None, "sys-1", "acme/web", Some(7), "4b326d5"), None);
+    assert_eq!(
+        no_run_page_url(Some("https://app.example.com"), "sys-1", "acme/web", Some(7), "4b326d5"),
+        Some("https://app.example.com/systems/sys-1/no-run?repository=acme/web&pr=7&sha=4b326d5".to_string())
+    );
 }
 #[test]
 fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
