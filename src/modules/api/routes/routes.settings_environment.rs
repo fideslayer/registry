@@ -14,12 +14,18 @@ pub(crate) fn parse_cors_allowed_origins(value: Option<&str>) -> Result<Vec<Stri
                 "API_CORS_ALLOWED_ORIGINS cannot include *".to_string(),
             ));
         }
-        if !origin.starts_with("http://") && !origin.starts_with("https://") {
-            return Err(ApiError::Configuration(format!(
-                "API_CORS_ALLOWED_ORIGINS contains invalid origin {origin}"
-            )));
-        }
-        origins.push(origin.trim_end_matches('/').to_string());
+        // Browsers send the serialized origin: lowercase scheme/host, no default port, no path.
+        let serialized = url::Url::parse(origin)
+            .ok()
+            .filter(|url| matches!(url.scheme(), "http" | "https") && url.path() == "/")
+            .filter(|url| url.query().is_none() && url.fragment().is_none())
+            .map(|url| url.origin().ascii_serialization())
+            .ok_or_else(|| {
+                ApiError::Configuration(format!(
+                    "API_CORS_ALLOWED_ORIGINS contains invalid origin {origin}"
+                ))
+            })?;
+        origins.push(serialized);
     }
     Ok(origins)
 }
