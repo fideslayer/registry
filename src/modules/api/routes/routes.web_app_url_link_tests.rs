@@ -1,6 +1,6 @@
 use super::{
     enforcement_off_page_url, home_page_url, not_applicable_page_url, run_page_url,
-    system_runs_page_url, verdict_page_url, web_app_base,
+    no_run_page_url, verdict_page_url, web_app_base,
 };
 
 #[test]
@@ -26,8 +26,8 @@ fn page_links_use_the_web_routes_and_need_a_base() {
         )
     );
     assert_eq!(
-        system_runs_page_url(Some("https://app.example.com"), "sys-1"),
-        Some("https://app.example.com/systems/sys-1/runs".to_string())
+        no_run_page_url(Some("https://app.example.com"), "sys-1", "acme/web", None, "4b326d5"),
+        Some("https://app.example.com/systems/sys-1/no-run".to_string())
     );
 }
 #[test]

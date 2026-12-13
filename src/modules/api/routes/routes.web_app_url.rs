@@ -69,16 +69,24 @@ pub(crate) fn enforcement_off_page_url(
     })
 }
 
-/// Builds the System runs list link `<base>/systems/<system>/runs`, used when no Run exists.
-pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Option<String> {
-    home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
+/// Builds the no-run page link `<base>/systems/<system>/no-run?repository=&pr=&sha=`, used when no Run exists.
+pub(crate) fn no_run_page_url(
+    base: Option<&str>,
+    system_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    home_page_url(base).map(|base| {
+        format!("{base}/systems/{system_id}/no-run{}", pull_request_query(repository, pr, sha))
+    })
 }
 
 #[path = "routes.web_app_page_links.rs"]
 /// Provides the web app page link builders that read the validated setting.
 mod page_links;
 pub(crate) use page_links::{
-    enforcement_off_page_link, not_applicable_page_link, run_page_link, system_runs_page_link,
+    enforcement_off_page_link, no_run_page_link, not_applicable_page_link, run_page_link,
     verdict_page_link,
 };
 
