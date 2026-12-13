@@ -4,7 +4,6 @@ fn environment() -> EnvironmentRef {
     EnvironmentRef::parse("00000000-0000-0000-0000-000000000001", "staging")
         .expect("environment reference")
 }
-
 #[test]
 fn run_suite_start_response_uses_canonical_run_suite_field() {
     let run_suite = RunSuite {
