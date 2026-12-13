@@ -1,4 +1,15 @@
+use std::time::Duration;
+
 use super::document::{document, parse_rows};
+use super::render::render_timeout_from;
+
+#[test]
+fn render_timeout_reads_seconds_and_falls_back_to_default() {
+    assert_eq!(render_timeout_from(Some("600")), Duration::from_secs(600));
+    for invalid in [None, Some(""), Some("0"), Some("soon")] {
+        assert_eq!(render_timeout_from(invalid), Duration::from_secs(120));
+    }
+}
 
 #[test]
 fn escapes_instructions_instead_of_interpreting_markup() {
