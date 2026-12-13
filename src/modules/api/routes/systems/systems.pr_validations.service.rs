@@ -3,8 +3,12 @@ use std::ops::ControlFlow;
 use axum::http::HeaderMap;
 
 use super::{
-    auth, carry_over, head_sha::valid_head_sha, linked_system::direct_verdict,
-    not_applicable_read::not_applicable_for, pr_ref::pr_number_from_ref, PrValidation,
+    auth, carry_over,
+    head_sha::valid_head_sha,
+    linked_system::direct_verdict,
+    not_applicable_read::{earlier_not_applicable, not_applicable_for},
+    pr_ref::pr_number_from_ref,
+    PrValidation,
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
@@ -76,5 +80,10 @@ pub(crate) async fn lookup(
         pr_head.as_deref(),
         &system,
     )?;
-    Ok(earlier.map_or(Lookup::NoRun, Lookup::Found))
+    if let Some(validation) = earlier {
+        return Ok(Lookup::Found(validation));
+    }
+    let reason =
+        earlier_not_applicable(state, &system, repo_id, pr_number, sha, pr_head.as_deref())?;
+    Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }
