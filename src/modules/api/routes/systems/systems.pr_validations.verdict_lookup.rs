@@ -3,7 +3,9 @@ use std::ops::ControlFlow;
 use axum::http::HeaderMap;
 
 use super::super::{
-    carry_over, linked_system::direct_verdict, not_applicable_read::not_applicable_for,
+    carry_over,
+    linked_system::direct_verdict,
+    not_applicable_read::{earlier_not_applicable, not_applicable_for},
 };
 use super::Lookup;
 use crate::modules::api::service::{
@@ -65,6 +67,9 @@ pub(crate) fn commit_verdict(
     if let Some(validation) = earlier {
         return Ok(Lookup::Found(validation));
     }
-    let reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
+    let mut reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
+    if reason.is_none() {
+        reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)?;
+    }
     Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }
