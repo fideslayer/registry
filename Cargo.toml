@@ -126,5 +126,6 @@ utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
 
 [dev-dependencies]
+libc = "0.2"
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
