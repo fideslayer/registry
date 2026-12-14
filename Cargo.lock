@@ -2046,6 +2046,7 @@ dependencies = [
  "hmac 0.13.0",
  "jiff",
  "jsonwebtoken",
+ "libc",
  "merman-core",
  "octocrab",
  "opentelemetry",
