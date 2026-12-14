@@ -10,7 +10,7 @@ use crate::modules::api::service::{
 };
 
 /// Reads the GitHub repository linked to an authorized System.
-pub(super) async fn get_link(
+pub(crate) async fn get_link(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
@@ -21,7 +21,7 @@ pub(super) async fn get_link(
 }
 
 /// Replaces the GitHub repository link of an authorized System.
-pub(super) async fn link(
+pub(crate) async fn link(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
@@ -45,7 +45,7 @@ pub(super) async fn link(
 }
 
 /// Removes the GitHub repository link of an authorized System.
-pub(super) async fn unlink(
+pub(crate) async fn unlink(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,

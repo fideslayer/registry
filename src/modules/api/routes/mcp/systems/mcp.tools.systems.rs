@@ -10,6 +10,10 @@ use super::mcp_arguments::{api_error, arg_str, opt_arg_str};
 use super::mcp_errors::mcp_error;
 use super::McpError;
 
+#[path = "mcp.tools.systems.github_repository.rs"]
+/// Handles the GitHub repository link MCP tools.
+mod github_repository;
+
 /// Handles the System MCP tools with the caller's signed gateway headers.
 ///
 /// Returns `None` for any other tool name so the caller falls through.
@@ -27,7 +31,7 @@ pub(crate) async fn systems_tool_call(
         "list_systems" => list_systems(state, headers, args).await,
         "get_system" => get_system(state, headers, args).await,
         "update_system" => update_system(state, headers, args).await,
-        _ => return None,
+        _ => github_repository::call(state, headers, name, args).await?,
     };
     if let Err(error) = &content {
         let span = Span::current();

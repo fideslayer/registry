@@ -11,6 +11,7 @@ pub(super) const READONLY_TOOLS: &[(&str, &str, bool)] = &[
     ),
     ("list_systems", "List Systems visible to the caller, optionally by workspace_id.", false),
     ("get_system", "Read one System by system_id.", false),
+    ("get_system_github_repository", "Read the GitHub repository linked to a System by system_id.", false),
 ];
 
 /// Mutating MCP tools enabled only with explicit auth configuration.
@@ -31,6 +32,8 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
         "Submit the per-step result of a local_agent Run by run_id.",
         true,
     ),
+    ("link_system_github_repository", "Link a GitHub repository to a System: repository_id and repository (owner/name).", true),
+    ("unlink_system_github_repository", "Remove the GitHub repository link of a System by system_id.", true),
     (
         "update_system",
         "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",

@@ -29,6 +29,8 @@ fn input_schema(name: &str) -> serde_json::Value {
         "get_flow" | "create_run_for_flow" => vec!["flow_id"],
         "get_system" => vec!["system_id"],
         "update_system" => vec!["system_id", "name"],
+        "get_system_github_repository" | "unlink_system_github_repository" => vec!["system_id"],
+        "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
         _ => Vec::new(),
@@ -66,6 +68,12 @@ fn input_schema(name: &str) -> serde_json::Value {
             "pr_gate_enforcement": { "type": "boolean", "description": "false approves every pull request without a run." },
             "pr_gate_approval": { "type": "string", "enum": ["agent_result"] },
             "approval_scope": { "type": "string", "enum": ["head_commit", "pull_request"] }
+        }),
+        "get_system_github_repository" | "unlink_system_github_repository" => json!({ "system_id": { "type": "string" } }),
+        "link_system_github_repository" => json!({
+            "system_id": { "type": "string" },
+            "repository_id": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
+            "repository": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$" }
         }),
         _ => json!({}),
     };
