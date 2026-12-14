@@ -33,7 +33,7 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ),
     (
         "update_system",
-        "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",
+        "Update one System by system_id. name is required. Optional: pr_gate_enforcement, pr_gate_approval (agent_result), approval_scope (head_commit or pull_request).",
         true,
     ),
     (
