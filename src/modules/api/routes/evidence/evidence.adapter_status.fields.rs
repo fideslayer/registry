@@ -15,7 +15,7 @@ pub(super) fn string_array_field(value: &Value, key: &str) -> Vec<String> {
     value
         .get(key)
         .and_then(Value::as_array)
-        .map(|items| {
+        .map_or_default(|items| {
             items
                 .iter()
                 .filter_map(Value::as_str)
@@ -23,7 +23,6 @@ pub(super) fn string_array_field(value: &Value, key: &str) -> Vec<String> {
                 .map(ToString::to_string)
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// Interprets the adapter health value recorded by the runtime manager.
