@@ -44,9 +44,12 @@ async fn call_tool(
         .ok_or_else(|| mcp_error(-32602, "tool name is required"))?;
     let principal = super::mcp_route::authorize_tool(state, headers, name)?;
     let args = params.get("arguments").unwrap_or(&Value::Null);
-    let result = match super::mcp_tools_systems::systems_tool_call(state, headers, name, args).await {
-        Some(result) => result,
-        None => mcp_tool_call(state, name, args, principal.as_ref()).await,
+    let result = if let Some(result) = super::mcp_tools_systems::systems_tool_call(state, headers, name, args).await {
+        result
+    } else if let Some(result) = super::mcp_tools_settings::settings_tool_call(state, headers, name, args).await {
+        result
+    } else {
+        mcp_tool_call(state, name, args, principal.as_ref()).await
     };
     // Tools that change a verdict publish the check run after a successful change.
     let verdict_tool = matches!(name, "record_review_decision" | "submit_run_result" | "stop_run");

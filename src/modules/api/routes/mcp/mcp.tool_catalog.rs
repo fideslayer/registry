@@ -37,6 +37,8 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ("list_system_members", "List members of a System by system_id.", false),
     ("upsert_system_member", "Add or change one member of a System: system_id, user_id, role (owner, manager, viewer).", true),
     ("remove_system_member", "Remove one member of a System: system_id, user_id.", true),
+    ("get_environment_settings", "Read the environment settings of a workspace: workspace_id.", false),
+    ("update_environment_settings", "Replace the environment settings of a workspace: workspace_id and environments.", true),
     (
         "update_system",
         "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",
