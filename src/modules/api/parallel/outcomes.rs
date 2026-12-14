@@ -8,8 +8,7 @@ pub(crate) fn child_agent_outcomes(stored: &StoredRun, policy: &AgentPolicy) -> 
         .child_results
         .as_ref()
         .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(agent_outcome_from_value).collect::<Vec<_>>())
-        .unwrap_or_default();
+        .map_or_default(|items| items.iter().filter_map(agent_outcome_from_value).collect::<Vec<_>>());
     if !reported.is_empty() {
         return reported;
     }
@@ -41,8 +40,7 @@ fn agent_outcome_from_value(value: &Value) -> Option<AgentOutcome> {
         evidence_refs: value
             .get("evidence_refs")
             .and_then(Value::as_array)
-            .map(|refs| refs.iter().filter_map(Value::as_str).map(ToString::to_string).collect())
-            .unwrap_or_default(),
+            .map_or_default(|refs| refs.iter().filter_map(Value::as_str).map(ToString::to_string).collect()),
         degraded_reason: value.get("degraded_reason").and_then(Value::as_str).map(ToString::to_string),
     })
 }

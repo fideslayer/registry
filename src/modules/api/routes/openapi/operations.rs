@@ -17,7 +17,6 @@ const fn root_rest_operations() -> Vec<RestOperation> {
 }
 
 /// Builds canonical versioned product REST operations.
-const fn product_rest_operations(prefix: &'static str) -> Vec<RestOperation> {
-    let _ = prefix;
+const fn product_rest_operations(_prefix: &'static str) -> Vec<RestOperation> {
     Vec::new()
 }
