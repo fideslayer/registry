@@ -39,6 +39,5 @@ fn run_artifacts(stored: &StoredRun) -> Vec<&Value> {
                 .and_then(|value| value.get("container")?.get("artifacts"))
         })
         .and_then(Value::as_array)
-        .map(|items| items.iter().collect())
-        .unwrap_or_default()
+        .map_or_default(|items| items.iter().collect())
 }
