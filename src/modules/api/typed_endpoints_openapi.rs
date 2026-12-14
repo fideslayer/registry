@@ -11,6 +11,7 @@
     flows_list_controller::list_flows,
     flows_get_controller::get_flow,
     flows_update_controller::update_flow,
+    flows_delete_controller::delete_flow,
     entity_versions_controller::flow_controller::create_flow_version,
     entity_versions_controller::flow_controller::list_flow_versions,
     health_route::health,

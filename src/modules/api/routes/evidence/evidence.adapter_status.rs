@@ -5,21 +5,11 @@ use crate::modules::api::service::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot, StoredRun,
 };
 use serde_json::Value;
+
 /// Performs the `adapter_status_snapshot` internal operation.
 pub(crate) fn adapter_status_snapshot(stored: &StoredRun) -> AdapterStatusSnapshot {
     if is_legacy_container_snapshot(stored) {
-        return AdapterStatusSnapshot {
-            adapter_status: AdapterHealth::NotApplicable,
-            namespace: None,
-            job_name: None,
-            job_status: AdapterJobStatus::NotApplicable,
-            pod_status_summary: None,
-            artifact_status: docker_artifact_status(stored),
-            last_transition_at: None,
-            reason: Some("legacy_runtime_snapshot".to_string()),
-            message: Some("Legacy runtime snapshot has no Kubernetes adapter status.".to_string()),
-            diagnostic_refs: Vec::new(),
-        };
+        return super::evidence_adapter_status_legacy_snapshot::legacy_adapter_status_snapshot(stored);
     }
     let kubernetes = stored
         .manager_current
@@ -70,7 +60,7 @@ fn is_legacy_container_snapshot(stored: &StoredRun) -> bool {
 }
 
 /// Returns the best artifact status for a legacy container runtime snapshot.
-fn docker_artifact_status(stored: &StoredRun) -> AdapterArtifactStatus {
+pub(super) fn docker_artifact_status(stored: &StoredRun) -> AdapterArtifactStatus {
     runtime_status(stored)
         .and_then(|status| status.get("artifacts"))
         .and_then(Value::as_array)

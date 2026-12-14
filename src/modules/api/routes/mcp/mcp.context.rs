@@ -2,7 +2,6 @@ use axum::http::HeaderMap;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
-
 use super::McpError;
 
 /// Header parsing and the accepted fact values for the gateway context.

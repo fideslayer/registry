@@ -1,3 +1,11 @@
+use crate::modules::api::{
+    routes::{
+        openapi::{documented_rest_operations, openapi_document},
+        router::allowed_request_headers,
+    },
+    service::parse_cors_allowed_origins_for_test,
+};
+
 #[path = "cors_origin_policy_contract_tests.rs"]
 mod cors_origin_policy_contract_tests;
 #[path = "cors_trace_context_contract_tests.rs"]
