@@ -9,6 +9,28 @@ cd "$repo_root"
 # cargo-install puts cargo-deny here; hook shells often lack it on PATH.
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 
+# Step timing: each finished step appends "<seconds> <name>" to $timings.
+start="$(date +%s)"
+timings="$(mktemp)"
+trap 'rm -f "$timings"' EXIT
+step_name=""
+step_start="$start"
+
+end_step() {
+  [[ -n "$step_name" ]] || return 0
+  local took=$(( $(date +%s) - step_start ))
+  echo "-- $step_name: ${took}s"
+  echo "$took $step_name" >> "$timings"
+  step_name=""
+}
+
+step() {
+  end_step
+  step_name="$1"
+  step_start="$(date +%s)"
+  echo "== $1 =="
+}
+
 # The flow layout tests need a browser; only the Docker image provides it at this path.
 if [[ -z "${FLOW_BUDGET_CHROMIUM:-}" && ! -e /usr/local/bin/flow-budget-browser ]]; then
   for browser in google-chrome chromium chromium-browser; do
@@ -19,32 +41,39 @@ if [[ -z "${FLOW_BUDGET_CHROMIUM:-}" && ! -e /usr/local/bin/flow-budget-browser 
   done
 fi
 
-echo "== migration versions =="
+step "pre-push budget"
+scripts/pre-push-budget-test.sh
+
+step "migration versions"
 scripts/check-migration-versions-test.sh
 scripts/check-migration-versions.sh
 
-echo "== cargo fmt =="
+step "cargo fmt"
 cargo fmt -- --check
 
-echo "== cargo clippy =="
+step "cargo clippy"
 cargo clippy --all-targets -- -D warnings
 
-echo "== cargo deny advisories =="
+step "cargo deny advisories"
 if ! command -v cargo-deny >/dev/null 2>&1; then
   echo "cargo-deny is not installed. Install it with: cargo install cargo-deny --locked" >&2
   exit 1
 fi
 cargo deny check advisories
 
-echo "== cargo doc =="
+step "cargo doc"
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --document-private-items
 
-echo "== cargo nextest =="
+step "cargo nextest"
 cargo nextest run --locked
 
-echo "== linecheck =="
+step "linecheck"
 if [[ -x "$linecheck_bin" ]]; then
   "$linecheck_bin" .
 else
   echo "linecheck is not installed; continuing without it" >&2
 fi
+
+end_step
+# Fails the push when the whole hook passes PRE_PUSH_BUDGET_SECONDS (default 600).
+scripts/pre-push-budget.sh "$(( $(date +%s) - start ))" "$timings"
