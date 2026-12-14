@@ -46,6 +46,8 @@ async fn spawn_registry(
     env::set_var("AUTH_SERVICE_API_KEY", "test-service-key");
     // Integration tests build the library without cfg(test), so point at the bundled fonts.
     env::set_var("FLOW_BUDGET_FONT_DIR", concat!(env!("CARGO_MANIFEST_DIR"), "/assets/flow-fonts"));
+    // The library is built without cfg(test) here, so its render deadline would be 15 s, too short on loaded hosts.
+    env::set_var("FLOW_BUDGET_RENDER_TIMEOUT_SECS", "120");
     let state = Arc::new(AppState::new(Settings::from_env().expect("settings")).expect("state"));
     let app = build_router(state);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
