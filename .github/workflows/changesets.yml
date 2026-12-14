@@ -19,8 +19,8 @@ jobs:
           git fetch --no-tags origin "+refs/heads/$GITHUB_BASE_REF:$base"
           changed=$(git diff --name-only "$base...HEAD")
           src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
-          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' || true)
+          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
           if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
-            echo '::error::Source files changed but no .changeset/*.md file was added. Run `npx changeset add` (or `npx changeset add --empty` if the change needs no release note).'
+            echo '::error::Source files changed but no .changeset/*.md file was added. Add a short markdown file under .changeset/ that names the package and the bump, as .changeset/README.md describes (an empty front matter file marks a change with no release note).'
             exit 1
           fi
