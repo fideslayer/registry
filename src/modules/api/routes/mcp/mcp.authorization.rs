@@ -44,10 +44,7 @@ fn can_access_flow(
     let Some(system_id) = flow.system_id.as_deref() else {
         return Ok(false);
     };
-    if system_workspace_id(db, system_id)?.as_deref() != Some(principal.workspace_id.as_str()) {
-        return Ok(false);
-    }
-    Ok(true)
+    Ok(system_workspace_id(db, system_id)?.as_deref() == Some(principal.workspace_id.as_str()))
 }
 
 /// Finds the workspace for the stable persisted System identity.
