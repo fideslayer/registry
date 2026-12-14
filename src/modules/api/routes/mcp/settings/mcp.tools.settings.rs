@@ -6,9 +6,9 @@ use crate::modules::api::service::{
     settings_service, settings_types::EnvironmentSettings, AppState,
 };
 
-use super::super::mcp_arguments::{api_error, arg_str};
-use super::super::mcp_errors::mcp_error;
-use super::super::McpError;
+use super::mcp_arguments::{api_error, arg_str};
+use super::mcp_errors::mcp_error;
+use super::McpError;
 
 /// Handles the workspace settings MCP tools. Returns `None` for other names.
 #[tracing::instrument(
