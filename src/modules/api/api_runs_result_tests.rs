@@ -33,5 +33,7 @@ mod concurrent_submit;
 mod result_outcomes;
 #[path = "api_runs_result_tests/result_rejections.rs"]
 mod result_rejections;
+#[path = "api_runs_result_tests/result_usage_storage.rs"]
+mod result_usage_storage;
 #[path = "api_runs_result_tests/update_keeps_result.rs"]
 mod update_keeps_result;
