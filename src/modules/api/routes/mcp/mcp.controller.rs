@@ -60,7 +60,7 @@ pub(crate) fn authorize_tool(
         .get("x-mcp-api-key")
         .and_then(|value| value.to_str().ok());
     if provided == Some(expected) {
-        if name == "submit_run_result" && state.settings.mcp_require_auth {
+        if matches!(name, "submit_run_result" | "update_system") && state.settings.mcp_require_auth {
             return verified_principal(state, headers).map(Some);
         }
         Ok(None)

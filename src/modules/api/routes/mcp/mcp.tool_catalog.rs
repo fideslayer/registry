@@ -9,6 +9,8 @@ pub(super) const READONLY_TOOLS: &[(&str, &str, bool)] = &[
         "List one run Evidence Bundle artifacts by run_id.",
         false,
     ),
+    ("list_systems", "List Systems visible to the caller, optionally by workspace_id.", false),
+    ("get_system", "Read one System by system_id.", false),
 ];
 
 /// Mutating MCP tools enabled only with explicit auth configuration.
@@ -27,6 +29,11 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     (
         "submit_run_result",
         "Submit the per-step result of a local_agent Run by run_id.",
+        true,
+    ),
+    (
+        "update_system",
+        "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",
         true,
     ),
     (

@@ -27,6 +27,8 @@ fn input_schema(name: &str) -> serde_json::Value {
             vec!["run_id"]
         }
         "get_flow" | "create_run_for_flow" => vec!["flow_id"],
+        "get_system" => vec!["system_id"],
+        "update_system" => vec!["system_id", "name"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
         _ => Vec::new(),
@@ -56,6 +58,15 @@ fn input_schema(name: &str) -> serde_json::Value {
             "note": { "type": "string" }
         }),
         "submit_run_result" => submit_run_result::properties(),
+        "list_systems" => json!({ "workspace_id": { "type": "string" } }),
+        "get_system" => json!({ "system_id": { "type": "string" } }),
+        "update_system" => json!({
+            "system_id": { "type": "string" },
+            "name": { "type": "string" },
+            "pr_gate_enforcement": { "type": "boolean", "description": "false approves every pull request without a run." },
+            "pr_gate_approval": { "type": "string", "enum": ["agent_result"] },
+            "approval_scope": { "type": "string", "enum": ["head_commit", "pull_request"] }
+        }),
         _ => json!({}),
     };
     json!({
