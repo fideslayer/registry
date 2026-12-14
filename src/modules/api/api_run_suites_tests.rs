@@ -4,7 +4,6 @@ fn environment() -> EnvironmentRef {
     EnvironmentRef::parse("00000000-0000-0000-0000-000000000001", "staging")
         .expect("environment reference")
 }
-
 #[test]
 fn run_suite_start_response_uses_canonical_run_suite_field() {
     let run_suite = RunSuite {
@@ -46,3 +45,6 @@ fn run_suite_start_request_carries_manual_run_suite_intent() {
     assert_eq!(request.flow_ids, vec!["flow-checkout", "flow-login"]);
     assert_eq!(request.change_context["summary"], "Checkout sanity");
 }
+
+#[path = "api_flow_delete_references_tests.rs"]
+mod flow_delete_references_tests;

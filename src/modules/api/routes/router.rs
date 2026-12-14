@@ -1,10 +1,6 @@
 use std::sync::Arc;
 
-use axum::{
-    http::{header, HeaderValue, Method},
-    Router,
-};
-use tower_http::cors::{AllowOrigin, CorsLayer};
+use axum::Router;
 
 use crate::modules::api::service::AppState;
 
@@ -33,6 +29,9 @@ mod reports;
 #[path = "runs/router.rs"]
 mod runs;
 
+/// Browser CORS policy construction.
+#[path = "router.cors.rs"]
+mod cors;
 /// Versioned product API route composition.
 #[path = "router.product_api.rs"]
 mod product_api;
@@ -56,7 +55,7 @@ mod workspaces;
 pub fn build_router(state: Arc<AppState>) -> Router {
     let product_router = Router::new().nest("/api/v1", product_api::routes());
 
-    let cors = cors_layer(&state.settings.cors_allowed_origins);
+    let cors = cors::cors_layer(&state.settings.cors_allowed_origins);
     product_router
         .merge(artifacts::router())
         .merge(health::router())
@@ -67,23 +66,8 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Builds a restrictive CORS layer from configured browser origins.
-fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
-    let origins = allowed_origins
-        .iter()
-        .filter_map(|origin| origin.parse::<HeaderValue>().ok())
-        .collect::<Vec<_>>();
-    CorsLayer::new()
-        .allow_origin(AllowOrigin::list(origins))
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
-        .allow_headers(allowed_request_headers())
-}
-
 /// Returns the browser request headers allowed by the protected API CORS policy.
-pub(crate) const fn allowed_request_headers() -> [header::HeaderName; 3] {
-    [
-        header::AUTHORIZATION,
-        header::CONTENT_TYPE,
-        header::HeaderName::from_static("traceparent"),
-    ]
+#[cfg(test)]
+pub(crate) const fn allowed_request_headers() -> [axum::http::header::HeaderName; 3] {
+    cors::allowed_request_headers()
 }

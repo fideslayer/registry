@@ -2,6 +2,7 @@ use super::*;
 #[path = "workspace_proxy_auth_principal.rs"]
 /// Provides the trusted Auth Service principal used by workspace proxy tests.
 mod workspace_proxy_auth_principal;
+use super::workspace_proxy_registry_server::spawn_registry_server;
 use workspace_proxy_auth_principal::verified_workspace_principal;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -43,18 +44,7 @@ async fn list_workspaces_proxies_auth_service_workspaces_without_exposing_servic
         workspaces_proxy_test_settings(root.join("artifacts"), format!("http://{address}"));
     let state =
         Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("registry state"));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("registry listener");
-    let registry_address = listener.local_addr().expect("registry address");
-    let registry_server = tokio::spawn(async move {
-        axum::serve(
-            listener,
-            crate::modules::api::routes::router::build_router(state),
-        )
-        .await
-        .expect("registry service");
-    });
+    let (registry_address, registry_server) = spawn_registry_server(state).await;
     let response = reqwest::Client::new()
         .get(format!("http://{registry_address}/api/v1/workspaces"))
         .bearer_auth("caller-token")

@@ -46,3 +46,29 @@ pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), Ap
             .to_owned(),
     )
 }
+
+/// Reports whether any Run, including a soft-deleted one, still references the flow.
+pub(crate) fn flow_has_runs(db: &mut postgres::Client, id: &str) -> Result<bool, ApiError> {
+    Ok(!crate::modules::api::query::query_map(
+        db,
+        Query::select()
+            .column(Alias::new("id"))
+            .from(Alias::new(RUNS))
+            .and_where(Expr::col(Alias::new("flow_id")).eq(id))
+            .limit(1)
+            .to_owned(),
+        |row| row.try_get::<_, String>(0),
+    )?
+    .is_empty())
+}
+
+/// Removes one flow by identifier and reports whether a row existed.
+pub(crate) fn delete_flow(db: &mut postgres::Client, id: &str) -> Result<bool, ApiError> {
+    Ok(crate::modules::api::query::execute(
+        db,
+        Query::delete()
+            .from_table(Alias::new(FLOWS))
+            .and_where(Expr::col(Alias::new("id")).eq(id))
+            .to_owned(),
+    )? > 0)
+}

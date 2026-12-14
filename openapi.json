@@ -258,6 +258,35 @@
             "description": "Flow not found"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Deletes one persisted Flow after authorization for its owning System.",
+        "operationId": "delete_flow",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Flow deleted"
+          },
+          "400": {
+            "description": "Flow is still referenced by a Run or Run Suite"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
       }
     },
     "/api/v1/flows/{flow_id}/runs": {
@@ -4367,6 +4396,17 @@
           "trigger": {
             "$ref": "#/components/schemas/RunTrigger",
             "description": "Source that created the run."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunUsage",
+                "description": "Usage the local agent self-reported with its result; absent when not reported."
+              }
+            ]
           }
         }
       },
@@ -4865,6 +4905,30 @@
         "enum": [
           "manual"
         ]
+      },
+      "RunUsage": {
+        "type": "object",
+        "description": "Usage that a local agent reports about its own Run; each counter is optional.",
+        "properties": {
+          "tokens": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tokens the agent used during the Run.",
+            "minimum": 0
+          },
+          "tool_calls": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Tool calls the agent made during the Run.",
+            "minimum": 0
+          }
+        }
       },
       "StartRunSuiteRequest": {
         "type": "object",
