@@ -26,8 +26,7 @@ pub(crate) fn describe_runtime_failure(failure: &Value) -> String {
         format!("category: {category}"),
         trace_reason.to_string(),
         evidence
-            .map(|value| format!("evidence: {value}"))
-            .unwrap_or_default(),
+            .map_or_default(|value| format!("evidence: {value}")),
     ]
     .into_iter()
     .filter(|part| !part.trim().is_empty())
