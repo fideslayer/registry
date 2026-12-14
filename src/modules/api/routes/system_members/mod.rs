@@ -3,7 +3,7 @@
 pub(crate) mod controller;
 #[path = "system_members.service.rs"]
 /// Provides internal `service` behavior.
-mod service;
+pub(crate) mod service;
 #[path = "system_members.membership_policy.rs"]
 /// Provides System-member ownership and authorization decisions.
 mod membership_policy;

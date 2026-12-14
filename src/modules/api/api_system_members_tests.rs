@@ -13,6 +13,10 @@ mod system_members_role_persistence_tests;
 /// Verifies System-member authorization policy.
 mod system_members_access_policy_tests;
 
+#[path = "system_members_mcp/tests.rs"]
+/// Verifies System-member MCP tools.
+mod system_members_mcp_tests;
+
 #[path = "api_system_members_endpoint_authorization_tests.rs"]
 /// Verifies System-member endpoint authorization.
 mod system_members_endpoint_authorization_tests;

@@ -34,6 +34,9 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ),
     ("link_system_github_repository", "Link a GitHub repository to a System: repository_id and repository (owner/name).", true),
     ("unlink_system_github_repository", "Remove the GitHub repository link of a System by system_id.", true),
+    ("list_system_members", "List members of a System by system_id.", false),
+    ("upsert_system_member", "Add or change one member of a System: system_id, user_id, role (owner, manager, viewer).", true),
+    ("remove_system_member", "Remove one member of a System: system_id, user_id.", true),
     (
         "update_system",
         "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",

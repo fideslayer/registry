@@ -30,6 +30,9 @@ fn input_schema(name: &str) -> serde_json::Value {
         "update_system" => vec!["system_id", "name"],
         "get_system" | "get_system_github_repository" | "unlink_system_github_repository" => vec!["system_id"],
         "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
+        "list_system_members" => vec!["system_id"],
+        "upsert_system_member" => vec!["system_id", "user_id", "role"],
+        "remove_system_member" => vec!["system_id", "user_id"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
         _ => Vec::new(),
@@ -72,6 +75,16 @@ fn input_schema(name: &str) -> serde_json::Value {
             "system_id": { "type": "string" },
             "repository_id": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
             "repository": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$" }
+        }),
+
+        "upsert_system_member" => json!({
+            "system_id": { "type": "string" },
+            "user_id": { "type": "string" },
+            "role": { "type": "string", "enum": ["owner", "manager", "viewer"] }
+        }),
+        "remove_system_member" => json!({
+            "system_id": { "type": "string" },
+            "user_id": { "type": "string" }
         }),
         _ => json!({}),
     };

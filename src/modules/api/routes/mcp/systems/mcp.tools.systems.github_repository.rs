@@ -1,14 +1,14 @@
 use axum::http::HeaderMap;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::modules::api::service::{
-    systems_service::system_github_repository::{self as links, LinkSystemGithubRepositoryRequest},
     AppState,
+    systems_service::system_github_repository::{self as links, LinkSystemGithubRepositoryRequest},
 };
 
+use super::super::McpError;
 use super::super::mcp_arguments::{api_error, arg_str};
 use super::super::mcp_errors::mcp_error;
-use super::super::McpError;
 
 /// Handles the GitHub repository link tools. Returns `None` for other names.
 pub(super) async fn call(
