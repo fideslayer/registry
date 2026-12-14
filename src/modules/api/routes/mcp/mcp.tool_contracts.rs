@@ -6,6 +6,10 @@ use super::McpTool;
 /// Builds the `submit_run_result` MCP tool properties.
 mod submit_run_result;
 
+#[path = "systems/mcp.tool_contracts.systems.rs"]
+/// Builds the System-family MCP tool arguments.
+mod systems;
+
 /// Builds one MCP tool descriptor with the arguments used by its dispatcher.
 pub(crate) fn mcp_tool_contract(
     name: &'static str,
@@ -27,15 +31,9 @@ fn input_schema(name: &str) -> serde_json::Value {
             vec!["run_id"]
         }
         "get_flow" | "create_run_for_flow" => vec!["flow_id"],
-        "update_system" => vec!["system_id", "name"],
-        "get_system" | "get_system_github_repository" | "unlink_system_github_repository" => vec!["system_id"],
-        "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
-        "list_system_members" => vec!["system_id"],
-        "upsert_system_member" => vec!["system_id", "user_id", "role"],
-        "remove_system_member" => vec!["system_id", "user_id"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
-        _ => Vec::new(),
+        _ => systems::required(name),
     };
     let properties = match name {
         "get_flow" => json!({ "flow_id": { "type": "string" } }),
@@ -62,31 +60,7 @@ fn input_schema(name: &str) -> serde_json::Value {
             "note": { "type": "string" }
         }),
         "submit_run_result" => submit_run_result::properties(),
-        "list_systems" => json!({ "workspace_id": { "type": "string" } }),
-        "update_system" => json!({
-            "system_id": { "type": "string" },
-            "name": { "type": "string" },
-            "pr_gate_enforcement": { "type": "boolean", "description": "false approves every pull request without a run." },
-            "pr_gate_approval": { "type": "string", "enum": ["agent_result"] },
-            "approval_scope": { "type": "string", "enum": ["head_commit", "pull_request"] }
-        }),
-        "get_system" | "get_system_github_repository" | "unlink_system_github_repository" => json!({ "system_id": { "type": "string" } }),
-        "link_system_github_repository" => json!({
-            "system_id": { "type": "string" },
-            "repository_id": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
-            "repository": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$" }
-        }),
-
-        "upsert_system_member" => json!({
-            "system_id": { "type": "string" },
-            "user_id": { "type": "string" },
-            "role": { "type": "string", "enum": ["owner", "manager", "viewer"] }
-        }),
-        "remove_system_member" => json!({
-            "system_id": { "type": "string" },
-            "user_id": { "type": "string" }
-        }),
-        _ => json!({}),
+        _ => systems::properties(name),
     };
     json!({
         "type": "object",
