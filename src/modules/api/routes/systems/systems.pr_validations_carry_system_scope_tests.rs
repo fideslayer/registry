@@ -56,3 +56,6 @@ async fn other_systems_older_commit_does_not_change_carry_over() {
     seed_other_system_run(&state, EARLIER, "failed", None);
     assert_this_systems_approval_carries_over(&state).await;
 }
+
+#[path = "systems.pr_validations_carry_not_applicable_tests.rs"]
+mod not_applicable_tests;

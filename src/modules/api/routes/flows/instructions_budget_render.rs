@@ -9,8 +9,19 @@ use super::{renderer_error, unavailable};
 use crate::modules::api::service::ApiError;
 
 /// Browser startup and layout deadline; total validation can take twenty-five seconds.
-// shortcut: fixed 120 s under cfg(test) for parallel browser startup on loaded hosts, replace with a config value when tests need per-case deadlines
-const RENDER_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 120 } else { 15 });
+/// `FLOW_BUDGET_RENDER_TIMEOUT_SECS` overrides the default of 120 s under test and 15 s otherwise.
+fn render_timeout() -> Duration {
+    render_timeout_from(std::env::var("FLOW_BUDGET_RENDER_TIMEOUT_SECS").ok().as_deref())
+}
+
+/// Parses whole seconds; a missing, empty, zero or invalid value keeps the default.
+pub(super) fn render_timeout_from(value: Option<&str>) -> Duration {
+    let default = Duration::from_secs(if cfg!(test) { 120 } else { 15 });
+    value
+        .and_then(|text| text.trim().parse::<u64>().ok())
+        .filter(|seconds| *seconds > 0)
+        .map_or(default, Duration::from_secs)
+}
 
 /// Runs a fresh browser profile with inert escaped source and no external resources.
 pub(super) async fn render_rows(instructions: &str) -> Result<usize, ApiError> {
@@ -23,7 +34,7 @@ pub(super) async fn render_rows(instructions: &str) -> Result<usize, ApiError> {
     tokio::fs::write(&source, html).await?;
     let url = url::Url::from_file_path(&source).map_err(|()| unavailable())?;
     let output = timeout(
-        RENDER_TIMEOUT,
+        render_timeout(),
         Command::new(executable)
             .args([
                 "--headless",
