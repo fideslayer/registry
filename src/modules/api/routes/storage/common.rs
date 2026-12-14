@@ -9,8 +9,8 @@ use crate::modules::api::{
 
 /// Defines the `ENTITY_VERSIONS` internal constant.
 pub(super) const ENTITY_VERSIONS: &str = "entity_versions";
-/// Defines the `FLOWS` internal constant.
-pub(super) const FLOWS: &str = "flows";
+/// The Flows table, named once for the raw JSON filter and its typed columns.
+pub(crate) const FLOWS: &str = "flows";
 /// Defines the `RUNS` internal constant.
 pub(super) const RUNS: &str = "runs";
 

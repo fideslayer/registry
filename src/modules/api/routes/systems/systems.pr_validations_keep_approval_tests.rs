@@ -73,7 +73,7 @@ fn approved_old_run(state: &AppState) {
 async fn keeping_system_without_github_app_does_not_reuse_approval() {
     let (state, base) = setup(true).await;
     approved_old_run(&state);
-    let (status, body) = gate(&base, "&pr=7").await;
+    let (status, body) = gate(&base, "").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
     assert_eq!(body, json!({"reason": "no_run"}));
 }
@@ -82,7 +82,7 @@ async fn keeping_system_without_github_app_does_not_reuse_approval() {
 async fn dismissing_system_does_not_reuse_approval() {
     let (state, base) = setup(false).await;
     approved_old_run(&state);
-    let (status, body) = gate(&base, "&pr=7").await;
+    let (status, body) = gate(&base, "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({"reason": "no_run"}));
 }

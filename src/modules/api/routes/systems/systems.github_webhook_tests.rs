@@ -5,7 +5,6 @@ use crate::modules::api::service::github_app_webhook_delivery::PullTarget;
 use crate::modules::api::service::github_app_webhook_target::check_body_for;
 use crate::modules::api::service::systems_service::system_github_repository::load_links_by_repository_id;
 use reqwest::{Method, StatusCode};
-
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
 /// Saves one more System in this test's database and returns its id.
@@ -21,7 +20,6 @@ fn extra_system(state: &AppState, id: &str) -> String {
     save_system_for_test(state, &system).expect("system");
     id.to_string()
 }
-
 #[tokio::test(flavor = "multi_thread")]
 async fn only_active_links_to_the_repository_are_counted() {
     let (state, base) = fixture().await;
@@ -63,7 +61,8 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
     assert_eq!(repository_id, 880_201);
     assert_eq!(body["name"], "validation");
     assert_eq!(body["output"]["title"], "FidesLayer: no run");
-    assert_eq!(body["details_url"], "https://app.example.com");
+    let details = format!("https://app.example.com/systems/{system}/runs");
+    assert_eq!(body["details_url"], details);
     assert_eq!(
         body["output"]["summary"],
         format!("No FidesLayer run checked this commit yet (owner/linked@{SHA}). An AI agent must run the matching FidesLayer flows on this pull request.\nThis System lets the agent's own run approve this pull request; no person needs to approve.")

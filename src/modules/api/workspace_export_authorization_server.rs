@@ -1,11 +1,16 @@
-/// Spins up a stub Auth Service that only authorizes access to `system_id` `...0001`.
-async fn spawn_workspace_export_auth_server() -> (tokio::task::JoinHandle<()>, std::net::SocketAddr)
-{
+use axum::{
+    routing::{get, post},
+    Json, Router,
+};
+
+/// Starts an authorization service that permits only the Checkout system export.
+pub(super) async fn start_workspace_export_authorization_server(
+) -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("auth listener");
-    let auth_address = listener.local_addr().expect("auth address");
-    let auth_server = tokio::spawn(async move {
+    let address = listener.local_addr().expect("auth address");
+    let server = tokio::spawn(async move {
         axum::serve(
             listener,
             Router::new()
@@ -26,5 +31,5 @@ async fn spawn_workspace_export_auth_server() -> (tokio::task::JoinHandle<()>, s
         .await
         .expect("auth service");
     });
-    (auth_server, auth_address)
+    (address, server)
 }

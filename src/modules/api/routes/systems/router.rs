@@ -8,7 +8,9 @@ use axum::{
 use crate::modules::api::service::{
     create_system, delete_system, get_system, list_system_members, list_systems,
     remove_system_member,
-    systems_service::pr_validations::{get_pr_validation, record_not_applicable},
+    systems_service::pr_validations::{
+        get_not_applicable, get_pr_validation, record_not_applicable,
+    },
     systems_service::system_github_repository::{
         get_system_github_repository, link_system_github_repository,
         unlink_system_github_repository,
@@ -36,7 +38,7 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         )
         .route(
             "/systems/{system_id}/pr-validations/not-applicable",
-            post(record_not_applicable),
+            post(record_not_applicable).get(get_not_applicable),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
         .route(
