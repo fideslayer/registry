@@ -1,5 +1,6 @@
 use axum::http::HeaderMap;
 use serde_json::Value;
+use tracing::{field::Empty, Span};
 
 use crate::modules::api::service::{
     systems_route::UpdateSystemRequest, systems_service, AppState,
@@ -12,6 +13,10 @@ use super::McpError;
 /// Handles the System MCP tools with the caller's signed gateway headers.
 ///
 /// Returns `None` for any other tool name so the caller falls through.
+#[tracing::instrument(
+    skip_all,
+    fields(tool = %name, otel.status_code = Empty, otel.status_description = Empty)
+)]
 pub(crate) async fn systems_tool_call(
     state: &AppState,
     headers: &HeaderMap,
@@ -24,6 +29,12 @@ pub(crate) async fn systems_tool_call(
         "update_system" => update_system(state, headers, args).await,
         _ => return None,
     };
+    if let Err(error) = &content {
+        let span = Span::current();
+        span.record("otel.status_code", "ERROR");
+        span.record("otel.status_description", error.message.as_str());
+        tracing::error!(tool = name, code = error.code, "System MCP tool failed");
+    }
     Some(content.map(|json| serde_json::json!({ "content": [{ "type": "json", "json": json }] })))
 }
 

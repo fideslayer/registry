@@ -62,7 +62,7 @@ pub(crate) mod mcp_tool_catalog;
 #[path = "routes/mcp/mcp.tool_contracts.rs"]
 /// Defines MCP tool descriptors and request JSON Schemas.
 mod mcp_tool_contracts;
-#[path = "routes/mcp/mcp.tools.systems.rs"]
+#[path = "routes/mcp/systems/mcp.tools.systems.rs"]
 /// Handles the System MCP tools.
 pub(crate) mod mcp_tools_systems;
 #[path = "routes/mcp/mcp.tools.submit_result.rs"]

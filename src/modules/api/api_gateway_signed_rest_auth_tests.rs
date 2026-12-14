@@ -25,7 +25,7 @@ include!("api_gateway_signed_rest_auth_update_system_credential_tests.rs");
 include!("api_gateway_signed_rest_auth_scope_create_tests.rs");
 include!("api_gateway_signed_rest_auth_scope_update_tests.rs");
 include!("api_gateway_signed_rest_auth_enforcement_update_tests.rs");
-include!("api_mcp_system_tools_tests.rs");
+include!("mcp_system_tools/tests.rs");
 include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");
 include!("api_gateway_signed_rest_auth_origin_tests.rs");
