@@ -66,10 +66,10 @@ async fn mcp_github_repository_link_reads_back_and_unlinks() {
     .expect("seed system");
     let headers = signed_gateway_headers(GATEWAY_SECRET, "gw-mcp-repo-1", "workspace-main", now(), "mcpr1");
     let tool = |name: &'static str, args: serde_json::Value| {
-        let state = &state;
-        let headers = &headers;
+        let st = &state;
+        let hd = &headers;
         async move {
-            crate::modules::api::service::mcp_tools_systems::systems_tool_call(state, headers, name, &args)
+            crate::modules::api::service::mcp_tools_systems::systems_tool_call(st, hd, name, &args)
                 .await
                 .expect("system tool")
         }

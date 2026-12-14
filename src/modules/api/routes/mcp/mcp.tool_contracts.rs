@@ -27,9 +27,8 @@ fn input_schema(name: &str) -> serde_json::Value {
             vec!["run_id"]
         }
         "get_flow" | "create_run_for_flow" => vec!["flow_id"],
-        "get_system" => vec!["system_id"],
         "update_system" => vec!["system_id", "name"],
-        "get_system_github_repository" | "unlink_system_github_repository" => vec!["system_id"],
+        "get_system" | "get_system_github_repository" | "unlink_system_github_repository" => vec!["system_id"],
         "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
@@ -61,7 +60,6 @@ fn input_schema(name: &str) -> serde_json::Value {
         }),
         "submit_run_result" => submit_run_result::properties(),
         "list_systems" => json!({ "workspace_id": { "type": "string" } }),
-        "get_system" => json!({ "system_id": { "type": "string" } }),
         "update_system" => json!({
             "system_id": { "type": "string" },
             "name": { "type": "string" },
@@ -69,7 +67,7 @@ fn input_schema(name: &str) -> serde_json::Value {
             "pr_gate_approval": { "type": "string", "enum": ["agent_result"] },
             "approval_scope": { "type": "string", "enum": ["head_commit", "pull_request"] }
         }),
-        "get_system_github_repository" | "unlink_system_github_repository" => json!({ "system_id": { "type": "string" } }),
+        "get_system" | "get_system_github_repository" | "unlink_system_github_repository" => json!({ "system_id": { "type": "string" } }),
         "link_system_github_repository" => json!({
             "system_id": { "type": "string" },
             "repository_id": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" },
