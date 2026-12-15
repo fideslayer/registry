@@ -3,14 +3,14 @@ use std::time::Duration;
 
 use tracing::Instrument;
 
-use super::github_app_auth::{GithubAppConfig, github_app_config};
+use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::{FailureKind, lookup_outcome, record_failure, run_publish_span};
+use super::github_app_check_span::{lookup_outcome, record_failure, run_publish_span, FailureKind};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
-use crate::modules::api::service::AppState;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
+use crate::modules::api::service::AppState;
 
 /// Returns the linked repository name and id, only when the Run names the linked repository id.
 /// The name comes from the System link, never from the Run request.

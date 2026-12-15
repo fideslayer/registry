@@ -1,4 +1,4 @@
-use super::{FailureKind, lookup_outcome, record_failure, require_app_config};
+use super::{lookup_outcome, record_failure, require_app_config, FailureKind};
 use std::sync::{Arc, Mutex};
 
 /// Log writer that keeps the output in memory, so a test can read it.

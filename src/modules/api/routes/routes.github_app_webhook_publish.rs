@@ -3,10 +3,10 @@ use std::time::Duration;
 
 use tracing::Instrument;
 
-use super::github_app_auth::{GithubAppConfig, github_app_config};
+use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_lock::check_post_lock;
 use super::github_app_check_span::{
-    FailureKind, lookup_outcome, record_failure, require_app_config,
+    lookup_outcome, record_failure, require_app_config, FailureKind,
 };
 use super::github_app_http::{app_jwt, post_check_body};
 use super::github_app_webhook_delivery::PullTarget;

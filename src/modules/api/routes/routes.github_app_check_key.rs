@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::github_app_check_span::{FailureKind, lookup_outcome};
+use super::github_app_check_span::{lookup_outcome, FailureKind};
 use crate::modules::api::service::AppState;
 
 /// The repository id and head sha of a Run's check, read without the verdict. `Ok(None)` when the
