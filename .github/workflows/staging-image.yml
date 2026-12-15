@@ -5,8 +5,7 @@ name: Staging image
 # infrastructure repository's GCP staging workflow deploys the develop tag.
 
 # GitHub Actions only builds and publishes images here; it does not run
-# tests or lints. Those run locally in the pre-push hook before code
-# reaches GitHub.
+# tests or lints. Those run in the checks workflow on the pull request.
 
 on:
   push:

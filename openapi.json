@@ -4426,7 +4426,7 @@
               "string",
               "null"
             ],
-            "description": "The reviewer's name for `person`, or the client name for `agent`; null when not sent."
+            "description": "The reviewer's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "reviewed_via": {
             "type": [
@@ -4447,7 +4447,7 @@
               "string",
               "null"
             ],
-            "description": "The starter's name for `person`, or the client name for `agent`; null when not sent."
+            "description": "The starter's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "started_via": {
             "type": [

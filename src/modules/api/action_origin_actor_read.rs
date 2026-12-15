@@ -13,7 +13,7 @@ pub(crate) struct RecordActor {
     pub(crate) subject: String,
     /// `person`, `agent`, or `None` when the channel is unknown.
     pub(crate) via: Option<&'static str>,
-    /// The person's name for `person`, the client name for `agent`; null otherwise.
+    /// The person's name for `person`, the fixed label `Third-party MCP client` for `agent`; null otherwise.
     pub(crate) display_name: Option<String>,
 }
 

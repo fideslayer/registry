@@ -11,13 +11,13 @@ pub(crate) struct RunActorFields {
     pub(crate) started_by: Option<String>,
     /// `person` or `agent`; null when the start channel is unknown.
     pub(crate) started_via: Option<String>,
-    /// The starter's name for `person`, or the client name for `agent`; null when not sent.
+    /// The starter's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent.
     pub(crate) started_display_name: Option<String>,
     /// Stable user id that recorded the review.
     pub(crate) reviewed_by: Option<String>,
     /// `person` or `agent`; null when the review channel is unknown.
     pub(crate) reviewed_via: Option<String>,
-    /// The reviewer's name for `person`, or the client name for `agent`; null when not sent.
+    /// The reviewer's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent.
     pub(crate) reviewed_display_name: Option<String>,
 }
 
