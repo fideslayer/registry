@@ -57,9 +57,9 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # The trusted digest comes from the staging-image run of a develop
-      # commit with main's exact tree, on a develop push: GitHub sets the
-      # run's branch, event and workflow path, and only that run can hold its
-      # artifact. The GHCR tag is never trusted.
+      # commit with main's exact tree, started by a successful develop push of
+      # checks: GitHub sets the run's branch, event and workflow path, and the
+      # artifact name holds the tested commit. The GHCR tag is never trusted.
       - name: Find the develop commit and its staging digest
         id: staging
         env:
@@ -76,15 +76,19 @@ jobs:
           commit=""
           run_id=""
           for c in $candidates; do
-            run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/staging-image.yml/runs?head_sha=$c&branch=develop&event=push&status=success" \
-              --jq '[.workflow_runs[] | select(.path == ".github/workflows/staging-image.yml")][0].id // empty')"
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=staging-digest-$c" \
+              --jq '.artifacts[] | select(.expired | not) | .workflow_run.id'); do
+              run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" \
+                --jq 'select(.path == ".github/workflows/staging-image.yml" and .event == "workflow_run" and .head_branch == "develop" and .conclusion == "success") | .id')"
+              if [ -n "$run_id" ]; then break; fi
+            done
             if [ -n "$run_id" ]; then commit="$c"; break; fi
           done
           if [ -z "$run_id" ]; then
             echo "::error::No develop commit with tree $tree has a successful staging-image run"
             exit 1
           fi
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name staging-digest --dir "$RUNNER_TEMP/staging"
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name "staging-digest-$commit" --dir "$RUNNER_TEMP/staging"
           digest="$(tr -d '[:space:]' < "$RUNNER_TEMP/staging/staging-digest.txt")"
           if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
             echo "::error::Staging run $run_id recorded no valid digest"

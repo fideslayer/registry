@@ -1,7 +1,7 @@
 # Runs on the nixos runner. Fast checks gate each PR to develop (the pre-push hook already ran
 # the tests locally). The tests run on each push to develop, on each PR to main (promotion:
 # nothing reaches prod without the full run), nightly and by hand. A push run that fails
-# opens or updates one "develop tests failing" issue.
+# (or nightly or manual run) that fails opens or updates one "develop tests failing" issue.
 
 name: checks
 
@@ -114,8 +114,8 @@ jobs:
   # One open issue collects failures of the push-to-develop run.
   notify:
     name: develop tests failing issue
-    needs: tests
-    if: failure() && github.event_name == 'push'
+    needs: [static, tests]
+    if: failure() && github.event_name != 'pull_request'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 5
     permissions:
@@ -126,6 +126,6 @@ jobs:
     steps:
       - run: |
           title='develop tests failing'
-          body="cargo nextest failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          n=$(gh issue list --state open --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          body="$GITHUB_EVENT_NAME run failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
           if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
