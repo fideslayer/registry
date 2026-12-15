@@ -1,0 +1,18 @@
+name: foldercheck
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  foldercheck:
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: tupe12334/foldercheck@fbd118ab5b5f1956046f8a5a607c5e60eedc05b9 # v0.1.1
