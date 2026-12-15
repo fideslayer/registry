@@ -43,6 +43,9 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ("delete_system", "Soft-delete one System by system_id.", true),
     ("get_not_applicable_setting", "Read the workspace not-applicable validation switch: workspace_id.", false),
     ("put_not_applicable_setting", "Turn the workspace not-applicable validation switch on or off (owners only): workspace_id, allow_not_applicable_validation.", true),
+    ("get_pr_validation", "Read the PR gate verdict for a System and commit: system_id, optional sha.", false),
+    ("get_not_applicable", "Read the recorded not-applicable reason: system_id, pr_number, sha.", false),
+    ("record_not_applicable", "Record a not-applicable reason for a PR commit: system_id, pr_number, head_sha, reason (owners turn the workspace switch on first).", true),
     (
         "update_system",
         "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",

@@ -7,6 +7,9 @@ pub(super) fn required(name: &str) -> Vec<&'static str> {
         | "list_system_members" | "delete_system" => vec!["system_id"],
         "update_system" => vec!["system_id", "name"],
         "create_system" => vec!["name", "workspace_id"],
+        "get_pr_validation" => vec!["system_id"],
+        "get_not_applicable" => vec!["system_id", "pr_number", "sha"],
+        "record_not_applicable" => vec!["system_id", "pr_number", "head_sha", "reason"],
         "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
         "upsert_system_member" => vec!["system_id", "user_id", "role"],
         "remove_system_member" => vec!["system_id", "user_id"],
@@ -18,6 +21,18 @@ pub(super) fn required(name: &str) -> Vec<&'static str> {
 pub(super) fn properties(name: &str) -> Value {
     match name {
         "list_systems" => json!({ "workspace_id": { "type": "string" } }),
+        "get_pr_validation" => json!({ "system_id": { "type": "string" }, "sha": { "type": "string" } }),
+        "get_not_applicable" => json!({
+            "system_id": { "type": "string" },
+            "pr_number": { "type": "integer", "minimum": 1 },
+            "sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+        }),
+        "record_not_applicable" => json!({
+            "system_id": { "type": "string" },
+            "pr_number": { "type": "integer", "minimum": 1 },
+            "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "reason": { "type": "string" }
+        }),
         "create_system" => json!({
             "name": { "type": "string" },
             "workspace_id": { "type": "string" },

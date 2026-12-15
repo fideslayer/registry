@@ -44,18 +44,33 @@ pub(crate) async fn get_pr_validation(
     Query(query): Query<PrValidationQuery>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
+    let (status, body) =
+        read_pr_validation(&state, &headers, &system_id, query.sha.as_deref()).await?;
+    Ok((status, Json(body)).into_response())
+}
+
+/// Reads the gate verdict for one commit. Returns the HTTP status and the JSON body.
+pub(crate) async fn read_pr_validation(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    sha: Option<&str>,
+) -> Result<(StatusCode, serde_json::Value), ApiError> {
     let app = github_app_config();
-    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref(), app).await? {
-        Lookup::Found(validation) => return Ok(Json(validation).into_response()),
-        Lookup::NotApplicable(reason) => {
-            let validation = PrValidation::not_applicable(reason);
-            return Ok(Json(validation).into_response());
-        }
-        Lookup::NotLinked { repository } => {
-            json!({"reason": "repository_not_linked", "repository": repository})
-        }
-        Lookup::EnforcementOff => return Ok(Json(enforcement_off_body()).into_response()),
-        Lookup::NoRun => json!({"reason": "no_run"}),
-    };
-    Ok((StatusCode::NOT_FOUND, Json(body)).into_response())
+    let lookup = service::lookup(state, headers, system_id, sha, app).await?;
+    Ok(match lookup {
+        Lookup::Found(validation) => (StatusCode::OK, to_json(&validation)?),
+        Lookup::NotApplicable(reason) => (StatusCode::OK, to_json(&PrValidation::not_applicable(reason))?),
+        Lookup::NotLinked { repository } => (
+            StatusCode::NOT_FOUND,
+            json!({"reason": "repository_not_linked", "repository": repository}),
+        ),
+        Lookup::EnforcementOff => (StatusCode::OK, enforcement_off_body()),
+        Lookup::NoRun => (StatusCode::NOT_FOUND, json!({"reason": "no_run"})),
+    })
+}
+
+/// Serializes a response value. A failure is an internal error, never an empty body.
+fn to_json<T: serde::Serialize>(value: &T) -> Result<serde_json::Value, ApiError> {
+    serde_json::to_value(value).map_err(|error| ApiError::Internal(error.to_string()))
 }

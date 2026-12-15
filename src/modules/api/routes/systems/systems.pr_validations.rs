@@ -12,7 +12,7 @@ mod carry_over;
 mod commit;
 #[path = "systems.pr_validations.controller.rs"]
 /// HTTP handler for the pull request validation verdict.
-mod controller;
+pub(crate) mod controller;
 #[path = "systems.pr_validations.sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
@@ -24,15 +24,15 @@ mod linked_system;
 mod not_applicable_read;
 #[path = "systems.pr_validations.not_applicable.rs"]
 /// Records "not applicable" for one pull request head commit.
-mod not_applicable;
+pub(crate) mod not_applicable;
 #[path = "systems.pr_validations.not_applicable_store.rs"]
 /// Stores a "not applicable" record and sets the check.
 mod not_applicable_store;
 #[path = "systems.pr_validations.not_applicable_types.rs"]
 /// Request and record types of the "not applicable" decision.
-mod not_applicable_types;
+pub(crate) mod not_applicable_types;
 #[path = "systems.pr_validations.not_applicable_view.rs"]
-mod not_applicable_view;
+pub(crate) mod not_applicable_view;
 #[path = "systems.pr_validations.pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
