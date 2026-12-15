@@ -11,7 +11,7 @@ name: Production image
 # The dispatch is skipped while the secret INFRA_DISPATCH_TOKEN is empty.
 
 # GitHub Actions only copies images here; it does not run tests or lints.
-# Those run locally in the pre-push hook before code reaches GitHub.
+# Those run in the checks workflow on the pull request.
 
 on:
   push:
