@@ -44,9 +44,14 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
         attribute(&span, "repository"),
         Some(Value::from("owner/name"))
     );
-    let logged = span
+    let event = span
         .events
         .iter()
-        .any(|event| event.name.contains("lookup failed"));
-    assert!(logged, "the ERROR log is on the span: {:?}", span.events);
+        .find(|event| event.name.contains("lookup failed"))
+        .expect("the ERROR log is on the span");
+    let pr_number = event
+        .attributes
+        .iter()
+        .find(|kv| kv.key.as_str() == "pr_number");
+    assert_eq!(pr_number.map(|kv| kv.value.clone()), Some(Value::I64(7)));
 }

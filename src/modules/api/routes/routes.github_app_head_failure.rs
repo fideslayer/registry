@@ -51,6 +51,8 @@ impl From<String> for HeadFailure {
 /// Records a failed lookup on the current `pull_request_head` span and logs it.
 pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
     let span = Span::current();
+    // i64 like the span field, so the event exports pr_number as a number.
+    let pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX);
     span.record("error.type", failure.class);
     if failure.class == "not_found" {
         tracing::warn!(
