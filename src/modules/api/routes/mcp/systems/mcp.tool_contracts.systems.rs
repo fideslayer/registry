@@ -4,10 +4,9 @@ use serde_json::{json, Value};
 pub(super) fn required(name: &str) -> Vec<&'static str> {
     match name {
         "get_system" | "get_system_github_repository" | "unlink_system_github_repository"
-        | "list_system_members" | "delete_system" => vec!["system_id"],
+        | "list_system_members" | "delete_system" | "get_pr_validation" => vec!["system_id"],
         "update_system" => vec!["system_id", "name"],
         "create_system" => vec!["name", "workspace_id"],
-        "get_pr_validation" => vec!["system_id"],
         "get_not_applicable" => vec!["system_id", "pr_number", "sha"],
         "record_not_applicable" => vec!["system_id", "pr_number", "head_sha", "reason"],
         "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],

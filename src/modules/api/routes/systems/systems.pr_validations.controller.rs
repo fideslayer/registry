@@ -59,8 +59,8 @@ pub(crate) async fn read_pr_validation(
     let app = github_app_config();
     let lookup = service::lookup(state, headers, system_id, sha, app).await?;
     Ok(match lookup {
-        Lookup::Found(validation) => (StatusCode::OK, to_json(&validation)?),
-        Lookup::NotApplicable(reason) => (StatusCode::OK, to_json(&PrValidation::not_applicable(reason))?),
+        Lookup::Found(validation) => (StatusCode::OK, to_json(&validation)),
+        Lookup::NotApplicable(reason) => (StatusCode::OK, to_json(&PrValidation::not_applicable(reason))),
         Lookup::NotLinked { repository } => (
             StatusCode::NOT_FOUND,
             json!({"reason": "repository_not_linked", "repository": repository}),
@@ -71,6 +71,6 @@ pub(crate) async fn read_pr_validation(
 }
 
 /// Serializes a response value. The response types hold only JSON-compatible data.
-fn to_json<T: serde::Serialize>(value: &T) -> Result<serde_json::Value, ApiError> {
-    Ok(serde_json::to_value(value).expect("response types serialize to JSON"))
+fn to_json(value: &impl serde::Serialize) -> serde_json::Value {
+    serde_json::to_value(value).expect("response types serialize to JSON")
 }
