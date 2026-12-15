@@ -12,11 +12,11 @@ pub(crate) fn path_segment(value: &str) -> String {
 fn is_web_app_base(url: &url::Url) -> bool {
     let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
     let scheme_ok = url.scheme() == "https" || (url.scheme() == "http" && local);
-    scheme_ok && url.host_str().is_some() && url.query().is_none() && url.fragment().is_none()
+    scheme_ok && url.host_str().is_some() && url.query().is_none() && url.fragment().is_none() && url.username().is_empty() && url.password().is_none()
 }
 
 /// Keeps `WEB_APP_URL` only when it is an absolute https URL (or http on localhost) with a host and
-/// no query or fragment. Otherwise it is unset.
+/// no query, fragment or credentials. Otherwise it is unset.
 pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     let raw = value?.trim();
     if raw.is_empty() {
@@ -24,7 +24,7 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     }
     if !url::Url::parse(raw).is_ok_and(|url| is_web_app_base(&url)) {
         tracing::warn!(
-            "WEB_APP_URL is not an absolute https URL (or http on localhost) without query or fragment; run links are disabled"
+            "WEB_APP_URL is not an absolute https URL (or http on localhost) without query, fragment or credentials; run links are disabled"
         );
         return None;
     }
