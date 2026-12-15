@@ -22,13 +22,10 @@ mod head_trace_tests;
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
 mod keep_approval_tests;
-<<<<<<< HEAD
 #[path = "systems.pr_republish_tests.rs"]
 mod pr_republish_tests;
-=======
 #[path = "systems.pr_validations_pull_request_tests.rs"]
 mod pull_request_tests;
->>>>>>> origin/develop
 #[path = "systems.pr_validations_token_cache_tests.rs"]
 mod token_cache_tests;
 #[path = "systems.pr_validations_web_app_url_tests.rs"]
