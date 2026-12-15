@@ -1,10 +1,10 @@
 //! Fake GitHub REST API for the App pull request head lookup. The key is a throwaway test key.
 use std::sync::{Arc, Mutex};
 
-use axum::{extract::Request, http::StatusCode, Json, Router};
-use serde_json::{json, Value};
+use axum::{extract::Request, http::StatusCode, Router};
 
 use super::github_key::TEST_APP_KEY;
+use super::github_routes::github_route;
 use crate::modules::api::service::github_app_auth::GithubAppConfig;
 
 /// Starts a fake GitHub API. `head` is the PR head it reports, or `None` to fail that call.
@@ -24,6 +24,30 @@ pub(super) async fn github_app_expiring(
     head: Option<&'static str>,
     expires_at: String,
 ) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
+    serve(
+        head,
+        expires_at,
+        [StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR],
+    )
+    .await
+}
+
+/// Starts a fake GitHub whose `access_tokens` call answers `token` and whose pulls call answers `pull`.
+pub(super) async fn github_app_failing(
+    token: StatusCode,
+    pull: StatusCode,
+) -> &'static GithubAppConfig {
+    serve(None, "2099-01-01T00:00:00Z".to_string(), [token, pull])
+        .await
+        .0
+}
+
+/// Serves the fake GitHub; `statuses` are the `access_tokens` answer and the failed pulls answer.
+async fn serve(
+    head: Option<&'static str>,
+    expires_at: String,
+    statuses: [StatusCode; 2],
+) -> (&'static GithubAppConfig, Arc<Mutex<Vec<String>>>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -38,7 +62,7 @@ pub(super) async fn github_app_expiring(
                 .get("traceparent")
                 .map_or("missing", |value| value.to_str().unwrap_or_default());
             kept.lock().unwrap().push(traceparent.to_string());
-            github_route(&request, head, &expires_at)
+            github_route(&request, head, &expires_at, statuses)
         }
     });
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
@@ -48,35 +72,4 @@ pub(super) async fn github_app_expiring(
         api_url: format!("http://{address}"),
     }));
     (app, seen)
-}
-
-/// Answers the installation, token and pull request routes that the head lookup calls.
-fn github_route(
-    request: &Request,
-    head: Option<&str>,
-    expires_at: &str,
-) -> (StatusCode, Json<Value>) {
-    let path = request.uri().path();
-    if path.ends_with("/installation") {
-        return (StatusCode::OK, Json(json!({"id": 9})));
-    }
-    if path == "/app/installations/9/access_tokens" {
-        return (
-            StatusCode::OK,
-            Json(json!({"token": "installation-token", "expires_at": expires_at})),
-        );
-    }
-    let authorized = request
-        .headers()
-        .get("authorization")
-        .is_some_and(|value| value == "Bearer installation-token");
-    match head {
-        Some(sha) if path.contains("/pulls/7") && authorized => {
-            (StatusCode::OK, Json(json!({"head": {"sha": sha}})))
-        }
-        _ => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({"message": "unavailable"})),
-        ),
-    }
 }

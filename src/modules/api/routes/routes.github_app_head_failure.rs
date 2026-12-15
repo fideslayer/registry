@@ -6,7 +6,7 @@ use super::github_app_error::GithubError;
 pub(crate) struct HeadFailure {
     /// `permission_missing`, `not_found` or `github_error`.
     pub(crate) class: &'static str,
-    /// The raw error text.
+    /// The raw error text; logged once in the event, never put on the span.
     pub(crate) message: String,
 }
 
@@ -51,13 +51,33 @@ impl From<String> for HeadFailure {
 /// Records a failed lookup on the current `pull_request_head` span and logs it.
 pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
     let span = Span::current();
+    // i64 like the span field, so the event exports pr_number as a number.
+    let pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX);
     span.record("error.type", failure.class);
+    if failure.class == "not_found" {
+        tracing::warn!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub pull request head not found (App not installed on the repository, or no such pull request); the approval does not carry over"
+        );
+        return;
+    }
     span.record("otel.status_code", "ERROR");
-    span.record("otel.status_description", failure.message.as_str());
-    tracing::error!(
-        repository,
-        pr_number,
-        error = %failure.message,
-        "GitHub pull request head lookup failed; the approval does not carry over"
-    );
+    span.record("otel.status_description", failure.class);
+    if failure.class == "permission_missing" {
+        tracing::error!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub App lacks the `pull_requests: read` permission; approval carry-over is off until it is granted"
+        );
+    } else {
+        tracing::error!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub pull request head lookup failed; the approval does not carry over"
+        );
+    }
 }

@@ -8,11 +8,6 @@ use super::github_app_token::installation_token;
 
 /// Returns the head commit of a pull request, read through the GitHub App.
 /// `None` when the App is off or any GitHub call fails, so no approval carries over.
-// pr_number as i64: tracing-opentelemetry exports unsigned fields as strings, breaking numeric TraceQL.
-#[tracing::instrument(
-    skip_all,
-    fields(repository = %repository, pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX), error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
-)]
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -20,7 +15,24 @@ pub(crate) async fn pull_request_head(
     repository_id: &str,
     pr_number: u64,
 ) -> Option<String> {
-    let app = app?;
+    // The App check comes before the span, so an App that is off exports no empty span.
+    traced_head(client, app?, repository, repository_id, pr_number).await
+}
+
+/// Reads the head inside the `pull_request_head` span and records a failure on it.
+// pr_number as i64: tracing-opentelemetry exports unsigned fields as strings, breaking numeric TraceQL.
+#[tracing::instrument(
+    name = "pull_request_head",
+    skip_all,
+    fields(repository = %repository, pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX), error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
+)]
+async fn traced_head(
+    client: &reqwest::Client,
+    app: &GithubAppConfig,
+    repository: &str,
+    repository_id: &str,
+    pr_number: u64,
+) -> Option<String> {
     match fetch_head(client, app, repository, repository_id, pr_number).await {
         Ok(head) => Some(head),
         Err(failure) => {
