@@ -22,6 +22,10 @@ pub(crate) mod action_origin;
 #[path = "routes/runs/runs.crud.response.rs"]
 pub(crate) mod run_response;
 
+/// The fixed label shown for an MCP client in place of its own name.
+#[path = "action_origin_client_label.rs"]
+pub(crate) mod action_origin_client_label;
+
 /// Maps verified gateway principals to write origins.
 #[path = "action_origin_principal.rs"]
 pub(crate) mod action_origin_principal;

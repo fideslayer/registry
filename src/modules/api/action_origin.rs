@@ -16,10 +16,6 @@ pub(crate) struct WriteOrigin {
     pub(crate) names: ActorNames,
 }
 
-/// What an MCP client is called wherever a person sees it. A dynamically registered client picks its own
-/// `client_name`, so that name is never stored or shown.
-pub(crate) const THIRD_PARTY_MCP_CLIENT_LABEL: &str = "Third-party MCP client";
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 /// Display text for who acted and which client acted. Null when the context did not carry it.
 pub(crate) struct ActorNames {
@@ -27,15 +23,6 @@ pub(crate) struct ActorNames {
     pub(crate) subject: Option<String>,
     /// The fixed client label, for an agent. Never the client's own name.
     pub(crate) client: Option<String>,
-}
-
-impl ActorNames {
-    /// The client text that is stored: the fixed label whenever a client name came with the write.
-    pub(crate) fn client_label(&self) -> Option<String> {
-        self.client
-            .as_ref()
-            .map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string())
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
