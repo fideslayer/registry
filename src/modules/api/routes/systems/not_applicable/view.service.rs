@@ -4,7 +4,9 @@ use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
     ApiError, AppState,
 };
-use crate::modules::api::service::systems_service::{load_link, load_system};
+use crate::modules::api::service::systems_service::{
+    load_system, system_github_repository::load_link,
+};
 use crate::modules::api::service::systems_service::pr_validations::{
     head_sha::valid_head_sha, not_applicable_read::not_applicable_for,
     not_applicable_view::NotApplicableView,

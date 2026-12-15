@@ -10,7 +10,9 @@ use crate::modules::api::service::systems_service::pr_validations::{
     not_applicable_store::{publish, store},
     not_applicable_types::{checked_request, NotApplicableRecord, NotApplicableRequest},
 };
-use crate::modules::api::service::systems_service::{load_link, load_system};
+use crate::modules::api::service::systems_service::{
+    load_system, system_github_repository::load_link,
+};
 use crate::modules::api::service::settings_route::validation_store::load_switch;
 
 /// Records one "not applicable" decision for a pull request commit, with the REST rules.

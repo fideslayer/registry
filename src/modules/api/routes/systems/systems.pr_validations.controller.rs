@@ -70,7 +70,7 @@ pub(crate) async fn read_pr_validation(
     })
 }
 
-/// Serializes a response value. A failure is an internal error, never an empty body.
+/// Serializes a response value. The response types hold only JSON-compatible data.
 fn to_json<T: serde::Serialize>(value: &T) -> Result<serde_json::Value, ApiError> {
-    serde_json::to_value(value).map_err(|error| ApiError::Internal(error.to_string()))
+    Ok(serde_json::to_value(value).expect("response types serialize to JSON"))
 }
