@@ -10,6 +10,7 @@ fn web_app_base_rejects_a_query_or_fragment() {
 fn web_app_base_accepts_http_on_localhost_only() {
     assert_eq!(web_app_base(Some("http://localhost:5173")), Some("http://localhost:5173".to_string()));
     assert_eq!(web_app_base(Some("http://127.0.0.1:5173")), Some("http://127.0.0.1:5173".to_string()));
+    assert_eq!(web_app_base(Some("http://[::1]:5173")), Some("http://[::1]:5173".to_string()));
     assert_eq!(web_app_base(Some("http://app.example.com")), None);
 }
 

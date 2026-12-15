@@ -32,5 +32,5 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
 }
 
 #[cfg(test)]
-#[path = "routes.web_app_base_tests.rs"]
+#[path = "web_app_base_tests.rs"]
 mod tests;

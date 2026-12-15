@@ -61,7 +61,7 @@ pub(crate) fn system_runs_page_url(base: Option<&str>, system_id: &str) -> Optio
     home_page_url(base).map(|base| format!("{base}/systems/{system_id}/runs"))
 }
 
-#[path = "routes.web_app_base.rs"]
+#[path = "web_app_base/web_app_base.rs"]
 /// Validates the `WEB_APP_URL` setting and encodes link path segments.
 mod base;
 pub(crate) use base::{path_segment, web_app_base};

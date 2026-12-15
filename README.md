@@ -113,7 +113,7 @@ The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{wor
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
 
-`WEB_APP_URL` is the web app base, for example `https://app.fideslayer.com`. Registry uses it to build the run, verdict and System links in `report_url` and in GitHub check runs. It must be an absolute `https` URL (`http` is accepted on `localhost` and `127.0.0.1` for development) with no query or fragment. Any other value is ignored and links are off.
+`WEB_APP_URL` is the web app base, for example `https://app.fideslayer.com`. Registry uses it to build the run, verdict and System links in `report_url` and in GitHub check runs. It must be an absolute `https` URL (`http` is accepted on `localhost`, `127.0.0.1` and `[::1]` for development) with no query or fragment. Any other value is ignored and links are off.
 
 ## Workspace transfers
 
