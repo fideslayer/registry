@@ -42,7 +42,7 @@ fn cors_allowed_origins_reject_paths_and_non_http_schemes() {
         "https://@app.fideslayer.com",
         "https://user:pw@app.fideslayer.com",
         "https://app.fideslayer.com\\@evil.example",
-        "https://app.fideslayer.com\t",
+        "https://app.fidesl\tayer.com",
         "https://app.fideslayer .com",
         "https://app%2Efideslayer.com",
         "app.fideslayer.com",
