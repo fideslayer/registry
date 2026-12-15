@@ -1,4 +1,4 @@
-use super::{record_failure, require_app_config, FailureKind};
+use super::{lookup_outcome, record_failure, require_app_config, FailureKind};
 use std::sync::{Arc, Mutex};
 
 /// Log writer that keeps the output in memory, so a test can read it.
@@ -68,6 +68,10 @@ fn each_failure_kind_has_its_own_message() {
             FailureKind::Lookup,
             "GitHub App check database lookup failed",
         ),
+        (
+            FailureKind::Task,
+            "GitHub App check lookup task panicked or was cancelled",
+        ),
         (FailureKind::Post, "GitHub App check run post failed"),
         (
             FailureKind::Timeout,
@@ -84,4 +88,22 @@ fn each_failure_kind_has_its_own_message() {
 fn present_config_passes_through() {
     let span = tracing::Span::none();
     assert_eq!(require_app_config(Some(7), &span), Some(7));
+}
+
+#[tokio::test]
+async fn lookup_outcome_tags_a_failed_read_and_a_failed_task_apart() {
+    let ok = tokio::spawn(async { Ok::<_, String>(1) }).await;
+    assert_eq!(lookup_outcome(ok), Ok(1));
+    let failed_read = tokio::spawn(async { Err::<u8, _>("db down".to_string()) }).await;
+    assert_eq!(
+        lookup_outcome(failed_read),
+        Err((FailureKind::Lookup, "db down".to_string()))
+    );
+    let task = tokio::spawn(std::future::pending::<Result<u8, String>>());
+    task.abort();
+    let cancelled = task.await;
+    assert_eq!(
+        lookup_outcome(cancelled).map_err(|(kind, _)| kind),
+        Err(FailureKind::Task)
+    );
 }

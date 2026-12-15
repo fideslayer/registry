@@ -6,7 +6,7 @@ use tracing::Instrument;
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::{record_failure, run_publish_span, FailureKind};
+use super::github_app_check_span::{lookup_outcome, record_failure, run_publish_span, FailureKind};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
@@ -33,10 +33,9 @@ async fn publish_locked(
 ) -> Result<(), (FailureKind, String)> {
     let db_state = Arc::clone(state);
     let db_run_id = run_id.to_string();
-    let check = tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id))
-        .await
-        .map_err(|error| (FailureKind::Lookup, error.to_string()))?
-        .map_err(|error| (FailureKind::Lookup, error.to_string()))?;
+    let check = lookup_outcome(
+        tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id)).await,
+    )?;
     let Some(check) = check else {
         return Ok(());
     };
@@ -62,7 +61,7 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
         let key = match run_commit(&state, &run_id).await {
             Ok(Some(key)) => key,
             Ok(None) => return,
-            Err(error) => return record_failure(&failure, FailureKind::Lookup, &error),
+            Err((kind, error)) => return record_failure(&failure, kind, &error),
         };
         failure.record("repository_id", key.0.as_str());
         failure.record("sha", key.1.as_str());
