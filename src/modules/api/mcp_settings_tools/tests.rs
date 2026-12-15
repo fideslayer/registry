@@ -47,6 +47,19 @@ async fn mcp_environment_settings_read_back_after_update() {
     .expect("settings tool")
     .expect("authorized read");
     assert!(read["content"][0]["json"]["settings"]["environments"].is_array());
+    assert!(read["content"][0]["json"]["settings"]["environments"]
+        .to_string()
+        .contains("\"prod\""));
+
+    let missing = crate::modules::api::service::mcp_tools_settings::settings_tool_call(
+        st,
+        hd,
+        "update_environment_settings",
+        &serde_json::json!({ "workspace_id": "workspace-main" }),
+    )
+    .await
+    .expect("settings tool");
+    assert!(missing.is_err(), "an update without environments must be refused");
     server.abort();
     drop_state(state);
 }

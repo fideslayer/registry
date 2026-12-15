@@ -45,6 +45,9 @@ async fn get_environments(state: &AppState, headers: &HeaderMap, args: &Value) -
 
 /// Replaces the environment settings of one workspace. Owner rules apply, as in REST.
 async fn update_environments(state: &AppState, headers: &HeaderMap, args: &Value) -> Result<Value, McpError> {
+    if !args.get("environments").is_some_and(Value::is_array) {
+        return Err(mcp_error(-32602, "environments is required and must be an array"));
+    }
     let settings: EnvironmentSettings = serde_json::from_value(args.clone())
         .map_err(|error| mcp_error(-32602, &error.to_string()))?;
     let saved = settings_service::replace_environment_settings(
