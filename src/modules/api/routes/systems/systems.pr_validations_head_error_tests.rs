@@ -4,7 +4,7 @@ use opentelemetry::trace::Status;
 use opentelemetry::Value;
 
 use super::github_mock::github_app_failing;
-use super::head_span_capture::{attribute, traced_lookup};
+use super::head_span_capture::{attribute, has_event, traced_lookup};
 
 #[tokio::test]
 async fn missing_pull_requests_permission_is_an_error() {
@@ -17,6 +17,11 @@ async fn missing_pull_requests_permission_is_an_error() {
         Some(Value::from("permission_missing"))
     );
     assert_ne!(span.status, Status::Unset);
+    assert!(
+        has_event(&span, "ERROR", "`pull_requests: read`"),
+        "{:?}",
+        span.events
+    );
 }
 
 #[tokio::test]

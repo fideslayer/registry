@@ -54,10 +54,19 @@ pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
     span.record("error.type", failure.class);
     span.record("otel.status_code", "ERROR");
     span.record("otel.status_description", failure.message.as_str());
-    tracing::error!(
-        repository,
-        pr_number,
-        error = %failure.message,
-        "GitHub pull request head lookup failed; the approval does not carry over"
-    );
+    if failure.class == "permission_missing" {
+        tracing::error!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub App lacks the `pull_requests: read` permission; approval carry-over is off until it is granted"
+        );
+    } else {
+        tracing::error!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "GitHub pull request head lookup failed; the approval does not carry over"
+        );
+    }
 }
