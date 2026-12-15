@@ -38,3 +38,13 @@ pub struct RunUsage {
     #[schema(minimum = 0)]
     pub(crate) tokens: Option<i64>,
 }
+
+impl RunUsage {
+    /// Returns true when every reported counter is zero or more.
+    pub(crate) fn has_only_counts(&self) -> bool {
+        [self.tool_calls, self.tokens]
+            .into_iter()
+            .flatten()
+            .all(|count| count >= 0)
+    }
+}

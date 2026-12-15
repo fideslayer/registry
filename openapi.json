@@ -5030,6 +5030,17 @@
               "$ref": "#/components/schemas/RunStepResult"
             },
             "description": "Step results produced by the local agent."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunUsage",
+                "description": "Optional usage the local agent self-reports for this Run."
+              }
+            ]
           }
         }
       },
