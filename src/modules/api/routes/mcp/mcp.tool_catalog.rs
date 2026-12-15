@@ -26,7 +26,7 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ("stop_run", "Stop a running run by run_id.", true),
     (
         "submit_run_result",
-        "Submit the per-step result of a local_agent Run by run_id.",
+        "Submit the per-step result of a local_agent Run by run_id. Optional usage: {tool_calls, tokens} self-reported counts, zero or more; send it so the run shows its usage.",
         true,
     ),
     (

@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use jiff::{SignedDuration, Timestamp};
 use serde_json::{json, Value};
 
+use super::github_app_error::GithubError;
 use super::github_app_http::send_json;
 
 /// (`api_url`, `repository_id`, permissions JSON) to (token, `expires_at`).
@@ -32,7 +33,7 @@ pub(crate) async fn installation_token(
     repository: &str,
     repository_id: u64,
     permissions: Value,
-) -> Result<String, String> {
+) -> Result<String, GithubError> {
     let key = (api_url.to_string(), repository_id, permissions.to_string());
     let now = Timestamp::now();
     let cached = tokens()
