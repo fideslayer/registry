@@ -15,6 +15,10 @@ use read_update::{get_system, list_systems, update_system};
 /// Handles the GitHub repository link MCP tools.
 mod github_repository;
 
+#[path = "mcp.tools.systems.lifecycle.rs"]
+/// Handles the System create and delete MCP tools.
+mod lifecycle;
+
 #[path = "mcp.tools.systems.members.rs"]
 /// Handles the System member MCP tools.
 mod members;
@@ -57,5 +61,8 @@ async fn family_call(
     if let Some(content) = github_repository::call(state, headers, name, args).await {
         return Some(content);
     }
-    members::call(state, headers, name, args).await
+    if let Some(content) = members::call(state, headers, name, args).await {
+        return Some(content);
+    }
+    lifecycle::call(state, headers, name, args).await
 }

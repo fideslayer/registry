@@ -28,6 +28,7 @@ include!("api_gateway_signed_rest_auth_enforcement_update_tests.rs");
 include!("mcp_system_tools/tests.rs");
 include!("mcp_system_tools/github_repository_tests.rs");
 include!("mcp_settings_tools/tests.rs");
+include!("mcp_system_tools/lifecycle_tests.rs");
 include!("api_gateway_signed_rest_auth_scope_invalid_tests.rs");
 include!("api_gateway_signed_rest_auth_run_result_tests.rs");
 include!("api_gateway_signed_rest_auth_origin_tests.rs");

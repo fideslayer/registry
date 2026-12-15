@@ -6,6 +6,8 @@ pub(super) fn required(name: &str) -> Vec<&'static str> {
         "get_system" | "get_system_github_repository" | "unlink_system_github_repository"
         | "list_system_members" => vec!["system_id"],
         "update_system" => vec!["system_id", "name"],
+        "create_system" => vec!["name", "workspace_id"],
+        "delete_system" => vec!["system_id"],
         "link_system_github_repository" => vec!["system_id", "repository_id", "repository"],
         "upsert_system_member" => vec!["system_id", "user_id", "role"],
         "remove_system_member" => vec!["system_id", "user_id"],
@@ -17,6 +19,12 @@ pub(super) fn required(name: &str) -> Vec<&'static str> {
 pub(super) fn properties(name: &str) -> Value {
     match name {
         "list_systems" => json!({ "workspace_id": { "type": "string" } }),
+        "create_system" => json!({
+            "name": { "type": "string" },
+            "workspace_id": { "type": "string" },
+            "approval_scope": { "type": "string", "enum": ["head_commit", "pull_request"] }
+        }),
+        "delete_system" => json!({ "system_id": { "type": "string" } }),
         "get_system" | "get_system_github_repository" | "unlink_system_github_repository"
         | "list_system_members" => json!({ "system_id": { "type": "string" } }),
         "remove_system_member" => json!({
