@@ -7,6 +7,7 @@ fn context(repository_id: &str, pr_number: u64, head_sha: &str) -> RunGithubCont
         repository: "owner/name".to_string(),
         pr_number,
         head_sha: head_sha.to_string(),
+        pr_title: None,
     }
 }
 
@@ -33,4 +34,13 @@ fn rejects_malformed_head_sha() {
 fn rejects_invalid_pr_number_and_repository_id() {
     assert!(context("123", 0, SHA).validate().is_err());
     assert!(context("0123", 7, SHA).validate().is_err());
+}
+
+#[test]
+fn rejects_overlong_pr_title() {
+    let mut github = context("123", 7, SHA);
+    github.pr_title = Some("t".repeat(256));
+    assert!(github.validate().is_ok());
+    github.pr_title = Some("t".repeat(257));
+    assert!(github.validate().is_err());
 }

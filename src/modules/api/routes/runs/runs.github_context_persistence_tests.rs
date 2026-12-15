@@ -39,6 +39,7 @@ async fn run_persists_github_context_columns_only_when_given() {
         repository: "owner/name".to_string(),
         pr_number: 7,
         head_sha: SHA.to_string(),
+        pr_title: None,
     };
 
     let with_github = create_stored_run_for_flow(

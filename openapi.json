@@ -3758,6 +3758,85 @@
           }
         }
       },
+      "FlowReport": {
+        "type": "object",
+        "description": "Result of one Flow in the suite report: what the report list and the Flow page show.",
+        "required": [
+          "flow_id",
+          "flow_name",
+          "run_id",
+          "verdict",
+          "steps_passed",
+          "steps_total",
+          "steps"
+        ],
+        "properties": {
+          "agent_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The agent's short text about what happened. Null when the agent sent none."
+          },
+          "failed_step_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key of the first failed step. Null when no step failed."
+          },
+          "flow_id": {
+            "type": "string",
+            "description": "Flow that this result belongs to."
+          },
+          "flow_name": {
+            "type": "string",
+            "description": "Flow name; the flow id when the Flow is not loaded."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "Run whose report this result summarizes."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Every reported step in order, each `passed`, `failed` or `skipped`."
+          },
+          "steps_passed": {
+            "type": "integer",
+            "description": "Steps with status `passed`.",
+            "minimum": 0
+          },
+          "steps_total": {
+            "type": "integer",
+            "description": "All reported steps, including failed and skipped ones.",
+            "minimum": 0
+          },
+          "time_to_failure_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Summed duration in milliseconds of the steps up to and including the first failed one.\nA step without a reported duration counts as 0. Null when no step failed.",
+            "minimum": 0
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/FlowReportVerdict",
+            "description": "Passed or failed."
+          }
+        }
+      },
+      "FlowReportVerdict": {
+        "type": "string",
+        "description": "Verdict of one Flow in the suite report.",
+        "enum": [
+          "passed",
+          "failed"
+        ]
+      },
       "HealthResponse": {
         "type": "object",
         "description": "Health response data used by the product API server.",
@@ -4133,6 +4212,17 @@
             ],
             "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit."
           },
+          "pull_request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PullRequest",
+                "description": "Pull request of the Run that produced the verdict. Null when that Run has none,\nfor example a manual Run, or when a recorded \"not applicable\" decision passes the commit."
+              }
+            ]
+          },
           "report_url": {
             "type": [
               "string",
@@ -4147,6 +4237,43 @@
           "status": {
             "$ref": "#/components/schemas/Verdict",
             "description": "Gate verdict. Only `approved` passes the gate."
+          }
+        }
+      },
+      "PullRequest": {
+        "type": "object",
+        "description": "Pull request that the Run behind a gate verdict recorded.",
+        "required": [
+          "repository",
+          "number",
+          "head_sha",
+          "url"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Full head commit id the Run validated."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title. Null when the caller that created the Run sent none."
+          },
+          "url": {
+            "type": "string",
+            "description": "Pull request page on GitHub."
           }
         }
       },
@@ -4463,7 +4590,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the reviewer; always null until the gateway supplies a verified name."
+            "description": "The reviewer's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "reviewed_via": {
             "type": [
@@ -4484,7 +4611,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the starter; always null until the gateway supplies a verified name."
+            "description": "The starter's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "started_via": {
             "type": [
@@ -4606,6 +4733,13 @@
             "format": "int64",
             "description": "Pull request number. Must be positive.",
             "minimum": 1
+          },
+          "pr_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title, shown on the gate verdict. At most 256 characters."
           },
           "repository": {
             "type": "string",
@@ -4862,10 +4996,24 @@
             },
             "description": "Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them."
           },
+          "failed_flow_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the failed Flows in `flows` order, for a \"next failing flow\" link."
+          },
           "flow_count": {
             "type": "integer",
             "description": "Number of selected flows expected in the run set.",
             "minimum": 0
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowReport"
+            },
+            "description": "Result of each selected Flow that has an attached Run, in suite order."
           },
           "gaps": {
             "type": "array",

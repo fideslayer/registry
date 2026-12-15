@@ -1,7 +1,3 @@
-use super::action_origin::RecordType;
-use super::action_origin_read::load_origin;
-use super::action_origin_store::insert_origin;
-
 #[test]
 fn stored_origin_round_trips_per_record_type() {
     let mut db = test_database();
