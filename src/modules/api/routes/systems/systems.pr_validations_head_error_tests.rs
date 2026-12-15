@@ -37,3 +37,10 @@ async fn missing_pull_request_is_not_found() {
     assert_eq!(span.status, Status::Unset, "a 404 is not a span error");
     assert!(has_event(&span, "WARN", "not found"), "{:?}", span.events);
 }
+
+#[tokio::test]
+async fn app_off_makes_no_head_span() {
+    let (head, _, span) = traced_lookup(None).await;
+    assert_eq!(head, None, "no approval carries over");
+    assert!(span.is_none(), "{span:?}");
+}
