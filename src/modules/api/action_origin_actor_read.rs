@@ -1,6 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::action_origin::{actor_via, RecordType};
+use super::action_origin_client_label::THIRD_PARTY_MCP_CLIENT_LABEL;
 use super::action_origin_read::ACTION_ORIGINS;
 use super::query::query_optional;
 use super::service::ApiError;
@@ -42,7 +43,8 @@ pub(crate) fn load_record_actor(
             let client_name: Option<String> = row.try_get(3)?;
             let display_name = match via {
                 Some("person") => subject_name,
-                Some("agent") => client_name,
+                // A row written elsewhere may hold a client-chosen name; an agent is only ever shown as the fixed label.
+                Some("agent") => client_name.map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
                 _ => None,
             };
             Ok(RecordActor {

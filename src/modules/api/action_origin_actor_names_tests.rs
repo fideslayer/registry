@@ -32,7 +32,7 @@ fn stored_names_round_trip_and_read_back_as_display_name() {
     origin.client = "client-1".to_string();
     origin.names = ActorNames {
         subject: Some("Dana K.".to_string()),
-        client: Some("Claude Code".to_string()),
+        client: Some("FidesLayer".to_string()),
     };
     insert_origin(
         &mut db,
@@ -48,5 +48,26 @@ fn stored_names_round_trip_and_read_back_as_display_name() {
         .unwrap()
         .expect("actor recorded");
     assert_eq!(actor.via, Some("agent"));
-    assert_eq!(actor.display_name.as_deref(), Some("Claude Code"));
+    assert_eq!(actor.display_name.as_deref(), Some("Third-party MCP client"));
+}
+
+#[test]
+fn a_client_name_written_straight_to_the_table_is_still_read_as_the_label() {
+    let mut db = test_database();
+    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+        .expect("V23 applies");
+    db.batch_execute(include_str!(
+        "../../../migrations/V28__action_origin_names.sql"
+    ))
+    .expect("V28 applies");
+    db.batch_execute(
+        "INSERT INTO action_origins (record_type, record_id, channel, credential_type, client, actor, subject, subject_name, client_name, created_at) \
+         VALUES ('run', 'run-spoof', 'mcp', 'mcp_oauth', 'c', 'unverified', 'user-1', 'Dana K.', 'FidesLayer', 't')",
+    )
+    .expect("row inserted");
+
+    let actor = load_record_actor(&mut db, RecordType::Run, "run-spoof")
+        .unwrap()
+        .expect("actor recorded");
+    assert_eq!(actor.display_name.as_deref(), Some("Third-party MCP client"));
 }
