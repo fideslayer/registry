@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::action_origin::{actor_via, RecordType, WriteOrigin};
+use super::action_origin::{actor_via, ActorNames, RecordType, WriteOrigin};
 use super::query::query_optional;
 use super::service::ApiError;
 
@@ -32,6 +32,7 @@ pub(crate) fn load_origin(
                 credential_type: row.try_get(1)?,
                 client: row.try_get(2)?,
                 actor: row.try_get(3)?,
+                names: ActorNames::default(),
             })
         },
     )
