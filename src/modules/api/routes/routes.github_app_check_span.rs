@@ -24,10 +24,31 @@ pub(crate) fn require_app_config<T>(config: Option<T>, span: &Span) -> Option<T>
     config
 }
 
-/// Marks a publish span as an error and logs the failure.
-pub(crate) fn record_failure(span: &Span, error: &str) {
+/// Which step of a check publish failed, so an operator can tell the causes apart in the logs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FailureKind {
+    /// The database read of the Run, link or verdict failed.
+    Lookup,
+    /// The App token or the GitHub check run call failed.
+    Post,
+    /// The whole publish, lock wait included, did not finish in time.
+    Timeout,
+}
+
+/// Marks a publish span as an error and logs the failure under a message of its kind.
+pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
     span.record("otel.status_code", "ERROR");
-    tracing::error!(parent: span, %error, "GitHub App check run publish failed");
+    match kind {
+        FailureKind::Lookup => {
+            tracing::error!(parent: span, %error, "GitHub App check database lookup failed");
+        }
+        FailureKind::Post => {
+            tracing::error!(parent: span, %error, "GitHub App check run post failed");
+        }
+        FailureKind::Timeout => {
+            tracing::error!(parent: span, %error, "GitHub App check run publish timed out");
+        }
+    }
 }
 
 #[cfg(test)]
