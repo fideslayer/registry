@@ -1,23 +1,17 @@
-use opentelemetry::trace::Status;
+use opentelemetry::{trace::Status, Value};
 
-use super::request_span_tests::{attribute, exported_request_span};
+use super::request_span_tests::{exported_request_span, status_code};
 
 #[tokio::test]
 async fn success_leaves_the_span_status_unset() {
     let span = exported_request_span("/ok").await;
     assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("200")
-    );
+    assert_eq!(status_code(&span), Some(Value::I64(200)));
 }
 
 #[tokio::test]
 async fn client_error_is_not_a_span_error() {
     let span = exported_request_span("/missing").await;
     assert_eq!(span.status, Status::Unset);
-    assert_eq!(
-        attribute(&span, "http.response.status_code").as_deref(),
-        Some("404")
-    );
+    assert_eq!(status_code(&span), Some(Value::I64(404)));
 }

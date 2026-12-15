@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::modules::api::service::RunStepResult;
+use crate::modules::api::service::{RunStepResult, RunUsage};
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Request body for submitting the one-time local-agent result of a Run.
@@ -14,4 +14,6 @@ pub struct SubmitRunResultRequest {
     pub(crate) report_answers: Option<serde_json::Value>,
     /// Optional confidence score reported by the local agent.
     pub(crate) confidence: Option<f64>,
+    /// Optional usage the local agent self-reports for this Run.
+    pub(crate) usage: Option<RunUsage>,
 }
