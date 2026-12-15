@@ -1,0 +1,26 @@
+name: Changesets
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+jobs:
+  changeset-check:
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 10
+    steps:
+      # Pinned to a full commit SHA: this repository requires sha_pinning_required=true.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Require changeset
+        # Inline replacement for dorny/paths-filter (outside the allowed action
+        # patterns) built on git diff --name-only against the base branch.
+        run: |
+          base="refs/remotes/origin/$GITHUB_BASE_REF"
+          git fetch --no-tags origin "+refs/heads/$GITHUB_BASE_REF:$base"
+          changed=$(git diff --name-only "$base...HEAD")
+          src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
+          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
+          if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
+            echo '::error::Source files changed but no .changeset/*.md file was added. Add a short markdown file under .changeset/ that names the package and the bump, as .changeset/README.md describes (an empty front matter file marks a change with no release note).'
+            exit 1
+          fi

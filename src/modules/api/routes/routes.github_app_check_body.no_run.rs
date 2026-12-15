@@ -23,7 +23,7 @@ pub(crate) fn enforcement_off_check_body(head_sha: &str, link: Option<&str>) -> 
     body
 }
 
-/// Builds the `validation` failure that asks an agent for a run; `link` (web app home) is its `details_url`.
+/// Builds the `validation` failure that asks an agent for a run; `link` (the no-run page) is its `details_url`.
 pub(crate) fn no_run_check_body(
     repository: &str,
     head_sha: &str,
