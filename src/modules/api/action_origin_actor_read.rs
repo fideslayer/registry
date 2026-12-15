@@ -1,0 +1,68 @@
+use sea_query::{Alias, Expr, ExprTrait, Query};
+
+use super::action_origin::{actor_via, RecordType};
+use super::action_origin_client_label::THIRD_PARTY_MCP_CLIENT_LABEL;
+use super::action_origin_read::ACTION_ORIGINS;
+use super::query::query_optional;
+use super::service::ApiError;
+
+/// Who made one recorded write: the verified user id and whether a person or an agent acted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RecordActor {
+    /// Stable user id the gateway verified for the write.
+    pub(crate) subject: String,
+    /// `person`, `agent`, or `None` when the channel is unknown.
+    pub(crate) via: Option<&'static str>,
+    /// The person's name for `person`, the fixed label `Third-party MCP client` for `agent`; null otherwise.
+    pub(crate) display_name: Option<String>,
+}
+
+/// Reads who made one record's write, if one was recorded.
+pub(crate) fn load_record_actor(
+    db: &mut postgres::Client,
+    record: RecordType,
+    record_id: &str,
+) -> Result<Option<RecordActor>, ApiError> {
+    query_optional(
+        db,
+        Query::select()
+            .columns([
+                Alias::new("subject"),
+                Alias::new("channel"),
+                Alias::new("subject_name"),
+                Alias::new("client_name"),
+            ])
+            .from(Alias::new(ACTION_ORIGINS))
+            .and_where(Expr::col(Alias::new("record_type")).eq(record.as_str()))
+            .and_where(Expr::col(Alias::new("record_id")).eq(record_id))
+            .to_owned(),
+        |row| {
+            let channel: String = row.try_get(1)?;
+            let via = actor_via(&channel);
+            let subject_name: Option<String> = row.try_get(2)?;
+            let client_name: Option<String> = row.try_get(3)?;
+            let display_name = match via {
+                Some("person") => subject_name,
+                // A row written elsewhere may hold a client-chosen name; an agent is only ever shown as the fixed label.
+                Some("agent") => client_name.map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
+                _ => None,
+            };
+            Ok(RecordActor {
+                subject: row.try_get(0)?,
+                via,
+                display_name,
+            })
+        },
+    )
+}
+
+/// Reads who started a Run and who recorded its review, when each was recorded.
+pub(crate) fn load_run_actors(
+    db: &mut postgres::Client,
+    run_id: &str,
+) -> Result<(Option<RecordActor>, Option<RecordActor>), ApiError> {
+    Ok((
+        load_record_actor(db, RecordType::Run, run_id)?,
+        load_record_actor(db, RecordType::RunReview, run_id)?,
+    ))
+}

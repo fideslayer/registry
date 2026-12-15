@@ -1,3 +1,6 @@
+#[path = "run_suites.types.flow_reports.rs"]
+/// Contains per-Flow results of the Run Suite report.
+mod flow_reports;
 #[path = "run_suites.types.records.rs"]
 /// Contains persisted Run Suite record contracts.
 mod records;
@@ -11,6 +14,7 @@ mod synthesis;
 /// Contains the grouped Run Suite start response contract.
 mod start_response;
 
+pub(crate) use flow_reports::{FlowReport, FlowReportVerdict};
 pub(crate) use records::{RunSuite, RunSuiteStatus};
 pub(crate) use requests::{CreateRunSuiteRequest, StartRunSuiteRequest};
 pub(crate) use start_response::StartRunSuiteResponse;

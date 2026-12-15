@@ -21,10 +21,10 @@ pub(super) fn decode_display_name(encoded: &str) -> Option<String> {
 }
 
 /// Reads the optional subject and client name headers; only v2 contexts carry them.
-pub(super) fn name_headers<'headers>(
-    headers: &'headers HeaderMap,
+pub(super) fn name_headers(
+    headers: &HeaderMap,
     is_v2: bool,
-) -> Result<(Option<&'headers str>, Option<&'headers str>), McpError> {
+) -> Result<(Option<&str>, Option<&str>), McpError> {
     if !is_v2 {
         return Ok((None, None));
     }
