@@ -23,7 +23,7 @@ mod openapi_required_request_body_contracts;
 mod openapi_response_description_contracts;
 #[path = "report_openapi_contracts.rs"]
 mod report_openapi_contracts;
-#[path = "workspace_invitation_openapi_operations.rs"]
+#[path = "workspace_invitation_tests/workspace_invitation_openapi_operations.rs"]
 mod workspace_invitation_openapi_operations;
 #[path = "workspace_membership_openapi_operations.rs"]
 mod workspace_membership_openapi_operations;

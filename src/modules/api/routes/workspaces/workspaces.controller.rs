@@ -20,10 +20,10 @@ pub(crate) use import::apply_workspace_import as apply_import_for_test;
 #[path = "workspaces.memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;
-#[path = "workspaces.invitation_paths.rs"]
+#[path = "invitations/workspaces.invitation_paths.rs"]
 /// Builds Auth Service paths for Workspace invitations.
 mod invitation_paths;
-#[path = "workspaces.invitations.rs"]
+#[path = "invitations/workspaces.invitations.rs"]
 /// Provides Workspace invitation route behavior.
 mod invitations;
 #[path = "workspaces.reads.rs"]

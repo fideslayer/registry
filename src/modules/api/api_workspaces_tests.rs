@@ -7,13 +7,13 @@ mod workspace_proxy_authorization_tests;
 #[path = "workspace_proxy_registry_server.rs"]
 mod workspace_proxy_registry_server;
 
-#[path = "api_workspace_invitation_test_support.rs"]
+#[path = "workspace_invitation_tests/api_workspace_invitation_test_support.rs"]
 mod workspace_invitation_test_support;
 
-#[path = "api_workspace_invitation_request_assertions.rs"]
+#[path = "workspace_invitation_tests/api_workspace_invitation_request_assertions.rs"]
 mod workspace_invitation_request_assertions;
 
-#[path = "api_workspace_invitation_tests.rs"]
+#[path = "workspace_invitation_tests/api_workspace_invitation_tests.rs"]
 mod workspace_invitation_tests;
 
 #[path = "api_request_span_tests.rs"]
