@@ -1,0 +1,39 @@
+use super::super::{home_page_url, run_page_url, web_app_base};
+
+#[test]
+fn run_page_url_needs_a_base_and_trims_trailing_slashes() {
+    assert_eq!(run_page_url(None, "run-1"), None);
+    assert_eq!(run_page_url(Some("  "), "run-1"), None);
+    assert_eq!(
+        run_page_url(Some("https://app.example.com/"), "run-1"),
+        Some("https://app.example.com/runs/run-1".to_string())
+    );
+}
+
+#[test]
+fn home_page_url_needs_a_base_and_trims_trailing_slashes() {
+    assert_eq!(home_page_url(None), None);
+    assert_eq!(home_page_url(Some("  ")), None);
+    assert_eq!(
+        home_page_url(Some("https://app.example.com/")),
+        Some("https://app.example.com".to_string())
+    );
+}
+
+#[test]
+fn web_app_base_accepts_only_absolute_https_urls() {
+    assert_eq!(web_app_base(None), None);
+    assert_eq!(web_app_base(Some("  ")), None);
+    assert_eq!(
+        web_app_base(Some(" https://app.example.com/ ")),
+        Some("https://app.example.com/".to_string())
+    );
+    for invalid in [
+        "http://app.example.com",
+        "app.example.com",
+        "https://",
+        "ftp://app.example.com",
+    ] {
+        assert_eq!(web_app_base(Some(invalid)), None, "{invalid}");
+    }
+}

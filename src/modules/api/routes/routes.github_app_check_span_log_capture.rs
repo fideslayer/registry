@@ -1,0 +1,52 @@
+use std::sync::{Arc, Mutex};
+
+/// Log writer that keeps the output in memory, so a test can read it.
+#[derive(Clone, Default)]
+struct Logs(Arc<Mutex<Vec<u8>>>);
+impl<'writer> tracing_subscriber::fmt::MakeWriter<'writer> for Logs {
+    type Writer = tracing_subscriber::fmt::writer::MutexGuardWriter<'writer, Vec<u8>>;
+    fn make_writer(&'writer self) -> Self::Writer {
+        self.0.make_writer()
+    }
+    fn make_writer_for(&'writer self, _meta: &tracing::Metadata<'_>) -> Self::Writer {
+        self.make_writer()
+    }
+}
+
+/// Runs `record` on a webhook check span and returns the log text. The log must be an error
+/// inside the span, and the span must be marked as an error.
+pub(super) fn logged(record: impl FnOnce(&tracing::Span)) -> String {
+    let logs = Logs::default();
+    let subscriber = tracing_subscriber::fmt()
+        .without_time()
+        .with_ansi(false)
+        .with_writer(logs.clone())
+        .finish();
+    tracing::subscriber::with_default(subscriber, || {
+        let span = tracing::info_span!(
+            "github_webhook_publish",
+            delivery = %"delivery-1",
+            repository_id = %"42",
+            sha = %"abc123",
+            otel.status_code = tracing::field::Empty
+        );
+        record(&span);
+    });
+    let text = String::from_utf8(logs.0.lock().expect("log buffer").clone()).expect("utf8 log");
+    assert!(
+        text.lines().any(|line| line.starts_with("ERROR ")),
+        "log level: {text}"
+    );
+    assert!(
+        text.contains("github_webhook_publish{"),
+        "log in span: {text}"
+    );
+    for field in ["delivery=delivery-1", "repository_id=42", "sha=abc123"] {
+        assert!(text.contains(field), "span field {field}: {text}");
+    }
+    assert!(
+        text.contains("otel.status_code=ERROR") || text.contains("otel.status_code=\"ERROR\""),
+        "span status: {text}"
+    );
+    text
+}
