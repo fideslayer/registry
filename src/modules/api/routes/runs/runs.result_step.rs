@@ -27,3 +27,24 @@ pub struct RunStepResult {
     #[serde(default)]
     pub(crate) evidence: Vec<String>,
 }
+
+/// Usage that a local agent reports about its own Run; each counter is optional.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct RunUsage {
+    /// Tool calls the agent made during the Run.
+    #[schema(minimum = 0)]
+    pub(crate) tool_calls: Option<i64>,
+    /// Tokens the agent used during the Run.
+    #[schema(minimum = 0)]
+    pub(crate) tokens: Option<i64>,
+}
+
+impl RunUsage {
+    /// Returns true when every reported counter is zero or more.
+    pub(crate) fn has_only_counts(&self) -> bool {
+        [self.tool_calls, self.tokens]
+            .into_iter()
+            .flatten()
+            .all(|count| count >= 0)
+    }
+}

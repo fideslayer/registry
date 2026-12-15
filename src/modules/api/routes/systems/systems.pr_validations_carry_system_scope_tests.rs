@@ -12,8 +12,15 @@ const EARLIER: &str = "2026-10-31T00:00:00Z";
 fn seed_other_system_run(state: &AppState, created_at: &str, status: &str, review: Option<&str>) {
     seed_run(state, "run-a", OTHER_SHA, FIRST, "done", Some("pass"));
     seed_flow(state, "flow-other", OTHER_SYSTEM_ID);
-    let run = ("flow-other", "run-x", OLD_SHA);
-    seed_flow_run(state, run.0, run.1, run.2, created_at, status, review);
+    seed_flow_run(
+        state,
+        "flow-other",
+        "run-x",
+        OLD_SHA,
+        created_at,
+        status,
+        review,
+    );
 }
 
 /// Looks up the new commit and asserts that this System's `run-a` approval carried over.
@@ -49,3 +56,6 @@ async fn other_systems_older_commit_does_not_change_carry_over() {
     seed_other_system_run(&state, EARLIER, "failed", None);
     assert_this_systems_approval_carries_over(&state).await;
 }
+
+#[path = "systems.pr_validations_carry_not_applicable_tests.rs"]
+mod not_applicable_tests;

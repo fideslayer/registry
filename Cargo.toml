@@ -54,7 +54,7 @@ exhaustive_structs = { level = "allow", priority = 1 }
 field_scoped_visibility_modifiers = { level = "allow", priority = 1 }
 implicit_return = { level = "allow", priority = 1 }
 indexing_slicing = { level = "allow", priority = 1 }
-let_underscore_untyped = { level = "allow", priority = 1 }
+let_underscore_untyped = "deny"
 missing_docs_in_private_items = "deny"
 missing_inline_in_public_items = { level = "allow", priority = 1 }
 mod_module_files = { level = "allow", priority = 1 }
@@ -82,7 +82,7 @@ uninlined_format_args = "deny"
 unused_trait_names = { level = "allow", priority = 1 }
 unwrap_used = { level = "allow", priority = 1 }
 use_debug = { level = "allow", priority = 1 }
-use_self = { level = "allow", priority = 1 }
+use_self = "deny"
 wildcard_enum_match_arm = { level = "allow", priority = 1 }
 
 [dependencies]
@@ -97,8 +97,8 @@ hmac = "0.13.0"
 octocrab = { version = "=0.54.9", default-features = false }
 opentelemetry = "0.32"
 opentelemetry-http = "0.32"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "logs", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
-opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs"] }
+opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "logs", "metrics", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
+opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs", "metrics"] }
 opentelemetry-appender-tracing = "0.32"
 percent-encoding = "2"
 postgres = { version = "0.19", features = ["with-uuid-1"] }
@@ -126,5 +126,6 @@ utoipa = "5.5.0"
 merman-core = "0.8.0-alpha.5"
 
 [dev-dependencies]
+libc = "0.2"
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
