@@ -70,7 +70,7 @@ pub(crate) struct PrValidation {
     pub(crate) status: Verdict,
     /// Run that produced the verdict.
     pub(crate) run_id: String,
-    /// Report location. Null until Registry has a web base URL setting.
+    /// Run page link in the web app. Null when `WEB_APP_URL` is not set.
     pub(crate) report_url: Option<String>,
     /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
     #[serde(skip_serializing_if = "Option::is_none")]
