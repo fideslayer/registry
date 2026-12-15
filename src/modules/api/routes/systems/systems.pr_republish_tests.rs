@@ -5,7 +5,10 @@ use super::github_mock::{github_app, github_app_failing};
 use crate::modules::api::service::{
     systems_repository::load_system,
     systems_service::{
-        pr_republish::{gate_changed, pulls::{open_pull_targets, republish, MAX_PULLS}},
+        pr_republish::{
+            gate_changed,
+            pulls::{open_pull_targets, republish, MAX_PULLS},
+        },
         system_github_repository::SystemGithubRepository,
     },
 };

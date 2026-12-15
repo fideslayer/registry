@@ -10,8 +10,6 @@ mod github_key;
 mod github_mock;
 #[path = "systems.pr_validations_github_routes.rs"]
 mod github_routes;
-#[path = "systems.pr_republish_tests.rs"]
-mod pr_republish_tests;
 #[path = "systems.pr_validations_head_confirm_tests.rs"]
 mod head_confirm_tests;
 #[path = "systems.pr_validations_head_error_tests.rs"]
@@ -24,6 +22,8 @@ mod head_trace_tests;
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
 mod keep_approval_tests;
+#[path = "systems.pr_republish_tests.rs"]
+mod pr_republish_tests;
 #[path = "systems.pr_validations_token_cache_tests.rs"]
 mod token_cache_tests;
 #[path = "systems.pr_validations_web_app_url_tests.rs"]
