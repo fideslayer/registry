@@ -4,6 +4,8 @@ on:
     types: [opened, synchronize, reopened]
 jobs:
   changeset-check:
+    # Promotion PRs into main mirror the develop tree and cannot add a changeset.
+    if: github.base_ref != 'main'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 10
     steps:
