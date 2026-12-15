@@ -1,7 +1,8 @@
-# Runs on the nixos runner. Fast checks gate each PR to develop (the pre-push hook already ran
-# the tests locally). The tests run on each push to develop, on each PR to main (promotion:
-# nothing reaches prod without the full run), nightly and by hand. A push run that fails
-# (or nightly or manual run) that fails opens or updates one "develop tests failing" issue.
+# Runs on the nixos runner. PRs to develop run only the fast checks; the per-PR test run is
+# pr-handling's local gate on nixos before merge (there is no pre-push hook). The tests run on
+# each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
+# main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
+# push, nightly or manual run opens or updates one "develop tests failing" issue.
 
 name: checks
 
@@ -68,7 +69,7 @@ jobs:
 
   tests:
     name: cargo nextest
-    # Not on PRs to develop: the pre-push hook ran the tests.
+    # Not on PRs to develop: pr-handling runs the tests locally before merge.
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 60
@@ -111,7 +112,7 @@ jobs:
         if: always()
         run: docker rm -f "$PG_CONTAINER" || true
 
-  # One open issue collects failures of the push-to-develop run.
+  # One open issue collects failures of the push, nightly and manual runs.
   notify:
     name: develop tests failing issue
     needs: [static, tests]
