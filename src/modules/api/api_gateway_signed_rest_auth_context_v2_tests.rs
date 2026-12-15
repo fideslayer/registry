@@ -19,6 +19,8 @@ fn v2_context_builds_principal_with_channel_credential_and_client() {
     assert_eq!(principal.credential_type, "mcp_oauth");
     assert_eq!(principal.client, "client-abc.1");
     assert_eq!(principal.actor, "unverified");
+    assert_eq!(principal.subject_name, None);
+    assert_eq!(principal.client_name, None);
 }
 
 #[test]
@@ -62,3 +64,4 @@ fn v2_context_rejects_missing_client() {
 
     assert!(verify_gateway_context(&headers, GATEWAY_SECRET, CONTEXT_NOW).is_err());
 }
+

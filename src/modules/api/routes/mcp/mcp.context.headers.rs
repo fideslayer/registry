@@ -14,6 +14,26 @@ pub(super) const CHANNELS: [&str; 3] = ["ui", "mcp", "api"];
 /// Defines the `CREDENTIAL_TYPES` internal constant.
 pub(super) const CREDENTIAL_TYPES: [&str; 3] = ["session", "mcp_oauth", "api_token"];
 
+/// Reads the channel, credential type and client facts for a context version; v1 carries none.
+pub(super) fn facts<'headers>(
+    headers: &'headers HeaderMap,
+    version: &str,
+) -> Result<(&'static str, &'static str, &'headers str), McpError> {
+    match version {
+        super::CONTEXT_VERSION_V2 => Ok((
+            enum_header(headers, "x-fideslayer-context-channel", &CHANNELS)?,
+            enum_header(
+                headers,
+                "x-fideslayer-context-credential-type",
+                &CREDENTIAL_TYPES,
+            )?,
+            required_header(headers, "x-fideslayer-context-client")?,
+        )),
+        super::CONTEXT_VERSION_V1 => Ok((UNKNOWN, UNKNOWN, NO_CLIENT)),
+        _ => Err(forbidden()),
+    }
+}
+
 /// Reads a v2 fact that must be one of the allowed values.
 pub(super) fn enum_header(
     headers: &HeaderMap,

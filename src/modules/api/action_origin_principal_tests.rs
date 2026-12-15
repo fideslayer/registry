@@ -1,4 +1,3 @@
-
 #[test]
 fn gateway_principal_facts_are_copied_and_stay_unverified() {
     let principal = super::service::mcp_context::GatewayPrincipal {
@@ -8,6 +7,8 @@ fn gateway_principal_facts_are_copied_and_stay_unverified() {
         credential_type: "mcp_oauth",
         client: "client-1".to_string(),
         actor: "unverified",
+        subject_name: Some("Dana K.".to_string()),
+        client_name: None,
     };
     let origin = WriteOrigin::from_gateway(&principal);
     assert_eq!(origin.channel, "mcp");

@@ -1,0 +1,100 @@
+# Every check runs here, on the nixos runner. There is no pre-push hook
+# (owner decision 2026-12-15: checks move to CI).
+
+name: checks
+
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static checks
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: migration versions
+        run: |
+          scripts/check-migration-versions-test.sh
+          scripts/check-migration-versions.sh
+
+      - name: cargo fmt
+        run: cargo fmt -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo deny advisories
+        run: |
+          command -v cargo-deny >/dev/null 2>&1 || cargo install cargo-deny --locked
+          cargo deny check advisories
+
+      - name: cargo doc
+        run: cargo doc --no-deps --document-private-items
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      # develop already has four files above the limit (api.service.rs and three test files), so this step
+      # cannot block yet. Remove continue-on-error once they are split (see the linecheck issue on the PR).
+      - name: linecheck
+        continue-on-error: true
+        run: |
+          if command -v linecheck >/dev/null 2>&1; then
+            linecheck .
+          else
+            echo "linecheck is not installed; continuing without it" >&2
+          fi
+
+  tests:
+    name: cargo nextest
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # A throwaway Postgres for the isolated test databases; removed in the last step.
+      - name: Start PostgreSQL
+        run: |
+          name="pg-registry-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker run -d --rm --name "$name" --tmpfs /var/lib/postgresql/data \
+            -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:16-alpine \
+            -c max_connections=1000 -c fsync=off
+          port=$(docker port "$name" 5432/tcp | head -n1 | sed 's/.*://')
+          for _ in $(seq 1 60); do
+            docker exec "$name" pg_isready -U postgres && break
+            sleep 1
+          done
+          {
+            echo "PG_CONTAINER=$name"
+            echo "TEST_DATABASE_URL=postgres://postgres@127.0.0.1:$port/postgres"
+          } >> "$GITHUB_ENV"
+
+      # The flow layout tests need a browser; the first browser on PATH.
+      - name: Find a browser
+        run: |
+          for browser in google-chrome chromium chromium-browser; do
+            if command -v "$browser" >/dev/null 2>&1; then
+              echo "FLOW_BUDGET_CHROMIUM=$(command -v "$browser")" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+
+      - name: cargo nextest
+        run: cargo nextest run --locked
+
+      - name: Remove PostgreSQL
+        if: always()
+        run: docker rm -f "$PG_CONTAINER" || true

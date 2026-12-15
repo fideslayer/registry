@@ -11,6 +11,18 @@ pub(crate) struct WriteOrigin {
     pub(crate) client: String,
     /// `person_verified` or `unverified`. Always `unverified` before the passkey slice.
     pub(crate) actor: String,
+    /// Display names from the signed context. Stored, never returned by the origin API.
+    #[serde(skip)]
+    pub(crate) names: ActorNames,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// Display text for who acted and which client acted. Null when the context did not carry it.
+pub(crate) struct ActorNames {
+    /// The signed-in person's name, from the Auth0 profile.
+    pub(crate) subject: Option<String>,
+    /// The fixed client label, for an agent. Never the client's own name.
+    pub(crate) client: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +55,7 @@ impl WriteOrigin {
             credential_type: "unknown".to_string(),
             client: "-".to_string(),
             actor: "unverified".to_string(),
+            names: ActorNames::default(),
         }
     }
 }
