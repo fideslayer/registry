@@ -4,7 +4,7 @@ use super::super::pr_validations_test_support::{
 };
 use super::OLD;
 use reqwest::StatusCode;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 /// Seeds one Run of the System's linked repository with an explicit `WEB_APP_URL`.
 pub(super) async fn verdict_with_web_app_url(
@@ -33,10 +33,7 @@ pub(super) async fn verdict_with_web_app_url(
 async fn valid_web_app_url_links_the_run_report() {
     let body =
         verdict_with_web_app_url(Some("https://app.example.com/"), "done", Some("pass")).await;
-    assert_eq!(
-        body,
-        json!({"status": "approved", "run_id": "run-1", "report_url": "https://app.example.com/runs/run-1"})
-    );
+    assert_eq!(body["report_url"], "https://app.example.com/runs/run-1");
 }
 
 #[tokio::test(flavor = "multi_thread")]

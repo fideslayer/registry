@@ -35,6 +35,10 @@ pub(super) fn save_github_context(
                 Alias::new("github_head_sha"),
                 Expr::value(github.head_sha.clone()),
             ),
+            (
+                Alias::new("github_pr_title"),
+                Expr::value(github.pr_title.clone()),
+            ),
         ])
         .and_where(Expr::col(Alias::new("id")).eq(run_id))
         .to_owned();

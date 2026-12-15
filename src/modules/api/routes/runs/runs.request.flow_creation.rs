@@ -27,6 +27,8 @@ pub struct RunGithubContext {
     pub(crate) pr_number: u64,
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) head_sha: String,
+    /// Pull request title, shown on the gate verdict. At most 256 characters.
+    pub(crate) pr_title: Option<String>,
 }
 
 impl RunGithubContext {
@@ -55,6 +57,11 @@ impl RunGithubContext {
         {
             return Err(ApiError::BadRequest(
                 "github.head_sha must be 40 lowercase hex characters".to_string(),
+            ));
+        }
+        if self.pr_title.as_ref().is_some_and(|title| title.chars().count() > 256) {
+            return Err(ApiError::BadRequest(
+                "github.pr_title must be at most 256 characters".to_string(),
             ));
         }
         Ok(())
