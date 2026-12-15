@@ -13,9 +13,9 @@ use crate::modules::api::service::{
     AppState,
 };
 
-// shortcut: republishes only the first 100 open pull requests per change; a repository with more keeps stale checks until its next push or run, upgrade to paging when that happens.
+// shortcut: publish_target drops a check beyond 16 in flight, so one change republishes at most 16 open pull requests; a repository with more keeps stale checks until its next push or run, upgrade to an awaited publish when that happens.
 /// Most open pull requests republished per change.
-pub(crate) const MAX_PULLS: usize = 100;
+pub(crate) const MAX_PULLS: usize = 16;
 
 /// Maps the entries of a pull request list to publish targets, at most `MAX_PULLS`.
 pub(crate) fn open_pull_targets(link: &SystemGithubRepository, pulls: &Value) -> Vec<PullTarget> {
