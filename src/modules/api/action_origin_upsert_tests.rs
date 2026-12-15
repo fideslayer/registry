@@ -4,9 +4,9 @@ fn a_later_review_replaces_the_stored_review_origin() {
     db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V27__action_origin_names.sql"
+        "../../../migrations/V28__action_origin_names.sql"
     ))
-    .expect("V27 applies");
+    .expect("V28 applies");
     let first = WriteOrigin::unknown();
     let second = WriteOrigin {
         channel: "api".to_string(),
@@ -35,9 +35,9 @@ fn a_second_create_write_keeps_the_first_creation_origin() {
     db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V27__action_origin_names.sql"
+        "../../../migrations/V28__action_origin_names.sql"
     ))
-    .expect("V27 applies");
+    .expect("V28 applies");
     let first = WriteOrigin::unknown();
     let second = WriteOrigin {
         channel: "api".to_string(),
