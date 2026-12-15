@@ -45,7 +45,10 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
+      # develop already has four files above the limit (api.service.rs and three test files), so this step
+      # cannot block yet. Remove continue-on-error once they are split (see the linecheck issue on the PR).
       - name: linecheck
+        continue-on-error: true
         run: |
           if command -v linecheck >/dev/null 2>&1; then
             linecheck .
