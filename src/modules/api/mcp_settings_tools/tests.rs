@@ -5,6 +5,18 @@ async fn mcp_environment_settings_read_back_after_update() {
         spawn_auth_mock(service_action_route("gw-mcp-env-1", "workspace-main", true)).await;
     let state = state_for(auth_address, "mcp-environment-settings");
     let headers = signed_gateway_headers(GATEWAY_SECRET, "gw-mcp-env-1", "workspace-main", now(), "mcpe1");
+    save_system_for_test(
+        &state,
+        &System {
+            id: "00000000-0000-0000-0000-0000000000c1".to_string(),
+            name: "Gate".to_string(),
+            workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
+        },
+    )
+    .expect("seed system");
     let st = &state;
     let hd = &headers;
     let saved = crate::modules::api::service::mcp_tools_settings::settings_tool_call(
