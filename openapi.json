@@ -4111,7 +4111,7 @@
               "string",
               "null"
             ],
-            "description": "Report location. Null until Registry has a web base URL setting."
+            "description": "Run page link in the web app. Null when `WEB_APP_URL` is not set."
           },
           "run_id": {
             "type": "string",
@@ -5030,6 +5030,17 @@
               "$ref": "#/components/schemas/RunStepResult"
             },
             "description": "Step results produced by the local agent."
+          },
+          "usage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RunUsage",
+                "description": "Optional usage the local agent self-reports for this Run."
+              }
+            ]
           }
         }
       },

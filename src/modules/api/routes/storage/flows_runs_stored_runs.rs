@@ -36,6 +36,8 @@ pub(crate) fn save_run(db: &mut postgres::Client, run: &StoredRun) -> Result<(),
                 Alias::new("data"),
                 Alias::new("created_at"),
                 Alias::new("deleted_at"),
+                Alias::new("usage_tool_calls"),
+                Alias::new("usage_tokens"),
             ])
             .values_panic([
                 run.run.id.clone().into(),
@@ -43,6 +45,8 @@ pub(crate) fn save_run(db: &mut postgres::Client, run: &StoredRun) -> Result<(),
                 serde_json::to_string(run)?.into(),
                 run.run.created_at.clone().into(),
                 run.run.deleted_at.clone().into(),
+                run.run.usage.and_then(|usage| usage.tool_calls).into(),
+                run.run.usage.and_then(|usage| usage.tokens).into(),
             ])
             .on_conflict(
                 OnConflict::column(Alias::new("id"))
@@ -51,6 +55,8 @@ pub(crate) fn save_run(db: &mut postgres::Client, run: &StoredRun) -> Result<(),
                         Alias::new("data"),
                         Alias::new("created_at"),
                         Alias::new("deleted_at"),
+                        Alias::new("usage_tool_calls"),
+                        Alias::new("usage_tokens"),
                     ])
                     .to_owned(),
             )

@@ -6,7 +6,7 @@ use super::github_app_check_body::{
 use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
 use super::routes_web_app_url::{
-    enforcement_off_page_link, not_applicable_page_link, system_runs_page_link, verdict_page_link,
+    enforcement_off_page_link, no_run_page_link, not_applicable_page_link, verdict_page_link,
 };
 use crate::modules::api::service::{
     systems_service::load_system, systems_service::pr_validations::service::Lookup,
@@ -68,7 +68,14 @@ pub(super) fn lookup_check_body(
             &link.repository,
             &target.head_sha,
             approval,
-            system_runs_page_link(state, &link.system_id).as_deref(),
+            no_run_page_link(
+                state,
+                &link.system_id,
+                &link.repository,
+                Some(target.pr_number),
+                &target.head_sha,
+            )
+            .as_deref(),
         ),
         Lookup::NotLinked { repository } => {
             tracing::warn!(%repository, "GitHub webhook repository is not linked to the System; no check");
