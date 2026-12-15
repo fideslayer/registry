@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::action_origin::{ActorNames, RecordType, WriteOrigin, actor_via};
+use super::action_origin::{actor_via, ActorNames, RecordType, WriteOrigin};
 use super::query::query_optional;
 use super::service::ApiError;
 
