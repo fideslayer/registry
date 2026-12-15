@@ -61,7 +61,7 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
         let key = match run_commit(&state, &run_id).await {
             Ok(Some(key)) => key,
             Ok(None) => return,
-            Err(error) => return record_failure(&failure, FailureKind::Lookup, &error),
+            Err((kind, error)) => return record_failure(&failure, kind, &error),
         };
         failure.record("repository_id", key.0.as_str());
         failure.record("sha", key.1.as_str());

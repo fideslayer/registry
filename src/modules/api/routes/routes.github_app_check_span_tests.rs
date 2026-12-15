@@ -101,9 +101,9 @@ async fn lookup_outcome_tags_a_failed_read_and_a_failed_task_apart() {
     );
     let task = tokio::spawn(std::future::pending::<Result<u8, String>>());
     task.abort();
-    let panicked = task.await;
+    let cancelled = task.await;
     assert_eq!(
-        lookup_outcome(panicked).map_err(|(kind, _)| kind),
+        lookup_outcome(cancelled).map_err(|(kind, _)| kind),
         Err(FailureKind::Task)
     );
 }
