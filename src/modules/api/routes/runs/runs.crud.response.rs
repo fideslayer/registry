@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::modules::api::action_origin::WriteOrigin;
-use crate::modules::api::action_origin_read::RecordActor;
+use crate::modules::api::action_origin_actor_read::RecordActor;
 use crate::modules::api::service::Run;
 
 /// Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.
