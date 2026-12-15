@@ -79,15 +79,6 @@ fn no_run_body_links_the_web_app_home_when_set() {
 }
 
 #[test]
-fn no_run_body_has_no_page_link_without_a_url() {
-    let body = no_run_check_body("owner/name", "abc", PrGateApproval::AgentResult, None);
-    assert!(!body["output"]["summary"]
-        .as_str()
-        .unwrap()
-        .contains("NO RUN page"));
-}
-
-#[test]
 fn enforcement_off_body_links_the_enforcement_page_when_set() {
     let url = "https://app.example.com/systems/sys-1/enforcement-off?repository=owner%2Fname&pr=7&sha=abc";
     let body = enforcement_off_check_body(SHA, Some(url));

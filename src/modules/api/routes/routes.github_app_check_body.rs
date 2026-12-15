@@ -67,3 +67,6 @@ mod approval_tests;
 #[cfg(test)]
 #[path = "routes.github_app_check_body_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "routes.github_app_check_body_link_tests.rs"]
+mod link_tests;
