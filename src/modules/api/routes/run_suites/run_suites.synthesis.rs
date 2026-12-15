@@ -30,6 +30,8 @@ pub(crate) fn run_suite_synthesis(
     let open_questions = super::run_suites_synthesis_conclusions::blockers_and_gaps_to_questions(
         &blockers, &gaps,
     );
+    let flow_reports = super::run_suites_synthesis_flows::flow_reports(check, &attached, flows);
+    let failed_flow_ids = super::run_suites_synthesis_flows::failed_flow_ids(&flow_reports);
     let run_report_count = attached.len();
     Some(RunSuiteSynthesis {
         summary: format!(
@@ -43,6 +45,8 @@ pub(crate) fn run_suite_synthesis(
         gaps,
         open_questions,
         evidence_matrix: super::evidence_matrix(check, &attached, flows),
+        flows: flow_reports,
+        failed_flow_ids,
     })
 }
 
