@@ -4106,6 +4106,17 @@
             ],
             "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit."
           },
+          "pull_request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PullRequest",
+                "description": "Pull request of the Run that produced the verdict. Null when that Run has none,\nfor example a manual Run, or when a recorded \"not applicable\" decision passes the commit."
+              }
+            ]
+          },
           "report_url": {
             "type": [
               "string",
@@ -4120,6 +4131,43 @@
           "status": {
             "$ref": "#/components/schemas/Verdict",
             "description": "Gate verdict. Only `approved` passes the gate."
+          }
+        }
+      },
+      "PullRequest": {
+        "type": "object",
+        "description": "Pull request that the Run behind a gate verdict recorded.",
+        "required": [
+          "repository",
+          "number",
+          "head_sha",
+          "url"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Full head commit id the Run validated."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title. Null when the caller that created the Run sent none."
+          },
+          "url": {
+            "type": "string",
+            "description": "Pull request page on GitHub."
           }
         }
       },
@@ -4569,6 +4617,13 @@
             "format": "int64",
             "description": "Pull request number. Must be positive.",
             "minimum": 1
+          },
+          "pr_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title, shown on the gate verdict. At most 256 characters."
           },
           "repository": {
             "type": "string",

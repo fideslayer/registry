@@ -36,6 +36,12 @@ mod not_applicable_view;
 #[path = "systems.pr_validations.pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
+#[path = "systems.pr_validations.pull_request.rs"]
+/// Pull request that a verdict's Run recorded.
+mod pull_request;
+#[path = "systems.pr_validations.verdict_body.rs"]
+/// Gate verdict response body.
+mod verdict_body;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
@@ -54,6 +60,7 @@ pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
 pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
 pub(crate) use not_applicable_view::{__path_get_not_applicable, get_not_applicable};
 pub(crate) use status::Verdict;
+pub(crate) use verdict_body::PrValidation;
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -61,30 +68,4 @@ pub(crate) use status::Verdict;
 pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
-}
-
-#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
-/// Gate verdict for one System and commit.
-pub(crate) struct PrValidation {
-    /// Gate verdict. Only `approved` passes the gate.
-    pub(crate) status: Verdict,
-    /// Run that produced the verdict.
-    pub(crate) run_id: String,
-    /// Run page link in the web app. Null when `WEB_APP_URL` is not set.
-    pub(crate) report_url: Option<String>,
-    /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) not_applicable_reason: Option<String>,
-}
-
-impl PrValidation {
-    /// A passing verdict for a commit with a recorded "not applicable" decision.
-    pub(crate) const fn not_applicable(reason: String) -> Self {
-        Self {
-            status: Verdict::Approved,
-            run_id: String::new(),
-            report_url: None,
-            not_applicable_reason: Some(reason),
-        }
-    }
 }
