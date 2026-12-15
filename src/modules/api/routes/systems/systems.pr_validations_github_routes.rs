@@ -23,6 +23,16 @@ pub(super) fn github_route(
         .headers()
         .get("authorization")
         .is_some_and(|value| value == "Bearer installation-token");
+    // The open pull request list, one PR number 7 at the given head.
+    if path.ends_with("/pulls") {
+        return match head {
+            Some(sha) if authorized => (
+                StatusCode::OK,
+                Json(json!([{"number": 7, "head": {"sha": sha}}])),
+            ),
+            _ => (pull, Json(json!({"message": "unavailable"}))),
+        };
+    }
     match head {
         Some(sha) if path.contains("/pulls/7") && authorized => {
             (StatusCode::OK, Json(json!({"head": {"sha": sha}})))
