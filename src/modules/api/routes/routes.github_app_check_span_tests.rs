@@ -1,4 +1,4 @@
-use super::{record_failure, require_app_config};
+use super::{record_failure, require_app_config, FailureKind};
 use std::sync::{Arc, Mutex};
 
 /// Log writer that keeps the output in memory, so a test can read it.
@@ -62,9 +62,22 @@ fn missing_config_is_logged_as_error() {
 }
 
 #[test]
-fn failure_is_logged_in_the_span() {
-    let text = logged(|span| record_failure(span, "boom"));
-    assert!(text.contains("error=boom"), "log message: {text}");
+fn each_failure_kind_has_its_own_message() {
+    for (kind, message) in [
+        (
+            FailureKind::Lookup,
+            "GitHub App check database lookup failed",
+        ),
+        (FailureKind::Post, "GitHub App check run post failed"),
+        (
+            FailureKind::Timeout,
+            "GitHub App check run publish timed out",
+        ),
+    ] {
+        let text = logged(|span| record_failure(span, kind, "boom"));
+        assert!(text.contains("error=boom"), "log message: {text}");
+        assert!(text.contains(message), "{kind:?}: {text}");
+    }
 }
 
 #[test]
