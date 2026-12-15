@@ -1,6 +1,6 @@
 #[tokio::test(flavor = "multi_thread")]
 async fn mcp_records_and_reads_a_not_applicable_reason() {
-    let routes = service_action_route("gw-owner-pv", "workspace-main", true).merge(switch_roles_route());
+    let routes = service_action_route("gw-owner", "workspace-main", true).merge(switch_roles_route());
     let (auth_address, server) = spawn_auth_mock(routes).await;
     let state = state_for(auth_address, "mcp-not-applicable");
     let system_id = "00000000-0000-0000-0000-0000000000e1";
@@ -16,7 +16,7 @@ async fn mcp_records_and_reads_a_not_applicable_reason() {
         },
     )
     .expect("seed system");
-    let headers = signed_gateway_headers(GATEWAY_SECRET, "gw-owner-pv", "workspace-main", now(), "mcppv1");
+    let headers = signed_gateway_headers(GATEWAY_SECRET, "gw-owner", "workspace-main", now(), "mcppv1");
     let st = &state;
     let hd = &headers;
     let sha = "1111111111111111111111111111111111111111";
