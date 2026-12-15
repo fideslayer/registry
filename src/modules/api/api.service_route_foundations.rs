@@ -8,7 +8,6 @@ use axum::{
 };
 use serde_json::Value;
 use uuid::Uuid;
-
 include!("api.service_foundation_route_registrations.rs");
 include!("api.service_evidence_route_registrations.rs");
 include!("api.service_report_and_flow_registrations.rs");
@@ -57,7 +56,7 @@ mod routes_service;
 #[path = "routes/routes.settings_environment.rs"]
 /// Provides environment-backed API settings parsing.
 mod routes_settings_environment;
-#[path = "routes/routes.web_app_url.rs"]
+#[path = "routes/web_app_links/web_app_url.rs"]
 /// Provides the validated web app base for run page links.
 mod routes_web_app_url;
 #[path = "routes/routes.state.rs"]

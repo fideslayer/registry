@@ -20,6 +20,13 @@ pub(super) fn properties() -> Value {
         },
         "report": { "type": "string" },
         "report_answers": { "type": "object" },
-        "confidence": { "type": "number" }
+        "confidence": { "type": "number" },
+        "usage": {
+            "type": "object",
+            "properties": {
+                "tool_calls": { "type": "integer", "minimum": 0 },
+                "tokens": { "type": "integer", "minimum": 0 }
+            }
+        }
     })
 }

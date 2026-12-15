@@ -3,14 +3,25 @@
     post,
     path = "/api/v1/reports",
     request_body = CreateReportRequest,
-    responses((status = 200, description = "Created report template", body = Report))
+    responses((status = 200, description = "Created report template", body = CreatedReportResponse))
 )]
 pub(crate) async fn create_report(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Json(request): Json<CreateReportRequest>,
-) -> Result<Json<Report>, ApiError> {
-    Ok(Json(create_report_service(&state, &headers, request).await?))
+) -> Result<Json<CreatedReportResponse>, ApiError> {
+    let (report, origin) = create_report_service(&state, &headers, request).await?;
+    Ok(Json(CreatedReportResponse { report, origin }))
+}
+
+/// A created report template with how the request that created it arrived.
+#[derive(serde::Serialize, utoipa::ToSchema)]
+pub(crate) struct CreatedReportResponse {
+    /// The created report template, flattened so existing clients keep the same fields.
+    #[serde(flatten)]
+    pub(crate) report: Report,
+    /// How the create request arrived.
+    pub(crate) origin: crate::modules::api::action_origin::WriteOrigin,
 }
 
 /// Replaces the editable content of a report template.

@@ -33,7 +33,7 @@ mod runs_status;
 mod startup_task;
 #[path = "routes/settings/settings.controller.rs"]
 /// Provides internal `settings_route` behavior.
-mod settings_route;
+pub(crate) mod settings_route;
 #[path = "routes/settings/settings.service.rs"]
 /// Provides internal `settings_service` behavior.
 mod settings_service;
@@ -43,9 +43,7 @@ mod settings_types;
 #[path = "routes/storage/mod.rs"]
 /// Provides internal `storage_service` behavior.
 mod storage_service;
-#[path = "system_access.rs"]
-/// Provides internal `system_access` behavior.
-mod system_access;
+include!("api.service_access_registrations.rs");
 #[path = "routes/system_members/mod.rs"]
 /// Provides internal `system_members` behavior.
 mod system_members;

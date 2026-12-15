@@ -3,7 +3,6 @@ use super::{
 };
 use reqwest::StatusCode;
 use serde_json::json;
-
 #[tokio::test(flavor = "multi_thread")]
 async fn keeping_system_does_not_reuse_failed_or_rejected_earlier_commit() {
     let cases = [
@@ -23,7 +22,7 @@ async fn keeping_system_does_not_reuse_failed_or_rejected_earlier_commit() {
             head_sha: OLD_SHA,
         };
         seed_pr_run(&state, &run);
-        let (code, body) = gate(&base, "&pr=7").await;
+        let (code, body) = gate(&base, "").await;
         assert_eq!(code, StatusCode::NOT_FOUND, "{status} {review:?}");
         assert_eq!(body, json!({"reason": "no_run"}), "{status} {review:?}");
     }
@@ -42,7 +41,7 @@ async fn run_on_new_commit_wins_over_earlier_approval() {
         head_sha: NEW_SHA,
     };
     seed_pr_run(&state, &run);
-    let (status, body) = gate(&base, "&pr=7").await;
+    let (status, body) = gate(&base, "").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["status"], "pending");
     assert_eq!(body["run_id"], "run-new");
@@ -60,7 +59,7 @@ async fn approval_of_another_pull_request_is_not_reused() {
         head_sha: OLD_SHA,
     };
     seed_pr_run(&state, &run);
-    let (status, body) = gate(&base, "&pr=7").await;
+    let (status, body) = gate(&base, "").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body, json!({"reason": "no_run"}));
 }

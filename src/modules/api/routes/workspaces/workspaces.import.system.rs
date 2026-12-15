@@ -19,5 +19,6 @@ pub(super) fn imported_system(
         workspace_id: workspace_id.to_string(),
         pr_gate_approval: imported.pr_gate_approval,
         approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     }))
 }

@@ -8,7 +8,7 @@ use super::super::{verify_gateway_context, ApiError, AppState, GatewayPrincipal}
 ///
 /// Fails closed when the context secret is not configured or when the signature is
 /// missing, malformed, tampered, or expired.
-pub(super) fn verified_gateway_principal(
+pub(crate) fn verified_gateway_principal(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<GatewayPrincipal, ApiError> {
