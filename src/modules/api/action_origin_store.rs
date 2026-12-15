@@ -41,7 +41,7 @@ pub(crate) fn insert_origin(
                 origin.actor.clone().into(),
                 subject.to_string().into(),
                 origin.names.subject.clone().into(),
-                origin.names.client.clone().into(),
+                origin.names.client_label().into(),
                 created_at.to_string().into(),
             ])
             .on_conflict(on_conflict(record))
