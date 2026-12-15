@@ -83,7 +83,7 @@ set +a
 cargo nextest run --locked
 ```
 
-The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds. The pre-push hook does not run the tests; the `checks` workflow runs them on pull requests.
+The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds. The `checks` workflow runs all checks on pull requests; there is no pre-push hook.
 
 Every schema change must add a versioned migration and be verified against both
 a clean database and a database containing existing data.

@@ -1,5 +1,5 @@
-# Tests run here, on the nixos runner, not in the pre-push hook (owner order,
-# as in fideslayer/web). The hook keeps only the build and static checks.
+# Every check runs here, on the nixos runner. There is no pre-push hook
+# (owner decision 2026-12-15: checks move to CI).
 
 name: checks
 
@@ -15,6 +15,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  static:
+    name: static checks
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: migration versions
+        run: |
+          scripts/check-migration-versions-test.sh
+          scripts/check-migration-versions.sh
+
+      - name: cargo fmt
+        run: cargo fmt -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: cargo deny advisories
+        run: |
+          command -v cargo-deny >/dev/null 2>&1 || cargo install cargo-deny --locked
+          cargo deny check advisories
+
+      - name: cargo doc
+        run: cargo doc --no-deps --document-private-items
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      - name: linecheck
+        run: |
+          if command -v linecheck >/dev/null 2>&1; then
+            linecheck .
+          else
+            echo "linecheck is not installed; continuing without it" >&2
+          fi
+
   tests:
     name: cargo nextest
     runs-on: [self-hosted, nixos]
@@ -41,7 +79,7 @@ jobs:
             echo "TEST_DATABASE_URL=postgres://postgres@127.0.0.1:$port/postgres"
           } >> "$GITHUB_ENV"
 
-      # The flow layout tests need a browser; same lookup as .githooks/pre-push had.
+      # The flow layout tests need a browser; the first browser on PATH.
       - name: Find a browser
         run: |
           for browser in google-chrome chromium chromium-browser; do
