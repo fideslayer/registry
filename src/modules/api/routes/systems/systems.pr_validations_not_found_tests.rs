@@ -5,11 +5,13 @@ async fn verdict_for_a_linked_system_missing_its_row_is_not_found() {
     let (state, base) = fixture().await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
     // Foreign keys are off for this one connection only, so the link can outlive its System row.
+    // Setting `session_replication_role` needs a superuser, which the test database user is.
     state
         .with_db(|db| {
             db.batch_execute("SET session_replication_role = replica")?;
-            db.execute("DELETE FROM systems WHERE id::text = $1", &[&SYSTEM_ID])?;
+            let deleted = db.execute("DELETE FROM systems WHERE id::text = $1", &[&SYSTEM_ID]);
             db.batch_execute("SET session_replication_role = origin")?;
+            deleted?;
             Ok(())
         })
         .expect("system row removed");

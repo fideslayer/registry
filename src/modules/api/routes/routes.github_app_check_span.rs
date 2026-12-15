@@ -24,10 +24,42 @@ pub(crate) fn require_app_config<T>(config: Option<T>, span: &Span) -> Option<T>
     config
 }
 
-/// Marks a publish span as an error and logs the failure.
-pub(crate) fn record_failure(span: &Span, error: &str) {
+/// Which step of a check publish failed, so an operator can tell the causes apart in the logs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FailureKind {
+    /// The database read of the Run, link or verdict failed.
+    Lookup,
+    /// The blocking task that reads the database panicked or was cancelled.
+    Task,
+    /// The App token or the GitHub check run call failed.
+    Post,
+    /// The whole publish, lock wait included, did not finish in time.
+    Timeout,
+}
+
+/// Tags the result of a blocking database read: a failed task is `Task`, a failed read is `Lookup`.
+pub(crate) fn lookup_outcome<T, E>(
+    joined: Result<Result<T, E>, tokio::task::JoinError>,
+) -> Result<T, (FailureKind, String)>
+where
+    E: ToString,
+{
+    match joined {
+        Err(error) => Err((FailureKind::Task, error.to_string())),
+        Ok(read) => read.map_err(|error| (FailureKind::Lookup, error.to_string())),
+    }
+}
+
+/// Marks a publish span as an error and logs the failure under a message of its kind.
+pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
     span.record("otel.status_code", "ERROR");
-    tracing::error!(parent: span, %error, "GitHub App check run publish failed");
+    let message = match kind {
+        FailureKind::Lookup => "GitHub App check database lookup failed",
+        FailureKind::Task => "GitHub App check lookup task panicked or was cancelled",
+        FailureKind::Post => "GitHub App check run post failed",
+        FailureKind::Timeout => "GitHub App check run publish timed out",
+    };
+    tracing::error!(parent: span, %error, "{message}");
 }
 
 #[cfg(test)]

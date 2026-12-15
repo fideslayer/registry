@@ -19,6 +19,7 @@ async fn submit_as(
         report: None,
         report_answers: None,
         confidence: None,
+        usage: None,
     };
     let result = submit_run_result(
         axum::extract::State(Arc::clone(&state)),
