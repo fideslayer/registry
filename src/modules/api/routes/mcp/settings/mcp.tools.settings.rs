@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use tracing::{field::Empty, Span};
 
 use crate::modules::api::service::{
-    settings_service, settings_types::EnvironmentSettings, AppState,
+    settings_route, settings_service, settings_types::EnvironmentSettings, AppState,
 };
 
 use super::mcp_arguments::{api_error, arg_str};
@@ -24,6 +24,8 @@ pub(crate) async fn settings_tool_call(
     let content = match name {
         "get_environment_settings" => get_environments(state, headers, args).await,
         "update_environment_settings" => update_environments(state, headers, args).await,
+        "get_not_applicable_setting" => get_switch(state, headers, args).await,
+        "put_not_applicable_setting" => put_switch(state, headers, args).await,
         _ => return None,
     };
     if let Err(error) = &content {
@@ -56,4 +58,24 @@ async fn update_environments(state: &AppState, headers: &HeaderMap, args: &Value
     .await
     .map_err(|error| api_error(&error))?;
     Ok(json!({ "settings": saved }))
+}
+
+/// Reads the workspace "not applicable" validation switch. Membership applies, as in REST.
+async fn get_switch(state: &AppState, headers: &HeaderMap, args: &Value) -> Result<Value, McpError> {
+    let allow = settings_route::validation_toggle::read_switch(state, headers, arg_str(args, "workspace_id")?)
+        .await
+        .map_err(|error| api_error(&error))?;
+    Ok(json!({ "setting": { "allow_not_applicable_validation": allow } }))
+}
+
+/// Saves the workspace "not applicable" validation switch. Only an owner may change it, as in REST.
+async fn put_switch(state: &AppState, headers: &HeaderMap, args: &Value) -> Result<Value, McpError> {
+    let allow = args
+        .get("allow_not_applicable_validation")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| mcp_error(-32602, "allow_not_applicable_validation must be true or false"))?;
+    let saved = settings_route::validation_toggle::write_switch(state, headers, arg_str(args, "workspace_id")?, allow)
+        .await
+        .map_err(|error| api_error(&error))?;
+    Ok(json!({ "setting": { "allow_not_applicable_validation": saved } }))
 }

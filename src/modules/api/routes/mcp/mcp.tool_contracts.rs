@@ -33,7 +33,8 @@ fn input_schema(name: &str) -> serde_json::Value {
         "get_flow" | "create_run_for_flow" => vec!["flow_id"],
         "record_review_decision" => vec!["run_id", "decision"],
         "submit_run_result" => vec!["run_id", "steps"],
-        "get_environment_settings" | "update_environment_settings" => vec!["workspace_id"],
+        "get_environment_settings" | "update_environment_settings" | "get_not_applicable_setting" => vec!["workspace_id"],
+        "put_not_applicable_setting" => vec!["workspace_id", "allow_not_applicable_validation"],
         _ => systems::required(name),
     };
     let properties = match name {
@@ -61,7 +62,11 @@ fn input_schema(name: &str) -> serde_json::Value {
             "note": { "type": "string" }
         }),
         "submit_run_result" => submit_run_result::properties(),
-        "get_environment_settings" => json!({ "workspace_id": { "type": "string" } }),
+        "get_environment_settings" | "get_not_applicable_setting" => json!({ "workspace_id": { "type": "string" } }),
+        "put_not_applicable_setting" => json!({
+            "workspace_id": { "type": "string" },
+            "allow_not_applicable_validation": { "type": "boolean" }
+        }),
         "update_environment_settings" => json!({
             "workspace_id": { "type": "string" },
             "environments": { "type": "array", "description": "Environment entries: reference {system_id, key}, system_name, prompt." }

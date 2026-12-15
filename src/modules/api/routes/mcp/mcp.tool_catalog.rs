@@ -41,6 +41,8 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ("update_environment_settings", "Replace the environment settings of a workspace: workspace_id and environments.", true),
     ("create_system", "Create a System in a workspace: name, workspace_id, optional approval_scope.", true),
     ("delete_system", "Soft-delete one System by system_id.", true),
+    ("get_not_applicable_setting", "Read the workspace not-applicable validation switch: workspace_id.", false),
+    ("put_not_applicable_setting", "Turn the workspace not-applicable validation switch on or off (owners only): workspace_id, allow_not_applicable_validation.", true),
     (
         "update_system",
         "Update one System by system_id: name, PR gate enforcement, PR gate rule, and approval scope.",
