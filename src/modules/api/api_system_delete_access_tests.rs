@@ -72,11 +72,9 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
     );
     state
         .with_db(|db| {
-            assert!(
-                load_flows_for_test(db)?
-                    .iter()
-                    .any(|stored| stored.id == flow.id)
-            );
+            assert!(load_flows_for_test(db)?
+                .iter()
+                .any(|stored| stored.id == flow.id));
             assert_eq!(
                 db.query_one("SELECT count(*) FROM runs", &[])?
                     .get::<_, i64>(0),
