@@ -9,7 +9,10 @@ impl WriteOrigin {
             credential_type: principal.credential_type.to_string(),
             client: principal.client.clone(),
             actor: principal.actor.to_string(),
-            names: ActorNames::default(),
+            names: ActorNames {
+                subject: principal.subject_name.clone(),
+                client: principal.client_name.clone(),
+            },
         }
     }
 

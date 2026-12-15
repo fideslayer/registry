@@ -26,6 +26,8 @@ async fn system_delete_denies_active_children_and_mcp_reads_without_destroying_h
         credential_type: "session",
         client: "-".to_string(),
         actor: "unverified",
+        subject_name: None,
+        client_name: None,
     };
     let args = serde_json::json!({"flow_id": flow.id});
     assert!(mcp_read_tool(&state, "get_flow", &args, Some(&principal)).is_ok());
