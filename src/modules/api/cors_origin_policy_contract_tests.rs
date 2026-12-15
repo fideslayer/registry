@@ -56,7 +56,7 @@ fn cors_allowed_origins_reject_paths_and_non_http_schemes() {
 fn cors_allowed_origins_keep_non_default_ports_ipv6_and_punycode() {
     let origins = parse_cors_allowed_origins_for_test(Some(
         "https://app.fideslayer.com:8443, http://[::1]:5173, \
-         https://bücher.example, http://x.example:80",
+         https://b\u{fc}cher.example, http://x.example:80",
     ))
     .expect("valid origins");
 

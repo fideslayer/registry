@@ -33,7 +33,7 @@ fn cors_origin(origin: &str) -> Option<String> {
     let authority = rest.split(['/', '?', '#']).next()?;
     if rest.starts_with('/')
         || authority.contains(['@', '%'])
-        || origin.contains(|c: char| c.is_ascii_control() || c == ' ' || c == '\\')
+        || origin.contains(|ch: char| ch.is_ascii_control() || ch == ' ' || ch == '\\')
     {
         return None;
     }
