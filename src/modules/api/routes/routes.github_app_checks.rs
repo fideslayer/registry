@@ -3,14 +3,14 @@ use std::time::Duration;
 
 use tracing::Instrument;
 
-use super::github_app_auth::{github_app_config, GithubAppConfig};
+use super::github_app_auth::{GithubAppConfig, github_app_config};
 use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::{record_failure, run_publish_span, FailureKind};
+use super::github_app_check_span::{FailureKind, lookup_outcome, record_failure, run_publish_span};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
-use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
 use crate::modules::api::service::AppState;
+use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
 
 /// Returns the linked repository name and id, only when the Run names the linked repository id.
 /// The name comes from the System link, never from the Run request.
@@ -33,10 +33,9 @@ async fn publish_locked(
 ) -> Result<(), (FailureKind, String)> {
     let db_state = Arc::clone(state);
     let db_run_id = run_id.to_string();
-    let check = tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id))
-        .await
-        .map_err(|error| (FailureKind::Lookup, error.to_string()))?
-        .map_err(|error| (FailureKind::Lookup, error.to_string()))?;
+    let check = lookup_outcome(
+        tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id)).await,
+    )?;
     let Some(check) = check else {
         return Ok(());
     };
