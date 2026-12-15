@@ -31,3 +31,16 @@ fn create_request_requires_a_flow() {
 
     assert!(error.to_string().contains("at least one flow"));
 }
+
+#[test]
+fn create_request_requires_a_system_scoped_environment() {
+    let error = run_suite_for_create_request(CreateRunSuiteRequest {
+        change_context: serde_json::json!({}),
+        environment: EnvironmentRef::parse_scoped(None, "prod").expect("shared reference"),
+        flow_ids: vec!["flow-1".to_string()],
+        run_ids: Vec::new(),
+    })
+    .expect_err("shared environments cannot start a run suite");
+
+    assert!(error.to_string().contains("system_id is required"));
+}

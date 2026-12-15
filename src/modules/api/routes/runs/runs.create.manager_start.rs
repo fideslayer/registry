@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use super::{manager_start_payload, AppState, Flow, StoredRun};
 use crate::modules::api::service::{
-    load_environment_settings, load_reports,
+    load_environment_settings, load_reports, systems_service::load_system,
     runs_status::{merge_from_manager, status_from_current},
     ApiError,
 };
@@ -14,8 +14,18 @@ pub(crate) async fn start_manager_run(
     flow: &Flow,
     stored: &mut StoredRun,
 ) -> Result<(), ApiError> {
-    let (environment_settings, reports) =
-        state.with_db(|db| Ok((load_environment_settings(db)?, load_reports(db)?)))?;
+    // A Run resolves environments from its System's workspace: the shared defaults are per workspace.
+    let workspace_id = match flow.system_id.as_deref() {
+        Some(system_id) => load_system(state, system_id)?.map(|system| system.workspace_id),
+        None => None,
+    }
+    .unwrap_or_default();
+    let (environment_settings, reports) = state.with_db(|db| {
+        Ok((
+            load_environment_settings(db, &workspace_id)?,
+            load_reports(db)?,
+        ))
+    })?;
     let manager_start = manager_start_payload(
         flow,
         &stored.run,

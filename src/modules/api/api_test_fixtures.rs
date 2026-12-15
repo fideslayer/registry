@@ -1,5 +1,4 @@
 use super::*;
-
 pub(super) fn stored_run_for_test() -> StoredRun {
     StoredRun {
         run: Run {
@@ -25,6 +24,7 @@ pub(super) fn stored_run_for_test() -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            usage: None,
         },
         manager_current: None,
         manager_last_result: None,
@@ -73,6 +73,7 @@ pub(super) fn run_for_test() -> Run {
         execution_target: None,
         steps: None,
         evidence_strength: None,
+        usage: None,
     }
 }
 

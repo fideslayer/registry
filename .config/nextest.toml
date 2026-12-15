@@ -1,0 +1,8 @@
+# Chrome-rendered Flow budget tests run one at a time. Parallel headless
+# renders miss the 15 s render deadline on a loaded host, so they fail spuriously.
+[test-groups.chrome-render]
+max-threads = 1
+
+[[profile.default.overrides]]
+filter = "test(/instructions_budget|request_validation_preserves_trailing_blank_for_browser_budget|workspace_import_authorizes_and_persists|budget_tests|registry_plans_then_applies_or_denies_the_import/)"
+test-group = "chrome-render"

@@ -18,7 +18,7 @@ pub(crate) fn startup_task(
     serde_json::json!({
         "prompt": task_prompt(environment_prompt, &flow.instructions),
         "environment": run.environment,
-        "environment_system_id": run.environment.as_ref().map(super::environment_ref::EnvironmentRef::system_id),
+        "environment_system_id": run.environment.as_ref().and_then(super::environment_ref::EnvironmentRef::scoped_system_id),
         "environment_key": run.environment.as_ref().map(|reference| reference.key().as_str()),
         "system_name": system_name,
         "environment_prompt": environment_prompt,
@@ -45,12 +45,9 @@ fn selected_environment<'settings>(
     settings: &'settings EnvironmentSettings,
     run: &Run,
 ) -> Option<&'settings DeploymentEnvironment> {
-    run.environment.as_ref().and_then(|reference| {
-        settings
-            .environments
-            .iter()
-            .find(|environment| environment.reference == *reference)
-    })
+    run.environment
+        .as_ref()
+        .and_then(|reference| settings.resolve(reference))
 }
 
 /// Prepends the selected Environment instruction to the Flow instructions.

@@ -7,12 +7,10 @@ use crate::modules::api::{
     service::ApiError,
 };
 
-/// Defines the `ENVIRONMENT_SETTINGS_KEY` internal constant.
-pub(super) const ENVIRONMENT_SETTINGS_KEY: &str = "environment_settings";
 /// Defines the `ENTITY_VERSIONS` internal constant.
 pub(super) const ENTITY_VERSIONS: &str = "entity_versions";
-/// Defines the `FLOWS` internal constant.
-pub(super) const FLOWS: &str = "flows";
+/// The Flows table, named once for the raw JSON filter and its typed columns.
+pub(crate) const FLOWS: &str = "flows";
 /// Defines the `RUNS` internal constant.
 pub(super) const RUNS: &str = "runs";
 
@@ -20,9 +18,6 @@ pub(super) const RUNS: &str = "runs";
 pub(super) const RUN_SUITES: &str = "run_suites";
 /// Defines the `REPORTS` internal constant.
 pub(super) const REPORTS: &str = "reports";
-/// Defines the `SETTINGS` internal constant.
-pub(super) const SETTINGS: &str = "settings";
-
 /// Performs the `load_json` internal operation.
 pub(super) fn load_json<T, Q>(db: &mut Client, statement: Q) -> Result<Vec<T>, ApiError>
 where
