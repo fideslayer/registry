@@ -62,6 +62,10 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     let text = body["output"]["text"].as_str().unwrap();
     assert!(text.contains("create_run_for_flow"));
     assert!(text.contains("submit_run_result"));
+    assert!(text.contains("create_flow_after_discovery"));
+    assert!(text.contains("update_flow"));
+    assert!(text.contains("/flow:<flow-name>"));
+    assert!(text.contains("https://docs.fideslayer.com/flow-composition/"));
     assert!(body.get("details_url").is_none());
 }
 
