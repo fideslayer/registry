@@ -14,7 +14,7 @@ pub(crate) fn run_page_url(base: Option<&str>, run_id: &str) -> Option<String> {
 #[path = "web_app_base.rs"]
 /// Validates the `WEB_APP_URL` setting and encodes link path segments.
 mod base;
-pub(crate) use base::{path_segment, web_app_base};
+pub(crate) use base::{path_segment, query_value, web_app_base};
 
 #[path = "web_app_page_urls.rs"]
 /// Provides the web app page URL builders for pull request links.
