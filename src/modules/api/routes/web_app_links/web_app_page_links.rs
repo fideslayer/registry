@@ -1,5 +1,5 @@
 use crate::modules::api::service::AppState;
-use super::{verdict_page_url, not_applicable_page_url, enforcement_off_page_url, system_runs_page_url, run_page_url};
+use super::{verdict_page_url, not_applicable_page_url, enforcement_off_page_url, no_run_page_url, run_page_url};
 
 /// Builds the web app verdict page link from the validated `web_app_url` setting.
 pub(crate) fn verdict_page_link(
@@ -35,9 +35,15 @@ pub(crate) fn enforcement_off_page_link(
     enforcement_off_page_url(state.settings.web_app_url.as_deref(), system_id, repository, pr, head_sha)
 }
 
-/// Builds the web app System runs list link from the validated `web_app_url` setting.
-pub(crate) fn system_runs_page_link(state: &AppState, system_id: &str) -> Option<String> {
-    system_runs_page_url(state.settings.web_app_url.as_deref(), system_id)
+/// Builds the web app no-run page link from the validated `web_app_url` setting.
+pub(crate) fn no_run_page_link(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+    pr: Option<u64>,
+    sha: &str,
+) -> Option<String> {
+    no_run_page_url(state.settings.web_app_url.as_deref(), system_id, repository, pr, sha)
 }
 
 /// Builds the web app run page link from the validated `web_app_url` setting.
