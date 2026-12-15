@@ -1,5 +1,10 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "runs.summary_span.rs"]
+/// Defines the phrases of an agent summary and their evidence.
+mod summary_span;
+pub use summary_span::AgentSummarySpan;
+
 /// Outcome of one verification step that a local agent reports.
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]

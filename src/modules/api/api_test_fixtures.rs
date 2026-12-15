@@ -24,6 +24,7 @@ pub(super) fn stored_run_for_test() -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            agent_summary_spans: None,
             usage: None,
         },
         manager_current: None,
@@ -73,6 +74,7 @@ pub(super) fn run_for_test() -> Run {
         execution_target: None,
         steps: None,
         evidence_strength: None,
+        agent_summary_spans: None,
         usage: None,
     }
 }

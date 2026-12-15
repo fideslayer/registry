@@ -2785,6 +2785,33 @@
           }
         }
       },
+      "AgentSummarySpan": {
+        "type": "object",
+        "description": "One phrase of the agent summary and the evidence behind it.",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryEvidenceRef"
+            },
+            "description": "Evidence of any kind that supports the phrase. Empty for plain text."
+          },
+          "flow_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Flow that the phrase is about. Null when it concerns the whole Run."
+          },
+          "text": {
+            "type": "string",
+            "description": "The phrase. Joined in order, the spans form the summary text."
+          }
+        }
+      },
       "ApprovalScope": {
         "type": "string",
         "description": "What one approved run covers: the head commit, or the whole pull request.",
@@ -4255,6 +4282,16 @@
             ],
             "description": "Agent summary value for this API data type."
           },
+          "agent_summary_spans": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AgentSummarySpan"
+            },
+            "description": "The summary split into phrases that cite evidence. Absent when the agent sent plain text only."
+          },
           "archived_at": {
             "type": [
               "string",
@@ -5005,6 +5042,16 @@
           "report_answers"
         ],
         "properties": {
+          "agent_summary_spans": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AgentSummarySpan"
+            },
+            "description": "Optional agent summary split into phrases that cite evidence. Plain `report` text stays valid."
+          },
           "confidence": {
             "type": [
               "number",
@@ -5043,6 +5090,119 @@
             ]
           }
         }
+      },
+      "SummaryEvidenceRef": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A step of the Run, by its key.",
+            "required": [
+              "step_key",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "step"
+                ]
+              },
+              "step_key": {
+                "type": "string",
+                "description": "Key of a step submitted with the result."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A stored artifact, such as a screenshot.",
+            "required": [
+              "artifact_id",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Artifact identifier."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "artifact"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A time range of a video artifact.",
+            "required": [
+              "artifact_id",
+              "start_ms",
+              "end_ms",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Video artifact identifier."
+              },
+              "end_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "End of the range in milliseconds. At least `start_ms`.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "video"
+                ]
+              },
+              "start_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Start of the range in milliseconds.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A line range of a log artifact.",
+            "required": [
+              "artifact_id",
+              "start_line",
+              "end_line",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Log artifact identifier."
+              },
+              "end_line": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Last line. At least `start_line`.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "log"
+                ]
+              },
+              "start_line": {
+                "type": "integer",
+                "format": "int64",
+                "description": "First line, counted from 1.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "Evidence that supports a phrase of the agent summary."
       },
       "System": {
         "type": "object",

@@ -78,6 +78,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            agent_summary_spans: None,
             usage: None,
         },
         manager_current: None,
