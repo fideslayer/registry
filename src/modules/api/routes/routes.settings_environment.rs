@@ -14,14 +14,33 @@ pub(crate) fn parse_cors_allowed_origins(value: Option<&str>) -> Result<Vec<Stri
                 "API_CORS_ALLOWED_ORIGINS cannot include *".to_string(),
             ));
         }
-        if !origin.starts_with("http://") && !origin.starts_with("https://") {
-            return Err(ApiError::Configuration(format!(
+        let serialized = cors_origin(origin).ok_or_else(|| {
+            ApiError::Configuration(format!(
                 "API_CORS_ALLOWED_ORIGINS contains invalid origin {origin}"
-            )));
-        }
-        origins.push(origin.trim_end_matches('/').to_string());
+            ))
+        })?;
+        origins.push(serialized);
     }
     Ok(origins)
+}
+
+/// Serializes an origin as browsers send it in `Origin`: lowercase scheme and
+/// host, no default port, no path.
+fn cors_origin(origin: &str) -> Option<String> {
+    // `url` is WHATWG-lenient (`https:host`, `https:///host`, `https://@host`,
+    // stripped tabs, `\` as `/`); keep rejecting what the old check rejected.
+    let rest = origin.split_once("://")?.1;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    if rest.starts_with('/')
+        || authority.contains(['@', '%'])
+        || origin.contains(|ch: char| ch.is_ascii_control() || ch == ' ' || ch == '\\')
+    {
+        return None;
+    }
+    let url = url::Url::parse(origin).ok()?;
+    let plain = matches!(url.scheme(), "http" | "https") && url.path() == "/";
+    (plain && url.query().is_none() && url.fragment().is_none())
+        .then(|| url.origin().ascii_serialization())
 }
 
 /// `PostgreSQL` connection URL for the Registry's durable state.
