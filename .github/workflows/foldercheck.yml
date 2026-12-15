@@ -9,10 +9,12 @@ permissions:
 
 jobs:
   foldercheck:
-    runs-on: [self-hosted, nixos]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: tupe12334/foldercheck@fbd118ab5b5f1956046f8a5a607c5e60eedc05b9 # v0.1.1
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install foldercheck --version 0.1.1 --locked
+      - run: foldercheck .
