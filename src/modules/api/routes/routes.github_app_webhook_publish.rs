@@ -5,7 +5,9 @@ use tracing::Instrument;
 
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::{record_failure, require_app_config, FailureKind};
+use super::github_app_check_span::{
+    lookup_outcome, record_failure, require_app_config, FailureKind,
+};
 use super::github_app_http::{app_jwt, post_check_body};
 use super::github_app_webhook_delivery::PullTarget;
 use super::github_app_webhook_in_flight::acquire;
@@ -21,11 +23,10 @@ async fn publish_locked(
 ) -> Result<(), (FailureKind, String)> {
     let db_state = Arc::clone(&state);
     let span = tracing::Span::current();
-    let check =
+    let check = lookup_outcome(
         tokio::task::spawn_blocking(move || span.in_scope(|| check_body_for(&db_state, &target)))
-            .await
-            .map_err(|error| (FailureKind::Lookup, error.to_string()))?
-            .map_err(|error| (FailureKind::Lookup, error.to_string()))?;
+            .await,
+    )?;
     let Some((repository, repository_id, body)) = check else {
         return Ok(());
     };
