@@ -32,6 +32,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             workspace_id: "workspace-main".to_string(),
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
         };
         save_system_for_test(state, &system).expect("system saved");
     }
@@ -70,6 +71,7 @@ fn seed_workspace_export_data(state: &Arc<AppState>, system_id: &str) {
             )?;
             save_environment_settings_for_test(
                 db,
+                "default",
                 &EnvironmentSettings {
                     environments: vec![DeploymentEnvironment {
                         reference: EnvironmentRef::parse(system_id, "staging")

@@ -4,11 +4,10 @@ use super::{
     membership_policy::{
         is_final_owner_removal, require_member_action, validate_initial_owner,
     },
-    save_system_member, SystemMember, SystemMemberRole,
+    principal::authenticated_member_principal, save_system_member, SystemMember, SystemMemberRole,
 };
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction, user_management::authenticated_principal,
-    ApiError, AppState,
+    flows_route_service::access_policy::SystemAction, ApiError, AppState,
 };
 
 /// Lists members for one shared System after authorizing access management.
@@ -17,8 +16,7 @@ pub(crate) async fn list_system_members(
     headers: &HeaderMap,
     system_id: &str,
 ) -> Result<Vec<SystemMember>, ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
+    let principal = authenticated_member_principal(state, headers).await?;
     state.with_db(|db| {
         require_member_action(
             db,
@@ -38,8 +36,7 @@ pub(crate) async fn upsert_system_member(
     user_id: String,
     role: SystemMemberRole,
 ) -> Result<SystemMember, ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
+    let principal = authenticated_member_principal(state, headers).await?;
     let member = SystemMember {
         system_id,
         user_id,
@@ -68,8 +65,7 @@ pub(crate) async fn remove_system_member(
     system_id: &str,
     user_id: &str,
 ) -> Result<Vec<SystemMember>, ApiError> {
-    let principal =
-        authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
+    let principal = authenticated_member_principal(state, headers).await?;
     state.with_db(|db| {
         require_member_action(
             db,

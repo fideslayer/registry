@@ -24,9 +24,15 @@ pub(crate) mod github_app_check_lock;
 #[path = "routes/routes.github_app_check_span.rs"]
 /// Creates and records the span of a Run check publish.
 pub(crate) mod github_app_check_span;
+#[path = "routes/routes.github_app_check_text.rs"]
+/// Words the check output for people and for agents.
+pub(crate) mod github_app_check_text;
 #[path = "routes/routes.github_app_checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
+#[path = "routes/routes.github_app_config_warning.rs"]
+/// Warns at startup when the GitHub App config is half set.
+pub mod github_app_config_warning;
 #[path = "routes/routes.github_app_error.rs"]
 /// Keeps the HTTP status of a failed GitHub App call.
 pub(crate) mod github_app_error;
@@ -57,6 +63,9 @@ pub(crate) mod github_app_webhook_delivery;
 #[path = "routes/routes.github_app_webhook_fallback.rs"]
 /// Reads the four fields of a pull request delivery that the typed parse rejects.
 pub(crate) mod github_app_webhook_fallback;
+#[path = "routes/routes.github_app_webhook_in_flight.rs"]
+/// Limits webhook checks in flight and counts the ones dropped.
+pub(crate) mod github_app_webhook_in_flight;
 #[path = "routes/routes.github_app_webhook_publish.rs"]
 /// Posts the webhook check in the background under the publish lock.
 pub(crate) mod github_app_webhook_publish;
@@ -69,6 +78,15 @@ pub(crate) mod github_app_webhook_signature;
 #[path = "routes/routes.github_app_webhook_target.rs"]
 /// Decides the check for one pull request commit from the linked System.
 pub(crate) mod github_app_webhook_target;
+#[path = "routes/routes.github_app_check_for_commit.rs"]
+/// Builds the check body for one commit of a linked repository.
+mod routes_github_app_check_for_commit;
+#[path = "routes/routes.github_app_lookup_body.rs"]
+/// Builds the check body from a commit verdict lookup.
+mod routes_github_app_lookup_body;
+#[path = "routes/routes.github_app_run_context.rs"]
+/// Reads the System and GitHub head of a Run for its check.
+mod routes_github_app_run_context;
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.

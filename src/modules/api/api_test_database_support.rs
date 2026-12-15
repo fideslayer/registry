@@ -1,7 +1,29 @@
 use postgres::{Client, NoTls};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, Once};
 
 static TEST_DATABASE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+static REGISTER: Once = Once::new();
+
+/// Isolated databases this test process created, with the admin URL that can drop them.
+static CREATED: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// Runs at process exit, also after a failed test: drops every database this process created.
+/// shortcut: tests are not drop-guarded one by one; cargo nextest runs one test per process, so
+/// process exit is the teardown. A killed process still leaks its database (agents#72 sweeps those).
+extern "C" fn drop_created_databases() {
+    let created = std::mem::take(
+        &mut *CREATED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    );
+    for (admin_url, name) in created {
+        if let Ok(mut admin) = Client::connect(&admin_url, NoTls) {
+            drop(admin.batch_execute(&format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)")));
+        }
+    }
+}
 
 pub(super) fn test_database() -> Client {
     Client::connect(&test_database_url(), NoTls).expect("PostgreSQL test database")
@@ -20,11 +42,19 @@ pub(super) fn test_database_url() -> String {
             std::process::id(),
             TEST_DATABASE_SEQUENCE.fetch_add(1, Ordering::Relaxed)
         );
-        let mut admin =
-            Client::connect(&format!("{prefix}/postgres"), NoTls).expect("PostgreSQL test server");
+        let admin_url = format!("{prefix}/postgres");
+        let mut admin = Client::connect(&admin_url, NoTls).expect("PostgreSQL test server");
         admin
             .batch_execute(&format!("CREATE DATABASE {database_name}"))
             .expect("create isolated PostgreSQL test database");
+        // SAFETY: the callback is a plain `extern "C"` function that takes no arguments.
+        REGISTER.call_once(|| unsafe {
+            libc::atexit(drop_created_databases);
+        });
+        CREATED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push((admin_url, database_name.clone()));
         format!("{prefix}/{database_name}")
     })
     .join()
