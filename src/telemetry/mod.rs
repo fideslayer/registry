@@ -6,6 +6,8 @@ mod context;
 pub mod guard;
 /// Builds OTLP log export bridged from `tracing` events.
 mod logs;
+/// Builds OTLP metric export, such as the dropped webhook check counter.
+mod metrics;
 /// Configures optional OTLP export and provider lifecycle.
 pub mod otlp;
 
@@ -16,3 +18,9 @@ mod tests;
 
 #[cfg(test)]
 mod request_span_tests;
+
+#[cfg(test)]
+mod request_span_parent_tests;
+
+#[cfg(test)]
+mod request_span_non_error_status_tests;

@@ -1,6 +1,15 @@
 use axum::http::HeaderMap;
+
+/// Creates report templates.
+#[path = "reports.create.rs"]
+mod create;
+pub(crate) use create::create_report;
+
+use crate::modules::api::action_origin::{RecordType, WriteOrigin};
+use crate::modules::api::action_origin_store::record_origin;
 use super::{
-    can_view_system, normalized_system_id, now_iso, require_system_action, ApiError, AppState, Uuid,
+    can_view_system, normalized_system_id, now_iso, require_system_action,
+    require_system_action_origin, ApiError, AppState, Uuid,
 };
 pub(crate) use super::reports_contracts::{CreateReportRequest, Report, UpdateReportRequest};
 pub(crate) use super::reports_validation::{
@@ -13,20 +22,6 @@ use crate::modules::api::service::flows_route_service::access_policy::SystemActi
 mod reads;
 
 pub(crate) use reads::list_reports;
-
-/// Creates a report template after authorizing edits to its owning System.
-pub(crate) async fn create_report(
-    state: &AppState,
-    headers: &HeaderMap,
-    request: CreateReportRequest,
-) -> Result<Report, ApiError> {
-    let system_id = normalized_system_id(&request.system_id)?;
-    require_system_action(state, headers, &system_id, SystemAction::ManageReports).await?;
-    let now = now_iso();
-    let report = report_for_create_request(request, Uuid::new_v4().to_string(), now)?;
-    state.with_db(|db| super::save_report(db, &report))?;
-    Ok(report)
-}
 
 /// Reads one active report template after System-scoped authorization.
 pub(crate) async fn get_report(

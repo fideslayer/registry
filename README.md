@@ -83,6 +83,8 @@ set +a
 cargo nextest run --locked
 ```
 
+The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the pre-push hook picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds.
+
 Every schema change must add a versioned migration and be verified against both
 a clean database and a database containing existing data.
 
@@ -110,6 +112,8 @@ ownership remain intact. An active System may reuse the name with a new ID.
 The integration requires Auth Service Workspace routes (`GET /v1/workspaces/{workspace_id}`) and the authorization route. All are private calls requiring a redacted `Authorization` bearer header and `X-Auth-Service-Key`; Registry intentionally uses plain HTTP rather than an unmerged generated SDK.
 
 Browser origins must be allowlisted with `API_CORS_ALLOWED_ORIGINS`, for example `https://app.fideslayer.com` in production or `http://localhost:5173,http://127.0.0.1:5173` for local development.
+
+`WEB_APP_URL` is the web app base, for example `https://app.fideslayer.com`. Registry uses it to build the run, verdict and System links in `report_url` and in GitHub check runs. It must be an absolute `https` URL (`http` is accepted on `localhost`, `127.0.0.1` and `[::1]` for development) with no query, fragment or credentials. Any other value is ignored and links are off.
 
 ## Workspace transfers
 

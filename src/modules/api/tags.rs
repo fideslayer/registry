@@ -74,7 +74,7 @@ impl<'de> Deserialize<'de> for Tags {
         D: Deserializer<'de>,
     {
         let raw = Vec::<String>::deserialize(deserializer)?;
-        Tags::try_from(raw).map_err(|error| match error {
+        Self::try_from(raw).map_err(|error| match error {
             ApiError::BadRequest(message) => serde::de::Error::custom(message),
             other => serde::de::Error::custom(other.to_string()),
         })

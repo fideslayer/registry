@@ -11,66 +11,57 @@ pub(crate) fn run_publish_span(run_id: &str) -> Span {
     )
 }
 
-/// Logs that the App settings are missing, so an accepted webhook posts no check.
-pub(crate) fn record_missing_config(span: &Span) {
-    span.record("otel.status_code", "ERROR");
-    tracing::error!(
-        parent: span,
-        "GitHub App config missing: webhook accepted but no check posted"
-    );
+/// Passes the App settings through. Without them an accepted webhook posts no check, so the span
+/// is marked as an error and the gap is logged in it.
+pub(crate) fn require_app_config<T>(config: Option<T>, span: &Span) -> Option<T> {
+    if config.is_none() {
+        span.record("otel.status_code", "ERROR");
+        tracing::error!(
+            parent: span,
+            "GitHub App config missing: webhook accepted but no check posted"
+        );
+    }
+    config
 }
 
-/// Marks a publish span as an error and logs the failure.
-pub(crate) fn record_failure(span: &Span, error: &str) {
+/// Which step of a check publish failed, so an operator can tell the causes apart in the logs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FailureKind {
+    /// The database read of the Run, link or verdict failed.
+    Lookup,
+    /// The blocking task that reads the database panicked or was cancelled.
+    Task,
+    /// The App token or the GitHub check run call failed.
+    Post,
+    /// The whole publish, lock wait included, did not finish in time.
+    Timeout,
+}
+
+/// Tags the result of a blocking database read: a failed task is `Task`, a failed read is `Lookup`.
+pub(crate) fn lookup_outcome<T, E>(
+    joined: Result<Result<T, E>, tokio::task::JoinError>,
+) -> Result<T, (FailureKind, String)>
+where
+    E: ToString,
+{
+    match joined {
+        Err(error) => Err((FailureKind::Task, error.to_string())),
+        Ok(read) => read.map_err(|error| (FailureKind::Lookup, error.to_string())),
+    }
+}
+
+/// Marks a publish span as an error and logs the failure under a message of its kind.
+pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
     span.record("otel.status_code", "ERROR");
-    tracing::error!(%error, "GitHub App check run publish failed");
+    let message = match kind {
+        FailureKind::Lookup => "GitHub App check database lookup failed",
+        FailureKind::Task => "GitHub App check lookup task panicked or was cancelled",
+        FailureKind::Post => "GitHub App check run post failed",
+        FailureKind::Timeout => "GitHub App check run publish timed out",
+    };
+    tracing::error!(parent: span, %error, "{message}");
 }
 
 #[cfg(test)]
-mod tests {
-    use super::record_missing_config;
-    use std::sync::{Arc, Mutex};
-
-    /// Log writer that keeps the output in memory, so a test can read it.
-    #[derive(Clone, Default)]
-    struct Logs(Arc<Mutex<Vec<u8>>>);
-    impl<'writer> tracing_subscriber::fmt::MakeWriter<'writer> for Logs {
-        type Writer = tracing_subscriber::fmt::writer::MutexGuardWriter<'writer, Vec<u8>>;
-        fn make_writer(&'writer self) -> Self::Writer {
-            self.0.make_writer()
-        }
-        fn make_writer_for(&'writer self, _meta: &tracing::Metadata<'_>) -> Self::Writer {
-            self.make_writer()
-        }
-    }
-
-    #[test]
-    fn missing_config_is_logged_as_error() {
-        let logs = Logs::default();
-        let subscriber = tracing_subscriber::fmt()
-            .without_time()
-            .with_ansi(false)
-            .with_writer(logs.clone())
-            .finish();
-        tracing::subscriber::with_default(subscriber, || {
-            let span = tracing::info_span!(
-                "github_webhook_check",
-                otel.status_code = tracing::field::Empty
-            );
-            record_missing_config(&span);
-        });
-        let text = String::from_utf8(logs.0.lock().expect("log buffer").clone()).expect("utf8 log");
-        assert!(
-            text.lines().any(|line| line.starts_with("ERROR ")),
-            "log level: {text}"
-        );
-        assert!(
-            text.contains("otel.status_code=ERROR") || text.contains("otel.status_code=\"ERROR\""),
-            "span status: {text}"
-        );
-        assert!(
-            text.contains("GitHub App config missing: webhook accepted but no check posted"),
-            "log message: {text}"
-        );
-    }
-}
+#[path = "routes.github_app_check_span_tests.rs"]
+mod tests;

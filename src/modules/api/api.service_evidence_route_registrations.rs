@@ -4,6 +4,9 @@ mod evidence_adapter_status_fields;
 #[path = "routes/evidence/evidence.adapter_status.rs"]
 /// Provides adapter-status route behavior.
 mod evidence_adapter_status;
+#[path = "routes/evidence/evidence.adapter_status.legacy_snapshot.rs"]
+/// Builds adapter-status responses for legacy container runtime snapshots.
+mod evidence_adapter_status_legacy_snapshot;
 #[path = "routes/evidence/evidence.artifacts.rs"]
 /// Provides evidence-artifact behavior.
 mod evidence_artifacts;
@@ -37,9 +40,15 @@ mod evidence_report_text;
 #[path = "routes/evidence/evidence.controller.rs"]
 /// Provides evidence route behavior.
 mod evidence_route;
+#[path = "routes/evidence/evidence.run_actors.rs"]
+/// Reads the started-by and reviewed-by actors of a Run.
+mod evidence_run_actors;
 #[path = "routes/evidence/evidence.service.rs"]
 /// Provides evidence service behavior.
 mod evidence_service;
+#[path = "routes/evidence/evidence.service.authorization.rs"]
+/// Loads evidence Flows and authorizes report access.
+mod evidence_service_authorization;
 #[path = "routes/evidence/evidence.trace.rs"]
 /// Provides evidence trace behavior.
 mod evidence_trace;

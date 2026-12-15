@@ -1,7 +1,6 @@
 use super::service::*;
 use serde_json::Value;
 use std::path::PathBuf;
-
 #[path = "api_test_database_support.rs"]
 mod api_test_database_support;
 use api_test_database_support::test_database_url;
@@ -33,7 +32,7 @@ mod pr_validations_seed;
 #[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
 mod pr_validations_selection_tests;
 #[path = "routes/systems/systems.pr_validations_test_support.rs"]
-mod pr_validations_test_support;
+pub(crate) mod pr_validations_test_support;
 #[path = "routes/systems/systems.pr_validations_tests.rs"]
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]

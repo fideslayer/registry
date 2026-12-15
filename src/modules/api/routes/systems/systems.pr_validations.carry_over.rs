@@ -1,22 +1,25 @@
-use super::{auth::GithubActionIdentity, commit::verdict_for_commit, storage, PrValidation, Verdict};
+use super::{
+    auth::GithubActionIdentity, commit::verdict_for_commit, storage, PrValidation, Verdict,
+};
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, github_app_pull_head::pull_request_head,
-    systems_repository::dismisses_stale_approvals, systems_route::PrGateApproval, ApiError,
-    AppState,
+    github_app_auth::GithubAppConfig,
+    github_app_pull_head::pull_request_head,
+    systems_route::{ApprovalScope, System},
+    ApiError, AppState,
 };
 
 /// Reads the PR head through the GitHub App. Skips GitHub when no approval could carry over.
 pub(super) async fn confirmed_head(
     state: &AppState,
     app: Option<&GithubAppConfig>,
-    system_id: &str,
     identity: &GithubActionIdentity,
     pr_number: Option<u64>,
+    scope: ApprovalScope,
 ) -> Result<Option<String>, ApiError> {
     let Some(pr_number) = pr_number else {
         return Ok(None);
     };
-    if dismisses_stale_approvals(state, system_id)? {
+    if scope.dismisses_stale_approvals() {
         return Ok(None);
     }
     let (repository, repository_id) = (&identity.repository, &identity.repository_id);
@@ -35,12 +38,12 @@ pub(super) fn earlier_approval(
     pr_number: Option<u64>,
     sha: &str,
     pr_head: Option<&str>,
-    approval: PrGateApproval,
+    system: &System,
 ) -> Result<Option<PrValidation>, ApiError> {
     let Some(pr_number) = pr_number else {
         return Ok(None);
     };
-    if pr_head != Some(sha) || dismisses_stale_approvals(state, system_id)? {
+    if pr_head != Some(sha) || system.approval_scope.dismisses_stale_approvals() {
         return Ok(None);
     }
     let Some(previous) =
@@ -48,8 +51,14 @@ pub(super) fn earlier_approval(
     else {
         return Ok(None);
     };
-    let validation = verdict_for_commit(state, system_id, repository_id, &previous, approval)?
-        .filter(|validation| validation.status == Verdict::Approved);
+    let validation = verdict_for_commit(
+        state,
+        system_id,
+        repository_id,
+        &previous,
+        system.pr_gate_approval,
+    )?
+    .filter(|validation| validation.status == Verdict::Approved);
     if let Some(validation) = &validation {
         tracing::info!(
             system_id,
