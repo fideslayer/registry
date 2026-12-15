@@ -1,4 +1,5 @@
 use super::McpError;
+use crate::modules::api::action_origin_client_label::THIRD_PARTY_MCP_CLIENT_LABEL;
 use axum::http::HeaderMap;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
@@ -76,6 +77,9 @@ pub(crate) fn verify_gateway_context(
         client: client.to_string(),
         actor: ACTOR_UNVERIFIED,
         subject_name: name_header.and_then(decode_display_name),
-        client_name: client_name_header.and_then(decode_display_name),
+        // The client picks its own name when it registers, so only the fixed label is kept.
+        client_name: client_name_header
+            .and_then(decode_display_name)
+            .map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
     })
 }

@@ -1,5 +1,5 @@
 #[test]
-fn v2_context_carries_signed_names_decoded_as_display_text() {
+fn v2_context_carries_the_decoded_person_name_and_a_fixed_client_label() {
     let headers = signed_context(
         GATEWAY_SECRET,
         "v2",
@@ -12,7 +12,7 @@ fn v2_context_carries_signed_names_decoded_as_display_text() {
             ("x-fideslayer-context-credential-type", "mcp_oauth"),
             ("x-fideslayer-context-client", "client-abc"),
             ("x-fideslayer-context-name", "%D7%90%D7%95%D7%A4%D7%A7%20K."),
-            ("x-fideslayer-context-client-name", "Claude%20Code"),
+            ("x-fideslayer-context-client-name", "FidesLayer"),
         ],
     );
 
@@ -23,7 +23,11 @@ fn v2_context_carries_signed_names_decoded_as_display_text() {
         principal.subject_name.as_deref(),
         Some("\u{5d0}\u{5d5}\u{5e4}\u{5e7} K.")
     );
-    assert_eq!(principal.client_name.as_deref(), Some("Claude Code"));
+    // A client that registered itself as "FidesLayer" is still shown as the fixed label.
+    assert_eq!(
+        principal.client_name.as_deref(),
+        Some("Third-party MCP client")
+    );
 }
 
 #[test]
