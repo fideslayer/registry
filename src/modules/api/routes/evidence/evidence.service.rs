@@ -1,15 +1,14 @@
 use axum::http::HeaderMap;
 
+use super::evidence_run_actors::run_actor_fields;
 use super::{
     artifact_manifest, artifact_status, artifact_summary, enrich_langsmith_trace_url,
-    extract_artifacts, extract_logs, load_flow, load_run, load_runs, parallelism_review,
-    parent_review_result, require_system_action, required_flow_system_id, run_comparison,
-    run_progress, run_timeline, runtime_failure, trace_review_status, ApiError, AppState, Arc,
-    Evidence, EvidenceManager,
+    extract_artifacts, extract_logs, load_run, load_runs, parallelism_review, parent_review_result,
+    run_comparison, run_progress, run_timeline, runtime_failure, trace_review_status, ApiError,
+    AppState, Arc, Evidence, EvidenceManager,
 };
 use crate::modules::api::service::{
-    evidence_adapter_status::adapter_status_snapshot,
-    flows_route_service::access_policy::SystemAction, runs_status::refresh_running_run,
+    evidence_adapter_status::adapter_status_snapshot, runs_status::refresh_running_run,
 };
 
 /// Refreshes a run, authorizes evidence access, and builds its evidence bundle.
@@ -56,21 +55,19 @@ pub(crate) async fn evidence_bundle(
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
     let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
     let comparison = run_comparison(&stored, &all_runs);
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
-    require_system_action(
+    let flow = super::evidence_service_authorization::authorize_evidence_access(
         state,
         headers,
-        required_flow_system_id(&flow)?,
-        SystemAction::ViewReport,
+        &stored.run.flow_id,
     )
     .await?;
     let parallelism = parallelism_review(&flow, &stored);
     let parent_review = parent_review_result(&stored, &comparison, &parallelism);
-    let adapter_status = adapter_status_snapshot(&stored);
-    let run = stored.run;
-
+    let actors = run_actor_fields(state, &stored.run.id)?;
     Ok(Evidence {
-        run,
+        adapter_status: adapter_status_snapshot(&stored),
+        run: stored.run,
+        actors,
         logs,
         artifacts,
         artifact_summary,
@@ -82,7 +79,6 @@ pub(crate) async fn evidence_bundle(
         comparison,
         parallelism,
         parent_review,
-        adapter_status,
         langsmith,
         manager: EvidenceManager {
             current: stored.manager_current,

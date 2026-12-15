@@ -43,6 +43,11 @@ pub(crate) fn apply_run_result(
             "a result needs at least one step".to_string(),
         ));
     }
+    if !request.usage.is_none_or(|usage| usage.has_only_counts()) {
+        return Err(ApiError::BadRequest(
+            "usage counts must be zero or more".to_string(),
+        ));
+    }
     if !request.confidence.is_none_or(|value| (0.0..=1.0).contains(&value)) {
         return Err(ApiError::BadRequest(
             "confidence must be between 0 and 1".to_string(),
@@ -55,6 +60,7 @@ pub(crate) fn apply_run_result(
     run.report = request.report;
     run.report_answers = request.report_answers;
     run.confidence = request.confidence;
+    run.usage = request.usage;
     run.evidence_strength = Some(if has_evidence { "standard" } else { "weaker" }.to_string());
     run.steps = Some(request.steps);
     Ok(())

@@ -41,6 +41,7 @@ fn export_keeps_approval_only_for_listed_systems() {
         workspace_id: "workspace".to_string(),
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
     };
     let kept = HashSet::from(["kept".to_string()]);
     assert!(!export_system(system("kept"), &[], &[], &kept).dismiss_stale_approvals);

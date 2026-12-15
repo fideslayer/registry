@@ -6,7 +6,7 @@ use tracing::Instrument;
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_key::run_commit;
 use super::github_app_check_lock::check_post_lock;
-use super::github_app_check_span::{record_failure, run_publish_span};
+use super::github_app_check_span::{lookup_outcome, record_failure, run_publish_span, FailureKind};
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
@@ -30,18 +30,19 @@ async fn publish_locked(
     state: &Arc<AppState>,
     run_id: &str,
     app: &GithubAppConfig,
-) -> Result<(), String> {
+) -> Result<(), (FailureKind, String)> {
     let db_state = Arc::clone(state);
     let db_run_id = run_id.to_string();
-    let check = tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id))
-        .await
-        .map_err(|error| error.to_string())?
-        .map_err(|error| error.to_string())?;
+    let check = lookup_outcome(
+        tokio::task::spawn_blocking(move || pending_check(&db_state, &db_run_id)).await,
+    )?;
     let Some(check) = check else {
         return Ok(());
     };
-    let jwt = app_jwt(app)?;
-    post_check_run(&state.client, &app.api_url, &jwt, &check).await
+    let jwt = app_jwt(app).map_err(|error| (FailureKind::Post, error))?;
+    post_check_run(&state.client, &app.api_url, &jwt, &check)
+        .await
+        .map_err(|error| (FailureKind::Post, error))
 }
 
 /// Publishes the `validation` check run for a Run as the `FidesLayer` App.
@@ -60,7 +61,7 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
         let key = match run_commit(&state, &run_id).await {
             Ok(Some(key)) => key,
             Ok(None) => return,
-            Err(error) => return record_failure(&failure, &error),
+            Err((kind, error)) => return record_failure(&failure, kind, &error),
         };
         failure.record("repository_id", key.0.as_str());
         failure.record("sha", key.1.as_str());
@@ -69,11 +70,10 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
             Duration::from_secs(30),
             publish_locked(&state, &run_id, app),
         );
-        let outcome = attempt
-            .await
-            .unwrap_or_else(|_| Err("timed out after 30 seconds".to_string()));
-        if let Err(error) = outcome {
-            record_failure(&failure, &error);
+        match attempt.await {
+            Err(_) => record_failure(&failure, FailureKind::Timeout, "timed out after 30 seconds"),
+            Ok(Err((kind, error))) => record_failure(&failure, kind, &error),
+            Ok(Ok(())) => {}
         }
     };
     tokio::spawn(task.instrument(span));
