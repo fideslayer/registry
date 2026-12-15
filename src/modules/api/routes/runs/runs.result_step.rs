@@ -13,7 +13,7 @@ pub enum StepStatus {
 }
 
 /// One verification step result submitted by a local agent for a Run.
-#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct RunStepResult {
     /// Stable identifier of the step.
     pub(crate) key: String,

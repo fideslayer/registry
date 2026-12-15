@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::FlowReport;
+
 /// Agent-prepared full report synthesis over all Flow Run reports in the suite.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct RunSuiteSynthesis {
@@ -20,6 +22,12 @@ pub struct RunSuiteSynthesis {
     /// Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them.
     #[serde(default)]
     pub(crate) evidence_matrix: Vec<EvidenceRequirementRow>,
+    /// Result of each selected Flow that has an attached Run, in suite order.
+    #[serde(default)]
+    pub(crate) flows: Vec<FlowReport>,
+    /// Ids of the failed Flows in `flows` order, for a "next failing flow" link.
+    #[serde(default)]
+    pub(crate) failed_flow_ids: Vec<String>,
 }
 
 /// One Flow-owned evidence requirement projected into the suite report.
