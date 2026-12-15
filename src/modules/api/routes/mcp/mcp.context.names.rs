@@ -36,7 +36,7 @@ pub(super) fn name_headers(
 
 /// Reads an optional encoded display-name header. Absent means no name; a present value must be encoded text.
 fn optional_name_header<'headers>(
-    headers: &HeaderMap,
+    headers: &'headers HeaderMap,
     name: &str,
 ) -> Result<Option<&'headers str>, McpError> {
     headers.get(name).map_or(Ok(None), |value| {
