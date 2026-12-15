@@ -1,7 +1,7 @@
 use super::{
     ApiError, AppState, Arc, CreateRunOptions, CreateRunSuiteRequest, EnvironmentRef,
-    EnvironmentSettings, Flow, Json, ReviewDecision, Run, RunStatus, RunSuite, RunSuiteStatus,
-    RunSuiteSynthesis, StartRunSuiteRequest, StartRunSuiteResponse, State, StoredRun, Uuid,
+    EnvironmentSettings, Flow, FlowReport, FlowReportVerdict, Json, ReviewDecision, Run, RunStatus, RunSuite, RunSuiteStatus,
+    RunSuiteSynthesis, StartRunSuiteRequest, StartRunSuiteResponse, State, StepStatus, StoredRun, Uuid,
     create_stored_run_for_flow, evidence_matrix, load_environment_settings, load_flow, load_flows,
     load_run_suites, load_runs, normalized_system_id, now_iso, require_system_action,
     required_flow_system_id, run_suite_status, run_suite_synthesis, save_run_suite, truncate,
@@ -44,6 +44,9 @@ pub(crate) mod run_suites_synthesis_conclusions;
 #[path = "routes/run_suites/run_suites.synthesis.findings.rs"]
 /// Produces Run Suite synthesis findings.
 pub(crate) mod run_suites_synthesis_findings;
+#[path = "routes/run_suites/run_suites.synthesis.flows.rs"]
+/// Projects per-Flow results for the Run Suite report.
+pub(crate) mod run_suites_synthesis_flows;
 #[path = "routes/run_suites/run_suites.synthesis.rs"]
 /// Provides internal `Run Suites_synthesis` behavior.
 pub(crate) mod run_suites_synthesis;
