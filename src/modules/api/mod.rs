@@ -30,6 +30,10 @@ pub(crate) mod action_origin_client_label;
 #[path = "action_origin_principal.rs"]
 pub(crate) mod action_origin_principal;
 
+/// Reads who made each recorded write, from the same origin rows.
+#[path = "action_origin_actor_read.rs"]
+pub(crate) mod action_origin_actor_read;
+
 /// Reads the stored origin rows; only this module reads the table.
 #[path = "action_origin_read.rs"]
 pub(crate) mod action_origin_read;
