@@ -116,13 +116,27 @@ async fn public_key_for_kid(
     if !may_refresh {
         return Err(ApiError::Unauthorized);
     }
-    let keys = fetch_keys(client, jwks_url).await?;
-    let found = key_for_kid(&keys, kid);
-    *lock_cache() = Some(KeyCache {
+    match fetch_keys(client, jwks_url).await {
+        Ok(keys) => {
+            let found = key_for_kid(&keys, kid);
+            record_fetch(Some(keys));
+            found.ok_or(ApiError::Unauthorized)
+        }
+        Err(error) => {
+            record_fetch(None);
+            Err(error)
+        }
+    }
+}
+
+/// Stamps the cache with the time of a fetch, keeping the old keys when the fetch failed.
+fn record_fetch(keys: Option<BTreeMap<String, String>>) {
+    let mut cache = lock_cache();
+    let previous = cache.take().map(|entry| entry.keys).unwrap_or_default();
+    *cache = Some(KeyCache {
         fetched_at: Instant::now(),
-        keys,
+        keys: keys.unwrap_or(previous),
     });
-    found.ok_or(ApiError::Unauthorized)
 }
 
 /// Fetches the Ed25519 public keys from the JWKS endpoint.
