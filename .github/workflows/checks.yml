@@ -1,22 +1,33 @@
-# Every check runs here, on the nixos runner. There is no pre-push hook
-# (owner decision 2026-12-15: checks move to CI).
+# Runs on the nixos runner. PRs to develop run only the fast checks; the per-PR test run is
+# pr-handling's local gate on nixos before merge (there is no pre-push hook). The tests run on
+# each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
+# main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
+# push, nightly or manual run opens or updates one "develop tests failing" issue.
 
 name: checks
 
 on:
   pull_request:
+    branches: [develop, main]
+  push:
     branches: [develop]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Merges that arrive faster than a run finishes coalesce into one run per event and ref.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   static:
     name: static checks
+    # Not on push to develop: the PR already ran it.
+    if: github.event_name != 'push'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 60
     steps:
@@ -58,6 +69,8 @@ jobs:
 
   tests:
     name: cargo nextest
+    # Not on PRs to develop: pr-handling runs the tests locally before merge.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 60
     steps:
@@ -98,3 +111,22 @@ jobs:
       - name: Remove PostgreSQL
         if: always()
         run: docker rm -f "$PG_CONTAINER" || true
+
+  # One open issue collects failures of the push, nightly and manual runs.
+  notify:
+    name: develop tests failing issue
+    needs: [static, tests]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: [self-hosted, nixos]
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          title='develop tests failing'
+          body="$GITHUB_EVENT_NAME run failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

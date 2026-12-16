@@ -1,23 +1,18 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use super::{EnvironmentRef, RunStatus};
-
 #[path = "runs.execution_target.rs"]
 /// Defines the Run execution-target contract.
 mod execution_target;
-
 pub use execution_target::RunExecutionTarget;
-
 #[path = "runs.review.rs"]
 /// Defines review and trigger states for Run contracts.
 mod review;
-
 #[path = "runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
-pub use result_step::{RunStepResult, RunUsage, StepStatus};
+pub use result_step::{AgentSummarySpan, RunStepResult, RunUsage, StepStatus};
 pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
-
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
@@ -34,6 +29,9 @@ pub struct Run {
     pub(crate) agent_result: Option<f64>,
     /// Agent summary value for this API data type.
     pub(crate) agent_summary: Option<String>,
+    /// The summary split into phrases that cite evidence. Absent when the agent sent plain text only.
+    #[serde(default)]
+    pub(crate) agent_summary_spans: Option<Vec<AgentSummarySpan>>,
     /// Report value for this API data type.
     pub(crate) report: Option<String>,
     #[serde(default)]

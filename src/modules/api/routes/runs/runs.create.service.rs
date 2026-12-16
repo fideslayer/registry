@@ -6,7 +6,6 @@ use super::{
 /// Provides selected deployment-environment lookup for run creation.
 #[path = "runs.create.environment.rs"]
 mod create_environment;
-
 use crate::modules::api::service::{ApiError, RunGithubContext};
 
 #[path = "runs.create.github_context.rs"]
@@ -78,6 +77,7 @@ fn stored_run(flow: &Flow, options: CreateRunOptions) -> StoredRun {
             execution_target: None,
             steps: None,
             evidence_strength: None,
+            agent_summary_spans: None,
             usage: None,
         },
         manager_current: None,

@@ -22,6 +22,7 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
     SubmitRunResultRequest {
         steps,
         report: Some("checked".to_string()),
+        agent_summary_spans: None,
         report_answers: None,
         confidence: Some(0.9),
         usage: None,
@@ -34,6 +35,8 @@ mod concurrent_submit;
 mod result_outcomes;
 #[path = "api_runs_result_tests/result_rejections.rs"]
 mod result_rejections;
+#[path = "api_runs_result_tests/result_summary_spans.rs"]
+mod result_summary_spans;
 #[path = "api_runs_result_tests/result_usage.rs"]
 mod result_usage;
 #[path = "api_runs_result_tests/result_usage_storage.rs"]
