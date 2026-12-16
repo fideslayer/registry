@@ -53,6 +53,17 @@ pub(crate) fn apply_run_result(
             "confidence must be between 0 and 1".to_string(),
         ));
     }
+    if let Some(spans) = &request.agent_summary_spans {
+        let step_keys: Vec<&str> = request.steps.iter().map(|step| step.key.as_str()).collect();
+        if spans.is_empty() || !spans.iter().all(|span| span.is_valid(&step_keys)) {
+            return Err(ApiError::BadRequest(
+                "agent_summary_spans needs non-empty text, valid ranges and known step keys"
+                    .to_string(),
+            ));
+        }
+        run.agent_summary = Some(spans.iter().map(|span| span.text.as_str()).collect());
+    }
+    run.agent_summary_spans = request.agent_summary_spans;
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);
     let has_evidence = request.steps.iter().any(|step| !step.evidence.is_empty());
     run.status = if any_failed { RunStatus::Failed } else { RunStatus::Done };
