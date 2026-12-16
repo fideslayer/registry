@@ -124,7 +124,10 @@ async fn public_key_for_kid(
         Ok(keys) => {
             let found = key_for_kid(&keys, kid);
             record_fetch(Some(keys));
-            found.ok_or(ApiError::Unauthorized)
+            found.ok_or_else(|| {
+                tracing::warn!(kid = %kid, "scoped registry token names an unknown kid");
+                ApiError::Unauthorized
+            })
         }
         Err(error) => {
             record_fetch(None);
