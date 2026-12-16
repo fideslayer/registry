@@ -1,14 +1,16 @@
 use std::collections::BTreeMap;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, StatusCode};
 use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, Validation};
 use serde::Deserialize;
 
+use super::user_management::AuthenticatedPrincipal;
+use super::user_management_settings::UserManagementSettings;
 use super::{bearer_token, ApiError};
 
-/// Minimum wait between JWKS fetches, so unknown `kid` values cannot force a fetch per request.
+/// Minimum wait between JWKS fetch attempts, so unknown `kid` values cannot force a fetch per request.
 const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 /// Longest a fetched JWKS is trusted, so a key that Auth Service removes stops working within one token lifetime.
@@ -27,8 +29,14 @@ struct KeyCache {
 /// Process-wide JWKS cache, refreshed when a token names an unknown `kid`.
 static KEY_CACHE: Mutex<Option<KeyCache>> = Mutex::new(None);
 
+/// Serializes JWKS fetches, so concurrent requests with an unknown `kid` share one fetch.
+fn fetch_gate() -> &'static tokio::sync::Mutex<()> {
+    static GATE: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    GATE.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
 /// Environment settings for the scoped token. Any missing value disables the scoped path.
-struct ScopedTokenConfig {
+pub(crate) struct ScopedTokenConfig {
     /// Expected `iss`: the Auth Service origin.
     issuer: String,
     /// JWKS endpoint that lists the Auth Service public keys.
@@ -56,11 +64,11 @@ impl ScopedTokenConfig {
 
 /// Claims of a scoped registry token that the registry reads.
 #[derive(Deserialize)]
-struct ScopedClaims {
+pub(crate) struct ScopedClaims {
     /// User id of the token holder.
-    sub: String,
+    pub(crate) sub: String,
     /// Workspace the token was issued for.
-    workspace_id: String,
+    pub(crate) workspace_id: String,
 }
 
 /// JWKS document from Auth Service.
@@ -83,6 +91,13 @@ struct Jwk {
     x: String,
 }
 
+/// Role map that Auth Service returns for one user id.
+#[derive(Deserialize)]
+struct WorkspaceRolesResponse {
+    /// Roles keyed by workspace id.
+    workspace_roles: BTreeMap<String, String>,
+}
+
 /// Returns the subject of a valid scoped registry token for `workspace_id`.
 ///
 /// Returns `Ok(None)` when the bearer is not an `EdDSA` token, so the caller keeps the Auth Service path.
@@ -91,9 +106,73 @@ pub(crate) async fn verified_subject(
     client: &reqwest::Client,
     workspace_id: &str,
 ) -> Result<Option<String>, ApiError> {
+    let Some(claims) = verified_claims(headers, client).await? else {
+        return Ok(None);
+    };
+    if claims.workspace_id != workspace_id {
+        tracing::warn!("scoped registry token is for another workspace");
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(Some(claims.sub))
+}
+
+/// Builds the principal of a valid scoped registry token, limited to the token's workspace.
+///
+/// Roles come from Auth Service, asked with the service key and the token subject. The token
+/// itself is never sent to Auth Service. Returns `Ok(None)` for other bearer tokens.
+pub(crate) async fn scoped_principal(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+    settings: &UserManagementSettings,
+) -> Result<Option<AuthenticatedPrincipal>, ApiError> {
+    let Some(claims) = verified_claims(headers, client).await? else {
+        return Ok(None);
+    };
+    let roles = workspace_roles_for(client, settings, &claims.sub).await?;
+    let token_roles: BTreeMap<String, String> = roles
+        .into_iter()
+        .filter(|(workspace_id, _)| *workspace_id == claims.workspace_id)
+        .collect();
+    Ok(Some(AuthenticatedPrincipal {
+        user_id: claims.sub.clone(),
+        auth0_sub: claims.sub,
+        email: None,
+        email_verified: false,
+        workspace_ids: vec![claims.workspace_id],
+        workspace_roles: token_roles,
+        client_id: None,
+        credential_type: Some("registry_token".to_string()),
+    }))
+}
+
+/// Verifies the bearer of `headers` as a scoped token, using the configured settings.
+async fn verified_claims(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+) -> Result<Option<ScopedClaims>, ApiError> {
     let Ok(token) = bearer_token(headers) else {
         return Ok(None);
     };
+    let Some(config) = ScopedTokenConfig::from_env() else {
+        return verify_disabled(token);
+    };
+    verify_token(token, &config, client).await
+}
+
+/// Rejects an `EdDSA` bearer when the scoped path is not configured, and passes other tokens on.
+fn verify_disabled(token: &str) -> Result<Option<ScopedClaims>, ApiError> {
+    match decode_header(token) {
+        Ok(header) if header.alg == Algorithm::EdDSA => Err(ApiError::Unauthorized),
+        _ => Ok(None),
+    }
+}
+
+/// Verifies a token against `config` and the JWKS. Returns `Ok(None)` for non-`EdDSA` tokens.
+async fn verify_token(
+    token: &str,
+    config: &ScopedTokenConfig,
+    client: &reqwest::Client,
+) -> Result<Option<ScopedClaims>, ApiError> {
     let Ok(token_header) = decode_header(token) else {
         tracing::debug!("bearer is not a JWT; using the Auth Service path");
         return Ok(None);
@@ -101,13 +180,13 @@ pub(crate) async fn verified_subject(
     if token_header.alg != Algorithm::EdDSA {
         return Ok(None);
     }
-    let config = ScopedTokenConfig::from_env().ok_or(ApiError::Unauthorized)?;
     let kid = token_header.kid.ok_or(ApiError::Unauthorized)?;
     let public_key = public_key_for_kid(client, &config.jwks_url, &kid).await?;
-    let subject = verify_claims(token, &public_key, &config, workspace_id).inspect_err(|_error| {
-        tracing::warn!(kid = %kid, "scoped registry token rejected");
-    })?;
-    Ok(Some(subject))
+    verify_claims(token, &public_key, config)
+        .inspect_err(|_error| {
+            tracing::warn!(kid = %kid, "scoped registry token rejected");
+        })
+        .map(Some)
 }
 
 /// Returns the public key for `kid`, fetching the JWKS again when the key is unknown.
@@ -116,6 +195,11 @@ async fn public_key_for_kid(
     jwks_url: &str,
     kid: &str,
 ) -> Result<String, ApiError> {
+    if let Some(key) = cached_key(kid) {
+        return Ok(key);
+    }
+    let _flight = fetch_gate().lock().await;
+    // Another request may have fetched while this one waited for the gate.
     if let Some(key) = cached_key(kid) {
         return Ok(key);
     }
@@ -136,6 +220,31 @@ async fn public_key_for_kid(
             Err(error)
         }
     }
+}
+
+/// Asks Auth Service for the workspace roles of `user_id`, with the service key.
+async fn workspace_roles_for(
+    client: &reqwest::Client,
+    settings: &UserManagementSettings,
+    user_id: &str,
+) -> Result<BTreeMap<String, String>, ApiError> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
+    let response = client
+        .post(format!("{}/v1/workspace-roles", settings.auth_service_url))
+        .header("X-Auth-Service-Key", &settings.auth_service_api_key)
+        .headers(trace_headers)
+        .json(&serde_json::json!({ "user_id": user_id }))
+        .send()
+        .await?;
+    if response.status() == StatusCode::UNAUTHORIZED {
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(response
+        .error_for_status()?
+        .json::<WorkspaceRolesResponse>()
+        .await?
+        .workspace_roles)
 }
 
 /// Returns the cached key for `kid` while the last successful fetch is within `KEY_TTL`.
@@ -196,26 +305,21 @@ async fn fetch_keys(
         .collect())
 }
 
-/// Checks signature, issuer, audience, expiry and workspace, then returns the subject.
+/// Checks signature, issuer, audience and expiry, then returns the claims.
 fn verify_claims(
     token: &str,
     public_key: &str,
     config: &ScopedTokenConfig,
-    workspace_id: &str,
-) -> Result<String, ApiError> {
+) -> Result<ScopedClaims, ApiError> {
     let key = DecodingKey::from_ed_components(public_key).map_err(|_error| ApiError::Unauthorized)?;
     let mut validation = Validation::new(Algorithm::EdDSA);
     validation.leeway = 0;
     validation.set_issuer(&[config.issuer.as_str()]);
     validation.set_audience(&[config.audience.as_str()]);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);
-    let claims = decode::<ScopedClaims>(token, &key, &validation)
-        .map_err(|_error| ApiError::Unauthorized)?
-        .claims;
-    if claims.workspace_id != workspace_id {
-        return Err(ApiError::Unauthorized);
-    }
-    Ok(claims.sub)
+    decode::<ScopedClaims>(token, &key, &validation)
+        .map(|data| data.claims)
+        .map_err(|_error| ApiError::Unauthorized)
 }
 
 /// Returns the public key for `kid` from a key map.

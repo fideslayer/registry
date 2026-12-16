@@ -48,6 +48,17 @@ impl RecordType {
 }
 
 impl WriteOrigin {
+    /// The origin for a write made with a scoped registry token from Auth Service.
+    pub(crate) fn from_registry_token() -> Self {
+        Self {
+            channel: "api".to_string(),
+            credential_type: "registry_token".to_string(),
+            client: "-".to_string(),
+            actor: "unverified".to_string(),
+            names: ActorNames::default(),
+        }
+    }
+
     /// The origin for a write whose path cannot tell how it arrived.
     pub(crate) fn unknown() -> Self {
         Self {
