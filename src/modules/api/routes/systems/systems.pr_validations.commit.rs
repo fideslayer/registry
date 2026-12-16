@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use super::{status, storage, PrValidation};
+use super::{pull_request, status, storage, PrValidation};
 use crate::modules::api::service::{
     load_flow, routes_web_app_url::run_page_link, systems_route::PrGateApproval, ApiError, AppState,
 };
@@ -35,6 +35,7 @@ pub(super) fn verdict_for_commit(
             worst = Some(PrValidation {
                 status: verdict,
                 report_url: run_page_link(state, &stored.run.id),
+                pull_request: pull_request::of_run(state, &stored.run.id)?,
                 not_applicable_reason: None,
                 run_id: stored.run.id,
             });
