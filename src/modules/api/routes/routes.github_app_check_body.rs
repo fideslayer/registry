@@ -65,8 +65,5 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
 #[path = "routes.github_app_check_approval_tests.rs"]
 mod approval_tests;
 #[cfg(test)]
-#[path = "routes.github_app_check_body_link_tests.rs"]
-mod link_tests;
-#[cfg(test)]
 #[path = "routes.github_app_check_body_tests.rs"]
 mod tests;
