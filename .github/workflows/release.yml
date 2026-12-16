@@ -12,9 +12,9 @@ permissions:
   contents: read
   packages: write
 
-# Two tags pushed together must not race on the floating X.Y and X tags.
+# One group for all tags: two tags pushed together must not race on the floating X.Y and X tags.
 concurrency:
-  group: release-container-${{ github.ref_name }}
+  group: release-container
   cancel-in-progress: false
 
 env:
@@ -23,6 +23,8 @@ env:
 jobs:
   publish:
     runs-on: [self-hosted, nixos]
+    # The arm64 build runs under QEMU and can be slow; cap it below the 6 h default.
+    timeout-minutes: 120
     steps:
       # This job runs on a shared, persistent runner: keep the Docker credentials
       # of this run in a private folder, not in $HOME.
