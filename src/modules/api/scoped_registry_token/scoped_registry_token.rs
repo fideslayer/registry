@@ -16,8 +16,10 @@ const KEY_TTL: Duration = Duration::from_secs(600);
 
 /// Public keys from the last JWKS fetch, keyed by `kid`.
 struct KeyCache {
-    /// When the JWKS was last fetched.
-    fetched_at: Instant,
+    /// When the keys were last fetched successfully; `None` before the first success.
+    fetched_at: Option<Instant>,
+    /// When the JWKS was last fetched, successfully or not.
+    attempted_at: Instant,
     /// Base64url Ed25519 public keys by `kid`.
     keys: BTreeMap<String, String>,
 }
@@ -114,43 +116,59 @@ async fn public_key_for_kid(
     jwks_url: &str,
     kid: &str,
 ) -> Result<String, ApiError> {
-    let cache_fresh = lock_cache()
-        .as_ref()
-        .is_some_and(|cache| cache.fetched_at.elapsed() < KEY_TTL);
-    if cache_fresh {
-        if let Some(key) = key_for_kid(&cached_keys(), kid) {
-            return Ok(key);
-        }
+    if let Some(key) = cached_key(kid) {
+        return Ok(key);
     }
-    let may_refresh = lock_cache()
-        .as_ref()
-        .is_none_or(|cache| cache.fetched_at.elapsed() >= MIN_REFRESH_INTERVAL);
-    if !may_refresh {
+    if !may_attempt() {
         return Err(ApiError::Unauthorized);
     }
     match fetch_keys(client, jwks_url).await {
         Ok(keys) => {
             let found = key_for_kid(&keys, kid);
-            record_fetch(Some(keys));
+            record_attempt(Some(keys));
             found.ok_or_else(|| {
                 tracing::warn!(kid = %kid, "scoped registry token names an unknown kid");
                 ApiError::Unauthorized
             })
         }
         Err(error) => {
-            record_fetch(None);
+            record_attempt(None);
             Err(error)
         }
     }
 }
 
-/// Stamps the cache with the time of a fetch, keeping the old keys when the fetch failed.
-fn record_fetch(keys: Option<BTreeMap<String, String>>) {
+/// Returns the cached key for `kid` while the last successful fetch is within `KEY_TTL`.
+fn cached_key(kid: &str) -> Option<String> {
+    lock_cache().as_ref().and_then(|entry| {
+        let fetched_at = entry.fetched_at?;
+        (fetched_at.elapsed() < KEY_TTL)
+            .then(|| key_for_kid(&entry.keys, kid))
+            .flatten()
+    })
+}
+
+/// Reports whether enough time passed since the last fetch attempt to try again.
+fn may_attempt() -> bool {
+    lock_cache()
+        .as_ref()
+        .is_none_or(|entry| entry.attempted_at.elapsed() >= MIN_REFRESH_INTERVAL)
+}
+
+/// Records a fetch attempt. Keys are replaced on success and kept, with the old success time, on failure.
+fn record_attempt(keys: Option<BTreeMap<String, String>>) {
+    let now = Instant::now();
     let mut cache = lock_cache();
-    let previous = cache.take().map(|entry| entry.keys).unwrap_or_default();
+    let previous = cache.take();
+    let (fetched_at, keys) = match (keys, previous) {
+        (Some(keys), _) => (Some(now), keys),
+        (None, Some(entry)) => (entry.fetched_at, entry.keys),
+        (None, None) => (None, BTreeMap::new()),
+    };
     *cache = Some(KeyCache {
-        fetched_at: Instant::now(),
-        keys: keys.unwrap_or(previous),
+        fetched_at,
+        attempted_at: now,
+        keys,
     });
 }
 
@@ -203,14 +221,6 @@ fn verify_claims(
 /// Returns the public key for `kid` from a key map.
 fn key_for_kid(keys: &BTreeMap<String, String>, kid: &str) -> Option<String> {
     keys.get(kid).cloned()
-}
-
-/// Returns a copy of the cached keys, empty before the first fetch.
-fn cached_keys() -> BTreeMap<String, String> {
-    lock_cache()
-        .as_ref()
-        .map(|cache| cache.keys.clone())
-        .unwrap_or_default()
 }
 
 /// Locks the JWKS cache, ignoring poisoning because the cache holds no invariant.
