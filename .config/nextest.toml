@@ -1,11 +1,11 @@
-# Chrome-rendered Flow budget tests run one at a time. Parallel headless
-# renders miss the 15 s render deadline on a loaded host, so they fail spuriously.
-# They also get two retries: a loaded host can still miss the deadline for one
-# run. A pass on retry is reported as FLAKY; a real failure fails after 3 attempts.
 # Show every failure of a run at once instead of cancelling after the first.
 [profile.default]
 fail-fast = false
 
+# Chrome-rendered Flow budget tests run one at a time. Parallel headless
+# renders miss the 15 s render deadline on a loaded host, so they fail spuriously.
+# They also get two retries: a loaded host can still miss the deadline for one
+# run. A pass on retry is reported as FLAKY; a real failure fails after 3 attempts.
 [test-groups.chrome-render]
 max-threads = 1
 
