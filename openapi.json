@@ -2025,6 +2025,105 @@
         }
       }
     },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}": {
+      "get": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Serves one artifact to a holder of a valid signed link. The link is the credential.",
+        "operationId": "signed_artifact",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exp",
+            "in": "query",
+            "description": "Expiry in Unix seconds",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "description": "Hex HMAC-SHA256 signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artifact bytes"
+          },
+          "403": {
+            "description": "Bad, expired or foreign signature"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}/signed-url": {
+      "post": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Issues a short-lived link to one artifact recorded in a workspace the caller can view.",
+        "operationId": "create_signed_url",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed link valid for five minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedArtifactUrl"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the artifact is not recorded in this workspace"
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/export": {
       "get": {
         "tags": [
@@ -5112,6 +5211,26 @@
             "format": "int64",
             "description": "Tool calls the agent made during the Run.",
             "minimum": 0
+          }
+        }
+      },
+      "SignedArtifactUrl": {
+        "type": "object",
+        "description": "A signed link to one artifact, valid until `expires_at`.",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix time in seconds after which the link returns 403.",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "description": "Path and query of the link, relative to the registry origin."
           }
         }
       },

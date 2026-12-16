@@ -2,6 +2,8 @@
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    artifacts_route::create_signed_url,
+    artifacts_route::signed_artifact,
     client_auth_diagnostics::ingest_client_auth_diagnostic,
     client_auth_diagnostics::attribution::ingest_attributed_client_auth_diagnostic,
     crate::modules::api::routes::openapi::openapi_json,
@@ -73,7 +75,7 @@
     workspaces_route::import_workspace,
     workspaces_route::plan_workspace_import,
     workspaces_route::decide_workspace_import
-))]
+), components(schemas(artifacts_route::SignedArtifactUrl)))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

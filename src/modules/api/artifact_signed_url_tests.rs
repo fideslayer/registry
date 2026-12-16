@@ -92,6 +92,7 @@ fn seed(state: &Arc<AppState>, root: &std::path::Path) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
+    let _guard = env_lock().lock().await;
     std::env::set_var(SIGNING_KEY_ENV, KEY);
     let root = std::env::temp_dir().join(format!("fideslayer-signed-url-{}", std::process::id()));
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
@@ -127,6 +128,7 @@ async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn artifact_of_another_workspace_is_not_reachable_from_this_workspace() {
+    let _guard = env_lock().lock().await;
     std::env::set_var(SIGNING_KEY_ENV, KEY);
     let root = std::env::temp_dir().join(format!("fideslayer-signed-scope-{}", std::process::id()));
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))

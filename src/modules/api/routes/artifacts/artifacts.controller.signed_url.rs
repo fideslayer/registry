@@ -61,7 +61,11 @@ pub(crate) async fn create_signed_url(
     safe_relative_artifact_path(&artifact)?;
     workspace_artifact_file(&state, &workspace_id, &artifact)?;
     let key = signing_key()
-        .ok_or_else(|| ApiError::Configuration(format!("{SIGNING_KEY_ENV} is not set")))?;
+        .ok_or_else(|| {
+            ApiError::Configuration(format!(
+                "{SIGNING_KEY_ENV} is unset or shorter than 32 bytes"
+            ))
+        })?;
     let expires_at = now_secs().saturating_add(SIGNED_URL_TTL_SECS);
     let signature = sign(&key, &workspace_id, &artifact, expires_at);
     let workspace = utf8_percent_encode(&workspace_id, NON_ALPHANUMERIC);
