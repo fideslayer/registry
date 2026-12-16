@@ -11,6 +11,9 @@ use super::{bearer_token, ApiError};
 /// Minimum wait between JWKS fetches, so unknown `kid` values cannot force a fetch per request.
 const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
+/// Longest a fetched JWKS is trusted, so a key that Auth Service removes stops working within one token lifetime.
+const KEY_TTL: Duration = Duration::from_secs(600);
+
 /// Public keys from the last JWKS fetch, keyed by `kid`.
 struct KeyCache {
     /// When the JWKS was last fetched.
@@ -111,8 +114,13 @@ async fn public_key_for_kid(
     jwks_url: &str,
     kid: &str,
 ) -> Result<String, ApiError> {
-    if let Some(key) = key_for_kid(&cached_keys(), kid) {
-        return Ok(key);
+    let cache_fresh = lock_cache()
+        .as_ref()
+        .is_some_and(|cache| cache.fetched_at.elapsed() < KEY_TTL);
+    if cache_fresh {
+        if let Some(key) = key_for_kid(&cached_keys(), kid) {
+            return Ok(key);
+        }
     }
     let may_refresh = lock_cache()
         .as_ref()
