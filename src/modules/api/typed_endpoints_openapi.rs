@@ -1,3 +1,9 @@
+use capabilities_manifest::Capabilities;
+
+/// Capabilities this API declares in its `OpenAPI` document.
+/// None yet: no behavior-only feature exists that lacks an endpoint.
+static CAPABILITIES: Capabilities = Capabilities::new(&[]);
+
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
@@ -73,7 +79,7 @@
     workspaces_route::import_workspace,
     workspaces_route::plan_workspace_import,
     workspaces_route::decide_workspace_import
-))]
+), modifiers(&CAPABILITIES))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

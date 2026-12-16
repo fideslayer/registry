@@ -88,6 +88,7 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
+capabilities-manifest = "0.1"
 jiff = "0.2"
 jsonwebtoken = "9"
 hex = "0.4.3"

@@ -22,3 +22,11 @@ mod openapi_flow_run_operation_contract_tests;
 mod openapi_flow_schema_contract_tests;
 #[path = "openapi_mounted_rest_operations_contract_tests.rs"]
 mod openapi_mounted_rest_operations_contract_tests;
+
+#[test]
+fn openapi_document_declares_capabilities_and_package_version() {
+    let document = openapi_document();
+
+    assert!(document["x-capabilities"].is_array());
+    assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
+}

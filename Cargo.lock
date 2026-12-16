@@ -209,6 +209,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "capabilities-manifest"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92579da370be31cd2a187aada1f587f558d2177d5900cf9f44a46736ae999b89"
+dependencies = [
+ "utoipa",
+]
+
+[[package]]
 name = "cargo-platform"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2042,6 +2051,7 @@ version = "0.1.5"
 dependencies = [
  "axum",
  "base64",
+ "capabilities-manifest",
  "hex",
  "hmac 0.13.0",
  "jiff",

@@ -6321,5 +6321,6 @@
         "scheme": "bearer"
       }
     }
-  }
+  },
+  "x-capabilities": []
 }
