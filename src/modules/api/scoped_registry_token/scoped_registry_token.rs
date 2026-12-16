@@ -90,6 +90,7 @@ pub(crate) async fn verified_subject(
         return Ok(None);
     };
     let Ok(token_header) = decode_header(token) else {
+        tracing::debug!("bearer is not a JWT; using the Auth Service path");
         return Ok(None);
     };
     if token_header.alg != Algorithm::EdDSA {
@@ -98,7 +99,10 @@ pub(crate) async fn verified_subject(
     let config = ScopedTokenConfig::from_env().ok_or(ApiError::Unauthorized)?;
     let kid = token_header.kid.ok_or(ApiError::Unauthorized)?;
     let public_key = public_key_for_kid(client, &config.jwks_url, &kid).await?;
-    verify_claims(token, &public_key, &config, workspace_id).map(Some)
+    let subject = verify_claims(token, &public_key, &config, workspace_id).inspect_err(|_error| {
+        tracing::warn!(kid = %kid, "scoped registry token rejected");
+    })?;
+    Ok(Some(subject))
 }
 
 /// Returns the public key for `kid`, fetching the JWKS again when the key is unknown.
@@ -140,12 +144,16 @@ fn record_fetch(keys: Option<BTreeMap<String, String>>) {
 }
 
 /// Fetches the Ed25519 public keys from the JWKS endpoint.
+#[tracing::instrument(err, skip(client))]
 async fn fetch_keys(
     client: &reqwest::Client,
     jwks_url: &str,
 ) -> Result<BTreeMap<String, String>, ApiError> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
     let set = client
         .get(jwks_url)
+        .headers(trace_headers)
         .send()
         .await?
         .error_for_status()?
