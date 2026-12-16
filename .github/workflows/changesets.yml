@@ -2,6 +2,10 @@ name: Changesets
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+# A repeated push supersedes the queued run on the single runner.
+concurrency:
+  group: changesets-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   changeset-check:
     # Promotion PRs into main mirror the develop tree and cannot add a changeset.
