@@ -32,9 +32,14 @@ pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Respon
         let runs = state.with_db(load_runs)?;
         recorded_artifact_file(&runs, path).ok_or(ApiError::NotFound)?
     };
-    let bytes = tokio::fs::read(&full_path).await?;
+    artifact_response(&full_path).await
+}
+
+/// Builds the HTTP response for one resolved artifact file.
+pub(crate) async fn artifact_response(full_path: &Path) -> Result<Response, ApiError> {
+    let bytes = tokio::fs::read(full_path).await?;
     let mut headers = HeaderMap::new();
-    if let Some(content_type) = content_type_for(&full_path) {
+    if let Some(content_type) = content_type_for(full_path) {
         headers.insert(
             header::CONTENT_TYPE,
             content_type.parse().expect("valid content type"),

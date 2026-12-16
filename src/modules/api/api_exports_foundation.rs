@@ -1,6 +1,9 @@
 pub(crate) use super::api_error::ApiError;
 #[cfg(test)]
 pub(crate) use super::artifacts_route::signed_url_token::{now_secs, sign, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV};
+pub(crate) use super::artifacts_route::signed_url_token::validate_signing_key_env;
+#[cfg(test)]
+pub(crate) use super::artifacts_route::workspace_artifact_file;
 pub(crate) use super::artifacts_route::{artifact, create_signed_url, signed_artifact};
 pub(crate) use super::client_auth_diagnostics::{
     ingest_client_auth_diagnostic, ingest_attributed_client_auth_diagnostic, DiagnosticAuthState, MAX_DIAGNOSTIC_BODY_BYTES,

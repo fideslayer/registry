@@ -3,17 +3,36 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
+use crate::modules::api::service::ApiError;
+
 /// Lifetime of one signed artifact link, in seconds.
 pub(crate) const SIGNED_URL_TTL_SECS: u64 = 300;
 
 /// Environment variable with the HMAC key for signed artifact links. Unset disables them.
 pub(crate) const SIGNING_KEY_ENV: &str = "REGISTRY_ARTIFACT_URL_KEY";
 
-/// Reads the signing key. Returns `None` when the variable is unset or empty.
+/// Shortest accepted signing key, in bytes.
+const MIN_KEY_BYTES: usize = 32;
+
+/// Reads the signing key. Returns `None` when the variable is unset or shorter than `MIN_KEY_BYTES`.
 pub(crate) fn signing_key() -> Option<String> {
     std::env::var(SIGNING_KEY_ENV)
         .ok()
-        .filter(|key| !key.is_empty())
+        .filter(|key| key.len() >= MIN_KEY_BYTES)
+}
+
+/// Fails startup when the signing key is set but too short. An unset key is allowed.
+///
+/// # Errors
+///
+/// Returns a configuration error when `REGISTRY_ARTIFACT_URL_KEY` is set and shorter than 32 bytes.
+pub(crate) fn validate_signing_key_env() -> Result<(), ApiError> {
+    match std::env::var(SIGNING_KEY_ENV) {
+        Ok(key) if !key.is_empty() && key.len() < MIN_KEY_BYTES => Err(ApiError::Configuration(
+            format!("{SIGNING_KEY_ENV} must be at least {MIN_KEY_BYTES} bytes"),
+        )),
+        _ => Ok(()),
+    }
 }
 
 /// Current Unix time in seconds. A clock before 1970 maps to the maximum, so links fail closed.
@@ -57,7 +76,7 @@ fn mac(key: &str, workspace_id: &str, artifact: &str, expires_at: u64) -> Hmac<S
 
 #[cfg(test)]
 mod tests {
-    use super::{sign, verify, SIGNED_URL_TTL_SECS};
+    use super::{sign, validate_signing_key_env, verify, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV};
 
     const KEY: &str = "test-signing-key";
     const NOW: u64 = 1_000;
@@ -107,5 +126,15 @@ mod tests {
     fn link_signed_with_another_key_is_rejected() {
         let (expires_at, signature) = link("ws-1", ARTIFACT);
         assert!(!verify("other-key", "ws-1", ARTIFACT, expires_at, &signature, NOW));
+    }
+
+    #[test]
+    fn short_signing_key_fails_startup_validation() {
+        std::env::set_var(SIGNING_KEY_ENV, "too-short");
+        assert!(validate_signing_key_env().is_err());
+        std::env::set_var(SIGNING_KEY_ENV, "k".repeat(32));
+        assert!(validate_signing_key_env().is_ok());
+        std::env::remove_var(SIGNING_KEY_ENV);
+        assert!(validate_signing_key_env().is_ok());
     }
 }
