@@ -9,7 +9,8 @@ concurrency:
 jobs:
   changeset-check:
     # Promotion PRs into main mirror the develop tree and cannot add a changeset.
-    if: github.base_ref != 'main'
+    # Dependabot PRs add no changeset file, so they skip this check (SOC 2 CC7.1).
+    if: github.base_ref != 'main' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: [self-hosted, nixos]
     timeout-minutes: 10
     steps:
