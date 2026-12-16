@@ -103,7 +103,7 @@ jobs:
 
       # Each push makes about 3 versions (index, image, attestation), so 90
       # versions keep the images of about the last 30 develop commits.
-      # Release tags (vX.Y.Z, published by release-image.yml) are never deleted.
+      # Release tags (vX.Y.Z) are never deleted: ignore-versions matches them.
       - name: Keep the GHCR image count small
         # A failed cleanup must not fail the run: production needs a
         # successful run to trust its digest.
