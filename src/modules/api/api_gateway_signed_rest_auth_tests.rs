@@ -35,4 +35,4 @@ include!("gateway_signed_rest_auth/origin_context/context_v2_name_text_tests.rs"
 include!("gateway_signed_rest_auth/origin_context/context_enum_tests.rs");
 include!("gateway_signed_rest_auth/origin_context/switch_tests.rs");
 include!("api_gateway_signed_rest_auth_switch_denial_tests.rs");
-include!("api_gateway_signed_rest_auth_record_tests.rs");
+include!("gateway_signed_rest_auth/switch_record/record_tests.rs");
