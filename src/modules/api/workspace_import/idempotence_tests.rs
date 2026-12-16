@@ -1,5 +1,5 @@
 use super::*;
-include!("api_workspace_export_test_support.rs");
+include!("../api_workspace_export_test_support.rs");
 
 fn request() -> WorkspaceImport {
     serde_json::from_value(serde_json::json!({
@@ -67,7 +67,7 @@ fn repeated_import_preserves_identity_and_updates_in_place() {
     );
 }
 
-#[path = "api_workspace_import_atomic_tests.rs"]
+#[path = "atomic_tests.rs"]
 mod atomic_tests;
-#[path = "api_workspace_import_conflict_tests.rs"]
+#[path = "conflict_tests.rs"]
 mod conflict_tests;
