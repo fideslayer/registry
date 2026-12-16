@@ -644,6 +644,17 @@
         ],
         "summary": "Lists Run Suites with current run-state projections.",
         "operationId": "list_run_suites",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "description": "Restricts results to Run Suites that include this Run id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "RunSuites",
