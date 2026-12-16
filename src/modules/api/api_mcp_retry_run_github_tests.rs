@@ -16,7 +16,9 @@ async fn mcp_retry_run_keeps_github_context() {
             Ok(())
         })
         .expect("system linked");
-    let created = mcp_tool_call(&state, "create_run_for_flow", &github_args(GITHUB_SHA), None)
+    let mut args = github_args(GITHUB_SHA);
+    args["github"]["pr_title"] = serde_json::json!("feat: x");
+    let created = mcp_tool_call(&state, "create_run_for_flow", &args, None)
         .await
         .expect("run created");
     let run_id = created["content"][0]["json"]["run"]["id"]
@@ -40,6 +42,10 @@ async fn mcp_retry_run_keeps_github_context() {
             Ok((row.get(0), row.get(1), row.get(2), row.get(3)))
         })
         .expect("github columns");
+    let title: Option<String> = state
+        .with_db(|db| Ok(db.query_one("SELECT github_pr_title FROM runs WHERE id = $1", &[&retry_id])?.get(0)))
+        .expect("title");
+    assert_eq!(title.as_deref(), Some("feat: x"));
     assert_eq!(
         columns,
         (

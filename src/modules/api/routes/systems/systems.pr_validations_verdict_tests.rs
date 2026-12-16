@@ -22,6 +22,10 @@ mod head_trace_tests;
 mod human_review_tests;
 #[path = "systems.pr_validations_keep_approval_tests.rs"]
 mod keep_approval_tests;
+#[path = "systems.pr_republish_tests.rs"]
+mod pr_republish_tests;
+#[path = "systems.pr_validations_pull_request_tests.rs"]
+mod pull_request_tests;
 #[path = "systems.pr_validations_token_cache_tests.rs"]
 mod token_cache_tests;
 #[path = "systems.pr_validations_web_app_url_tests.rs"]
@@ -43,7 +47,7 @@ async fn passing_review_approves() {
     let body = verdict_of("done", Some("pass")).await;
     assert_eq!(
         body,
-        json!({"status": "approved", "run_id": "run-1", "report_url": null})
+        json!({"status": "approved", "run_id": "run-1", "report_url": null, "pull_request": {"repository": "owner/name", "number": 7, "title": null, "head_sha": super::pr_validations_test_support::SHA, "url": "https://github.com/owner/name/pull/7"}})
     );
 }
 

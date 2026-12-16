@@ -15,7 +15,7 @@ pub(super) const READONLY_TOOLS: &[(&str, &str, bool)] = &[
 pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     (
         "create_run_for_flow",
-        "Create a Run for a Flow by flow_id. Pass github {repository_id, repository, pr_number, head_sha} so the FidesLayer PR check can find this run.",
+        "Create a Run for a Flow by flow_id. Pass github {repository_id, repository, pr_number, head_sha, pr_title?} so the FidesLayer PR check can find this run.",
         true,
     ),
     (
