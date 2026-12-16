@@ -1,10 +1,10 @@
 #[test]
 fn a_later_review_replaces_the_stored_review_origin() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V28__action_origin_names.sql"
+        "../../../../../migrations/V28__action_origin_names.sql"
     ))
     .expect("V28 applies");
     let first = WriteOrigin::unknown();
@@ -32,10 +32,10 @@ fn a_later_review_replaces_the_stored_review_origin() {
 #[test]
 fn a_second_create_write_keeps_the_first_creation_origin() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V28__action_origin_names.sql"
+        "../../../../../migrations/V28__action_origin_names.sql"
     ))
     .expect("V28 applies");
     let first = WriteOrigin::unknown();
