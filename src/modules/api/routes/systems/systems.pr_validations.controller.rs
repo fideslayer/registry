@@ -55,6 +55,7 @@ pub(crate) async fn get_pr_validation(
             json!({"reason": "repository_not_linked", "repository": repository})
         }
         Lookup::EnforcementOff => return Ok(Json(enforcement_off_body()).into_response()),
+        Lookup::Planning => return Ok(Json(PrValidation::planning()).into_response()),
         Lookup::NoRun => json!({"reason": "no_run"}),
     };
     Ok((StatusCode::NOT_FOUND, Json(body)).into_response())

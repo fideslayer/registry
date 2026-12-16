@@ -18,6 +18,17 @@ pub(crate) struct PrValidation {
 }
 
 impl PrValidation {
+    /// A `planning` verdict for a commit whose test plan waits for approval. No Run exists yet.
+    pub(crate) const fn planning() -> Self {
+        Self {
+            status: Verdict::Planning,
+            run_id: String::new(),
+            report_url: None,
+            pull_request: None,
+            not_applicable_reason: None,
+        }
+    }
+
     /// A passing verdict for a commit with a recorded "not applicable" decision.
     pub(crate) const fn not_applicable(reason: String) -> Self {
         Self {

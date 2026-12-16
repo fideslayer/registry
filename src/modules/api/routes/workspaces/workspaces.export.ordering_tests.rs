@@ -27,6 +27,7 @@ fn bytes(reversed: bool) -> Vec<u8> {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         });
         for key in ["zulu", "alpha"] {
             environments.push(DeploymentEnvironment {

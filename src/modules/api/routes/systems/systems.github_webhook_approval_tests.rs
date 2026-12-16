@@ -16,6 +16,7 @@ async fn no_run_check_for_human_review_says_a_person_approves() {
         pr_gate_approval: PrGateApproval::HumanReview,
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     save_system_for_test(&state, &system).expect("system");
     link(&base, &system.id, "880401", "owner/human").await;
@@ -53,6 +54,7 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     save_system_for_test(&state, &linked).expect("system");
     link(&base, &system, "880201", "owner/linked").await;

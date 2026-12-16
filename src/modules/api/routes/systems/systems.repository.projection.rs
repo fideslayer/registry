@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::super::systems_route::{ApprovalScope, PrGateApproval, System};
+use super::super::systems_route::{ApprovalScope, PlanApproval, PrGateApproval, System};
 
 /// Defines the `SYSTEMS` internal constant.
 pub(super) const SYSTEMS: &str = "systems";
@@ -15,6 +15,7 @@ pub(super) fn system_select() -> sea_query::SelectStatement {
             Alias::new("pr_gate_approval"),
             Alias::new("dismiss_stale_approvals"),
             Alias::new("pr_gate_enforcement"),
+            Alias::new("plan_approval"),
         ])
         .from(Alias::new(SYSTEMS))
         .and_where(Expr::col(Alias::new("deleted_at")).is_null())
@@ -30,6 +31,7 @@ pub(super) fn system_returning() -> sea_query::ReturningClause {
         Expr::col(Alias::new("pr_gate_approval")),
         Expr::col(Alias::new("dismiss_stale_approvals")),
         Expr::col(Alias::new("pr_gate_enforcement")),
+        Expr::col(Alias::new("plan_approval")),
     ])
 }
 
@@ -50,5 +52,9 @@ pub(super) fn system_from_row(row: &postgres::Row) -> Result<System, postgres::E
         },
         approval_scope: ApprovalScope::from_dismisses_stale_approvals(row.try_get(4)?),
         pr_gate_enforcement: row.try_get(5)?,
+        plan_approval: match row.try_get::<_, String>(6)?.as_str() {
+            "person" => PlanApproval::Person,
+            _ => PlanApproval::Agent,
+        },
     })
 }

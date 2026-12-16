@@ -30,6 +30,7 @@ fn flow_export_bytes_ignore_internal_identity_and_input_order() {
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     let mut flows = vec![
         flow("a", "same", "z\n  keep", ""),
@@ -69,6 +70,7 @@ fn equal_system_names_compare_canonical_child_flows() {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         }))
     };
     let mut flows = vec![flow("1", "same", "z", ""), flow("2", "same", "a", "")];

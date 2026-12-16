@@ -1,4 +1,4 @@
-use super::systems_route::{ApprovalScope, CreateSystemRequest, PrGateApproval, System};
+use super::systems_route::{ApprovalScope, CreateSystemRequest, PlanApproval, PrGateApproval, System};
 use crate::modules::api::{
     service::{systems_create_validation::required_system_name, ApiError},
     service::systems_create_validation::required_workspace_id,
@@ -15,6 +15,8 @@ pub(crate) fn system_for_create_request(
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: approval_scope(request.approval_scope.as_deref())?,
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
+        plan_approval: PlanApproval::default(),
     })
 }
 

@@ -15,6 +15,7 @@ async fn update_system_persists_edit_for_authorized_signed_gateway_identity() {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         },
     )
     .expect("seed system");
@@ -28,6 +29,7 @@ async fn update_system_persists_edit_for_authorized_signed_gateway_identity() {
             pr_gate_approval: None,
             approval_scope: None,
             pr_gate_enforcement: None,
+            plan_approval: None,
         }),
     )
     .await
@@ -54,6 +56,7 @@ async fn update_system_rejects_human_review_and_leaves_system_unchanged() {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         },
     )
     .expect("seed system");
@@ -67,6 +70,7 @@ async fn update_system_rejects_human_review_and_leaves_system_unchanged() {
             pr_gate_approval: Some(PrGateApproval::HumanReview),
             approval_scope: None,
             pr_gate_enforcement: None,
+            plan_approval: None,
         }),
     )
     .await;

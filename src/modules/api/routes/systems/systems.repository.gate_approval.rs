@@ -1,6 +1,6 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
-use super::super::systems_route::{ApprovalScope, PrGateApproval, System};
+use super::super::systems_route::{ApprovalScope, PlanApproval, PrGateApproval, System};
 use super::systems_repository_mutations::rename_system;
 use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
@@ -16,7 +16,15 @@ pub(crate) const fn gate_value(approval: PrGateApproval) -> &'static str {
     }
 }
 
-/// Renames a System and sets its PR gate rule, approval scope and enforcement when given, in one transaction.
+/// Returns the stored text value of a plan approval.
+pub(crate) const fn plan_value(approval: PlanApproval) -> &'static str {
+    match approval {
+        PlanApproval::Agent => "agent",
+        PlanApproval::Person => "person",
+    }
+}
+
+/// Renames a System and sets its PR gate rule, approval scope, enforcement and plan approval when given, in one transaction.
 pub(crate) fn update_system_name_and_gate(
     state: &AppState,
     system_id: &str,
@@ -24,13 +32,14 @@ pub(crate) fn update_system_name_and_gate(
     approval: Option<PrGateApproval>,
     scope: Option<ApprovalScope>,
     enforcement: Option<bool>,
+    plan: Option<PlanApproval>,
 ) -> Result<Option<System>, ApiError> {
     let system_id = uuid::Uuid::parse_str(system_id)
         .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))?;
     state.with_db(|db| {
         // A transaction dropped before commit rolls back, on error and on panic.
         let mut transaction = db.transaction()?;
-        let updated = rename_and_set(&mut transaction, system_id, name, approval, scope, enforcement)?;
+        let updated = rename_and_set(&mut transaction, system_id, name, approval, scope, enforcement, plan)?;
         transaction.commit()?;
         Ok(updated)
     })
@@ -44,6 +53,7 @@ fn rename_and_set(
     approval: Option<PrGateApproval>,
     scope: Option<ApprovalScope>,
     enforcement: Option<bool>,
+    plan: Option<PlanApproval>,
 ) -> Result<Option<System>, ApiError> {
     let Some(mut system) = rename_system(db, system_id, name)? else {
         return Ok(None);
@@ -62,6 +72,10 @@ fn rename_and_set(
     }
     if let Some(enforcement) = enforcement {
         system = update_returning(db, system_id, (Alias::new("pr_gate_enforcement"), enforcement.into()))?
+            .unwrap_or(system);
+    }
+    if let Some(plan) = plan {
+        system = update_returning(db, system_id, (Alias::new("plan_approval"), plan_value(plan).into()))?
             .unwrap_or(system);
     }
     Ok(Some(system))

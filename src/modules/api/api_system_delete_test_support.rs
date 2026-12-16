@@ -40,6 +40,7 @@ pub(super) async fn fixture() -> (Arc<AppState>, String) {
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     save_system_for_test(&state, &system).expect("system");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

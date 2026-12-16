@@ -7,6 +7,8 @@ use crate::modules::api::service::{ReviewDecision, ReviewerKind, Run, RunStatus}
 pub(crate) enum Verdict {
     /// The Run has not finished or has no review yet.
     Pending,
+    /// A test plan for the commit waits for approval. No Run exists yet.
+    Planning,
     /// The Run passed review, or a reviewer granted an exception.
     Approved,
     /// The Run failed, stopped, or blocked before review.
@@ -19,7 +21,7 @@ pub(crate) enum Verdict {
 pub(super) const fn severity(verdict: Verdict) -> u8 {
     match verdict {
         Verdict::Approved => 0,
-        Verdict::Pending => 1,
+        Verdict::Pending | Verdict::Planning => 1,
         Verdict::Rejected => 2,
         Verdict::Failed => 3,
     }

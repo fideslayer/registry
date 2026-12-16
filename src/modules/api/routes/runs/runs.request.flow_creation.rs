@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::modules::api::service::{
     systems_service::system_github_repository::{valid_repository_id, valid_repository_name},
@@ -15,7 +15,7 @@ pub struct CreateRunForFlowRequest {
     pub(crate) github: Option<RunGithubContext>,
 }
 
-#[derive(Clone, Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Clone, Debug, Deserialize, Serialize, utoipa::ToSchema)]
 /// GitHub pull request context that a Run records for PR validation lookups.
 pub struct RunGithubContext {
     /// GitHub numeric repository identifier as a string.

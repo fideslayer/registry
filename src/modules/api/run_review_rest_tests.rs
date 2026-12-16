@@ -40,6 +40,7 @@ fn rest_review_records_agent_reviewer_kind() {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         },
     )
     .expect("system saved");

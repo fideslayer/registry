@@ -19,6 +19,7 @@ fn exported_flow_content_survives_import_reconciliation() {
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     let original = Flow {
         id: "flow-1".to_string(),
@@ -57,6 +58,7 @@ fn exported_flow_reimported_into_matching_flow_preserves_identity() {
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     let original = Flow {
         id: "flow-1".to_string(),

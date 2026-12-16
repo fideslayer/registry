@@ -13,6 +13,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::HeadCommit,
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         },
     )
     .expect("seed system");
@@ -26,6 +27,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             pr_gate_approval: None,
             approval_scope: Some("pull_request".to_string()),
             pr_gate_enforcement: None,
+            plan_approval: None,
         }),
     )
     .await
@@ -42,6 +44,7 @@ async fn update_system_sets_pull_request_scope_and_keeps_it_when_omitted() {
             pr_gate_approval: None,
             approval_scope: None,
             pr_gate_enforcement: None,
+            plan_approval: None,
         }),
     )
     .await

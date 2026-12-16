@@ -37,6 +37,9 @@ pub(crate) struct UpdateSystemRequest {
     /// PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value.
     #[serde(default)]
     pub(crate) pr_gate_enforcement: Option<bool>,
+    /// Plan approval. Omit to keep the current value.
+    #[serde(default)]
+    pub(crate) plan_approval: Option<PlanApproval>,
 }
 
 #[derive(
@@ -50,6 +53,19 @@ pub(crate) enum PrGateApproval {
     AgentResult,
     /// The review must come from a person.
     HumanReview,
+}
+
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, utoipa::ToSchema,
+)]
+#[serde(rename_all = "snake_case")]
+/// Who approves a System's test plan before its Runs are created.
+pub(crate) enum PlanApproval {
+    /// The agent approves its own plan, and that approval creates the Runs.
+    #[default]
+    Agent,
+    /// Coming soon. A person approves the plan. The API refuses this value until reviewer identity exists.
+    Person,
 }
 
 #[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
@@ -67,6 +83,8 @@ pub(crate) struct System {
     pub(crate) approval_scope: ApprovalScope,
     /// When `false`, the PR gate approves every pull request without a run.
     pub(crate) pr_gate_enforcement: bool,
+    /// Who approves this System's test plans before their Runs are created.
+    pub(crate) plan_approval: PlanApproval,
 }
 
 #[derive(Debug, Deserialize, utoipa::IntoParams)]

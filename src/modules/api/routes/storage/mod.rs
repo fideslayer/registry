@@ -12,6 +12,9 @@ mod reports;
 /// Provides internal `run_suites` behavior.
 mod run_suites;
 
+/// Provides System test-plan persistence behavior.
+mod run_plans;
+
 use common::{
     json_insert, load_json, load_optional_json, ENTITY_VERSIONS, REPORTS, RUNS, RUN_SUITES,
 };
@@ -24,3 +27,4 @@ pub(crate) use flows_runs::{
 pub(crate) use reports::{load_report, load_reports, save_report};
 
 pub(crate) use run_suites::{load_run_suites, save_run_suite};
+pub(crate) use run_plans::{load_run_plan, load_run_plans_for_commit, save_run_plan};

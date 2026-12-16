@@ -20,5 +20,6 @@ pub(super) fn imported_system(
         pr_gate_approval: imported.pr_gate_approval,
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     }))
 }

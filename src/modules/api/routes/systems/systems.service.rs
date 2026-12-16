@@ -1,5 +1,8 @@
 use axum::http::HeaderMap;
 
+#[path = "systems.run_plans.rs"]
+/// Test plans written before any Run exists, and their approval.
+pub(crate) mod run_plans;
 #[path = "systems.pr_validations.rs"]
 /// Provides the GitHub Action pull request validation verdict.
 pub(crate) mod pr_validations;
@@ -46,6 +49,7 @@ pub(crate) async fn update_system(
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
     let scope = request.validated_approval_scope()?;
+    let plan = request.validated_plan_approval()?;
     update_system_name_and_gate(
         state,
         &system_id,
@@ -53,6 +57,7 @@ pub(crate) async fn update_system(
         request.pr_gate_approval,
         scope,
         request.pr_gate_enforcement,
+        plan,
     )?
         .ok_or(ApiError::NotFound)
 }

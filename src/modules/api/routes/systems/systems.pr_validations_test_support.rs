@@ -78,6 +78,7 @@ pub(crate) async fn fixture_with_web_app_url(
             pr_gate_approval: PrGateApproval::default(),
             approval_scope: ApprovalScope::default(),
             pr_gate_enforcement: true,
+            plan_approval: Default::default(),
         };
         save_system_for_test(&state, &system).expect("system");
     }

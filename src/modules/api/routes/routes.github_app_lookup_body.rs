@@ -64,7 +64,8 @@ pub(super) fn lookup_check_body(
             )
             .as_deref(),
         ),
-        Lookup::NoRun => no_run_check_body(
+        // shortcut: a planning commit reads as no Run in the GitHub check, upgrade: a planning sentence in the check text.
+        Lookup::NoRun | Lookup::Planning => no_run_check_body(
             &link.repository,
             &target.head_sha,
             approval,

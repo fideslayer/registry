@@ -11,6 +11,7 @@ use crate::modules::api::service::{
     systems_service::pr_validations::{
         get_not_applicable, get_pr_validation, record_not_applicable,
     },
+    systems_service::run_plans::{approve_run_plan, create_run_plan, get_run_plan, list_run_plans},
     systems_service::system_github_repository::{
         get_system_github_repository, link_system_github_repository,
         unlink_system_github_repository,
@@ -39,6 +40,15 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route(
             "/systems/{system_id}/pr-validations/not-applicable",
             post(record_not_applicable).get(get_not_applicable),
+        )
+        .route(
+            "/systems/{system_id}/plans",
+            get(list_run_plans).post(create_run_plan),
+        )
+        .route("/systems/{system_id}/plans/{plan_id}", get(get_run_plan))
+        .route(
+            "/systems/{system_id}/plans/{plan_id}/approve",
+            post(approve_run_plan),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
         .route(

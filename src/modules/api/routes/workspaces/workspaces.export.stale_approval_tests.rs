@@ -42,6 +42,7 @@ fn export_keeps_approval_only_for_listed_systems() {
         pr_gate_approval: PrGateApproval::default(),
         approval_scope: ApprovalScope::default(),
         pr_gate_enforcement: true,
+        plan_approval: Default::default(),
     };
     let kept = HashSet::from(["kept".to_string()]);
     assert!(!export_system(system("kept"), &[], &[], &kept).dismiss_stale_approvals);

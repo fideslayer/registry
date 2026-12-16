@@ -34,7 +34,7 @@ pub(crate) const fn approval_sentence(approval: PrGateApproval) -> &'static str 
 /// Maps a verdict to the check-run `status` and `conclusion`.
 pub(crate) const fn check_state(verdict: Verdict) -> (&'static str, Option<&'static str>) {
     match verdict {
-        Verdict::Pending => ("in_progress", None),
+        Verdict::Pending | Verdict::Planning => ("in_progress", None),
         Verdict::Approved => ("completed", Some("success")),
         Verdict::Failed | Verdict::Rejected => ("completed", Some("failure")),
     }
@@ -44,6 +44,7 @@ pub(crate) const fn check_state(verdict: Verdict) -> (&'static str, Option<&'sta
 pub(crate) const fn verdict_label(verdict: Verdict) -> &'static str {
     match verdict {
         Verdict::Pending => "pending",
+        Verdict::Planning => "planning",
         Verdict::Approved => "approved",
         Verdict::Failed => "failed",
         Verdict::Rejected => "rejected",

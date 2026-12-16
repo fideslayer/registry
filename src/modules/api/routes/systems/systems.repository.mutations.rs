@@ -1,7 +1,7 @@
 use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::super::systems_route::System;
-use super::systems_repository_gate_approval::gate_value;
+use super::systems_repository_gate_approval::{gate_value, plan_value};
 use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
@@ -24,6 +24,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     Alias::new("workspace_id"),
                     Alias::new("pr_gate_approval"),
                     Alias::new("dismiss_stale_approvals"),
+                    Alias::new("plan_approval"),
                     Alias::new("created_at"),
                 ])
                 .values_panic([
@@ -32,6 +33,7 @@ pub(crate) fn save_system(state: &AppState, system: &System) -> Result<(), ApiEr
                     system.workspace_id.clone().into(),
                     gate_value(system.pr_gate_approval).into(),
                     system.approval_scope.dismisses_stale_approvals().into(),
+                    plan_value(system.plan_approval).into(),
                     crate::modules::api::clock::now_rfc3339().into(),
                 ])
                 .to_owned(),

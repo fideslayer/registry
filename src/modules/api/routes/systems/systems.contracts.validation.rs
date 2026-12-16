@@ -1,4 +1,4 @@
-use super::{ApprovalScope, PrGateApproval, UpdateSystemRequest};
+use super::{ApprovalScope, PlanApproval, PrGateApproval, UpdateSystemRequest};
 
 impl UpdateSystemRequest {
     /// Refuses `human_review` and parses the approval scope before any write.
@@ -7,6 +7,20 @@ impl UpdateSystemRequest {
     ) -> Result<Option<ApprovalScope>, crate::modules::api::service::ApiError> {
         PrGateApproval::refuse_human_review(self.pr_gate_approval)?;
         self.approval_scope.as_deref().map(ApprovalScope::parse).transpose()
+    }
+}
+
+impl UpdateSystemRequest {
+    /// Refuses `person` plan approval until a person can approve plans.
+    pub(crate) fn validated_plan_approval(
+        &self,
+    ) -> Result<Option<PlanApproval>, crate::modules::api::service::ApiError> {
+        if matches!(self.plan_approval, Some(PlanApproval::Person)) {
+            return Err(crate::modules::api::service::ApiError::UnprocessableEntity(
+                "person plan approval is coming soon".to_string(),
+            ));
+        }
+        Ok(self.plan_approval)
     }
 }
 
