@@ -17,6 +17,7 @@ async fn submit_as(
     let request = SubmitRunResultRequest {
         steps: vec![RunStepResult { key: "open".to_string(), status: StepStatus::Passed, duration_ms: None, note: None, evidence: Vec::new() }],
         report: None,
+        agent_summary_spans: None,
         report_answers: None,
         confidence: None,
         usage: None,
