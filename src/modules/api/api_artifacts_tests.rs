@@ -12,6 +12,9 @@ mod artifact_route_runtime_path_tests;
 #[path = "artifact_runtime_path_tests.rs"]
 /// Verifies recorded artifacts resolve to their runtime storage paths.
 mod artifact_runtime_path_tests;
+#[path = "artifact_signed_url_tests.rs"]
+/// Verifies signed artifact links over HTTP.
+mod artifact_signed_url_tests;
 #[path = "artifact_url_matching_tests.rs"]
 /// Verifies artifact lookup requires the exact recorded URL.
 mod artifact_url_matching_tests;

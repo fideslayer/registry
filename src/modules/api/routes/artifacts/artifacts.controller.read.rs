@@ -19,13 +19,18 @@ pub(crate) async fn artifact(
     State(state): State<Arc<AppState>>,
     AxumPath(path): AxumPath<String>,
 ) -> Result<Response, ApiError> {
-    let relative = safe_relative_artifact_path(&path)?;
+    read_artifact(&state, &path).await
+}
+
+/// Reads one artifact bytes for a request that is already authorized.
+pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Response, ApiError> {
+    let relative = safe_relative_artifact_path(path)?;
     let configured_path = state.settings.artifacts_dir.join(&relative);
     let full_path = if configured_path.is_file() {
         configured_path
     } else {
         let runs = state.with_db(load_runs)?;
-        recorded_artifact_file(&runs, &path).ok_or(ApiError::NotFound)?
+        recorded_artifact_file(&runs, path).ok_or(ApiError::NotFound)?
     };
     let bytes = tokio::fs::read(&full_path).await?;
     let mut headers = HeaderMap::new();
