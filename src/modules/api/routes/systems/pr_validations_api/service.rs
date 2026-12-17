@@ -14,7 +14,7 @@ use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
 };
 
-#[path = "pr_validations_verdict/lookup.rs"]
+#[path = "../pr_validations_verdict/lookup.rs"]
 /// Finds the verdict of one System for one commit.
 mod verdict_lookup;
 pub(crate) use verdict_lookup::commit_verdict;
