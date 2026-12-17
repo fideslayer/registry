@@ -70,5 +70,5 @@ fn system_save_keeps_existing_shared_rows() {
     }));
 }
 
-#[path = "environment_settings_storage_workspace_tests.rs"]
+#[path = "storage_workspace_tests.rs"]
 mod workspace_tests;
