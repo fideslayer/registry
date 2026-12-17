@@ -2077,6 +2077,66 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::custom"
+        ],
+        "summary": "Adds an improvement the user wrote to a miss report. Apply it with the apply route.",
+        "operationId": "add_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMissActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The report with the new offered action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Blank title or detail"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions/{action_id}/apply": {
       "post": {
         "tags": [
@@ -3241,6 +3301,29 @@
               "null"
             ],
             "description": "Status reason."
+          }
+        }
+      },
+      "AddMissActionRequest": {
+        "type": "object",
+        "description": "Request body of `add_miss_action`: an improvement the user wrote.",
+        "required": [
+          "kind",
+          "title",
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "What applying it changes."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImprovementKind",
+            "description": "Kind of improvement."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short title."
           }
         }
       },
