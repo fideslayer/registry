@@ -12,6 +12,8 @@
     flows_get_controller::get_flow,
     flows_update_controller::update_flow,
     flows_delete_controller::delete_flow,
+    flows_evidence_requirements_controller::get_flow_evidence_requirements,
+    flows_evidence_requirements_controller::put_flow_evidence_requirements,
     entity_versions_controller::flow_controller::create_flow_version,
     entity_versions_controller::flow_controller::list_flow_versions,
     health_route::health,
@@ -35,6 +37,7 @@
     runs_lifecycle::stop_run,
     runs_lifecycle::review_run,
     runs_lifecycle::submit_run_result,
+    runs_lifecycle::set_run_plan,
     runs_lifecycle::archive_run,
     runs_lifecycle::unarchive_run,
     system_members::controller::list_system_members,
@@ -73,7 +76,11 @@
     workspaces_route::import_workspace,
     workspaces_route::plan_workspace_import,
     workspaces_route::decide_workspace_import
-))]
+), components(schemas(
+    CoverageItem, DraftAreaFlowRequest, EvidenceRequirement, PlanAreaInput,
+    PlanAreaNotApplicableRequest, RunPlan, SetRunPlanRequest,
+    miss_types::CreateMissReviewRequest, miss_types::MissReport,
+)))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

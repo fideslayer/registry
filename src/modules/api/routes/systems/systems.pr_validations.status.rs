@@ -13,6 +13,8 @@ pub(crate) enum Verdict {
     Failed,
     /// A reviewer blocked the Run.
     Rejected,
+    /// A changed area has no passing check with evidence: No Go, not covered.
+    NotCovered,
 }
 
 /// Orders verdicts from least to most severe. Failed is the worst.
@@ -20,8 +22,9 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
     match verdict {
         Verdict::Approved => 0,
         Verdict::Pending => 1,
-        Verdict::Rejected => 2,
-        Verdict::Failed => 3,
+        Verdict::NotCovered => 2,
+        Verdict::Rejected => 3,
+        Verdict::Failed => 4,
     }
 }
 

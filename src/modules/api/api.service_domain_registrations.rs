@@ -12,7 +12,7 @@ pub(crate) mod runs_crud_authorized_access;
 mod runs_lifecycle;
 #[path = "routes/runs/runs.lifecycle.service.rs"]
 /// Provides internal `runs_lifecycle_service` behavior.
-mod runs_lifecycle_service;
+pub(crate) mod runs_lifecycle_service;
 #[path = "routes/runs/runs.lifecycle.authorized_access.rs"]
 /// Loads runs after applying their owning Flow's authorization policy.
 mod runs_lifecycle_authorized_access;

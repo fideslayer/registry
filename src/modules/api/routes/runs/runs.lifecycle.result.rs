@@ -65,14 +65,13 @@ pub(crate) fn apply_run_result(
     }
     run.agent_summary_spans = request.agent_summary_spans;
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);
-    let has_evidence = request.steps.iter().any(|step| !step.evidence.is_empty());
     run.status = if any_failed { RunStatus::Failed } else { RunStatus::Done };
     run.finished_at = Some(now_iso());
     run.report = request.report;
     run.report_answers = request.report_answers;
     run.confidence = request.confidence;
     run.usage = request.usage;
-    run.evidence_strength = Some(if has_evidence { "standard" } else { "weaker" }.to_string());
+    run.evidence_strength = Some(super::evidence_check::strength(&request.steps).to_string());
     run.steps = Some(request.steps);
     Ok(())
 }

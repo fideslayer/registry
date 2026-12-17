@@ -15,6 +15,7 @@ pub(crate) async fn review_run(
 ) -> Result<(Run, WriteOrigin), ApiError> {
     let (mut stored, origin, subject) =
         load_authorized_run_with_origin(state, headers, &run_id, SystemAction::ViewReport).await?;
+    super::runs_plan_gate::require_plan(state, &run_id, request.decision)?;
     stored.run.record_review(request.decision);
     stored.run.review_note = empty_to_none(request.note);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;

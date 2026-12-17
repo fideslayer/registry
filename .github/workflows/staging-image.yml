@@ -8,7 +8,7 @@ name: Staging image
 # GitHub Actions only builds and publishes images here; it does not run
 # tests or lints. PRs run fast checks in the checks workflow; the full tests run
 # there on push to develop (this workflow starts when that run succeeds), on PRs
-# to main and nightly. The per-PR test run is pr-handling's local gate on nixos
+# to main and nightly. The per-PR test run is pr-handling's local gate
 # before merge.
 
 on:
@@ -41,9 +41,9 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push')
-    runs-on: [self-hosted, nixos]
+    runs-on: ubuntu-latest
     steps:
-      # This job runs on a shared, persistent runner: keep the Docker and
+      # Self-hosted runners can keep files between runs: keep the Docker and
       # gcloud credentials of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
         run: |
@@ -54,7 +54,7 @@ jobs:
             echo "CLOUDSDK_CONFIG=$creds/gcloud"
           } >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
 
@@ -118,3 +118,21 @@ jobs:
       - name: Remove the credentials of this run
         if: always()
         run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+
+      # Infrastructure applies staging only when this run starts it. GITHUB_TOKEN
+      # cannot start a workflow in another repository, so the production deploy
+      # token starts gcp-staging (the same Actions write that production uses).
+      # Without the secret this step skips; staging then needs a manual dispatch.
+      # A failed start must not fail this run, because production trusts this run's
+      # success. The failure shows as a warning annotation instead.
+      - name: Start the infrastructure staging apply
+        if: success() && github.ref == 'refs/heads/develop'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
+            exit 0
+          fi
+          gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop || echo "::warning::staging apply start failed; run gcp-staging.yml by hand"

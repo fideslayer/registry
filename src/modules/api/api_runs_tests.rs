@@ -1,21 +1,27 @@
 use super::*;
 
-#[path = "run_review_rest_tests.rs"]
+#[path = "runs/plan_test_support.rs"]
+/// Builds plans for tests.
+pub(crate) mod plan_test_support;
+#[path = "runs/plan_build_tests.rs"]
+/// Verifies plan validation and the decision of each area.
+mod run_plan_build_tests;
+#[path = "runs/review_rest_tests.rs"]
 /// Verifies a REST review records the reviewer kind.
 mod run_review_rest_tests;
-#[path = "run_review_storage_tests.rs"]
+#[path = "runs/review_storage_tests.rs"]
 /// Verifies persisted review decisions deserialize correctly.
 mod run_review_storage_tests;
-#[path = "run_startup_payload_tests.rs"]
+#[path = "runs/startup_payload_tests.rs"]
 /// Verifies run startup task payload construction.
 mod run_startup_payload_tests;
-#[path = "run_status_inference_tests.rs"]
+#[path = "runs/status_inference_tests.rs"]
 /// Verifies run status inference and stored-run compatibility.
 mod run_status_inference_tests;
-#[path = "run_trace_context_tests.rs"]
+#[path = "runs/trace_context_tests.rs"]
 /// Verifies adapter-owned trace context reaches startup tasks.
 mod run_trace_context_tests;
-#[path = "api_runs_result_contract_tests.rs"]
+#[path = "runs/result_contract_tests.rs"]
 /// Verifies the submit-result route and MCP tool are published.
 mod runs_result_contract_tests;
 #[path = "api_runs_result_tests.rs"]

@@ -1,9 +1,9 @@
 #[test]
 fn stored_origin_round_trips_per_record_type() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../migrations/V23__action_origins.sql"))
         .expect("V22 applies");
-    db.batch_execute(include_str!("../../../migrations/V28__action_origin_names.sql"))
+    db.batch_execute(include_str!("../../../../migrations/V28__action_origin_names.sql"))
         .expect("V28 applies");
     let origin = super::action_origin::WriteOrigin {
         channel: "mcp".to_string(),
@@ -48,9 +48,9 @@ fn stored_origin_round_trips_per_record_type() {
 #[test]
 fn table_rejects_values_outside_the_contract() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../migrations/V23__action_origins.sql"))
         .expect("V22 applies");
-    db.batch_execute(include_str!("../../../migrations/V28__action_origin_names.sql"))
+    db.batch_execute(include_str!("../../../../migrations/V28__action_origin_names.sql"))
         .expect("V28 applies");
     let mut bad = super::action_origin::WriteOrigin::unknown();
     bad.channel = "sms".to_string();
@@ -60,10 +60,10 @@ fn table_rejects_values_outside_the_contract() {
 #[test]
 fn a_client_chosen_name_is_stored_as_the_fixed_label() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V28__action_origin_names.sql"
+        "../../../../migrations/V28__action_origin_names.sql"
     ))
     .expect("V28 applies");
     let mut origin = super::action_origin::WriteOrigin::unknown();

@@ -47,7 +47,10 @@ pub(crate) async fn get_run(
         .with_db(|db| load_origin(db, RecordType::Run, &run_id))?
         .unwrap_or_else(WriteOrigin::unknown);
     let actors = state.with_db(|db| actors::load_run_actors(db, &run_id))?;
-    Ok(Json(RunResponse::new(run, origin, actors)))
+    let plan = state.with_db(|db| {
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_store::load_plan(db, &run_id)
+    })?;
+    Ok(Json(RunResponse::new(run, origin, actors).with_plan(plan)))
 }
 
 /// Updates the editable human-review fields of one non-deleted Run.

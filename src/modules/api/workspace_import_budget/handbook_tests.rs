@@ -3,9 +3,10 @@ use super::*;
 #[tokio::test(flavor = "multi_thread")]
 async fn exact_handbook_legacy_flows_import_unchanged_without_writes() {
     let (state, url, tasks) = setup().await;
-    let document: serde_json::Value =
-        serde_json::from_str(include_str!("../../../tests/fixtures/handbook-import.json"))
-            .expect("Handbook");
+    let document: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/handbook-import.json"
+    ))
+    .expect("Handbook");
     let request: WorkspaceImport =
         serde_json::from_value(document.clone()).expect("portable document");
     // Seed pre-policy records directly, not through a budget-exempt product API.

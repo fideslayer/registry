@@ -89,3 +89,9 @@ mod stored_types;
 #[path = "routes/runs/runs.types.rs"]
 /// Provides internal `run_types` behavior.
 mod run_types;
+#[path = "routes/miss_reviews/miss_reviews.cause.rs"]
+/// Defines miss causes and the improvements a miss report offers.
+pub(crate) mod miss_cause;
+#[path = "routes/miss_reviews/miss_reviews.types.rs"]
+/// Defines the miss report and its request.
+pub(crate) mod miss_types;

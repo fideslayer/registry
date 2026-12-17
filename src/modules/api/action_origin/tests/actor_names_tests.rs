@@ -20,10 +20,10 @@ fn record_actor_display_name_follows_via() {
 #[test]
 fn stored_names_round_trip_and_read_back_as_display_name() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V28__action_origin_names.sql"
+        "../../../../../migrations/V28__action_origin_names.sql"
     ))
     .expect("V28 applies");
     let mut origin = WriteOrigin::unknown();
@@ -54,10 +54,10 @@ fn stored_names_round_trip_and_read_back_as_display_name() {
 #[test]
 fn a_client_name_written_straight_to_the_table_is_still_read_as_the_label() {
     let mut db = test_database();
-    db.batch_execute(include_str!("../../../migrations/V23__action_origins.sql"))
+    db.batch_execute(include_str!("../../../../../migrations/V23__action_origins.sql"))
         .expect("V23 applies");
     db.batch_execute(include_str!(
-        "../../../migrations/V28__action_origin_names.sql"
+        "../../../../../migrations/V28__action_origin_names.sql"
     ))
     .expect("V28 applies");
     db.batch_execute(

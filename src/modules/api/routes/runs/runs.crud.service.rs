@@ -44,6 +44,11 @@ pub(crate) async fn update_run(
     request: UpdateRunRequest,
 ) -> Result<Run, ApiError> {
     load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
+    if let Some(decision) = request.review_decision {
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_plan(
+            state, run_id, decision,
+        )?;
+    }
     state.with_db(|db| update_run_locked(db, run_id, request))
 }
 
