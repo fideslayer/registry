@@ -1,10 +1,10 @@
 //! Serves the GitHub Action gate: the verdict of a System's newest Runs for one commit.
 //! The System comes from the path. The repository comes only from the verified token.
 
-#[path = "systems.pr_validations.auth.rs"]
+#[path = "pr_validations_gate/auth.rs"]
 /// Verifies the GitHub Actions bearer token through Auth Service.
 mod auth;
-#[path = "systems.pr_validations.carry_over.rs"]
+#[path = "pr_validations_gate/carry_over.rs"]
 /// Reuses an approval from an earlier commit of the same pull request.
 mod carry_over;
 #[path = "pr_validations_checks/coverage.rs"]
