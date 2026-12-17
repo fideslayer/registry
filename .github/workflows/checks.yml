@@ -62,10 +62,11 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      - name: setup tools
+        run: scripts/setup-tools.sh
+
       - name: cargo deny advisories
-        run: |
-          command -v cargo-deny >/dev/null 2>&1 || cargo install cargo-deny --locked
-          cargo deny check advisories
+        run: cargo deny check advisories
 
       - name: cargo doc
         run: cargo doc --no-deps --document-private-items
@@ -89,6 +90,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      REGISTRY_TEST_PG_NAME: pg-registry-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -104,33 +107,10 @@ jobs:
             target
           key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
-      # A throwaway Postgres for the isolated test databases; removed in the last step.
-      - name: Start PostgreSQL
-        run: |
-          name="pg-registry-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          docker run -d --rm --name "$name" --tmpfs /var/lib/postgresql/data \
-            -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 postgres:16-alpine \
-            -c max_connections=1000 -c fsync=off
-          port=$(docker port "$name" 5432/tcp | head -n1 | sed 's/.*://')
-          for _ in $(seq 1 60); do
-            docker exec "$name" pg_isready -U postgres && break
-            sleep 1
-          done
-          {
-            echo "PG_CONTAINER=$name"
-            echo "TEST_DATABASE_URL=postgres://postgres@127.0.0.1:$port/postgres"
-          } >> "$GITHUB_ENV"
-
-      # The flow layout tests need a browser; the first browser on PATH.
+      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details.
       # ubuntu-latest ships google-chrome.
-      - name: Find a browser
-        run: |
-          for browser in google-chrome chromium chromium-browser; do
-            if command -v "$browser" >/dev/null 2>&1; then
-              echo "FLOW_BUDGET_CHROMIUM=$(command -v "$browser")" >> "$GITHUB_ENV"
-              break
-            fi
-          done
+      - name: Set up test services
+        run: scripts/setup.sh >> "$GITHUB_ENV"
 
       - name: Install cargo-nextest
         run: command -v cargo-nextest >/dev/null 2>&1 || cargo install cargo-nextest --locked
@@ -140,7 +120,7 @@ jobs:
 
       - name: Remove PostgreSQL
         if: always()
-        run: docker rm -f "$PG_CONTAINER" || true
+        run: docker rm -f "$REGISTRY_TEST_PG_NAME" || true
 
   # One open issue collects failures of the push, nightly and manual runs.
   notify:
