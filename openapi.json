@@ -2002,6 +2002,53 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/pr-validations/missing-runs": {
+      "post": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Starts a Run, with the pull request of the commit, for each planned Flow that has none.",
+        "operationId": "start_missing_runs",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started; empty when nothing was missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRuns"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "404": {
+            "description": "Repository not linked, or no Run records the commit"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/pr-validations/not-applicable": {
       "get": {
         "tags": [
@@ -6081,6 +6128,40 @@
               "$ref": "#/components/schemas/Run"
             },
             "description": "Flow Run records created by this start request."
+          }
+        }
+      },
+      "StartedRun": {
+        "type": "object",
+        "description": "One Run that the request started.",
+        "required": [
+          "flow_id",
+          "run_id"
+        ],
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "description": "Flow the Run checks."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "The new ready Run."
+          }
+        }
+      },
+      "StartedRuns": {
+        "type": "object",
+        "description": "Runs started for the planned Flows that had no Run for the commit.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "Empty when nothing was missing."
           }
         }
       },
