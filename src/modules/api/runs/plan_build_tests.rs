@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use crate::modules::api::service::runs_lifecycle_service::runs_plan_build::build_plan;
-use crate::modules::api::service::{ApiError, ChangeKind, PlanAreaInput, PlanDecision, SetRunPlanRequest};
+use crate::modules::api::service::{
+    ApiError, ChangeKind, PlanAreaInput, PlanDecision, SetRunPlanRequest,
+};
 
 fn area(kind: ChangeKind, files: &[&str], flow: Option<&str>) -> PlanAreaInput {
     PlanAreaInput {

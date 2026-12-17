@@ -88,3 +88,21 @@ fn rest_review_records_agent_reviewer_kind() {
         .run;
     assert_eq!(run.reviewer_kind, Some(ReviewerKind::Agent));
 }
+
+#[test]
+fn run_response_carries_the_saved_plan_only_when_attached() {
+    let response = |plan| {
+        serde_json::to_value(
+            crate::modules::api::run_response::RunResponse::new(
+                stored_run_for_test().run,
+                crate::modules::api::action_origin::WriteOrigin::unknown(),
+                (None, None),
+            )
+            .with_plan(plan),
+        )
+        .expect("serializes")
+    };
+    assert!(response(None).get("plan").is_none());
+    let with = response(Some(super::plan_test_support::one_area_plan()));
+    assert_eq!(with["plan"]["areas"][0]["decision"], "covered");
+}

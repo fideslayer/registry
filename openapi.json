@@ -5520,6 +5520,17 @@
               "origin": {
                 "$ref": "#/components/schemas/WriteOrigin",
                 "description": "How the write arrived."
+              },
+              "plan": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RunPlan",
+                    "description": "The saved plan of the Run; omitted until the agent saves one."
+                  }
+                ]
               }
             }
           }

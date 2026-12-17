@@ -53,7 +53,13 @@ fn seeded_state(name: &str) -> AppState {
 fn save_test_plan(state: &AppState) {
     let plan = super::plan_test_support::one_area_plan();
     let mut db = state.lock_db().expect("db lock");
-    crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(&mut db, "run-1", &plan, "2026-12-17T00:00:00Z").expect("plan saved");
+    crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
+        &mut db,
+        "run-1",
+        &plan,
+        "2026-12-17T00:00:00Z",
+    )
+    .expect("plan saved");
 }
 
 #[test]
