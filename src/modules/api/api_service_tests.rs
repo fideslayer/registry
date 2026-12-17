@@ -25,9 +25,9 @@ mod gateway_signed_rest_auth_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
-#[path = "routes/systems/systems.pr_validations_auth_mock.rs"]
+#[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
-#[path = "routes/systems/systems.pr_validations_seed.rs"]
+#[path = "pr_validations_support/seed.rs"]
 mod pr_validations_seed;
 #[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
 mod pr_validations_selection_tests;
