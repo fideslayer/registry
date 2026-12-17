@@ -1,3 +1,0 @@
-# Throwaway test RSA key used by the PR validation tests. It is not a credential.
-24dad3db7f00af847cd8745e98325e2cfde9b529:src/modules/api/routes/systems/systems.pr_validations_github_key.rs:private-key:3
-677c608b2c3b418f3fe4e05f4d9c3a1e8f4f23b3:src/modules/api/routes/systems/systems.pr_validations_github_key.rs:private-key:3
