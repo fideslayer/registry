@@ -6,7 +6,7 @@ use tracing::Instrument;
 use super::System;
 use crate::modules::api::service::{github_app_auth::github_app_config, AppState};
 
-#[path = "systems.pr_republish_pulls.rs"]
+#[path = "pulls.rs"]
 pub(crate) mod pulls;
 
 /// True when the PR gate rule, approval scope or enforcement differs between two stored Systems.
