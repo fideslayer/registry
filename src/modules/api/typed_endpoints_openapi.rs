@@ -73,7 +73,11 @@
     workspaces_route::import_workspace,
     workspaces_route::plan_workspace_import,
     workspaces_route::decide_workspace_import
-))]
+), components(schemas(
+    CoverageItem, DraftAreaFlowRequest, EvidenceRequirement, PlanAreaInput,
+    PlanAreaNotApplicableRequest, RunPlan, SetRunPlanRequest,
+    miss_types::CreateMissReviewRequest, miss_types::MissReport,
+)))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");
