@@ -9,9 +9,10 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::{json, Value};
 
 use super::{
-    cached_key, key_for_kid, lock_cache, may_attempt, record_attempt, verified_subject,
-    verify_claims, verify_token, ApiError, ScopedTokenConfig,
+    cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, record_attempt,
+    verified_subject, verify_claims, verify_token, ApiError, ScopedTokenConfig,
 };
+use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
 
 const ISSUER: &str = "https://auth.example.test";
@@ -182,4 +183,55 @@ async fn failed_fetch_does_not_extend_key_trust() {
     assert_eq!(fetched_before, fetched_after);
     assert!(cached_key(KID).is_some(), "keys stay usable until the TTL");
     assert!(!may_attempt(), "a failed attempt waits before retrying");
+}
+
+#[test]
+fn jwks_skips_unreadable_and_non_ed25519_keys() {
+    let body = json!({
+        "keys": [
+            { "kty": "RSA", "kid": "rsa-1", "n": "AQAB", "e": "AQAB" },
+            { "kty": "OKP", "crv": "X25519", "kid": "x-1", "x": "AAAA" },
+            { "kty": "OKP", "crv": "Ed25519", "x": "missing-kid" },
+            { "kty": "OKP", "crv": "Ed25519", "kid": KID, "x": "good" }
+        ]
+    });
+    let keys = parse_ed25519_keys(body.to_string().as_bytes()).expect("set parses");
+    assert_eq!(keys.len(), 1);
+    assert_eq!(key_for_kid(&keys, KID).as_deref(), Some("good"));
+}
+
+#[test]
+fn jwks_that_is_not_json_is_an_error() {
+    assert!(parse_ed25519_keys(b"<html>").is_err());
+}
+
+#[test]
+fn missing_api_base_url_disables_scoped_tokens() {
+    let env = |key: &str| match key {
+        "REGISTRY_TOKEN_ISSUER" => Some(ISSUER.to_string()),
+        "REGISTRY_SCOPED_TOKEN_JWKS_URL" => Some("https://auth.example.test/jwks".to_string()),
+        _ => None,
+    };
+    assert!(ScopedTokenConfig::from_lookup(env).is_none());
+}
+
+#[test]
+fn api_base_url_becomes_audience_without_trailing_slash() {
+    let env = |key: &str| match key {
+        "REGISTRY_TOKEN_ISSUER" => Some(format!("{ISSUER}/")),
+        "REGISTRY_SCOPED_TOKEN_JWKS_URL" => Some("https://auth.example.test/jwks".to_string()),
+        "API_BASE_URL" => Some(format!("{AUDIENCE}/")),
+        _ => None,
+    };
+    let config = ScopedTokenConfig::from_lookup(env).expect("all settings set");
+    assert_eq!(config.audience, AUDIENCE);
+    assert_eq!(config.issuer, ISSUER);
+}
+
+#[test]
+fn scoped_token_write_is_recorded_with_its_own_credential_type() {
+    let origin = WriteOrigin::scoped_token();
+    assert_eq!(origin.channel, "api");
+    assert_eq!(origin.credential_type, "scoped_token");
+    assert_eq!(origin.actor, "unverified");
 }
