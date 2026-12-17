@@ -25,7 +25,7 @@ mod runs_route;
 #[path = "routes/runs/runs.startup.service.rs"]
 /// Provides internal `runs_startup` behavior.
 mod runs_startup;
-#[path = "routes/runs/runs.status.service.rs"]
+#[path = "routes/runs/run_status_service/runs.status.service.rs"]
 /// Provides internal `runs_status` behavior.
 mod runs_status;
 #[path = "routes/runs/startup_task.rs"]
