@@ -1,22 +1,22 @@
 #[path = "run_result_review/runs.request.review.rs"]
 /// Request DTO for recording a human Run review.
 mod review;
-#[path = "runs.request.flow_creation.rs"]
+#[path = "run_request/runs.request.flow_creation.rs"]
 /// Request DTO for creating a ready manual Run from a Flow.
 mod flow_creation;
-#[path = "runs.request.execution.rs"]
+#[path = "run_request/runs.request.execution.rs"]
 /// Request DTO for choosing how a ready Run is executed.
 mod execution;
 #[path = "run_stop/runs.request.stop.rs"]
 /// Request DTO for stopping a Run.
 mod stop;
-#[path = "runs.request.creation.rs"]
+#[path = "run_request/runs.request.creation.rs"]
 /// Request DTO for creating a persisted Run.
 mod creation;
 #[path = "run_result_review/runs.request.result.rs"]
 /// Request DTO for submitting a local-agent Run result.
 mod result;
-#[path = "runs.request.update.rs"]
+#[path = "run_request/runs.request.update.rs"]
 /// Request DTO for changing editable Run review fields.
 mod update;
 
