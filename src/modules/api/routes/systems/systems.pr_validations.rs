@@ -13,7 +13,7 @@ mod coverage;
 #[path = "pr_validations_commit/commit.rs"]
 /// Verdict of one System for one exact commit.
 mod commit;
-#[path = "systems.pr_validations.controller.rs"]
+#[path = "pr_validations_api/controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
 #[path = "pr_validations_commit/sha.rs"]
@@ -48,7 +48,7 @@ mod pull_request;
 #[path = "pr_validations_verdict/body.rs"]
 /// Gate verdict response body.
 mod verdict_body;
-#[path = "systems.pr_validations.service.rs"]
+#[path = "pr_validations_api/service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
 #[path = "pr_validations_state/status.rs"]
