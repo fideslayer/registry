@@ -5,6 +5,7 @@ fn run_actor_fields_carry_via_and_leave_display_name_null() {
             subject: "user-1".to_string(),
             via: Some("agent"),
             display_name: None,
+            subject_name: None,
         }),
         None,
     ));

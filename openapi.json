@@ -5404,7 +5404,24 @@
       "RunActorFields": {
         "type": "object",
         "description": "Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.",
+        "required": [
+          "self_approved"
+        ],
         "properties": {
+          "on_behalf_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User id whose standing approval an agent reviewer acts on; null when a person reviewed."
+          },
+          "on_behalf_of_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That user's name, shown as the owner of the agent's standing approval; null when not sent."
+          },
           "reviewed_by": {
             "type": [
               "string",
@@ -5425,6 +5442,10 @@
               "null"
             ],
             "description": "`person` or `agent`; null when the review channel is unknown."
+          },
+          "self_approved": {
+            "type": "boolean",
+            "description": "True when an agent reviewed a Run that an agent started."
           },
           "started_by": {
             "type": [

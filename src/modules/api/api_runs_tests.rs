@@ -15,6 +15,9 @@ mod run_review_rest_tests;
 #[path = "runs/review_storage_tests.rs"]
 /// Verifies persisted review decisions deserialize correctly.
 mod run_review_storage_tests;
+#[path = "runs/reviewer_rules_tests.rs"]
+/// Verifies who may approve and how the reviewer is reported.
+mod run_reviewer_rules_tests;
 #[path = "runs/startup_payload_tests.rs"]
 /// Verifies run startup task payload construction.
 mod run_startup_payload_tests;
