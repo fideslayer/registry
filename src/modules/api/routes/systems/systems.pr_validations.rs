@@ -39,10 +39,10 @@ mod not_applicable_store;
 mod not_applicable_types;
 #[path = "pr_validations_not_applicable/view.rs"]
 mod not_applicable_view;
-#[path = "systems.pr_validations.pr_ref.rs"]
+#[path = "pr_validations_identity/pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
-#[path = "systems.pr_validations.pull_request.rs"]
+#[path = "pr_validations_identity/pull_request.rs"]
 /// Pull request that a verdict's Run recorded.
 mod pull_request;
 #[path = "pr_validations_verdict/body.rs"]
@@ -59,7 +59,7 @@ mod status;
 mod storage;
 
 #[cfg(test)]
-#[path = "systems.pr_validations_pr_ref_tests.rs"]
+#[path = "pr_validations_identity/pr_ref_tests.rs"]
 mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
