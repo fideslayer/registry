@@ -165,3 +165,7 @@ the values in the corresponding `x-fideslayer-context-*` headers. Contexts are
 accepted for at most 60 seconds and are resolved against persisted System
 membership before a read tool returns data. `MCP_API_KEY` remains reserved for
 explicitly enabled mutating tools.
+
+## License
+
+The Registry is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may use it for any purpose except a competing use. Each version becomes available under the Apache License, Version 2.0, two years after its release.
