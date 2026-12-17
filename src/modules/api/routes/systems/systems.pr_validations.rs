@@ -10,13 +10,13 @@ mod carry_over;
 #[path = "systems.pr_validations.coverage.rs"]
 /// Coverage rows of a commit and the verdict "not covered".
 mod coverage;
-#[path = "systems.pr_validations.commit.rs"]
+#[path = "pr_validations_commit/commit.rs"]
 /// Verdict of one System for one exact commit.
 mod commit;
 #[path = "systems.pr_validations.controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
-#[path = "systems.pr_validations.sha.rs"]
+#[path = "pr_validations_commit/sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
 #[path = "systems.pr_validations.linked_system.rs"]
