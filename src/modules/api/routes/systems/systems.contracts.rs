@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-#[path = "systems.approval_scope.rs"]
+#[path = "contracts/approval_scope.rs"]
 /// Defines the approval scope contract.
 mod approval_scope;
 pub(crate) use approval_scope::ApprovalScope;
 
-#[path = "systems.contracts.validation.rs"]
+#[path = "contracts/validation.rs"]
 /// Validates the System request contracts.
 mod validation;
 
