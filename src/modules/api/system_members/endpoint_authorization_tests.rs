@@ -1,5 +1,5 @@
 use super::*;
-include!("api_system_members_mock_auth_support.rs");
+include!("mock_auth_support.rs");
 
 #[tokio::test(flavor = "multi_thread")]
 async fn system_members_api_requires_owner_for_member_management() {
