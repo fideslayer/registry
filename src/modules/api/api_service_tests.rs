@@ -61,9 +61,9 @@ mod system_delete_assertions;
 mod system_delete_test_support;
 #[path = "api_system_delete_tests.rs"]
 mod system_delete_tests;
-#[path = "routes/systems/systems.github_repository_test_support.rs"]
+#[path = "routes/systems/github_repository/test_support.rs"]
 mod system_github_repository_test_support;
-#[path = "routes/systems/systems.github_repository_tests.rs"]
+#[path = "routes/systems/github_repository/tests.rs"]
 mod system_github_repository_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
