@@ -45,7 +45,7 @@ mod pr_ref;
 #[path = "systems.pr_validations.pull_request.rs"]
 /// Pull request that a verdict's Run recorded.
 mod pull_request;
-#[path = "systems.pr_validations.verdict_body.rs"]
+#[path = "pr_validations_verdict/body.rs"]
 /// Gate verdict response body.
 mod verdict_body;
 #[path = "systems.pr_validations.service.rs"]
