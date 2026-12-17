@@ -4835,6 +4835,20 @@
           "run_id"
         ],
         "properties": {
+          "coverage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageItem"
+            },
+            "description": "What the pull request changes, what checked it, and the status. Absent for a Run without a plan."
+          },
+          "coverage_complete": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when every changed area has a passing check with evidence or a recorded not-applicable\ndecision. Null for a Run saved before plans existed."
+          },
           "not_applicable_reason": {
             "type": [
               "string",
@@ -6433,7 +6447,8 @@
           "pending",
           "approved",
           "failed",
-          "rejected"
+          "rejected",
+          "not_covered"
         ]
       },
       "VersionedEntityType": {

@@ -1,4 +1,5 @@
 use super::{pull_request::PullRequest, Verdict};
+use crate::modules::api::service::CoverageItem;
 
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
 /// Gate verdict for one System and commit.
@@ -15,6 +16,13 @@ pub(crate) struct PrValidation {
     /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) not_applicable_reason: Option<String>,
+    /// What the pull request changes, what checked it, and the status. Absent for a Run without a plan.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) coverage: Vec<CoverageItem>,
+    /// True when every changed area has a passing check with evidence or a recorded not-applicable
+    /// decision. Null for a Run saved before plans existed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) coverage_complete: Option<bool>,
 }
 
 impl PrValidation {
@@ -26,6 +34,8 @@ impl PrValidation {
             report_url: None,
             pull_request: None,
             not_applicable_reason: Some(reason),
+            coverage: Vec::new(),
+            coverage_complete: None,
         }
     }
 }

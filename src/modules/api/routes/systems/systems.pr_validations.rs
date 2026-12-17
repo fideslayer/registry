@@ -7,6 +7,9 @@ mod auth;
 #[path = "systems.pr_validations.carry_over.rs"]
 /// Reuses an approval from an earlier commit of the same pull request.
 mod carry_over;
+#[path = "systems.pr_validations.coverage.rs"]
+/// Coverage rows of a commit and the verdict "not covered".
+mod coverage;
 #[path = "systems.pr_validations.commit.rs"]
 /// Verdict of one System for one exact commit.
 mod commit;

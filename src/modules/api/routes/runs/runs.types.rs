@@ -25,7 +25,6 @@ mod coverage;
 #[path = "runs.evidence_kind.rs"]
 /// Defines evidence kinds and the evidence a Flow requires per step.
 mod evidence_kind;
-#[expect(unused_imports, reason = "used by the next PRs of this stack")]
 pub use coverage::{CoverageItem, CoverageStatus};
 pub use evidence_kind::{EvidenceKind, EvidenceRequirement};
 #[expect(unused_imports, reason = "used by the next PRs of this stack")]
