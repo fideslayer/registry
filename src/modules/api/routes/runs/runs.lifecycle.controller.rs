@@ -21,7 +21,7 @@ mod review_controller;
 #[path = "run_lifecycle/runs.lifecycle.archival.controller.rs"]
 /// Archives and restores Run records.
 mod archival_controller;
-#[path = "runs.plan_area.controller.rs"]
+#[path = "run_plan/runs.plan_area.controller.rs"]
 /// Drafts, accepts and waives the Flow of one plan area.
 mod plan_area_controller;
 #[path = "runs.plan.controller.rs"]
