@@ -18,7 +18,7 @@ pub mod service;
 /// Module containing run startup payload helpers for the product API server.
 pub mod startup_service;
 
-#[path = "runs.status.service.rs"]
+#[path = "run_status_service/runs.status.service.rs"]
 /// Module containing run manager-status merge behavior for the product API server.
 pub mod status_service;
 
