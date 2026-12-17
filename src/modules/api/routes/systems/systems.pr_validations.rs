@@ -34,7 +34,7 @@ mod not_applicable;
 #[path = "systems.pr_validations.not_applicable_store.rs"]
 /// Stores a "not applicable" record and sets the check.
 mod not_applicable_store;
-#[path = "systems.pr_validations.not_applicable_types.rs"]
+#[path = "pr_validations_not_applicable/types.rs"]
 /// Request and record types of the "not applicable" decision.
 mod not_applicable_types;
 #[path = "pr_validations_not_applicable/view.rs"]
