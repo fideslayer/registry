@@ -2,7 +2,7 @@
 # pr-handling's local gate before merge (there is no pre-push hook). The tests run on
 # each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
 # main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
-# push, nightly or manual run opens or updates one "develop tests failing" issue. Only PR runs
+# push, nightly or manual run on develop opens or updates one "develop tests failing" issue. Only PR runs
 # are cancelled by a newer push; push runs queue (see concurrency below).
 
 name: checks
@@ -168,7 +168,8 @@ jobs:
   notify:
     name: develop tests failing issue
     needs: [static, tests]
-    if: failure() && github.event_name != 'pull_request'
+    # Only develop: a manual run on a feature branch must not open the develop issue.
+    if: failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

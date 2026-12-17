@@ -9,7 +9,7 @@ use crate::modules::api::service::{
     create_system, delete_system, get_system, list_system_members, list_systems,
     remove_system_member,
     systems_service::pr_validations::{
-        get_not_applicable, get_pr_validation, record_not_applicable,
+        get_not_applicable, get_pr_validation, record_not_applicable, start_missing_runs,
     },
     systems_service::system_github_repository::{
         get_system_github_repository, link_system_github_repository,
@@ -35,6 +35,10 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route(
             "/systems/{system_id}/pr-validations",
             get(get_pr_validation),
+        )
+        .route(
+            "/systems/{system_id}/pr-validations/missing-runs",
+            post(start_missing_runs),
         )
         .route(
             "/systems/{system_id}/pr-validations/not-applicable",

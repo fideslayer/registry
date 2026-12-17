@@ -22,6 +22,9 @@ mod head_sha;
 #[path = "systems.pr_validations.linked_system.rs"]
 /// Loads the linked System once and reads the verdict of the exact commit.
 mod linked_system;
+#[path = "systems.pr_validations.missing_runs.rs"]
+/// Starts the Runs a plan needs and the commit lacks.
+mod missing_runs;
 #[path = "systems.pr_validations.not_applicable_read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;
@@ -60,6 +63,7 @@ mod storage;
 mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
+pub(crate) use missing_runs::{__path_start_missing_runs, start_missing_runs};
 pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
 pub(crate) use not_applicable_view::{__path_get_not_applicable, get_not_applicable};
 pub(crate) use status::Verdict;
