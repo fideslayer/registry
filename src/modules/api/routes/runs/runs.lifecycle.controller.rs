@@ -15,7 +15,7 @@ mod execution_controller;
 #[path = "run_stop/runs.lifecycle.stop.controller.rs"]
 /// Stops active Run records.
 mod stop_controller;
-#[path = "runs.lifecycle.review.controller.rs"]
+#[path = "run_result_review/runs.lifecycle.review.controller.rs"]
 /// Records Run review decisions.
 mod review_controller;
 #[path = "run_lifecycle/runs.lifecycle.archival.controller.rs"]
@@ -27,7 +27,7 @@ mod plan_area_controller;
 #[path = "runs.plan.controller.rs"]
 /// Saves the plan of a Run.
 mod plan_controller;
-#[path = "runs.lifecycle.result.controller.rs"]
+#[path = "run_result_review/runs.lifecycle.result.controller.rs"]
 /// Records one-time local-agent Run results.
 mod result_controller;
 
