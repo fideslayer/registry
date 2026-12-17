@@ -9,7 +9,7 @@ use crate::modules::api::service::{
 use axum::http::{header::AUTHORIZATION, HeaderMap};
 use serde_json::json;
 use std::sync::Arc;
-#[path = "systems.pr_validations_carry_system_scope_tests.rs"]
+#[path = "system_scope_tests.rs"]
 mod system_scope_tests;
 const OLD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_SHA: &str = "1111111111111111111111111111111111111111";
