@@ -48,6 +48,9 @@ pub(crate) struct RunResponse {
     /// Who started and reviewed the Run.
     #[serde(flatten)]
     pub(crate) actors: RunActorFields,
+    /// The saved plan of the Run; omitted until the agent saves one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) plan: Option<crate::modules::api::service::RunPlan>,
 }
 
 impl RunResponse {
@@ -61,7 +64,14 @@ impl RunResponse {
             run,
             origin,
             actors: RunActorFields::new(actors),
+            plan: None,
         }
+    }
+
+    /// Attaches the saved plan of the Run.
+    pub(crate) fn with_plan(mut self, plan: Option<crate::modules::api::service::RunPlan>) -> Self {
+        self.plan = plan;
+        self
     }
 }
 

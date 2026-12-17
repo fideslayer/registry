@@ -37,6 +37,7 @@
     runs_lifecycle::stop_run,
     runs_lifecycle::review_run,
     runs_lifecycle::submit_run_result,
+    runs_lifecycle::set_run_plan,
     runs_lifecycle::archive_run,
     runs_lifecycle::unarchive_run,
     system_members::controller::list_system_members,

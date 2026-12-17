@@ -22,6 +22,9 @@ pub(crate) fn review_run_state(
     decision: ReviewDecision,
     note: Option<String>,
 ) -> Result<Run, ApiError> {
+    crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_plan(
+        state, run_id, decision,
+    )?;
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
     stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);

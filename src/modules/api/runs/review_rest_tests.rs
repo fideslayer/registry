@@ -47,6 +47,13 @@ fn rest_review_records_agent_reviewer_kind() {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
+            &mut db,
+            "run-1",
+            &super::plan_test_support::one_area_plan(),
+            "2026-12-17T00:00:00Z",
+        )
+        .expect("plan saved");
     }
     let mut headers = axum::http::HeaderMap::new();
     headers.insert(
@@ -80,4 +87,22 @@ fn rest_review_records_agent_reviewer_kind() {
         .expect("run")
         .run;
     assert_eq!(run.reviewer_kind, Some(ReviewerKind::Agent));
+}
+
+#[test]
+fn run_response_carries_the_saved_plan_only_when_attached() {
+    let response = |plan| {
+        serde_json::to_value(
+            crate::modules::api::run_response::RunResponse::new(
+                stored_run_for_test().run,
+                crate::modules::api::action_origin::WriteOrigin::unknown(),
+                (None, None),
+            )
+            .with_plan(plan),
+        )
+        .expect("serializes")
+    };
+    assert!(response(None).get("plan").is_none());
+    let with = response(Some(super::plan_test_support::one_area_plan()));
+    assert_eq!(with["plan"]["areas"][0]["decision"], "covered");
 }
