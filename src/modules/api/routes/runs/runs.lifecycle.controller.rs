@@ -3,7 +3,7 @@ use axum::http::HeaderMap;
 
 use super::{
     ApiError, AppState, Arc, AxumPath, CreateRunForFlowRequest, ExecuteRunRequest, Json,
-    ReviewRequest, Run, RunPlan, SetRunPlanRequest, State, StopRequest, SubmitRunResultRequest,
+    DraftAreaFlowRequest, PlanArea, PlanAreaNotApplicableRequest, ReviewRequest, Run, RunPlan, SetRunPlanRequest, State, StopRequest, SubmitRunResultRequest,
 };
 
 #[path = "runs.lifecycle.creation.controller.rs"]
@@ -21,6 +21,9 @@ mod review_controller;
 #[path = "runs.lifecycle.archival.controller.rs"]
 /// Archives and restores Run records.
 mod archival_controller;
+#[path = "runs.plan_area.controller.rs"]
+/// Drafts, accepts and waives the Flow of one plan area.
+mod plan_area_controller;
 #[path = "runs.plan.controller.rs"]
 /// Saves the plan of a Run.
 mod plan_controller;
@@ -31,6 +34,7 @@ mod result_controller;
 pub(crate) use archival_controller::*;
 pub(crate) use creation_controller::*;
 pub(crate) use execution_controller::*;
+pub(crate) use plan_area_controller::*;
 pub(crate) use plan_controller::*;
 pub(crate) use result_controller::*;
 pub(crate) use review_controller::*;

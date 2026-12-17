@@ -3,6 +3,9 @@ use super::*;
 #[path = "runs/plan_test_support.rs"]
 /// Builds plans for tests.
 pub(crate) mod plan_test_support;
+#[path = "runs/plan_area_tests.rs"]
+/// Verifies draft, accept and not-applicable changes of a plan area.
+mod run_plan_area_tests;
 #[path = "runs/plan_build_tests.rs"]
 /// Verifies plan validation and the decision of each area.
 mod run_plan_build_tests;

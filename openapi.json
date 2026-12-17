@@ -1164,6 +1164,158 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/accept-flow": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Accepts the drafted Flow: the area becomes covered by it.",
+        "operationId": "accept_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The covered area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area has no draft Flow"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/flow-draft": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "The agent drafts a Flow for an uncovered area.",
+        "operationId": "draft_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftAreaFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The area with its draft Flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area is not uncovered, or the Run has no plan"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/not-applicable": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records that no check applies to an uncovered area.",
+        "operationId": "record_plan_area_not_applicable",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAreaNotApplicableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The not-applicable area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The area is not uncovered or the reason is blank"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/result": {
       "post": {
         "tags": [
