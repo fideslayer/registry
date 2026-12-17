@@ -14,6 +14,9 @@ const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 /// Longest a fetched JWKS is trusted, so a key that Auth Service removes stops working within one token lifetime.
 const KEY_TTL: Duration = Duration::from_secs(600);
 
+/// Longest one JWKS request may take, so a hung Auth Service cannot hold the fetch lock for long.
+const JWKS_TIMEOUT: Duration = Duration::from_secs(5);
+
 /// Public keys from the last JWKS fetch, keyed by `kid`.
 struct KeyCache {
     /// When the keys were last fetched successfully; `None` before the first success.
@@ -198,6 +201,7 @@ async fn fetch_keys(
     let response = client
         .get(jwks_url)
         .headers(trace_headers)
+        .timeout(JWKS_TIMEOUT)
         .send()
         .await
         .and_then(reqwest::Response::error_for_status);
