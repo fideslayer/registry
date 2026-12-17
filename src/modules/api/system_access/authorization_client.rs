@@ -41,7 +41,7 @@ pub(super) async fn authorize_system_action(
         .await?;
         return Ok(Authorization {
             allow,
-            origin: WriteOrigin::unknown(),
+            origin: WriteOrigin::scoped_token(),
             subject,
         });
     }

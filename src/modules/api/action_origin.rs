@@ -9,7 +9,7 @@ pub(crate) struct WriteOrigin {
     pub(crate) credential_type: String,
     /// OAuth client id or API token id, or `-`.
     pub(crate) client: String,
-    /// `person_verified` or `unverified`. Always `unverified` before the passkey slice.
+    /// `person_verified` or `unverified`. A verified scoped token is `person_verified`; other sources stay `unverified` until the passkey slice.
     pub(crate) actor: String,
     /// Display names from the signed context. Stored, never returned by the origin API.
     #[serde(skip)]
@@ -48,6 +48,17 @@ impl RecordType {
 }
 
 impl WriteOrigin {
+    /// The origin for a write made with a scoped registry token whose signature and workspace were verified.
+    pub(crate) fn scoped_token() -> Self {
+        Self {
+            channel: "api".to_string(),
+            credential_type: "api_token".to_string(),
+            client: "-".to_string(),
+            actor: "person_verified".to_string(),
+            names: ActorNames::default(),
+        }
+    }
+
     /// The origin for a write whose path cannot tell how it arrived.
     pub(crate) fn unknown() -> Self {
         Self {
