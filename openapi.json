@@ -5515,6 +5515,13 @@
             },
             "description": "Evidence references that support the step outcome."
           },
+          "evidence_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceKind"
+            },
+            "description": "Kind of each evidence reference; `text` also counts a non-empty note."
+          },
           "key": {
             "type": "string",
             "description": "Stable identifier of the step."

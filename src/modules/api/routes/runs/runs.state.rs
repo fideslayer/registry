@@ -3,6 +3,8 @@ use super::{
     ReviewDecision, Run, RunStatus, SubmitRunResultRequest, UpdateRunRequest,
 };
 use super::runs_crud_service::apply_update;
+use super::evidence_requirements_store::load_requirements;
+use super::runs_lifecycle_service::evidence_check::check_requirements;
 
 /// Stop a run locally without calling the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
@@ -52,6 +54,8 @@ fn submit_locked(
 ) -> Result<Run, ApiError> {
     db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
     let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+    let required = load_requirements(db, &stored.run.flow_id)?;
+    check_requirements(&request.steps, &required)?;
     apply_run_result(&mut stored.run, request)?;
     save_run(db, &stored)?;
     Ok(stored.run)
