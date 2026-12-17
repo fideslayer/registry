@@ -65,8 +65,8 @@ jobs:
       - name: setup tools
         run: scripts/setup-tools.sh
 
-      - name: cargo deny advisories
-        run: cargo deny check advisories
+      - name: cargo deny
+        run: cargo deny check
 
       - name: cargo doc
         run: cargo doc --no-deps --document-private-items
