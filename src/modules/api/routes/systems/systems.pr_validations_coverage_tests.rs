@@ -1,5 +1,5 @@
-use super::pr_validations_seed::{seed_flow, seed_run, RunSeed};
-use super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_ID};
+use super::super::pr_validations_seed::{seed_flow, seed_run, RunSeed};
+use super::super::pr_validations_test_support::{fixture, get, link, SHA, SYSTEM_ID};
 use crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan;
 use crate::modules::api::service::{ChangeKind, PlanArea, PlanDecision, PlanStatus, RunPlan};
 use serde_json::Value;
@@ -38,8 +38,12 @@ async fn verdict_with_plan(areas: Vec<PlanArea>) -> Value {
         created_at: super::OLD.to_string(),
         areas,
     };
-    state.with_db(|db| save_plan(db, "run-1", &plan, super::OLD)).expect("plan");
-    get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await.1
+    state
+        .with_db(|db| save_plan(db, "run-1", &plan, super::OLD))
+        .expect("plan");
+    get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}"))
+        .await
+        .1
 }
 
 #[tokio::test(flavor = "multi_thread")]
