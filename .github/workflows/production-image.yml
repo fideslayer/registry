@@ -45,7 +45,7 @@ jobs:
     # Covers a queued wait for the production deploy.
     timeout-minutes: 90
     steps:
-      # This job runs on a shared, persistent runner: keep the Docker and
+      # Self-hosted runners can keep files between runs: keep the Docker and
       # gcloud credentials of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
         run: |
