@@ -27,7 +27,6 @@ mod coverage;
 mod evidence_kind;
 #[expect(unused_imports, reason = "used by the next PRs of this stack")]
 pub use coverage::{CoverageItem, CoverageStatus};
-#[expect(unused_imports, reason = "used by the next PRs of this stack")]
 pub use evidence_kind::{EvidenceKind, EvidenceRequirement};
 #[expect(unused_imports, reason = "used by the next PRs of this stack")]
 pub use plan::{

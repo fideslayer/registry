@@ -289,6 +289,96 @@
         }
       }
     },
+    "/api/v1/flows/{flow_id}/evidence-requirements": {
+      "get": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Lists the evidence kinds a Flow requires per step.",
+        "operationId": "get_flow_evidence_requirements",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence the Flow requires per step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRequirement"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Replaces the evidence kinds a Flow requires per step. A step without its kind cannot pass.",
+        "operationId": "put_flow_evidence_requirements",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceRequirement"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stored requirements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRequirement"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A step key is blank"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      }
+    },
     "/api/v1/flows/{flow_id}/runs": {
       "post": {
         "tags": [

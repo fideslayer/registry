@@ -12,6 +12,8 @@
     flows_get_controller::get_flow,
     flows_update_controller::update_flow,
     flows_delete_controller::delete_flow,
+    flows_evidence_requirements_controller::get_flow_evidence_requirements,
+    flows_evidence_requirements_controller::put_flow_evidence_requirements,
     entity_versions_controller::flow_controller::create_flow_version,
     entity_versions_controller::flow_controller::list_flow_versions,
     health_route::health,
