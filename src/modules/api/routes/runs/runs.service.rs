@@ -7,7 +7,7 @@ mod flow_creation;
 #[path = "runs.request.execution.rs"]
 /// Request DTO for choosing how a ready Run is executed.
 mod execution;
-#[path = "runs.request.stop.rs"]
+#[path = "run_stop/runs.request.stop.rs"]
 /// Request DTO for stopping a Run.
 mod stop;
 #[path = "runs.request.creation.rs"]
