@@ -47,6 +47,13 @@ fn rest_review_records_agent_reviewer_kind() {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
+            &mut db,
+            "run-1",
+            &super::plan_test_support::one_area_plan(),
+            "2026-12-17T00:00:00Z",
+        )
+        .expect("plan saved");
     }
     let mut headers = axum::http::HeaderMap::new();
     headers.insert(

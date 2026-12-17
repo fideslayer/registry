@@ -33,6 +33,20 @@ mod runs_lifecycle_stop;
 #[path = "runs.lifecycle.stop_outcome.rs"]
 mod runs_lifecycle_stop_outcome;
 
+/// Stores the saved plan of each Run.
+#[path = "runs.plan_store.rs"]
+pub(crate) mod runs_plan_store;
+/// Validates a submitted plan and builds the saved one.
+#[path = "runs.plan_build.rs"]
+pub(crate) mod runs_plan_build;
+/// Refuses a pass review for a Run without a plan.
+#[path = "runs.plan_gate.rs"]
+pub(crate) mod runs_plan_gate;
+/// Saves the plan of a Run.
+#[path = "runs.plan_service.rs"]
+mod runs_plan_service;
+
+pub(crate) use runs_plan_service::set_run_plan;
 pub(crate) use runs_lifecycle_archival::{archive_run, unarchive_run};
 pub(crate) use runs_lifecycle_creation::create_manual_run_for_flow;
 pub(crate) use runs_lifecycle_execution::execute_run;

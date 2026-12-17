@@ -1116,6 +1116,54 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/plan": {
+      "put": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Saves the plan of a Run: every changed area and the Flow that covers it.",
+        "operationId": "set_run_plan",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRunPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Plan is empty, repeats a file, or names an unknown Flow"
+          },
+          "409": {
+            "description": "Run already has a result"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/result": {
       "post": {
         "tags": [

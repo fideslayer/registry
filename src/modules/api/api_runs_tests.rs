@@ -1,5 +1,11 @@
 use super::*;
 
+#[path = "runs/plan_build_tests.rs"]
+/// Verifies plan validation and the decision of each area.
+mod run_plan_build_tests;
+#[path = "runs/plan_test_support.rs"]
+/// Builds plans for tests.
+pub(crate) mod plan_test_support;
 #[path = "runs/review_rest_tests.rs"]
 /// Verifies a REST review records the reviewer kind.
 mod run_review_rest_tests;

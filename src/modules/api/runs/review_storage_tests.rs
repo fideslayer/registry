@@ -20,10 +20,9 @@ fn stored_run_deserializes_every_review_decision() {
     }
 }
 
-#[test]
-fn mcp_review_records_agent_reviewer_kind() {
-    let root =
-        std::env::temp_dir().join(format!("fideslayer-reviewer-kind-{}", std::process::id()));
+/// Builds a state whose database holds the test Flow and Run.
+fn seeded_state(name: &str) -> AppState {
+    let root = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: test_database_url(),
@@ -47,7 +46,32 @@ fn mcp_review_records_agent_reviewer_kind() {
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
     }
+    state
+}
+
+/// Saves a one-area plan for `run-1`.
+fn save_test_plan(state: &AppState) {
+    let plan = super::plan_test_support::one_area_plan();
+    let mut db = state.lock_db().expect("db lock");
+    crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(&mut db, "run-1", &plan, "2026-12-17T00:00:00Z").expect("plan saved");
+}
+
+#[test]
+fn mcp_review_records_agent_reviewer_kind() {
+    let state = seeded_state("fideslayer-reviewer-kind");
+    save_test_plan(&state);
     let run =
         review_run_state(&state, "run-1", ReviewDecision::Pass, None).expect("MCP review recorded");
     assert_eq!(run.reviewer_kind, Some(ReviewerKind::Agent));
+}
+
+#[test]
+fn pass_review_without_a_saved_plan_is_rejected_but_block_is_allowed() {
+    let state = seeded_state("fideslayer-plan-gate");
+    let error = review_run_state(&state, "run-1", ReviewDecision::Pass, None)
+        .expect_err("no plan, no pass");
+    assert!(matches!(error, ApiError::Conflict(_)));
+    review_run_state(&state, "run-1", ReviewDecision::Block, None).expect("block needs no plan");
+    save_test_plan(&state);
+    review_run_state(&state, "run-1", ReviewDecision::Exception, None).expect("plan present");
 }
