@@ -10,6 +10,9 @@ mod classify;
 #[path = "miss_reviews.controller.rs"]
 /// HTTP handlers for miss reports.
 pub(crate) mod controller;
+#[path = "miss_reviews.custom.rs"]
+/// Adds an improvement the user wrote.
+pub(crate) mod custom;
 #[path = "miss_reviews.effects.rs"]
 /// Drafts a Flow or records a rule for an applied improvement.
 mod effects;
@@ -38,3 +41,7 @@ mod service_tests;
 #[cfg(test)]
 #[path = "miss_reviews.apply_tests.rs"]
 mod apply_tests;
+
+#[cfg(test)]
+#[path = "miss_reviews.custom_tests.rs"]
+mod custom_tests;
