@@ -6,11 +6,11 @@ mod carry_order_tests;
 mod coverage_tests;
 #[path = "pr_validations_policy/enforcement_tests.rs"]
 mod enforcement_tests;
-#[path = "systems.pr_validations_github_key.rs"]
+#[path = "pr_validations_github/key.rs"]
 mod github_key;
-#[path = "systems.pr_validations_github_mock.rs"]
+#[path = "pr_validations_github/mock.rs"]
 mod github_mock;
-#[path = "systems.pr_validations_github_routes.rs"]
+#[path = "pr_validations_github/routes.rs"]
 mod github_routes;
 #[path = "pr_validations_head/confirm_tests.rs"]
 mod head_confirm_tests;
