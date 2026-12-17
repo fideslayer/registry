@@ -7,7 +7,7 @@ mod auth;
 #[path = "systems.pr_validations.carry_over.rs"]
 /// Reuses an approval from an earlier commit of the same pull request.
 mod carry_over;
-#[path = "systems.pr_validations.coverage.rs"]
+#[path = "pr_validations_checks/coverage.rs"]
 /// Coverage rows of a commit and the verdict "not covered".
 mod coverage;
 #[path = "pr_validations_commit/commit.rs"]
@@ -19,10 +19,10 @@ mod controller;
 #[path = "pr_validations_commit/sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
-#[path = "systems.pr_validations.linked_system.rs"]
+#[path = "pr_validations_checks/linked_system.rs"]
 /// Loads the linked System once and reads the verdict of the exact commit.
 mod linked_system;
-#[path = "systems.pr_validations.missing_runs.rs"]
+#[path = "pr_validations_checks/missing_runs.rs"]
 /// Starts the Runs a plan needs and the commit lacks.
 mod missing_runs;
 #[path = "pr_validations_not_applicable/read.rs"]
