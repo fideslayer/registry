@@ -42,6 +42,12 @@ pub(crate) mod runs_plan_build;
 /// Refuses a pass review for a Run without a plan.
 #[path = "runs.plan_gate.rs"]
 pub(crate) mod runs_plan_gate;
+/// Pure changes of one plan area.
+#[path = "runs.plan_area.rs"]
+pub(crate) mod runs_plan_area;
+/// Applies a change of one plan area under authorization.
+#[path = "runs.plan_area_service.rs"]
+pub(crate) mod runs_plan_area_service;
 /// Saves the plan of a Run.
 #[path = "runs.plan_service.rs"]
 mod runs_plan_service;
