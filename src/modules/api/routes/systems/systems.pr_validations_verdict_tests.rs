@@ -28,9 +28,9 @@ mod keep_approval_tests;
 mod pr_republish_tests;
 #[path = "systems.pr_validations_pull_request_tests.rs"]
 mod pull_request_tests;
-#[path = "systems.pr_validations_token_cache_tests.rs"]
+#[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
-#[path = "systems.pr_validations_web_app_url_tests.rs"]
+#[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
 
 #[path = "systems.pr_validations_not_found_tests.rs"]
