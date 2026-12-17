@@ -5,6 +5,15 @@ use crate::modules::api::service::{
     load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunPlan,
 };
 
+/// The reviewer kind a credential proves: a person only with a browser session.
+pub(crate) fn reviewer_of(origin: &crate::modules::api::action_origin::WriteOrigin) -> ReviewerKind {
+    if origin.credential_type == "session" {
+        ReviewerKind::Human
+    } else {
+        ReviewerKind::Agent
+    }
+}
+
 /// Rejects a pass or exception review that the rules do not allow.
 ///
 /// A Run needs a saved plan. An agent may approve a Run that an agent started only when every

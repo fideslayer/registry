@@ -56,3 +56,18 @@ fn a_person_review_has_no_principal_and_is_not_self_approval() {
     assert_eq!(fields.on_behalf_of, None);
     assert!(!fields.self_approved);
 }
+
+#[test]
+fn only_a_session_credential_proves_a_person_reviewer() {
+    use crate::modules::api::action_origin::WriteOrigin;
+    use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::reviewer_of;
+    use crate::modules::api::service::ReviewerKind;
+    let origin = |credential_type: &str| WriteOrigin {
+        credential_type: credential_type.to_string(),
+        ..WriteOrigin::unknown()
+    };
+    assert_eq!(reviewer_of(&origin("session")), ReviewerKind::Human);
+    for other in ["mcp_oauth", "api_token", "unknown"] {
+        assert_eq!(reviewer_of(&origin(other)), ReviewerKind::Agent, "{other}");
+    }
+}

@@ -43,14 +43,16 @@ pub(crate) async fn update_run(
     run_id: &str,
     request: UpdateRunRequest,
 ) -> Result<Run, ApiError> {
-    load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
+    let (_, origin, _) = crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run_with_origin(
+        state,
+        headers,
+        run_id,
+        SystemAction::ViewReport,
+    )
+    .await?;
     if let Some(decision) = request.review_decision {
-        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
-            state,
-            run_id,
-            decision,
-            crate::modules::api::service::ReviewerKind::Agent,
-        )?;
+        use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::{require_review, reviewer_of};
+        require_review(state, run_id, decision, reviewer_of(&origin))?;
     }
     state.with_db(|db| update_run_locked(db, run_id, request))
 }
