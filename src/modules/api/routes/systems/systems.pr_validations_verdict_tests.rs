@@ -22,7 +22,7 @@ mod head_span_capture;
 mod head_trace_tests;
 #[path = "systems.pr_validations_human_review_tests.rs"]
 mod human_review_tests;
-#[path = "systems.pr_validations_keep_approval_tests.rs"]
+#[path = "pr_validations_keep_approval/tests.rs"]
 mod keep_approval_tests;
 #[path = "systems.pr_republish_tests.rs"]
 mod pr_republish_tests;

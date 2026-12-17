@@ -4,7 +4,7 @@ use crate::modules::api::service::{systems_repository::set_dismiss_stale_approva
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 
-#[path = "systems.pr_validations_keep_approval_rules_tests.rs"]
+#[path = "rules_tests.rs"]
 mod rules_tests;
 
 const OLD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
