@@ -1,8 +1,8 @@
 /// System read endpoint operations.
-#[path = "systems.controller.reads.rs"]
+#[path = "controller/reads.rs"]
 mod reads;
 /// System mutation endpoint operations.
-#[path = "systems.controller.mutations.rs"]
+#[path = "controller/mutations.rs"]
 mod mutations;
 
 pub(crate) use super::systems_contracts::{
