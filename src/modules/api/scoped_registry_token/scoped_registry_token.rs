@@ -16,8 +16,8 @@ const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 /// Longest a fetched JWKS is trusted, so a key that Auth Service removes stops working within one token lifetime.
 const KEY_TTL: Duration = Duration::from_secs(600);
 
-/// Longest one JWKS request may take, so a hung Auth Service cannot hold the fetch lock for long.
-const JWKS_TIMEOUT: Duration = Duration::from_secs(5);
+/// Longest one Auth Service or JWKS request may take, so a hung Auth Service cannot hold the fetch lock or a request for long.
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Public keys from the last JWKS fetch, keyed by `kid`.
 struct KeyCache {
@@ -114,11 +114,16 @@ pub(crate) async fn verified_subject(
     let Some(claims) = verified_claims(headers, client).await? else {
         return Ok(None);
     };
+    subject_in_workspace(claims, workspace_id).map(Some)
+}
+
+/// Returns the subject of `claims` when the token was issued for `workspace_id`.
+fn subject_in_workspace(claims: ScopedClaims, workspace_id: &str) -> Result<String, ApiError> {
     if claims.workspace_id != workspace_id {
         tracing::warn!("scoped registry token is for another workspace");
         return Err(ApiError::Unauthorized);
     }
-    Ok(Some(claims.sub))
+    Ok(claims.sub)
 }
 
 /// Builds the principal of a valid scoped registry token, limited to the token's workspace.
@@ -134,11 +139,24 @@ pub(crate) async fn scoped_principal(
         return Ok(None);
     };
     let roles = workspace_roles_for(client, settings, &claims.sub).await?;
+    principal_from_claims(claims, roles).map(Some)
+}
+
+/// Builds the principal from verified `claims` and the Auth Service role map. Refuses a token
+/// whose user holds no role in the token workspace, such as a removed member.
+fn principal_from_claims(
+    claims: ScopedClaims,
+    roles: BTreeMap<String, String>,
+) -> Result<AuthenticatedPrincipal, ApiError> {
     let token_roles: BTreeMap<String, String> = roles
         .into_iter()
         .filter(|(workspace_id, _)| *workspace_id == claims.workspace_id)
         .collect();
-    Ok(Some(AuthenticatedPrincipal {
+    if token_roles.is_empty() {
+        tracing::warn!("scoped registry token holder has no role in the token workspace");
+        return Err(ApiError::Unauthorized);
+    }
+    Ok(AuthenticatedPrincipal {
         user_id: claims.sub.clone(),
         auth0_sub: claims.sub,
         email: None,
@@ -147,7 +165,7 @@ pub(crate) async fn scoped_principal(
         workspace_roles: token_roles,
         client_id: None,
         credential_type: Some("registry_token".to_string()),
-    }))
+    })
 }
 
 /// Verifies the bearer of `headers` as a scoped token, using the configured settings.
@@ -242,6 +260,7 @@ async fn workspace_roles_for(
         .post(format!("{}/v1/workspace-roles", settings.auth_service_url))
         .header("X-Auth-Service-Key", &settings.auth_service_api_key)
         .headers(trace_headers)
+        .timeout(UPSTREAM_TIMEOUT)
         .json(&serde_json::json!({ "user_id": user_id }))
         .send()
         .await?;
@@ -300,7 +319,7 @@ async fn fetch_keys(
     let response = client
         .get(jwks_url)
         .headers(trace_headers)
-        .timeout(JWKS_TIMEOUT)
+        .timeout(UPSTREAM_TIMEOUT)
         .send()
         .await
         .and_then(reqwest::Response::error_for_status);

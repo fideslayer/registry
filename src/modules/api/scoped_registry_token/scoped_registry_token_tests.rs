@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use axum::http::{header, HeaderMap, HeaderValue};
+
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
@@ -9,8 +9,9 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::{json, Value};
 
 use super::{
-    cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, record_attempt,
-    verified_subject, verify_claims, verify_token, ApiError, ScopedTokenConfig,
+    cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
+    record_attempt, subject_in_workspace, verify_claims, verify_token, ApiError, ScopedClaims,
+    ScopedTokenConfig,
 };
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
@@ -149,24 +150,44 @@ async fn non_eddsa_bearer_keeps_the_auth_service_path() {
     assert!(matches!(opaque, Ok(None)));
 }
 
-#[tokio::test]
-async fn verified_subject_checks_the_token_workspace() {
-    let _guard = cache_test_lock().lock().await;
-    let key = test_key();
-    cache_key(&key);
-    let token = sign(&key, KID, &claims(600, AUDIENCE, ISSUER, WORKSPACE));
-    std::env::set_var("REGISTRY_TOKEN_ISSUER", ISSUER);
-    std::env::set_var("REGISTRY_SCOPED_TOKEN_JWKS_URL", "http://127.0.0.1:1/unused");
-    std::env::set_var("API_BASE_URL", AUDIENCE);
-    let mut headers = HeaderMap::new();
-    let bearer = HeaderValue::from_str(&format!("Bearer {token}")).expect("header");
-    headers.insert(header::AUTHORIZATION, bearer);
-    let client = reqwest::Client::new();
+fn token_claims(workspace_id: &str) -> ScopedClaims {
+    ScopedClaims {
+        sub: "user-1".to_string(),
+        workspace_id: workspace_id.to_string(),
+    }
+}
 
-    let subject = verified_subject(&headers, &client, WORKSPACE).await;
-    assert_eq!(subject.expect("valid token").as_deref(), Some("user-1"));
-    let other = verified_subject(&headers, &client, "ws-2").await;
+#[test]
+fn subject_must_match_the_token_workspace() {
+    let subject = subject_in_workspace(token_claims(WORKSPACE), WORKSPACE);
+    assert_eq!(subject.expect("token workspace").as_str(), "user-1");
+    let other = subject_in_workspace(token_claims(WORKSPACE), "ws-2");
     assert!(matches!(other, Err(ApiError::Unauthorized)));
+}
+
+#[test]
+fn principal_keeps_only_the_token_workspace_role() {
+    let roles = BTreeMap::from([
+        (WORKSPACE.to_string(), "owner".to_string()),
+        ("ws-2".to_string(), "owner".to_string()),
+    ]);
+    let principal = principal_from_claims(token_claims(WORKSPACE), roles).expect("principal");
+    assert_eq!(principal.user_id, "user-1");
+    assert_eq!(principal.workspace_ids, vec![WORKSPACE.to_string()]);
+    assert_eq!(
+        principal.workspace_roles,
+        BTreeMap::from([(WORKSPACE.to_string(), "owner".to_string())])
+    );
+    assert_eq!(principal.credential_type.as_deref(), Some("registry_token"));
+}
+
+#[test]
+fn principal_without_a_role_in_the_token_workspace_is_refused() {
+    let roles = BTreeMap::from([("ws-2".to_string(), "owner".to_string())]);
+    let result = principal_from_claims(token_claims(WORKSPACE), roles);
+    assert!(matches!(result, Err(ApiError::Unauthorized)));
+    let empty = principal_from_claims(token_claims(WORKSPACE), BTreeMap::new());
+    assert!(matches!(empty, Err(ApiError::Unauthorized)));
 }
 
 #[tokio::test]
