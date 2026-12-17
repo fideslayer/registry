@@ -20,20 +20,20 @@ mod head_error_tests;
 mod head_span_capture;
 #[path = "pr_validations_head/trace_tests.rs"]
 mod head_trace_tests;
-#[path = "systems.pr_validations_human_review_tests.rs"]
+#[path = "pr_validations_scenarios/human_review_tests.rs"]
 mod human_review_tests;
 #[path = "pr_validations_keep_approval/tests.rs"]
 mod keep_approval_tests;
 #[path = "pr_republish/tests.rs"]
 mod pr_republish_tests;
-#[path = "systems.pr_validations_pull_request_tests.rs"]
+#[path = "pr_validations_scenarios/pull_request_tests.rs"]
 mod pull_request_tests;
 #[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
 #[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
 
-#[path = "systems.pr_validations_not_found_tests.rs"]
+#[path = "pr_validations_scenarios/not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.
 mod not_found_tests;
 
