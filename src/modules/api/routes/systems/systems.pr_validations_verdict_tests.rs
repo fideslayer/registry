@@ -2,9 +2,9 @@ use serde_json::{json, Value};
 
 #[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
-#[path = "systems.pr_validations_coverage_tests.rs"]
+#[path = "pr_validations_policy/coverage_tests.rs"]
 mod coverage_tests;
-#[path = "systems.pr_validations_enforcement_tests.rs"]
+#[path = "pr_validations_policy/enforcement_tests.rs"]
 mod enforcement_tests;
 #[path = "systems.pr_validations_github_key.rs"]
 mod github_key;
