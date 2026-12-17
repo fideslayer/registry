@@ -95,3 +95,6 @@ pub(crate) mod miss_cause;
 #[path = "routes/miss_reviews/miss_reviews.types.rs"]
 /// Defines the miss report and its request.
 pub(crate) mod miss_types;
+#[path = "routes/miss_reviews/miss_reviews.service.rs"]
+/// Serves miss reports: gaps found after an earlier Go.
+pub(crate) mod miss_reviews_service;

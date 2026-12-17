@@ -7,6 +7,7 @@ use axum::{
 
 use crate::modules::api::service::{
     create_system, delete_system, get_system, list_system_members, list_systems,
+    miss_reviews_service::{create_miss_review, get_miss_review, list_miss_reviews},
     remove_system_member,
     systems_service::pr_validations::{
         get_not_applicable, get_pr_validation, record_not_applicable, start_missing_runs,
@@ -43,6 +44,14 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route(
             "/systems/{system_id}/pr-validations/not-applicable",
             post(record_not_applicable).get(get_not_applicable),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews",
+            post(create_miss_review).get(list_miss_reviews),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews/{miss_id}",
+            get(get_miss_review),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
         .route(

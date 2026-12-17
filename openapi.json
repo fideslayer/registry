@@ -1952,6 +1952,131 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/miss-reviews": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Lists the miss reports of a System, newest first.",
+        "operationId": "list_miss_reviews",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miss reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissReport"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Marks a gap found after an earlier Go. Finds the earlier Runs that missed it, names why, and\noffers improvements.",
+        "operationId": "create_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid description, pull request or commit"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Reads one miss report.",
+        "operationId": "get_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/pr-validations": {
       "get": {
         "tags": [
