@@ -51,10 +51,10 @@ mod verdict_body;
 #[path = "systems.pr_validations.service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
-#[path = "systems.pr_validations.status.rs"]
+#[path = "pr_validations_state/status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
-#[path = "systems.pr_validations.storage.rs"]
+#[path = "pr_validations_state/storage.rs"]
 /// Run lookup for one repository identity and commit.
 mod storage;
 
