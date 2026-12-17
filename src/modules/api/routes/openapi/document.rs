@@ -5,7 +5,7 @@ use utoipa::OpenApi;
 #[path = "path_items.rs"]
 mod path_items;
 /// Merges Utoipa-generated endpoint documentation.
-#[path = "typed_endpoints.rs"]
+#[path = "document/typed_endpoints.rs"]
 mod typed_endpoints;
 
 use self::{path_items::openapi_paths, typed_endpoints::merge_typed_endpoint_openapi};
