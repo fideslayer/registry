@@ -57,5 +57,5 @@ async fn other_systems_older_commit_does_not_change_carry_over() {
     assert_this_systems_approval_carries_over(&state).await;
 }
 
-#[path = "systems.pr_validations_carry_not_applicable_tests.rs"]
+#[path = "not_applicable_tests.rs"]
 mod not_applicable_tests;
