@@ -46,3 +46,20 @@ fn not_applicable_needs_a_reason_and_an_uncovered_area() {
     assert_eq!(area.not_applicable_reason.as_deref(), Some("docs only"));
     assert!(not_applicable(&mut area, "again").is_err());
 }
+
+#[test]
+fn a_second_draft_while_one_is_pending_conflicts_and_keeps_the_first() {
+    let mut area = uncovered();
+    record_draft(&mut area, "f1".to_string(), "Email renders".to_string()).expect("draft");
+    let second = record_draft(&mut area, "f2".to_string(), "Other".to_string());
+    assert!(
+        matches!(&second, Err(ApiError::Conflict(message)) if message == "the area already has a draft Flow"),
+        "{second:?}"
+    );
+    assert_eq!(
+        area.proposed_flow
+            .as_ref()
+            .map(|flow| flow.flow_id.as_str()),
+        Some("f1")
+    );
+}

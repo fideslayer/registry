@@ -15,6 +15,9 @@ pub(crate) fn record_draft(area: &mut PlanArea, flow_id: String, name: String) -
     if area.decision != PlanDecision::Uncovered {
         return Err(ApiError::Conflict("only an uncovered area takes a draft Flow".to_string()));
     }
+    if area.proposed_flow.as_ref().is_some_and(|draft| draft.state == ProposedFlowState::Draft) {
+        return Err(ApiError::Conflict("the area already has a draft Flow".to_string()));
+    }
     area.proposed_flow = Some(ProposedFlow { flow_id, name, state: ProposedFlowState::Draft });
     Ok(())
 }
