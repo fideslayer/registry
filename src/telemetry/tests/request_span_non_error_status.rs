@@ -1,6 +1,6 @@
 use opentelemetry::{trace::Status, Value};
 
-use super::request_span_tests::{exported_request_span, status_code};
+use super::request_span::{exported_request_span, status_code};
 
 #[tokio::test]
 async fn success_leaves_the_span_status_unset() {

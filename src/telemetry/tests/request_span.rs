@@ -12,7 +12,7 @@ use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData
 use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::trace_layer;
+use crate::telemetry::trace_layer;
 
 /// Sends one request through the Registry trace layer and returns its exported span.
 pub(super) async fn exported_request_span(path: &str) -> SpanData {

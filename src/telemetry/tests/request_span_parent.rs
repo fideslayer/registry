@@ -1,6 +1,6 @@
 use axum::http::Request;
 
-use super::request_span_tests::exported_request_span_with;
+use super::request_span::exported_request_span_with;
 
 #[tokio::test]
 async fn incoming_traceparent_becomes_the_parent_of_the_request_span() {
