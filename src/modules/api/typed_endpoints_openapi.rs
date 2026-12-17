@@ -61,6 +61,8 @@
     miss_reviews_service::controller::create_miss_review,
     miss_reviews_service::controller::list_miss_reviews,
     miss_reviews_service::controller::get_miss_review,
+    miss_reviews_service::apply::apply_miss_action,
+    miss_reviews_service::rerun::rerun_miss_review,
     settings_route::get_environment_settings,
     settings_route::update_environment_settings,
     settings_route::validation_toggle::get_not_applicable_setting,

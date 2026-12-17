@@ -10,6 +10,8 @@ pub(super) struct GoRun {
     pub(super) pr_number: Option<i64>,
     /// Head commit recorded on the Run.
     pub(super) head_sha: Option<String>,
+    /// Repository id and name recorded on the Run.
+    pub(super) repository: Option<(String, String)>,
     /// Plan saved for the Run.
     pub(super) plan: Option<RunPlan>,
 }
@@ -18,7 +20,8 @@ pub(super) struct GoRun {
 pub(super) fn load(state: &AppState, system_id: &str) -> Result<(Vec<GoRun>, Vec<Flow>), ApiError> {
     state.with_db(|db| {
         let rows = db.query(
-            "SELECT r.data, r.github_pr_number, r.github_head_sha \
+            "SELECT r.data, r.github_pr_number, r.github_head_sha, \
+             r.github_repository_id, r.github_repository \
              FROM runs r JOIN flows f ON f.id = r.flow_id \
              WHERE r.deleted_at IS NULL AND f.data::jsonb ->> 'system_id' = $1 \
              ORDER BY r.created_at DESC, r.id DESC",
@@ -41,7 +44,9 @@ pub(super) fn load(state: &AppState, system_id: &str) -> Result<(Vec<GoRun>, Vec
             } else {
                 None
             };
+            let repository = row.get::<_, Option<String>>(3).zip(row.get(4));
             runs.push(GoRun {
+                repository,
                 pr_number: row.get(1),
                 head_sha: row.get(2),
                 plan,

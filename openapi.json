@@ -2077,6 +2077,109 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions/{action_id}/apply": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::apply"
+        ],
+        "summary": "Applies one offered improvement to the System: a draft Flow, or a recorded rule.",
+        "operationId": "apply_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "description": "Improvement id inside the report",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report with the action applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report or action not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/rerun": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::rerun"
+        ],
+        "summary": "Starts a new Run of the area's Flow for each pull request head that an earlier Go missed.",
+        "operationId": "rerun_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          },
+          "409": {
+            "description": "No Flow tagged with the area kind yet; apply add_flow first"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/pr-validations": {
       "get": {
         "tags": [
@@ -5346,6 +5449,22 @@
           }
         }
       },
+      "RerunResponse": {
+        "type": "object",
+        "description": "Runs started by a rerun.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "One entry per affected pull request head."
+          }
+        }
+      },
       "ReviewDecision": {
         "type": "string",
         "description": "Review decision states used by the product API server.",
@@ -6258,19 +6377,20 @@
       },
       "StartedRun": {
         "type": "object",
-        "description": "One Run that the request started.",
+        "description": "One Run the rerun started.",
         "required": [
-          "flow_id",
-          "run_id"
+          "run_id",
+          "pr_number"
         ],
         "properties": {
-          "flow_id": {
-            "type": "string",
-            "description": "Flow the Run checks."
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request the Run checks."
           },
           "run_id": {
             "type": "string",
-            "description": "The new ready Run."
+            "description": "New Run id."
           }
         }
       },
