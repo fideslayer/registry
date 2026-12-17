@@ -12,7 +12,7 @@ mod creation_controller;
 #[path = "runs.lifecycle.execution.controller.rs"]
 /// Records requested Run execution handoffs.
 mod execution_controller;
-#[path = "runs.lifecycle.stop.controller.rs"]
+#[path = "run_stop/runs.lifecycle.stop.controller.rs"]
 /// Stops active Run records.
 mod stop_controller;
 #[path = "runs.lifecycle.review.controller.rs"]

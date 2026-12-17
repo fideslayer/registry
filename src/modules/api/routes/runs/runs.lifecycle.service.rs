@@ -27,10 +27,10 @@ mod runs_lifecycle_result;
 #[path = "runs.lifecycle.review.rs"]
 mod runs_lifecycle_review;
 /// Provides manager stop operations.
-#[path = "runs.lifecycle.stop.rs"]
+#[path = "run_stop/runs.lifecycle.stop.rs"]
 mod runs_lifecycle_stop;
 /// Applies manager stop outcomes.
-#[path = "runs.lifecycle.stop_outcome.rs"]
+#[path = "run_stop/runs.lifecycle.stop_outcome.rs"]
 mod runs_lifecycle_stop_outcome;
 
 /// Stores the saved plan of each Run.
