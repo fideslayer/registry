@@ -5420,7 +5420,7 @@
               "string",
               "null"
             ],
-            "description": "That user's name, for \"Agent, on <name>'s standing approval\"; null when not sent."
+            "description": "That user's name, shown as the owner of the agent's standing approval; null when not sent."
           },
           "reviewed_by": {
             "type": [
