@@ -51,6 +51,17 @@ jobs:
             target
           key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
+      # Only runs outside pull requests write the cache, so PRs do not fill it.
+      - name: Restore cargo cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+
       - name: migration versions
         run: |
           scripts/check-migration-versions-test.sh
@@ -61,6 +72,13 @@ jobs:
 
       - name: cargo clippy
         run: cargo clippy --all-targets -- -D warnings
+
+      # Keyed on the script, so a changed tool pin gets a fresh cache. Tools already at their pin are skipped.
+      - name: Cache Rust tools
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
 
       - name: setup tools
         run: scripts/setup-tools.sh
@@ -84,6 +102,16 @@ jobs:
             echo "linecheck is not installed; continuing without it" >&2
           fi
 
+      - name: Save cargo cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+
   tests:
     name: cargo nextest
     # Not on PRs to develop: pr-handling runs the tests locally before merge.
@@ -97,23 +125,27 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache cargo
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      # Only runs outside pull requests write the cache, so PRs do not fill it.
+      - name: Restore cargo cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            ~/.cargo/bin
             target
-          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
 
-      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details.
-      # ubuntu-latest ships google-chrome.
+      - name: Cache Rust tools
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
+
+      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details and
+      # installs cargo-nextest through scripts/setup-tools.sh. ubuntu-latest ships google-chrome.
       - name: Set up test services
         run: scripts/setup.sh >> "$GITHUB_ENV"
-
-      - name: Install cargo-nextest
-        run: command -v cargo-nextest >/dev/null 2>&1 || cargo install cargo-nextest --locked
 
       - name: cargo nextest
         run: cargo nextest run --locked
@@ -121,6 +153,16 @@ jobs:
       - name: Remove PostgreSQL
         if: always()
         run: docker rm -f "$REGISTRY_TEST_PG_NAME" || true
+
+      - name: Save cargo cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
 
   # One open issue collects failures of the push, nightly and manual runs.
   notify:
