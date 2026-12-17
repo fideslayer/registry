@@ -21,10 +21,10 @@ mod runs_lifecycle_execution;
 #[path = "runs.lifecycle.persistence.rs"]
 mod runs_lifecycle_persistence;
 /// Provides local-agent result submission operations.
-#[path = "runs.lifecycle.result.rs"]
+#[path = "run_result_review/runs.lifecycle.result.rs"]
 mod runs_lifecycle_result;
 /// Provides lifecycle review operations.
-#[path = "runs.lifecycle.review.rs"]
+#[path = "run_result_review/runs.lifecycle.review.rs"]
 mod runs_lifecycle_review;
 /// Provides manager stop operations.
 #[path = "run_stop/runs.lifecycle.stop.rs"]

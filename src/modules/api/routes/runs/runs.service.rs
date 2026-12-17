@@ -1,4 +1,4 @@
-#[path = "runs.request.review.rs"]
+#[path = "run_result_review/runs.request.review.rs"]
 /// Request DTO for recording a human Run review.
 mod review;
 #[path = "runs.request.flow_creation.rs"]
@@ -13,7 +13,7 @@ mod stop;
 #[path = "runs.request.creation.rs"]
 /// Request DTO for creating a persisted Run.
 mod creation;
-#[path = "runs.request.result.rs"]
+#[path = "run_result_review/runs.request.result.rs"]
 /// Request DTO for submitting a local-agent Run result.
 mod result;
 #[path = "runs.request.update.rs"]
