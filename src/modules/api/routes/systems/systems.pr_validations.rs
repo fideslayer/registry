@@ -25,7 +25,7 @@ mod linked_system;
 #[path = "systems.pr_validations.missing_runs.rs"]
 /// Starts the Runs a plan needs and the commit lacks.
 mod missing_runs;
-#[path = "systems.pr_validations.not_applicable_read.rs"]
+#[path = "pr_validations_not_applicable/read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;
 #[path = "systems.pr_validations.not_applicable.rs"]
@@ -37,7 +37,7 @@ mod not_applicable_store;
 #[path = "systems.pr_validations.not_applicable_types.rs"]
 /// Request and record types of the "not applicable" decision.
 mod not_applicable_types;
-#[path = "systems.pr_validations.not_applicable_view.rs"]
+#[path = "pr_validations_not_applicable/view.rs"]
 mod not_applicable_view;
 #[path = "systems.pr_validations.pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
