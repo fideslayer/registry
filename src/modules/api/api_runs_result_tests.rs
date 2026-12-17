@@ -15,6 +15,7 @@ fn step(key: &str, status: StepStatus, evidence: Vec<&str>) -> RunStepResult {
         duration_ms: Some(10),
         note: None,
         evidence: evidence.into_iter().map(str::to_string).collect(),
+        evidence_kinds: Vec::new(),
     }
 }
 
@@ -31,6 +32,8 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
 
 #[path = "api_runs_result_tests/concurrent_submit.rs"]
 mod concurrent_submit;
+#[path = "api_runs_result_tests/result_evidence_submit.rs"]
+mod result_evidence_submit;
 #[path = "api_runs_result_tests/result_outcomes.rs"]
 mod result_outcomes;
 #[path = "api_runs_result_tests/result_rejections.rs"]
