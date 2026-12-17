@@ -6,10 +6,10 @@ use super::{
     DraftAreaFlowRequest, PlanArea, PlanAreaNotApplicableRequest, ReviewRequest, Run, RunPlan, SetRunPlanRequest, State, StopRequest, SubmitRunResultRequest,
 };
 
-#[path = "runs.lifecycle.creation.controller.rs"]
+#[path = "run_lifecycle/runs.lifecycle.creation.controller.rs"]
 /// Decodes and dispatches manual Run creation requests.
 mod creation_controller;
-#[path = "runs.lifecycle.execution.controller.rs"]
+#[path = "run_lifecycle/runs.lifecycle.execution.controller.rs"]
 /// Records requested Run execution handoffs.
 mod execution_controller;
 #[path = "run_stop/runs.lifecycle.stop.controller.rs"]
@@ -18,7 +18,7 @@ mod stop_controller;
 #[path = "runs.lifecycle.review.controller.rs"]
 /// Records Run review decisions.
 mod review_controller;
-#[path = "runs.lifecycle.archival.controller.rs"]
+#[path = "run_lifecycle/runs.lifecycle.archival.controller.rs"]
 /// Archives and restores Run records.
 mod archival_controller;
 #[path = "runs.plan_area.controller.rs"]

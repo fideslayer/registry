@@ -6,16 +6,16 @@ use super::{
 };
 
 /// Provides archive and restore lifecycle operations.
-#[path = "runs.lifecycle.archival.rs"]
+#[path = "run_lifecycle/runs.lifecycle.archival.rs"]
 mod runs_lifecycle_archival;
 /// Provides manual lifecycle-run creation.
-#[path = "runs.lifecycle.creation.rs"]
+#[path = "run_lifecycle/runs.lifecycle.creation.rs"]
 mod runs_lifecycle_creation;
 /// Checks step evidence against Flow requirements and grades it.
 #[path = "runs.evidence_check.rs"]
 pub(crate) mod evidence_check;
 /// Provides local-agent execution handoff operations.
-#[path = "runs.lifecycle.execution.rs"]
+#[path = "run_lifecycle/runs.lifecycle.execution.rs"]
 mod runs_lifecycle_execution;
 /// Persists lifecycle mutations.
 #[path = "runs.lifecycle.persistence.rs"]
