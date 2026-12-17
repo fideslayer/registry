@@ -72,5 +72,5 @@ pub(super) fn earlier_not_applicable(
 }
 
 #[cfg(test)]
-#[path = "systems.pr_validations.not_applicable_read_tests.rs"]
+#[path = "read_tests.rs"]
 mod tests;

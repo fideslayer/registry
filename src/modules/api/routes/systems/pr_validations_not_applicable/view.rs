@@ -79,5 +79,5 @@ pub(crate) async fn get_not_applicable(
 }
 
 #[cfg(test)]
-#[path = "systems.pr_validations.not_applicable_view_tests.rs"]
+#[path = "view_tests.rs"]
 mod tests;
