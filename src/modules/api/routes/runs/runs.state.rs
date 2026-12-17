@@ -1,10 +1,12 @@
 use super::{
     apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
-    ReviewDecision, ReviewerKind, Run, RunStatus, SubmitRunResultRequest, UpdateRunRequest,
+    ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, SubmitRunResultRequest,
+    UpdateRunRequest,
 };
 use super::runs_crud_service::apply_update;
 use super::evidence_requirements_store::load_requirements;
-use super::runs_lifecycle_service::evidence_check::check_requirements;
+use super::runs_lifecycle_service::evidence_check::{check_requirements, strength};
+use super::runs_lifecycle_service::evidence_rule::{refusal, rule_covering};
 
 /// Stop a run locally without calling the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
@@ -59,6 +61,12 @@ fn submit_locked(
     let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     let required = load_requirements(db, &stored.run.flow_id)?;
     check_requirements(&request.steps, &required)?;
+    let passed = request.steps.iter().any(|step| step.status == StepStatus::Passed);
+    if passed && strength(&request.steps) != "strong" {
+        if let Some(kind) = rule_covering(db, &stored.run.flow_id)? {
+            return Err(refusal(&kind));
+        }
+    }
     apply_run_result(&mut stored.run, request)?;
     save_run(db, &stored)?;
     Ok(stored.run)
