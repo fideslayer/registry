@@ -27,6 +27,9 @@ struct KeyCache {
 /// Process-wide JWKS cache, refreshed when a token names an unknown `kid`.
 static KEY_CACHE: Mutex<Option<KeyCache>> = Mutex::new(None);
 
+/// Serializes JWKS fetches, so concurrent requests on an expired cache share one fetch.
+static FETCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Environment settings for the scoped token. Any missing value disables the scoped path.
 struct ScopedTokenConfig {
     /// Expected `iss`: the Auth Service origin.
@@ -106,7 +109,10 @@ pub(crate) async fn verified_subject(
     if token_header.alg != Algorithm::EdDSA {
         return Ok(None);
     }
-    let config = ScopedTokenConfig::from_env().ok_or(ApiError::Unauthorized)?;
+    let config = ScopedTokenConfig::from_env().ok_or_else(|| {
+        tracing::warn!("scoped registry token presented but its settings are incomplete");
+        ApiError::Unauthorized
+    })?;
     let kid = token_header.kid.ok_or(ApiError::Unauthorized)?;
     let public_key = public_key_for_kid(client, &config.jwks_url, &kid).await?;
     let subject = verify_claims(token, &public_key, &config, workspace_id).inspect_err(|_error| {
@@ -121,6 +127,10 @@ async fn public_key_for_kid(
     jwks_url: &str,
     kid: &str,
 ) -> Result<String, ApiError> {
+    if let Some(key) = cached_key(kid) {
+        return Ok(key);
+    }
+    let _fetch = FETCH_LOCK.lock().await;
     if let Some(key) = cached_key(kid) {
         return Ok(key);
     }
@@ -227,6 +237,7 @@ fn verify_claims(
     let key = DecodingKey::from_ed_components(public_key).map_err(|_error| ApiError::Unauthorized)?;
     let mut validation = Validation::new(Algorithm::EdDSA);
     validation.leeway = 0;
+    validation.validate_nbf = true;
     validation.set_issuer(&[config.issuer.as_str()]);
     validation.set_audience(&[config.audience.as_str()]);
     validation.set_required_spec_claims(&["exp", "iss", "aud", "sub"]);

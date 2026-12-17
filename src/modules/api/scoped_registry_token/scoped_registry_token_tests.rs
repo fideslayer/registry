@@ -165,9 +165,9 @@ fn api_base_url_becomes_audience_without_trailing_slash() {
 }
 
 #[test]
-fn scoped_token_write_is_recorded_as_verified_person() {
+fn scoped_token_write_is_recorded_with_its_own_credential_type() {
     let origin = WriteOrigin::scoped_token();
     assert_eq!(origin.channel, "api");
-    assert_eq!(origin.credential_type, "api_token");
-    assert_eq!(origin.actor, "person_verified");
+    assert_eq!(origin.credential_type, "scoped_token");
+    assert_eq!(origin.actor, "unverified");
 }

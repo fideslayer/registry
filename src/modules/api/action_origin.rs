@@ -5,11 +5,11 @@ use serde::{Deserialize, Serialize};
 pub(crate) struct WriteOrigin {
     /// `ui`, `mcp`, `api`, or `unknown`.
     pub(crate) channel: String,
-    /// `session`, `mcp_oauth`, `api_token`, or `unknown`.
+    /// `session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`.
     pub(crate) credential_type: String,
     /// OAuth client id or API token id, or `-`.
     pub(crate) client: String,
-    /// `person_verified` or `unverified`. A verified scoped token is `person_verified`; other sources stay `unverified` until the passkey slice.
+    /// `person_verified` or `unverified`. Always `unverified` before the passkey slice.
     pub(crate) actor: String,
     /// Display names from the signed context. Stored, never returned by the origin API.
     #[serde(skip)]
@@ -49,12 +49,13 @@ impl RecordType {
 
 impl WriteOrigin {
     /// The origin for a write made with a scoped registry token whose signature and workspace were verified.
+    /// The actor stays `unverified`: a bearer token does not prove a person.
     pub(crate) fn scoped_token() -> Self {
         Self {
             channel: "api".to_string(),
-            credential_type: "api_token".to_string(),
+            credential_type: "scoped_token".to_string(),
             client: "-".to_string(),
-            actor: "person_verified".to_string(),
+            actor: "unverified".to_string(),
             names: ActorNames::default(),
         }
     }
