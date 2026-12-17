@@ -85,5 +85,5 @@ pub(crate) async fn record_not_applicable(
 }
 
 #[cfg(test)]
-#[path = "systems.pr_validations.not_applicable_tests.rs"]
+#[path = "tests.rs"]
 pub(super) mod tests;

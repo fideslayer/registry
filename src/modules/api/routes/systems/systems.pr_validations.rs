@@ -28,10 +28,10 @@ mod missing_runs;
 #[path = "pr_validations_not_applicable/read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;
-#[path = "systems.pr_validations.not_applicable.rs"]
+#[path = "pr_validations_record/record.rs"]
 /// Records "not applicable" for one pull request head commit.
 mod not_applicable;
-#[path = "systems.pr_validations.not_applicable_store.rs"]
+#[path = "pr_validations_record/store.rs"]
 /// Stores a "not applicable" record and sets the check.
 mod not_applicable_store;
 #[path = "pr_validations_not_applicable/types.rs"]
