@@ -24,7 +24,7 @@ mod head_trace_tests;
 mod human_review_tests;
 #[path = "pr_validations_keep_approval/tests.rs"]
 mod keep_approval_tests;
-#[path = "systems.pr_republish_tests.rs"]
+#[path = "pr_republish/tests.rs"]
 mod pr_republish_tests;
 #[path = "systems.pr_validations_pull_request_tests.rs"]
 mod pull_request_tests;
