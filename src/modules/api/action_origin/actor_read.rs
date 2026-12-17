@@ -15,6 +15,8 @@ pub(crate) struct RecordActor {
     pub(crate) via: Option<&'static str>,
     /// The person's name for `person`, the fixed label `Third-party MCP client` for `agent`; null otherwise.
     pub(crate) display_name: Option<String>,
+    /// The person's own name, kept for an agent too: it names whose approval the agent holds.
+    pub(crate) subject_name: Option<String>,
 }
 
 /// Reads who made one record's write, if one was recorded.
@@ -41,6 +43,7 @@ pub(crate) fn load_record_actor(
             let via = actor_via(&channel);
             let subject_name: Option<String> = row.try_get(2)?;
             let client_name: Option<String> = row.try_get(3)?;
+            let owner_name = subject_name.clone();
             let display_name = match via {
                 Some("person") => subject_name,
                 // A row written elsewhere may hold a client-chosen name; an agent is only ever shown as the fixed label.
@@ -51,6 +54,7 @@ pub(crate) fn load_record_actor(
                 subject: row.try_get(0)?,
                 via,
                 display_name,
+                subject_name: owner_name,
             })
         },
     )

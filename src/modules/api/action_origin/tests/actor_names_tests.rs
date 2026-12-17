@@ -4,11 +4,13 @@ fn record_actor_display_name_follows_via() {
         subject: "user-1".to_string(),
         via: Some("person"),
         display_name: Some("Dana K.".to_string()),
+        subject_name: Some("Dana K.".to_string()),
     };
     let agent = RecordActor {
         subject: "user-1".to_string(),
         via: Some("agent"),
         display_name: Some("Claude Code".to_string()),
+        subject_name: Some("Dana K.".to_string()),
     };
     let fields = RunActorFields::new((Some(agent), Some(person)));
     assert_eq!(fields.started_display_name.as_deref(), Some("Claude Code"));

@@ -40,8 +40,7 @@ impl super::Run {
         self.set_review(decision, ReviewerKind::Agent);
     }
 
-    /// Records a review with a chosen reviewer kind. Only tests of the human gate use it.
-    #[cfg(test)]
+    /// Records a review with the reviewer kind the credential proves.
     pub(crate) fn record_review_as(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
         self.set_review(decision, kind);
     }

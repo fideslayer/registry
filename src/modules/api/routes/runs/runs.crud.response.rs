@@ -19,11 +19,25 @@ pub(crate) struct RunActorFields {
     pub(crate) reviewed_via: Option<String>,
     /// The reviewer's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent.
     pub(crate) reviewed_display_name: Option<String>,
+    /// User id whose standing approval an agent reviewer acts on; null when a person reviewed.
+    pub(crate) on_behalf_of: Option<String>,
+    /// That user's name, for "Agent, on <name>'s standing approval"; null when not sent.
+    pub(crate) on_behalf_of_name: Option<String>,
+    /// True when an agent reviewed a Run that an agent started.
+    pub(crate) self_approved: bool,
 }
 
 impl RunActorFields {
     /// Builds the fields from the recorded start and review actors.
     pub(crate) fn new(actors: (Option<RecordActor>, Option<RecordActor>)) -> Self {
+        let agent_review = actors.1.as_ref().filter(|actor| actor.via == Some("agent"));
+        let on_behalf_of = agent_review.map(|actor| actor.subject.clone());
+        let on_behalf_of_name = agent_review.and_then(|actor| actor.subject_name.clone());
+        let self_approved = agent_review.is_some()
+            && actors
+                .0
+                .as_ref()
+                .is_some_and(|actor| actor.via == Some("agent"));
         let (started_by, started_via, started_display_name) = split_actor(actors.0);
         let (reviewed_by, reviewed_via, reviewed_display_name) = split_actor(actors.1);
         Self {
@@ -33,6 +47,9 @@ impl RunActorFields {
             reviewed_by,
             reviewed_via,
             reviewed_display_name,
+            on_behalf_of,
+            on_behalf_of_name,
+            self_approved,
         }
     }
 }
