@@ -73,6 +73,13 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      # Keyed on the script, so a changed tool pin gets a fresh cache. Tools already at their pin are skipped.
+      - name: Cache Rust tools
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
+
       - name: setup tools
         run: scripts/setup-tools.sh
 
@@ -129,13 +136,16 @@ jobs:
           key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
           restore-keys: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
 
-      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details.
-      # ubuntu-latest ships google-chrome.
+      - name: Cache Rust tools
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
+
+      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details and
+      # installs cargo-nextest through scripts/setup-tools.sh. ubuntu-latest ships google-chrome.
       - name: Set up test services
         run: scripts/setup.sh >> "$GITHUB_ENV"
-
-      - name: Install cargo-nextest
-        run: command -v cargo-nextest >/dev/null 2>&1 || cargo install cargo-nextest --locked
 
       - name: cargo nextest
         run: cargo nextest run --locked
