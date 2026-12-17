@@ -88,5 +88,5 @@ async fn run_suites_list_filters_by_run_id() {
 
 #[path = "api_flow_delete_references_tests.rs"]
 mod flow_delete_references_tests;
-#[path = "api_flow_evidence_requirements_tests.rs"]
+#[path = "routes/flows/flows.evidence_requirements_tests.rs"]
 mod flow_evidence_requirements_tests;
