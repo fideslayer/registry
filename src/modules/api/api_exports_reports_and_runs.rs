@@ -21,8 +21,9 @@ pub(crate) use super::run_state_service::{
 };
 pub(crate) use super::run_status::RunStatus;
 pub(crate) use super::run_types::{
-    ChangeKind, CoverageItem, DraftAreaFlowRequest, EvidenceKind, EvidenceRequirement, PlanArea,
-    PlanAreaInput, PlanAreaNotApplicableRequest, PlanDecision, PlanStatus, RunPlan, SetRunPlanRequest,
+    ChangeKind, CoverageItem, CoverageStatus, DraftAreaFlowRequest, EvidenceKind, EvidenceRequirement,
+    PlanArea, PlanAreaInput, PlanAreaNotApplicableRequest, PlanDecision, PlanStatus, RunPlan,
+    SetRunPlanRequest,
     AgentSummarySpan, ReviewDecision, ReviewerKind, Run, RunExecutionTarget, RunStepResult,
     RunTrigger, RunUsage, StepStatus, StoredRun,
 };
