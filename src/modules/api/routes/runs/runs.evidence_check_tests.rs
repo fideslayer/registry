@@ -48,3 +48,12 @@ fn strength_grades_strong_standard_and_weaker() {
     assert_eq!(strength(&[step("c", &[], &[])]), "weaker");
     assert_eq!(strength(&[step("c", &["legacy"], &[])]), "standard");
 }
+
+#[test]
+fn strength_needs_a_reference_for_a_declared_non_text_kind() {
+    let bare = || step("a", &[], &[EvidenceKind::Screenshot]);
+    let shot = || step("b", &["s"], &[EvidenceKind::Screenshot]);
+    assert_eq!(strength(&[bare()]), "weaker");
+    assert_eq!(strength(&[bare(), shot()]), "standard");
+    assert_eq!(strength(&[shot(), step("c", &["legacy"], &[])]), "standard");
+}
