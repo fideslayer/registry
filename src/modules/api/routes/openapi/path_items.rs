@@ -3,7 +3,7 @@ use serde_json::{json, Map, Value};
 use super::super::documented_rest_operations;
 
 /// Builds one operation object for a Swagger path item.
-#[path = "operation_document.rs"]
+#[path = "path_items/operation_document.rs"]
 mod operation_document;
 
 /// Builds the `paths` object for every documented REST operation.

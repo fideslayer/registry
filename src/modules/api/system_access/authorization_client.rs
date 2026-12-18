@@ -25,6 +25,26 @@ pub(super) async fn authorize_system_action(
     let Some(workspace_id) = workspace_id else {
         return Ok(denied());
     };
+    if let Some(subject) = super::super::verified_subject(
+        headers,
+        &state.client,
+        &workspace_id,
+    )
+    .await?
+    {
+        let allow = gateway_authorized_workspace_action(
+            state,
+            &subject,
+            &workspace_id,
+            action_name(action),
+        )
+        .await?;
+        return Ok(Authorization {
+            allow,
+            origin: WriteOrigin::scoped_token(),
+            subject,
+        });
+    }
     if !headers.contains_key(axum::http::header::AUTHORIZATION) {
         let principal = verified_gateway_principal(state, headers)?;
         if principal.workspace_id != workspace_id {

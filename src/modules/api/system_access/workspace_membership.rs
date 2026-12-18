@@ -20,6 +20,17 @@ pub(crate) async fn require_workspace_membership(
     workspace_id: &str,
 ) -> Result<(), ApiError> {
     state.settings.user_management.validate_for_startup()?;
+    if let Some(subject) =
+        super::super::verified_subject(headers, &state.client, workspace_id)
+            .await?
+    {
+        return if gateway_authorized_workspace_action(state, &subject, workspace_id, "view").await?
+        {
+            Ok(())
+        } else {
+            Err(ApiError::Forbidden)
+        };
+    }
     if !headers.contains_key(axum::http::header::AUTHORIZATION) {
         let principal = verified_gateway_principal(state, headers)?;
         if principal.workspace_id != workspace_id {

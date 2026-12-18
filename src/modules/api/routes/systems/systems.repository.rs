@@ -1,20 +1,20 @@
 /// Provides persistence mutations for Registry Systems.
-#[path = "systems.repository.mutations.rs"]
+#[path = "repository/mutations.rs"]
 mod systems_repository_mutations;
 /// Provides persisted System lookup queries.
-#[path = "systems.repository.lookup.rs"]
+#[path = "repository/lookup.rs"]
 mod systems_repository_lookup;
 /// Provides persisted System listing queries.
-#[path = "systems.repository.list.rs"]
+#[path = "repository/list.rs"]
 mod systems_repository_list;
 /// Provides shared System query projections.
-#[path = "systems.repository.projection.rs"]
+#[path = "repository/projection.rs"]
 mod systems_repository_projection;
 /// Provides the PR gate rule update for Registry Systems.
-#[path = "systems.repository.gate_approval.rs"]
+#[path = "repository/gate_approval.rs"]
 mod systems_repository_gate_approval;
 /// Provides the stale PR approval choice for Registry Systems.
-#[path = "systems.repository.stale_approvals.rs"]
+#[path = "repository/stale_approvals.rs"]
 mod systems_repository_stale_approvals;
 
 pub(crate) use systems_repository_list::{load_systems, load_systems_for_workspace};

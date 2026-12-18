@@ -3,6 +3,9 @@ use super::*;
 #[path = "runs/plan_test_support.rs"]
 /// Builds plans for tests.
 pub(crate) mod plan_test_support;
+#[path = "runs/plan_area_tests.rs"]
+/// Verifies draft, accept and not-applicable changes of a plan area.
+mod run_plan_area_tests;
 #[path = "runs/plan_build_tests.rs"]
 /// Verifies plan validation and the decision of each area.
 mod run_plan_build_tests;
@@ -12,6 +15,9 @@ mod run_review_rest_tests;
 #[path = "runs/review_storage_tests.rs"]
 /// Verifies persisted review decisions deserialize correctly.
 mod run_review_storage_tests;
+#[path = "runs/reviewer_rules_tests.rs"]
+/// Verifies who may approve and how the reviewer is reported.
+mod run_reviewer_rules_tests;
 #[path = "runs/startup_payload_tests.rs"]
 /// Verifies run startup task payload construction.
 mod run_startup_payload_tests;

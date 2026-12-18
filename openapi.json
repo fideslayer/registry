@@ -1164,6 +1164,158 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/accept-flow": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Accepts the drafted Flow: the area becomes covered by it.",
+        "operationId": "accept_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The covered area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area has no draft Flow"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/flow-draft": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "The agent drafts a Flow for an uncovered area.",
+        "operationId": "draft_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftAreaFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The area with its draft Flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area is not uncovered, or the Run has no plan"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/not-applicable": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records that no check applies to an uncovered area.",
+        "operationId": "record_plan_area_not_applicable",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAreaNotApplicableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The not-applicable area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The area is not uncovered or the reason is blank"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/result": {
       "post": {
         "tags": [
@@ -1800,6 +1952,294 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/miss-reviews": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Lists the miss reports of a System, newest first.",
+        "operationId": "list_miss_reviews",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miss reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissReport"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Marks a gap found after an earlier Go. Finds the earlier Runs that missed it, names why, and\noffers improvements.",
+        "operationId": "create_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid description, pull request or commit"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Reads one miss report.",
+        "operationId": "get_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::custom"
+        ],
+        "summary": "Adds an improvement the user wrote to a miss report. Apply it with the apply route.",
+        "operationId": "add_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMissActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The report with the new offered action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Blank title or detail"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions/{action_id}/apply": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::apply"
+        ],
+        "summary": "Applies one offered improvement to the System: a draft Flow, or a recorded rule.",
+        "operationId": "apply_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "description": "Improvement id inside the report",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report with the action applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report or action not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/rerun": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::rerun"
+        ],
+        "summary": "Starts a new Run of the area's Flow for each pull request head that an earlier Go missed.",
+        "operationId": "rerun_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          },
+          "409": {
+            "description": "No Flow tagged with the area kind yet; apply add_flow first"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/pr-validations": {
       "get": {
         "tags": [
@@ -1846,6 +2286,53 @@
           },
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/pr-validations/missing-runs": {
+      "post": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Starts a Run, with the pull request of the commit, for each planned Flow that has none.",
+        "operationId": "start_missing_runs",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started; empty when nothing was missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRuns"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "404": {
+            "description": "Repository not linked, or no Run records the commit"
           }
         }
       }
@@ -2814,6 +3301,29 @@
               "null"
             ],
             "description": "Status reason."
+          }
+        }
+      },
+      "AddMissActionRequest": {
+        "type": "object",
+        "description": "Request body of `add_miss_action`: an improvement the user wrote.",
+        "required": [
+          "kind",
+          "title",
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "What applying it changes."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImprovementKind",
+            "description": "Kind of improvement."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short title."
           }
         }
       },
@@ -5022,6 +5532,22 @@
           }
         }
       },
+      "RerunResponse": {
+        "type": "object",
+        "description": "Runs started by a rerun.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "One entry per affected pull request head."
+          }
+        }
+      },
       "ReviewDecision": {
         "type": "string",
         "description": "Review decision states used by the product API server.",
@@ -5252,7 +5778,24 @@
       "RunActorFields": {
         "type": "object",
         "description": "Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.",
+        "required": [
+          "self_approved"
+        ],
         "properties": {
+          "on_behalf_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User id whose standing approval an agent reviewer acts on; null when a person reviewed."
+          },
+          "on_behalf_of_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That user's name, shown as the owner of the agent's standing approval; null when not sent."
+          },
           "reviewed_by": {
             "type": [
               "string",
@@ -5273,6 +5816,10 @@
               "null"
             ],
             "description": "`person` or `agent`; null when the review channel is unknown."
+          },
+          "self_approved": {
+            "type": "boolean",
+            "description": "True when an agent reviewed a Run that an agent started."
           },
           "started_by": {
             "type": [
@@ -5908,6 +6455,41 @@
               "$ref": "#/components/schemas/Run"
             },
             "description": "Flow Run records created by this start request."
+          }
+        }
+      },
+      "StartedRun": {
+        "type": "object",
+        "description": "One Run the rerun started.",
+        "required": [
+          "run_id",
+          "pr_number"
+        ],
+        "properties": {
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request the Run checks."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "New Run id."
+          }
+        }
+      },
+      "StartedRuns": {
+        "type": "object",
+        "description": "Runs started for the planned Flows that had no Run for the commit.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "Empty when nothing was missing."
           }
         }
       },
@@ -7042,7 +7624,7 @@
           },
           "credential_type": {
             "type": "string",
-            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
+            "description": "`session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`."
           }
         }
       }

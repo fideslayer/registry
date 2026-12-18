@@ -5,7 +5,7 @@ use super::{EnvironmentRef, RunStatus};
 /// Defines the Run execution-target contract.
 mod execution_target;
 pub use execution_target::RunExecutionTarget;
-#[path = "runs.review.rs"]
+#[path = "run_result_review/runs.review.rs"]
 /// Defines review and trigger states for Run contracts.
 mod review;
 #[path = "runs.result_step.rs"]
@@ -27,7 +27,6 @@ mod coverage;
 mod evidence_kind;
 pub use coverage::{CoverageItem, CoverageStatus};
 pub use evidence_kind::{EvidenceKind, EvidenceRequirement};
-#[expect(unused_imports, reason = "used by the next PRs of this stack")]
 pub use plan::{
     ChangeKind, PlanArea, PlanDecision, PlanStatus, ProposedFlow, ProposedFlowState, RunPlan,
 };

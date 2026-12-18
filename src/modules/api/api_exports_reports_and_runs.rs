@@ -22,14 +22,14 @@ pub(crate) use super::run_state_service::{
 pub(crate) use super::run_status::RunStatus;
 pub(crate) use super::run_types::{
     ChangeKind, CoverageItem, CoverageStatus, DraftAreaFlowRequest, EvidenceKind, EvidenceRequirement,
-    PlanArea, PlanAreaInput, PlanAreaNotApplicableRequest, PlanDecision, PlanStatus, RunPlan,
-    SetRunPlanRequest,
+    PlanArea, PlanAreaInput, PlanAreaNotApplicableRequest, PlanDecision, PlanStatus, ProposedFlow,
+    ProposedFlowState, RunPlan, SetRunPlanRequest,
     AgentSummarySpan, ReviewDecision, ReviewerKind, Run, RunExecutionTarget, RunStepResult,
     RunTrigger, RunUsage, StepStatus, StoredRun,
 };
 pub(crate) use super::runs_crud_controller::{create_run, delete_run, get_run, update_run};
 pub(crate) use super::runs_lifecycle::{
-    archive_run, create_run_for_flow, execute_run, review_run, set_run_plan, stop_run, submit_run_result,
+    accept_plan_area_flow, archive_run, create_run_for_flow, draft_plan_area_flow, record_plan_area_not_applicable, execute_run, review_run, set_run_plan, stop_run, submit_run_result,
     unarchive_run,
 };
 pub(crate) use super::runs_lifecycle_service::apply_run_result;
