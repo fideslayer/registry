@@ -7624,7 +7624,7 @@
           },
           "credential_type": {
             "type": "string",
-            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
+            "description": "`session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`."
           }
         }
       }
