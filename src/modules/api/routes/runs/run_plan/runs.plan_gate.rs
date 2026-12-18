@@ -33,13 +33,17 @@ pub(crate) fn require_review(
             "a Run without a saved plan cannot be reviewed pass".to_string(),
         ));
     };
+    let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    if run.run.evidence_strength.as_deref() != Some("strong") {
+        let covering = state.with_db(|db| super::evidence_rule::rule_covering(db, &run.run.flow_id))?;
+        if let Some(kind) = covering {
+            return Err(super::evidence_rule::refusal(&kind));
+        }
+    }
     if reviewer == ReviewerKind::Human {
         return Ok(());
     }
-    let (started, run) = state.with_db(|db| {
-        let started = load_record_actor(db, RecordType::Run, run_id)?;
-        Ok((started, load_run(db, run_id)?.ok_or(ApiError::NotFound)?))
-    })?;
+    let started = state.with_db(|db| load_record_actor(db, RecordType::Run, run_id))?;
     if started.is_some_and(|actor| actor.via == Some("agent")) && !agent_may_approve(&plan, &run.run) {
         return Err(ApiError::Conflict(
             "person review required: the plan has an uncovered area or the evidence is weak"

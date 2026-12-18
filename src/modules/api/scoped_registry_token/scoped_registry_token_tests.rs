@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+
+
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
@@ -5,7 +8,11 @@ use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::{json, Value};
 
-use super::{key_for_kid, parse_ed25519_keys, verify_claims, ApiError, ScopedTokenConfig};
+use super::{
+    cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
+    record_attempt, subject_in_workspace, verify_claims, verify_token, ApiError, ScopedClaims,
+    ScopedTokenConfig,
+};
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
 
@@ -59,50 +66,65 @@ fn sign(key: &TestKey, kid: &str, claims: &Value) -> String {
 fn config() -> ScopedTokenConfig {
     ScopedTokenConfig {
         issuer: ISSUER.to_string(),
-        jwks_url: "unused".to_string(),
+        jwks_url: "http://127.0.0.1:1/unused".to_string(),
         audience: AUDIENCE.to_string(),
     }
 }
 
 /// Reports whether verification rejected the token with 401.
-fn rejected(result: &Result<String, ApiError>) -> bool {
+fn rejected(result: &Result<super::ScopedClaims, ApiError>) -> bool {
     matches!(result, Err(ApiError::Unauthorized))
 }
 
+/// Serializes the tests that share the process-wide JWKS cache.
+fn cache_test_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+/// Puts `key` in the JWKS cache under `KID`, as a successful fetch would.
+fn cache_key(key: &TestKey) {
+    let keys = BTreeMap::from([(KID.to_string(), key.public_x.clone())]);
+    record_attempt(Some(keys));
+}
+
 #[test]
-fn valid_token_returns_subject() {
+fn valid_token_returns_claims() {
     let key = test_key();
     let token = sign(&key, KID, &claims(600, AUDIENCE, ISSUER, WORKSPACE));
-    let result = verify_claims(&token, &key.public_x, &config(), WORKSPACE);
-    assert_eq!(result.expect("valid token"), "user-1");
+    let result = verify_claims(&token, &key.public_x, &config());
+    let claims = result.expect("valid token");
+    assert_eq!(claims.sub, "user-1");
+    assert_eq!(claims.workspace_id, WORKSPACE);
 }
 
 #[test]
 fn wrong_audience_is_rejected() {
     let key = test_key();
     let token = sign(&key, KID, &claims(600, "https://other.test", ISSUER, WORKSPACE));
-    assert!(rejected(&verify_claims(&token, &key.public_x, &config(), WORKSPACE)));
-}
-
-#[test]
-fn wrong_workspace_is_rejected() {
-    let key = test_key();
-    let token = sign(&key, KID, &claims(600, AUDIENCE, ISSUER, "ws-2"));
-    assert!(rejected(&verify_claims(&token, &key.public_x, &config(), WORKSPACE)));
+    assert!(rejected(&verify_claims(&token, &key.public_x, &config())));
 }
 
 #[test]
 fn wrong_issuer_is_rejected() {
     let key = test_key();
     let token = sign(&key, KID, &claims(600, AUDIENCE, "https://evil.test", WORKSPACE));
-    assert!(rejected(&verify_claims(&token, &key.public_x, &config(), WORKSPACE)));
+    assert!(rejected(&verify_claims(&token, &key.public_x, &config())));
 }
 
 #[test]
 fn expired_token_is_rejected() {
     let key = test_key();
     let token = sign(&key, KID, &claims(-120, AUDIENCE, ISSUER, WORKSPACE));
-    assert!(rejected(&verify_claims(&token, &key.public_x, &config(), WORKSPACE)));
+    assert!(rejected(&verify_claims(&token, &key.public_x, &config())));
+}
+
+#[test]
+fn bad_signature_is_rejected() {
+    let signer = test_key();
+    let other = test_key();
+    let token = sign(&signer, KID, &claims(600, AUDIENCE, ISSUER, WORKSPACE));
+    assert!(rejected(&verify_claims(&token, &other.public_x, &config())));
 }
 
 #[test]
@@ -113,12 +135,75 @@ fn unknown_kid_has_no_key() {
     assert!(key_for_kid(&keys, KID).is_some());
 }
 
+#[tokio::test]
+async fn non_eddsa_bearer_keeps_the_auth_service_path() {
+    let token = jsonwebtoken::encode(
+        &Header::new(Algorithm::HS256),
+        &json!({ "sub": "user-1" }),
+        &EncodingKey::from_secret(b"secret").expect("hmac key"),
+    )
+    .expect("sign HS256");
+    let client = reqwest::Client::new();
+    let result = verify_token(&token, &config(), &client).await;
+    assert!(matches!(result, Ok(None)));
+    let opaque = verify_token("opaque-token", &config(), &client).await;
+    assert!(matches!(opaque, Ok(None)));
+}
+
+fn token_claims(workspace_id: &str) -> ScopedClaims {
+    ScopedClaims {
+        sub: "user-1".to_string(),
+        workspace_id: workspace_id.to_string(),
+    }
+}
+
 #[test]
-fn bad_signature_is_rejected() {
-    let signer = test_key();
-    let other = test_key();
-    let token = sign(&signer, KID, &claims(600, AUDIENCE, ISSUER, WORKSPACE));
-    assert!(rejected(&verify_claims(&token, &other.public_x, &config(), WORKSPACE)));
+fn subject_must_match_the_token_workspace() {
+    let subject = subject_in_workspace(token_claims(WORKSPACE), WORKSPACE);
+    assert_eq!(subject.expect("token workspace").as_str(), "user-1");
+    let other = subject_in_workspace(token_claims(WORKSPACE), "ws-2");
+    assert!(matches!(other, Err(ApiError::Unauthorized)));
+}
+
+#[test]
+fn principal_keeps_only_the_token_workspace_role() {
+    let roles = BTreeMap::from([
+        (WORKSPACE.to_string(), "owner".to_string()),
+        ("ws-2".to_string(), "owner".to_string()),
+    ]);
+    let principal = principal_from_claims(token_claims(WORKSPACE), roles).expect("principal");
+    assert_eq!(principal.user_id, "user-1");
+    assert_eq!(principal.workspace_ids, vec![WORKSPACE.to_string()]);
+    assert_eq!(
+        principal.workspace_roles,
+        BTreeMap::from([(WORKSPACE.to_string(), "owner".to_string())])
+    );
+    assert_eq!(principal.credential_type.as_deref(), Some("registry_token"));
+}
+
+#[test]
+fn principal_without_a_role_in_the_token_workspace_is_refused() {
+    let roles = BTreeMap::from([("ws-2".to_string(), "owner".to_string())]);
+    let result = principal_from_claims(token_claims(WORKSPACE), roles);
+    assert!(matches!(result, Err(ApiError::Unauthorized)));
+    let empty = principal_from_claims(token_claims(WORKSPACE), BTreeMap::new());
+    assert!(matches!(empty, Err(ApiError::Unauthorized)));
+}
+
+#[tokio::test]
+async fn failed_fetch_does_not_extend_key_trust() {
+    let _guard = cache_test_lock().lock().await;
+    let key = test_key();
+    cache_key(&key);
+    let fetched_before = lock_cache().as_ref().and_then(|entry| entry.fetched_at);
+    assert!(cached_key(KID).is_some());
+
+    record_attempt(None);
+
+    let fetched_after = lock_cache().as_ref().and_then(|entry| entry.fetched_at);
+    assert_eq!(fetched_before, fetched_after);
+    assert!(cached_key(KID).is_some(), "keys stay usable until the TTL");
+    assert!(!may_attempt(), "a failed attempt waits before retrying");
 }
 
 #[test]
