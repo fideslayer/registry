@@ -15,6 +15,11 @@ mod signed_url;
 pub(crate) mod signed_url_token;
 
 pub(crate) use read::{__path_artifact, artifact};
-pub(crate) use signed_url::{create_signed_url, signed_artifact};
+pub(crate) use signed_url::{
+    __path_create_signed_url, __path_signed_artifact, create_signed_url, signed_artifact,
+    SignedArtifactUrl,
+};
+#[cfg(test)]
+pub(crate) use signed_url::workspace_artifact_file;
 #[cfg(test)]
 pub(crate) use record_lookup::recorded_artifact_file;

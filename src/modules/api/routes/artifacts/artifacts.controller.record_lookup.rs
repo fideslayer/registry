@@ -5,9 +5,12 @@ use serde_json::Value;
 use crate::modules::api::service::StoredRun;
 
 /// Finds a concrete file reported by a stored runtime artifact URL.
-pub(crate) fn recorded_artifact_file(runs: &[StoredRun], path: &str) -> Option<PathBuf> {
+pub(crate) fn recorded_artifact_file<'run>(
+    runs: impl IntoIterator<Item = &'run StoredRun>,
+    path: &str,
+) -> Option<PathBuf> {
     let expected_url = format!("/artifacts/{path}");
-    runs.iter()
+    runs.into_iter()
         .flat_map(run_artifacts)
         .find(|artifact| artifact.get("url").and_then(Value::as_str) == Some(&expected_url))
         .and_then(|artifact| artifact.get("path").and_then(Value::as_str))

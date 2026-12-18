@@ -49,6 +49,7 @@ impl Settings {
     ///
     /// Returns an error if required MCP configuration is missing.
     pub fn from_env() -> Result<Self, ApiError> {
+        crate::modules::api::service::validate_signing_key_env()?;
         let settings = Self {
             bind_addr: env_or("API_BIND_ADDR", "127.0.0.1:8787"),
             database_url: database_url(env_first(&["API_DATABASE_URL"]).as_deref()),
