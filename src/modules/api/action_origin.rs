@@ -48,7 +48,8 @@ impl RecordType {
 }
 
 impl WriteOrigin {
-    /// The origin for a write made with a scoped registry token whose signature and workspace were verified.
+    /// The origin for a write made with a scoped registry token from Auth Service, whose signature
+    /// and workspace were verified.
     /// The actor stays `unverified`: a bearer token does not prove a person.
     pub(crate) fn scoped_token() -> Self {
         Self {
