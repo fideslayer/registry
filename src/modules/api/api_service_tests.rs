@@ -25,9 +25,9 @@ mod gateway_signed_rest_auth_tests;
 mod mcp_tests;
 #[path = "api_parallel_tests.rs"]
 mod parallel_tests;
-#[path = "routes/systems/systems.pr_validations_auth_mock.rs"]
+#[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
-#[path = "routes/systems/systems.pr_validations_seed.rs"]
+#[path = "pr_validations_support/seed.rs"]
 mod pr_validations_seed;
 #[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
 mod pr_validations_selection_tests;
@@ -61,9 +61,9 @@ mod system_delete_assertions;
 mod system_delete_test_support;
 #[path = "api_system_delete_tests.rs"]
 mod system_delete_tests;
-#[path = "routes/systems/systems.github_repository_test_support.rs"]
+#[path = "routes/systems/github_repository/test_support.rs"]
 mod system_github_repository_test_support;
-#[path = "routes/systems/systems.github_repository_tests.rs"]
+#[path = "routes/systems/github_repository/tests.rs"]
 mod system_github_repository_tests;
 #[path = "api_system_members_tests.rs"]
 mod system_members_tests;
