@@ -40,9 +40,9 @@ mod result_outcomes;
 mod result_rejections;
 #[path = "api_runs_result_tests/result_summary_spans.rs"]
 mod result_summary_spans;
-#[path = "api_runs_result_tests/result_usage.rs"]
+#[path = "api_runs_result_tests/usage/result_usage.rs"]
 mod result_usage;
-#[path = "api_runs_result_tests/result_usage_storage.rs"]
+#[path = "api_runs_result_tests/usage/result_usage_storage.rs"]
 mod result_usage_storage;
 #[path = "api_runs_result_tests/update_keeps_result.rs"]
 mod update_keeps_result;

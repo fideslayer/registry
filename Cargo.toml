@@ -88,8 +88,9 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
+capabilities-manifest = "0.1"
 jiff = "0.2"
-jsonwebtoken = "9"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
@@ -115,7 +116,7 @@ semver = { version = "1", features = ["serde"] }
 sha2 = "0.11.0"
 subtle = "2.6.1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "process"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "process", "sync"] }
 tower-http = { version = "0.6", features = ["trace", "cors"] }
 tracing = "0.1"
 tracing-opentelemetry = "0.33"
@@ -129,3 +130,4 @@ merman-core = "0.8.0-alpha.5"
 libc = "0.2"
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
+ring = "0.17"

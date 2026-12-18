@@ -1,39 +1,39 @@
 use serde_json::{json, Value};
 
-#[path = "systems.pr_validations_carry_order_tests.rs"]
+#[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
-#[path = "systems.pr_validations_coverage_tests.rs"]
+#[path = "pr_validations_policy/coverage_tests.rs"]
 mod coverage_tests;
-#[path = "systems.pr_validations_enforcement_tests.rs"]
+#[path = "pr_validations_policy/enforcement_tests.rs"]
 mod enforcement_tests;
-#[path = "systems.pr_validations_github_key.rs"]
+#[path = "pr_validations_github/key.rs"]
 mod github_key;
-#[path = "systems.pr_validations_github_mock.rs"]
+#[path = "pr_validations_github/mock.rs"]
 mod github_mock;
-#[path = "systems.pr_validations_github_routes.rs"]
+#[path = "pr_validations_github/routes.rs"]
 mod github_routes;
-#[path = "systems.pr_validations_head_confirm_tests.rs"]
+#[path = "pr_validations_head/confirm_tests.rs"]
 mod head_confirm_tests;
-#[path = "systems.pr_validations_head_error_tests.rs"]
+#[path = "pr_validations_head/error_tests.rs"]
 mod head_error_tests;
-#[path = "systems.pr_validations_head_span_capture.rs"]
+#[path = "pr_validations_head/span_capture.rs"]
 mod head_span_capture;
-#[path = "systems.pr_validations_head_trace_tests.rs"]
+#[path = "pr_validations_head/trace_tests.rs"]
 mod head_trace_tests;
-#[path = "systems.pr_validations_human_review_tests.rs"]
+#[path = "pr_validations_scenarios/human_review_tests.rs"]
 mod human_review_tests;
-#[path = "systems.pr_validations_keep_approval_tests.rs"]
+#[path = "pr_validations_keep_approval/tests.rs"]
 mod keep_approval_tests;
-#[path = "systems.pr_republish_tests.rs"]
+#[path = "pr_republish/tests.rs"]
 mod pr_republish_tests;
-#[path = "systems.pr_validations_pull_request_tests.rs"]
+#[path = "pr_validations_scenarios/pull_request_tests.rs"]
 mod pull_request_tests;
-#[path = "systems.pr_validations_token_cache_tests.rs"]
+#[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
-#[path = "systems.pr_validations_web_app_url_tests.rs"]
+#[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
 
-#[path = "systems.pr_validations_not_found_tests.rs"]
+#[path = "pr_validations_scenarios/not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.
 mod not_found_tests;
 
