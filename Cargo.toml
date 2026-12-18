@@ -90,7 +90,7 @@ axum = "0.8"
 base64 = "0.22"
 capabilities-manifest = "0.1"
 jiff = "0.2"
-jsonwebtoken = "9"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
