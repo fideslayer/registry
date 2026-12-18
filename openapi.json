@@ -7640,5 +7640,8 @@
         "scheme": "bearer"
       }
     }
-  }
+  },
+  "x-capabilities": [
+    "scoped-token"
+  ]
 }
