@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::http::HeaderMap;
 
-#[path = "systems.pr_republish.rs"]
+#[path = "pr_republish/republish.rs"]
 /// Republishes open pull request checks after a PR gate setting changes.
 pub(crate) mod pr_republish;
 #[path = "systems.pr_validations.rs"]
