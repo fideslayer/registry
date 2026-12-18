@@ -89,7 +89,7 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 axum = "0.8"
 base64 = "0.22"
 capabilities-manifest = "0.1"
-jiff = "0.2"
+jiff = "1.1"
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 hex = "0.4.3"
 # cspell:ignore hmac
