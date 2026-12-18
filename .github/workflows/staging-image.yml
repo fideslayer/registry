@@ -101,17 +101,8 @@ jobs:
           retention-days: 90
           overwrite: true
 
-      # Each push makes about 3 versions (index, image, attestation), so 90
-      # versions keep the images of about the last 30 develop commits.
-      - name: Keep the GHCR image count small
-        # A failed cleanup must not fail the run: production needs a
-        # successful run to trust its digest.
-        continue-on-error: true
-        uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5.0.0
-        with:
-          package-name: ${{ env.IMAGE }}
-          package-type: container
-          min-versions-to-keep: 90
+      # No GHCR pruning here: the cleanup deletes untagged child manifests, and
+      # those are part of every release tag (vX.Y.Z), so a release would break.
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
       # remove the builder container.
