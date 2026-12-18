@@ -2866,7 +2866,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Adds a persisted Workspace membership through the private Auth Service boundary.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -2880,10 +2880,15 @@
           }
         ],
         "requestBody": {
+          "description": "Invite by email (`{\"email\", \"role\"}`) or add an existing user (`{\"user_id\", \"role\"}`).",
           "content": {
             "application/json": {
               "schema": {
                 "type": "object"
+              },
+              "example": {
+                "email": "teammate@example.com",
+                "role": "member"
               }
             }
           },
