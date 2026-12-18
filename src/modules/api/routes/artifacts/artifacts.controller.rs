@@ -8,10 +8,10 @@ mod path_validation;
 #[path = "artifacts.controller.record_lookup.rs"]
 mod record_lookup;
 /// Signed artifact link handlers.
-#[path = "artifacts.controller.signed_url.rs"]
+#[path = "signed_url/signed_url.controller.rs"]
 mod signed_url;
 /// Signed artifact link signing and verification.
-#[path = "artifacts.controller.signed_url_token.rs"]
+#[path = "signed_url/signed_url.token.rs"]
 pub(crate) mod signed_url_token;
 
 pub(crate) use read::{__path_artifact, artifact};

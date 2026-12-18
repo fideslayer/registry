@@ -36,7 +36,6 @@ pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
     let span = info_span!(
         "request",
         method = %request.method(),
-        // Path only: signed artifact links carry a live signature in the query.
         uri = %request.uri().path(),
         version = ?request.version(),
         http.route = Empty,

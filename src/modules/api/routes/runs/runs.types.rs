@@ -5,7 +5,7 @@ use super::{EnvironmentRef, RunStatus};
 /// Defines the Run execution-target contract.
 mod execution_target;
 pub use execution_target::RunExecutionTarget;
-#[path = "runs.review.rs"]
+#[path = "run_result_review/runs.review.rs"]
 /// Defines review and trigger states for Run contracts.
 mod review;
 #[path = "runs.result_step.rs"]
@@ -13,6 +13,26 @@ mod review;
 mod result_step;
 pub use result_step::{AgentSummarySpan, RunStepResult, RunUsage, StepStatus};
 pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
+#[path = "runs.plan.rs"]
+/// Defines the plan saved for a Run: changed areas and their covering Flows.
+mod plan;
+#[path = "runs.plan_request.rs"]
+/// Defines the requests that write a Run plan.
+mod plan_request;
+#[path = "runs.coverage.rs"]
+/// Defines the coverage rows the PR validation returns.
+mod coverage;
+#[path = "runs.evidence_kind.rs"]
+/// Defines evidence kinds and the evidence a Flow requires per step.
+mod evidence_kind;
+pub use coverage::{CoverageItem, CoverageStatus};
+pub use evidence_kind::{EvidenceKind, EvidenceRequirement};
+pub use plan::{
+    ChangeKind, PlanArea, PlanDecision, PlanStatus, ProposedFlow, ProposedFlowState, RunPlan,
+};
+pub use plan_request::{
+    DraftAreaFlowRequest, PlanAreaInput, PlanAreaNotApplicableRequest, SetRunPlanRequest,
+};
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// Run data used by the product API server.
 pub struct Run {
