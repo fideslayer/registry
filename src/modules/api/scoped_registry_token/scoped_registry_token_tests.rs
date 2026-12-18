@@ -140,7 +140,7 @@ async fn non_eddsa_bearer_keeps_the_auth_service_path() {
     let token = jsonwebtoken::encode(
         &Header::new(Algorithm::HS256),
         &json!({ "sub": "user-1" }),
-        &EncodingKey::from_secret(b"secret"),
+        &EncodingKey::from_secret(b"secret").expect("hmac key"),
     )
     .expect("sign HS256");
     let client = reqwest::Client::new();
