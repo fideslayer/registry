@@ -1,0 +1,2 @@
+# Declared gate for rein-code: the full test run in a container (Chromium and PostgreSQL included).
+sh scripts/gate/docker-gate.sh
