@@ -2058,6 +2058,7 @@ dependencies = [
  "postgres",
  "refinery",
  "reqwest 0.12.28",
+ "ring",
  "rustls",
  "sea-query",
  "sea-query-postgres",

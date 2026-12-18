@@ -74,6 +74,9 @@ mod token_attribute_profile;
 #[path = "routes/evidence/trace.types.rs"]
 /// Provides internal `trace_types` behavior.
 mod trace_types;
+#[path = "scoped_registry_token/scoped_registry_token.rs"]
+/// Verifies the scoped registry token that Auth Service issues per workspace.
+mod scoped_registry_token;
 #[path = "user_management.rs"]
 /// Provides internal `user_management` behavior.
 mod user_management;

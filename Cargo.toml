@@ -129,3 +129,4 @@ merman-core = "0.8.0-alpha.5"
 libc = "0.2"
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
+ring = "0.17"
