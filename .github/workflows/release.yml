@@ -1,0 +1,65 @@
+name: Release container
+
+# A v*.*.* tag publishes a multi-arch image to ghcr.io/fideslayer/registry
+# for on-prem installs, tagged with the version and major.minor. The major tag
+# (X) is added by metadata-action only for versions 1.0.0 and later.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+  packages: write
+
+# One group for all tags: two tags pushed together must not race on the floating X.Y and X tags.
+concurrency:
+  group: release-container
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  publish:
+    runs-on: [self-hosted, nixos]
+    # The arm64 build runs under QEMU and can be slow; cap it below the 6 h default.
+    timeout-minutes: 120
+    steps:
+      # This job runs on a shared, persistent runner: keep the Docker credentials
+      # of this run in a private folder, not in $HOME.
+      - name: Isolate the credentials of this run
+        run: |
+          creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p -m 700 "$creds/docker"
+          echo "DOCKER_CONFIG=$creds/docker" >> "$GITHUB_ENV"
+
+      # Pinned to a full commit SHA: this repository requires sha_pinning_required=true.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        id: meta
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it.
+      - name: Remove the credentials of this run
+        if: always()
+        run: rm -rf "$DOCKER_CONFIG/config.json"

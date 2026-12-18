@@ -46,5 +46,49 @@ fn run_suite_start_request_carries_manual_run_suite_intent() {
     assert_eq!(request.change_context["summary"], "Checkout sanity");
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn run_suites_list_filters_by_run_id() {
+    let (state, base) = super::system_delete_test_support::fixture().await;
+    let suite = |id: &str, run_ids: &[&str]| RunSuite {
+        id: id.to_string(),
+        change_context: serde_json::json!({}),
+        environment: environment(),
+        flow_ids: Vec::new(),
+        run_ids: run_ids.iter().map(ToString::to_string).collect(),
+        status: RunSuiteStatus::Running,
+        synthesis: None,
+        created_at: now_iso(),
+        updated_at: now_iso(),
+    };
+    state
+        .with_db(|db| {
+            save_run_suite(db, &suite("suite-a", &["run-1", "run-2"]))?;
+            save_run_suite(db, &suite("suite-b", &["run-3"]))
+        })
+        .unwrap();
+    let ids = |query: &'static str| {
+        let url = format!("{base}/run-suites{query}");
+        async move {
+            let body: Vec<Value> =
+                super::system_delete_assertions::request(reqwest::Method::GET, &url, "allowed")
+                    .await
+                    .json()
+                    .await
+                    .unwrap();
+            body.iter()
+                .map(|item| item["id"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        }
+    };
+
+    assert_eq!(ids("?run_id=run-2").await, ["suite-a"]);
+    assert_eq!(ids("?run_id=run-missing").await.len(), 0);
+    assert_eq!(ids("").await.len(), 2);
+}
+
 #[path = "api_flow_delete_references_tests.rs"]
 mod flow_delete_references_tests;
+#[path = "routes/flows/flows.evidence_requirements_tests.rs"]
+mod flow_evidence_requirements_tests;
+#[path = "routes/runs/runs.plan_service_tests.rs"]
+mod run_plan_service_tests;

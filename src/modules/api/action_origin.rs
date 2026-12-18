@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 pub(crate) struct WriteOrigin {
     /// `ui`, `mcp`, `api`, or `unknown`.
     pub(crate) channel: String,
-    /// `session`, `mcp_oauth`, `api_token`, or `unknown`.
+    /// `session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`.
     pub(crate) credential_type: String,
     /// OAuth client id or API token id, or `-`.
     pub(crate) client: String,
@@ -48,11 +48,13 @@ impl RecordType {
 }
 
 impl WriteOrigin {
-    /// The origin for a write made with a scoped registry token from Auth Service.
-    pub(crate) fn from_registry_token() -> Self {
+    /// The origin for a write made with a scoped registry token from Auth Service, whose signature
+    /// and workspace were verified.
+    /// The actor stays `unverified`: a bearer token does not prove a person.
+    pub(crate) fn scoped_token() -> Self {
         Self {
             channel: "api".to_string(),
-            credential_type: "registry_token".to_string(),
+            credential_type: "scoped_token".to_string(),
             client: "-".to_string(),
             actor: "unverified".to_string(),
             names: ActorNames::default(),

@@ -1,10 +1,10 @@
-#[path = "routes/runs/runs.crud.controller.rs"]
+#[path = "routes/runs/run_crud/runs.crud.controller.rs"]
 /// Provides internal `runs_crud_controller` behavior.
 mod runs_crud_controller;
-#[path = "routes/runs/runs.crud.service.rs"]
+#[path = "routes/runs/run_crud/runs.crud.service.rs"]
 /// Provides internal `runs_crud_service` behavior.
 mod runs_crud_service;
-#[path = "routes/runs/runs.crud.authorized_access.rs"]
+#[path = "routes/runs/run_crud/runs.crud.authorized_access.rs"]
 /// Loads CRUD Runs after applying their owning Flow's authorization policy.
 pub(crate) mod runs_crud_authorized_access;
 #[path = "routes/runs/runs.lifecycle.controller.rs"]
@@ -12,7 +12,7 @@ pub(crate) mod runs_crud_authorized_access;
 mod runs_lifecycle;
 #[path = "routes/runs/runs.lifecycle.service.rs"]
 /// Provides internal `runs_lifecycle_service` behavior.
-mod runs_lifecycle_service;
+pub(crate) mod runs_lifecycle_service;
 #[path = "routes/runs/runs.lifecycle.authorized_access.rs"]
 /// Loads runs after applying their owning Flow's authorization policy.
 mod runs_lifecycle_authorized_access;
@@ -25,7 +25,7 @@ mod runs_route;
 #[path = "routes/runs/runs.startup.service.rs"]
 /// Provides internal `runs_startup` behavior.
 mod runs_startup;
-#[path = "routes/runs/runs.status.service.rs"]
+#[path = "routes/runs/run_status_service/runs.status.service.rs"]
 /// Provides internal `runs_status` behavior.
 mod runs_status;
 #[path = "routes/runs/startup_task.rs"]
@@ -47,13 +47,13 @@ include!("api.service_access_registrations.rs");
 #[path = "routes/system_members/mod.rs"]
 /// Provides internal `system_members` behavior.
 mod system_members;
-#[path = "routes/systems/systems.create.rs"]
+#[path = "routes/systems/create/create.rs"]
 /// Provides the Systems creation compatibility facade.
 pub(crate) mod systems_create;
-#[path = "routes/systems/systems.create.identity.rs"]
+#[path = "routes/systems/create/identity.rs"]
 /// Provides generated identity construction for Systems creation.
 mod systems_create_identity;
-#[path = "routes/systems/systems.create.validation.rs"]
+#[path = "routes/systems/create/validation.rs"]
 /// Provides request-field validation for Systems creation.
 mod systems_create_validation;
 #[path = "routes/systems/systems.repository.rs"]

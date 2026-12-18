@@ -27,12 +27,18 @@ pub(crate) async fn list_workspace_memberships(
     proxy_workspace_request(&state, &headers, reqwest::Method::GET, &membership_path(&workspace_id, None), None).await
 }
 
-/// Adds a persisted Workspace membership through the private Auth Service boundary.
+/// Owner-only. Adds a Workspace member; the body is `{"email", "role"}` or `{"user_id", "role"}`.
+/// With `email`, the member is a pending invite until that address signs in and verifies it.
+/// With `user_id`, the user must already exist. `role` is `owner` or `member`.
 #[utoipa::path(
     post,
     path = "/api/v1/workspaces/{workspace_id}/memberships",
     params(("workspace_id" = String, Path, description = "Workspace identifier")),
-    request_body = Object,
+    request_body(
+        content = Object,
+        description = "Invite by email (`{\"email\", \"role\"}`) or add an existing user (`{\"user_id\", \"role\"}`).",
+        example = json!({"email": "teammate@example.com", "role": "member"})
+    ),
     responses((status = 200, description = "Created workspace membership", body = Object))
 )]
 pub(crate) async fn create_workspace_membership(

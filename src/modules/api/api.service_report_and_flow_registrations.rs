@@ -31,3 +31,12 @@ mod flows_delete_controller;
 #[path = "routes/flows/delete.service.rs"]
 /// Provides internal `flows_delete_service` behavior.
 pub(crate) mod flows_delete_service;
+#[path = "routes/flows/flows.evidence_requirements.store.rs"]
+/// Stores the evidence a Flow requires per step.
+pub(crate) mod evidence_requirements_store;
+#[path = "routes/flows/flows.evidence_requirements.controller.rs"]
+/// Serves the evidence a Flow requires per step.
+mod flows_evidence_requirements_controller;
+pub(crate) use flows_evidence_requirements_controller::{
+    get_flow_evidence_requirements, put_flow_evidence_requirements,
+};
