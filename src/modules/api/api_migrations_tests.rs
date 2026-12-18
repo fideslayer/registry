@@ -18,12 +18,12 @@ include!("system_name_uniqueness_tests.rs");
 #[path = "system_uuid_migration_tests.rs"]
 /// Verifies conversion of legacy System references to native UUIDs.
 mod system_uuid_migration;
-include!("action_origin_tests.rs");
-include!("action_origin_actor_names_tests.rs");
-include!("action_origin_store_tests.rs");
-include!("action_origin_run_actor_tests.rs");
-include!("action_origin_upsert_tests.rs");
-include!("action_origin_principal_tests.rs");
+include!("action_origin/tests/tests.rs");
+include!("action_origin/tests/actor_names_tests.rs");
+include!("action_origin/store_tests.rs");
+include!("action_origin/tests/run_actor_tests.rs");
+include!("action_origin/tests/upsert_tests.rs");
+include!("action_origin/tests/principal_tests.rs");
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {
     db.query_one(query, &[])

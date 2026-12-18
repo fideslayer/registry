@@ -7,9 +7,13 @@ use axum::{
 
 use crate::modules::api::service::{
     create_system, delete_system, get_system, list_system_members, list_systems,
+    miss_reviews_service::apply::apply_miss_action,
+    miss_reviews_service::custom::add_miss_action,
+    miss_reviews_service::rerun::rerun_miss_review,
+    miss_reviews_service::{create_miss_review, get_miss_review, list_miss_reviews},
     remove_system_member,
     systems_service::pr_validations::{
-        get_not_applicable, get_pr_validation, record_not_applicable,
+        get_not_applicable, get_pr_validation, record_not_applicable, start_missing_runs,
     },
     systems_service::system_github_repository::{
         get_system_github_repository, link_system_github_repository,
@@ -37,8 +41,32 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
             get(get_pr_validation),
         )
         .route(
+            "/systems/{system_id}/pr-validations/missing-runs",
+            post(start_missing_runs),
+        )
+        .route(
             "/systems/{system_id}/pr-validations/not-applicable",
             post(record_not_applicable).get(get_not_applicable),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews",
+            post(create_miss_review).get(list_miss_reviews),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews/{miss_id}",
+            get(get_miss_review),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews/{miss_id}/actions",
+            post(add_miss_action),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews/{miss_id}/actions/{action_id}/apply",
+            post(apply_miss_action),
+        )
+        .route(
+            "/systems/{system_id}/miss-reviews/{miss_id}/rerun",
+            post(rerun_miss_review),
         )
         .route("/systems/{system_id}/members", get(list_system_members))
         .route(

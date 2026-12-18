@@ -31,6 +31,9 @@ pub struct RunStepResult {
     /// Evidence references that support the step outcome.
     #[serde(default)]
     pub(crate) evidence: Vec<String>,
+    /// Kind of each evidence reference; `text` also counts a non-empty note.
+    #[serde(default)]
+    pub(crate) evidence_kinds: Vec<crate::modules::api::service::EvidenceKind>,
 }
 
 /// Usage that a local agent reports about its own Run; each counter is optional.
