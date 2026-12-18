@@ -7636,5 +7636,7 @@
       }
     }
   },
-  "x-capabilities": []
+  "x-capabilities": [
+    "scoped-token"
+  ]
 }

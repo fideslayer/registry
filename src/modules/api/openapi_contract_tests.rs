@@ -27,6 +27,9 @@ mod openapi_mounted_rest_operations_contract_tests;
 fn openapi_document_declares_capabilities_and_package_version() {
     let document = openapi_document();
 
-    assert!(document["x-capabilities"].is_array());
+    assert_eq!(
+        document["x-capabilities"],
+        serde_json::json!(["scoped-token"])
+    );
     assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
 }

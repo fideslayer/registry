@@ -1,8 +1,8 @@
 use capabilities_manifest::Capabilities;
 
 /// Capabilities this API declares in its `OpenAPI` document.
-/// None yet: no behavior-only feature exists that lacks an endpoint.
-static CAPABILITIES: Capabilities = Capabilities::new(&[]);
+/// `scoped-token`: the registry accepts the Auth Service scoped registry token, which has no endpoint of its own.
+static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
 
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
