@@ -20,6 +20,7 @@ pub(super) fn step(key: &str, status: StepStatus, duration_ms: Option<u64>) -> R
         duration_ms,
         note: None,
         evidence: Vec::new(),
+        evidence_kinds: Vec::new(),
     }
 }
 

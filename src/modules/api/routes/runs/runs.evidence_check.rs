@@ -1,0 +1,57 @@
+use crate::modules::api::service::{
+    ApiError, EvidenceKind, EvidenceRequirement, RunStepResult, StepStatus,
+};
+
+/// True when the step attaches the kind. A non-empty note satisfies `text`.
+fn attaches(step: &RunStepResult, kind: EvidenceKind) -> bool {
+    match kind {
+        EvidenceKind::Text => {
+            step.note.as_deref().is_some_and(|note| !note.trim().is_empty())
+                || step.evidence_kinds.contains(&kind)
+        }
+        _ => step.evidence_kinds.contains(&kind) && !step.evidence.is_empty(),
+    }
+}
+
+/// Rejects a passed step that lacks evidence its Flow requires.
+/// shortcut: a skipped or missing step is not checked, plan coverage owns that; revisit with #261.
+pub(crate) fn check_requirements(
+    steps: &[RunStepResult],
+    required: &[EvidenceRequirement],
+) -> Result<(), ApiError> {
+    for need in required {
+        let missing = steps.iter().any(|step| {
+            step.key == need.step_key && step.status == StepStatus::Passed && !attaches(step, need.kind)
+        });
+        if missing {
+            return Err(ApiError::BadRequest(format!(
+                "step `{}` needs {:?} evidence to pass",
+                need.step_key, need.kind
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Grades evidence: `strong` when every passed step has non-text evidence, `weaker` when
+/// there is none or only text, else `standard`.
+pub(crate) fn strength(steps: &[RunStepResult]) -> &'static str {
+    let visual = |step: &RunStepResult| {
+        step.evidence_kinds.iter().any(|kind| *kind != EvidenceKind::Text)
+    };
+    let mut passed = steps.iter().filter(|step| step.status == StepStatus::Passed).peekable();
+    let strong = passed.peek().is_some() && passed.all(visual);
+    let has_refs = steps.iter().any(|step| !step.evidence.is_empty());
+    let declared = steps.iter().any(|step| !step.evidence_kinds.is_empty());
+    if strong {
+        "strong"
+    } else if !has_refs || (declared && !steps.iter().any(visual)) {
+        "weaker"
+    } else {
+        "standard"
+    }
+}
+
+#[cfg(test)]
+#[path = "runs.evidence_check_tests.rs"]
+mod tests;

@@ -15,7 +15,7 @@ async fn submit_as(
     stored.run.status = RunStatus::Ready;
     state.with_db(|db| save_run_for_test(db, &stored)).expect("run saved");
     let request = SubmitRunResultRequest {
-        steps: vec![RunStepResult { key: "open".to_string(), status: StepStatus::Passed, duration_ms: None, note: None, evidence: Vec::new() }],
+        steps: vec![RunStepResult { key: "open".to_string(), status: StepStatus::Passed, duration_ms: None, note: None, evidence: Vec::new(), evidence_kinds: Vec::new() }],
         report: None,
         agent_summary_spans: None,
         report_answers: None,

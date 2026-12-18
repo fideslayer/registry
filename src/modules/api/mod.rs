@@ -19,27 +19,27 @@ pub(crate) mod clock;
 pub(crate) mod action_origin;
 
 /// Provides the Run response with its write origin.
-#[path = "routes/runs/runs.crud.response.rs"]
+#[path = "routes/runs/run_crud/runs.crud.response.rs"]
 pub(crate) mod run_response;
 
 /// The fixed label shown for an MCP client in place of its own name.
-#[path = "action_origin_client_label.rs"]
+#[path = "action_origin/client_label.rs"]
 pub(crate) mod action_origin_client_label;
 
 /// Maps verified gateway principals to write origins.
-#[path = "action_origin_principal.rs"]
+#[path = "action_origin/principal.rs"]
 pub(crate) mod action_origin_principal;
 
 /// Reads who made each recorded write, from the same origin rows.
-#[path = "action_origin_actor_read.rs"]
+#[path = "action_origin/actor_read.rs"]
 pub(crate) mod action_origin_actor_read;
 
 /// Reads the stored origin rows; only this module reads the table.
-#[path = "action_origin_read.rs"]
+#[path = "action_origin/read.rs"]
 pub(crate) mod action_origin_read;
 
 /// Stores and reads the origin rows; only this module touches the table.
-#[path = "action_origin_store.rs"]
+#[path = "action_origin/store.rs"]
 pub(crate) mod action_origin_store;
 
 #[path = "tags.rs"]

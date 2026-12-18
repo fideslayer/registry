@@ -28,6 +28,14 @@ authorized product API or MCP surface. Reporting an external agent's result is
 an integration concern; selecting `local_agent` alone never implies that
 FidesLayer executed or verified the work.
 
+## Setup
+
+`scripts/setup.sh` sets up everything dev, test and verify need. It is idempotent and non-interactive, and holds no secrets. Its tool output goes to stderr; its stdout is `KEY=value` lines (`TEST_DATABASE_URL`, and `FLOW_BUDGET_CHROMIUM` when a browser is on `PATH`) that CI loads into its environment.
+
+- [`scripts/setup.sh`](./scripts/setup.sh) runs the two scripts below and finds a Chromium-compatible browser.
+- [`scripts/setup-tools.sh`](./scripts/setup-tools.sh) runs cargo, which installs the pinned Rust toolchain from `rust-toolchain.toml`, then installs `cargo-deny`, `cargo-nextest` and `foldercheck` 0.1.1 when missing.
+- [`scripts/setup-postgres.sh`](./scripts/setup-postgres.sh) starts a throwaway PostgreSQL 16 container for the test suite and prints its `TEST_DATABASE_URL`. Set `REGISTRY_TEST_PG_NAME` to name the container.
+
 ## Run locally
 
 Registry requires PostgreSQL for durable product state. Copy [`.env.example`](./.env.example)
@@ -83,7 +91,7 @@ set +a
 cargo nextest run --locked
 ```
 
-The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds. There is no pre-push hook. The `checks` workflow runs the fast checks on pull requests and the full tests on push to develop, on pull requests to main and nightly; the per-PR test run is pr-handling's local gate on nixos before merge.
+The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds. There is no pre-push hook. The `checks` workflow runs the fast checks on pull requests and the full tests on push to develop, on pull requests to main and nightly; the per-PR test run is pr-handling's local gate before merge.
 
 Every schema change must add a versioned migration and be verified against both
 a clean database and a database containing existing data.
@@ -165,3 +173,7 @@ the values in the corresponding `x-fideslayer-context-*` headers. Contexts are
 accepted for at most 60 seconds and are resolved against persisted System
 membership before a read tool returns data. `MCP_API_KEY` remains reserved for
 explicitly enabled mutating tools.
+
+## License
+
+The Registry is source-available under the [Functional Source License, Version 1.1, ALv2 Future License](LICENSE.md) (FSL-1.1-ALv2). You may use it for any purpose except a competing use. Each version becomes available under the Apache License, Version 2.0, two years after its release.
