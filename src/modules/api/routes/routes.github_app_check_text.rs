@@ -36,7 +36,9 @@ pub(crate) const fn check_state(verdict: Verdict) -> (&'static str, Option<&'sta
     match verdict {
         Verdict::Pending => ("in_progress", None),
         Verdict::Approved => ("completed", Some("success")),
-        Verdict::Failed | Verdict::Rejected => ("completed", Some("failure")),
+        Verdict::Failed | Verdict::Rejected | Verdict::NotCovered => {
+            ("completed", Some("failure"))
+        }
     }
 }
 
@@ -47,6 +49,7 @@ pub(crate) const fn verdict_label(verdict: Verdict) -> &'static str {
         Verdict::Approved => "approved",
         Verdict::Failed => "failed",
         Verdict::Rejected => "rejected",
+        Verdict::NotCovered => "not covered",
     }
 }
 

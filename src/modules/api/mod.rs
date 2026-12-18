@@ -19,7 +19,7 @@ pub(crate) mod clock;
 pub(crate) mod action_origin;
 
 /// Provides the Run response with its write origin.
-#[path = "routes/runs/runs.crud.response.rs"]
+#[path = "routes/runs/run_crud/runs.crud.response.rs"]
 pub(crate) mod run_response;
 
 /// The fixed label shown for an MCP client in place of its own name.

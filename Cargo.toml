@@ -3,7 +3,7 @@ name = "registry"
 version = "0.1.5"
 edition = "2021"
 description = "FidesLayer product API registry for flows, run_suites, runs, and evidence"
-license = "MIT"
+license = "FSL-1.1-ALv2"
 repository = "https://github.com/fideslayer/registry"
 keywords = ["api", "qa", "runs"]
 categories = ["development-tools"]
@@ -130,3 +130,4 @@ merman-core = "0.8.0-alpha.5"
 libc = "0.2"
 opentelemetry_sdk = { version = "0.32", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
+ring = "0.17"
