@@ -2,13 +2,13 @@
 
 use crate::modules::api::service::ApiError;
 
-#[path = "systems.github_repository.controller.rs"]
+#[path = "github_repository/controller.rs"]
 /// HTTP handlers for the System GitHub repository link.
 mod controller;
-#[path = "systems.github_repository.service.rs"]
+#[path = "github_repository/service.rs"]
 /// Authorization and validation for the link.
 mod service;
-#[path = "systems.github_repository.storage.rs"]
+#[path = "github_repository/storage.rs"]
 /// Persistence for the link.
 mod storage;
 
@@ -17,7 +17,7 @@ pub(crate) use controller::{
     __path_unlink_system_github_repository, get_system_github_repository,
     link_system_github_repository, unlink_system_github_repository,
 };
-#[path = "systems.github_repository.repository_links.rs"]
+#[path = "github_repository/repository_links.rs"]
 /// Finds the Systems linked to one GitHub repository id.
 mod repository_links;
 
