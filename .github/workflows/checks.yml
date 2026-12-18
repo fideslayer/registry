@@ -2,8 +2,8 @@
 # pr-handling's local gate before merge (there is no pre-push hook). The tests run on
 # each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
 # main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
-# push, nightly or manual run on develop opens or updates one "develop tests failing" issue. Only PR runs
-# are cancelled by a newer push; push runs queue (see concurrency below).
+# push, nightly or manual run on develop opens or updates one "develop tests failing" issue. A newer push to
+# the same ref cancels the older run (see concurrency below).
 
 name: checks
 
@@ -19,12 +19,12 @@ on:
 permissions:
   contents: read
 
-# A new PR push cancels the older run of that PR. A push, nightly or manual run is never cancelled:
-# one run keeps executing and only the newest waiting run is kept, so merges that arrive faster
-# than a run finishes coalesce into one run and a develop commit still gets a finished test run.
+# A newer push cancels the older run of the same ref, so merges that arrive faster than a run
+# finishes coalesce into one run (the natural batch of about 5 PRs). Nightly and manual runs
+# have their own groups and are not cancelled by pushes.
 concurrency:
   group: checks-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   static:
