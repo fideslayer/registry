@@ -2,6 +2,8 @@ use serde_json::{json, Value};
 
 #[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
+#[path = "pr_validations_carry/user_parity_tests.rs"]
+mod carry_user_parity_tests;
 #[path = "pr_validations_policy/coverage_tests.rs"]
 mod coverage_tests;
 #[path = "pr_validations_policy/enforcement_tests.rs"]

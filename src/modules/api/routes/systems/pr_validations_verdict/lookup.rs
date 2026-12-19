@@ -3,22 +3,27 @@ use std::ops::ControlFlow;
 use axum::http::HeaderMap;
 
 use super::super::{
-    carry_over,
+    carry_over, commit_pull,
     linked_system::direct_verdict,
     not_applicable_read::{earlier_not_applicable, not_applicable_for},
 };
 use super::Lookup;
 use crate::modules::api::service::{
+    github_app_auth::GithubAppConfig,
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
     systems_service::system_github_repository::load_link, ApiError, AppState,
 };
 
 /// Reads the verdict for a user caller. System ABAC decides access; the repository is the System's link.
+/// A user token proves no pull request, so when no Run or decision records the commit, the GitHub App
+/// finds the open pull request with this head. That number and head then go through the same
+/// carry-over as the GitHub Actions caller, so both callers read the same verdict for a commit.
 pub(super) async fn user_lookup(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
     sha: &str,
+    app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
     let Some(link) = load_link(state, system_id)? else {
@@ -26,14 +31,23 @@ pub(super) async fn user_lookup(
             repository: String::new(),
         });
     };
+    let (repository, repository_id) = (&link.repository, &link.repository_id);
+    let direct = commit_verdict(state, system_id, repository, repository_id, sha, None, None)?;
+    if !matches!(direct, Lookup::NoRun | Lookup::NotApplicable(_)) {
+        return Ok(direct);
+    }
+    let pull = commit_pull::open_pull_with_head(state, app, repository, repository_id, sha).await;
+    let Some(pr_number) = pull else {
+        return Ok(direct);
+    };
     commit_verdict(
         state,
         system_id,
-        &link.repository,
-        &link.repository_id,
+        repository,
+        repository_id,
         sha,
-        None,
-        None,
+        Some(pr_number),
+        Some(sha),
     )
 }
 
