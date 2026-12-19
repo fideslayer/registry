@@ -15,6 +15,10 @@ use crate::modules::api::service::ApiError;
 /// Returns an error when the TLS configuration cannot be built or the
 /// connection fails.
 pub(crate) fn connect(database_url: &str) -> Result<Client, ApiError> {
+    #![allow(
+        deprecated,
+        reason = "rustls 0.23.48 deprecates the ring provider because ring has no post-quantum key exchange; this build is ring-only, so no other provider exists"
+    )]
     let roots = rustls::RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     };
