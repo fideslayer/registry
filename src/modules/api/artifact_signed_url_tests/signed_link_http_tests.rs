@@ -20,8 +20,8 @@ fn link(key: &str, workspace: &str, artifact: &str, expires_at: u64) -> String {
     format!("/api/v1/workspaces/{workspace}/artifacts/{artifact}?exp={expires_at}&sig={signature}")
 }
 
-/// Returns the status of a GET request to `uri`.
-async fn get_status(app: &Router, uri: &str) -> StatusCode {
+/// Sends a GET request to `uri`.
+async fn get(app: &Router, uri: &str) -> axum::response::Response {
     app.clone()
         .oneshot(
             Request::builder()
@@ -31,7 +31,16 @@ async fn get_status(app: &Router, uri: &str) -> StatusCode {
         )
         .await
         .expect("router responded")
-        .status()
+}
+
+/// Returns the status of a GET request to `uri`.
+async fn get_status(app: &Router, uri: &str) -> StatusCode {
+    get(app, uri).await.status()
+}
+
+/// Runs `test` with the signing key set to `KEY`; temp-env restores the variable afterwards.
+async fn with_signing_key(test: impl std::future::Future<Output = ()>) {
+    temp_env::async_with_vars([(SIGNING_KEY_ENV, Some(KEY))], test).await;
 }
 
 /// Saves system A in `ws-1` with a run that records `run-1/trace.zip`, and system B in `ws-2`
@@ -92,8 +101,10 @@ fn seed(state: &Arc<AppState>, root: &std::path::Path) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
-    let _guard = env_lock().lock().await;
-    std::env::set_var(SIGNING_KEY_ENV, KEY);
+    with_signing_key(serves_only_recorded_artifact_and_expires()).await;
+}
+
+async fn serves_only_recorded_artifact_and_expires() {
     let root = std::env::temp_dir().join(format!("fideslayer-signed-url-{}", std::process::id()));
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
         .expect("app state created");
@@ -103,10 +114,14 @@ async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
 
     let expires_at = now_secs() + SIGNED_URL_TTL_SECS;
     let valid = link(KEY, "ws-1", "run-1%2Ftrace.zip", expires_at);
-    assert_eq!(get_status(&app, &valid).await, StatusCode::OK);
+    let served = get(&app, &valid).await;
+    assert_eq!(served.status(), StatusCode::OK);
+    assert_eq!(served.headers()["cache-control"], "no-store");
 
     let tampered = valid.replace("sig=", "sig=0");
-    assert_eq!(get_status(&app, &tampered).await, StatusCode::FORBIDDEN);
+    let refused = get(&app, &tampered).await;
+    assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+    assert_eq!(refused.headers()["cache-control"], "no-store");
 
     let expired = link(KEY, "ws-1", "run-1%2Ftrace.zip", now_secs() - 1);
     assert_eq!(get_status(&app, &expired).await, StatusCode::FORBIDDEN);
@@ -114,8 +129,10 @@ async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
     let unrecorded = link(KEY, "ws-1", "run-1%2Fother.zip", expires_at);
     assert_eq!(get_status(&app, &unrecorded).await, StatusCode::FORBIDDEN);
 
-    std::env::remove_var(SIGNING_KEY_ENV);
-    assert_eq!(get_status(&app, &valid).await, StatusCode::FORBIDDEN);
+    let without_key =
+        temp_env::async_with_vars([(SIGNING_KEY_ENV, None::<&str>)], get_status(&app, &valid))
+            .await;
+    assert_eq!(without_key, StatusCode::FORBIDDEN);
 
     std::thread::spawn(move || {
         drop(app);
@@ -128,8 +145,10 @@ async fn signed_link_serves_only_its_recorded_artifact_and_expires() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn artifact_of_another_workspace_is_not_reachable_from_this_workspace() {
-    let _guard = env_lock().lock().await;
-    std::env::set_var(SIGNING_KEY_ENV, KEY);
+    with_signing_key(other_workspace_artifact_is_not_reachable()).await;
+}
+
+async fn other_workspace_artifact_is_not_reachable() {
     let root = std::env::temp_dir().join(format!("fideslayer-signed-scope-{}", std::process::id()));
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
         .expect("app state created");
