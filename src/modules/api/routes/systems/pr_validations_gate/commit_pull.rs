@@ -1,5 +1,6 @@
 //! Finds the open pull request that has a commit as its head, through the GitHub App.
 use serde_json::{json, Value};
+use tracing::field::Empty;
 
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
@@ -19,10 +20,36 @@ pub(super) async fn open_pull_with_head(
     repository_id: &str,
     sha: &str,
 ) -> Option<u64> {
-    match fetch_pulls(state, app?, repository, repository_id, sha).await {
+    // The App check comes before the span, so an App that is off exports no empty span.
+    traced_pulls(state, app?, repository, repository_id, sha).await
+}
+
+/// Reads the pull requests inside the `open_pull_with_head` span and records a failure on it.
+#[tracing::instrument(
+    name = "open_pull_with_head",
+    skip_all,
+    fields(repository = %repository, error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
+)]
+async fn traced_pulls(
+    state: &AppState,
+    app: &GithubAppConfig,
+    repository: &str,
+    repository_id: &str,
+    sha: &str,
+) -> Option<u64> {
+    match fetch_pulls(state, app, repository, repository_id, sha).await {
         Ok(pulls) => single_open_pull_with_head(&pulls, sha),
         Err(error) => {
-            tracing::warn!(repository, sha, error, "pull request lookup by commit failed");
+            let span = tracing::Span::current();
+            span.record("error.type", "github_error");
+            span.record("otel.status_code", "ERROR");
+            span.record("otel.status_description", "github_error");
+            tracing::error!(
+                repository,
+                sha,
+                error,
+                "pull request lookup by commit failed; the approval does not carry over"
+            );
             None
         }
     }
