@@ -5,6 +5,7 @@
 # target folder live in named volumes, so a warm run only compiles what changed.
 # Set CARGO_BUILD_JOBS (default 2) to use more cores on a host with more memory. GATE_TARGET_VOLUME and
 # GATE_CARGO_VOLUME name other Docker volumes for the build output and the cargo registry.
+# CARGO_INCREMENTAL=0 keeps incremental data out of the shared target volume.
 set -eu
 export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -25,6 +26,6 @@ for _ in $(seq 1 60); do docker exec "$id-pg" pg_isready -U postgres >/dev/null 
 docker run --rm --network "$id" -v "$root":/work -w /work \
   -v "${GATE_TARGET_VOLUME:-registry-gate-target}":/work/target -v "${GATE_CARGO_VOLUME:-registry-gate-cargo}":/usr/local/cargo/registry \
   -e TEST_DATABASE_URL="postgres://postgres@$id-pg:5432/postgres" \
-  -e CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" -e CARGO_PROFILE_DEV_DEBUG=0 -e CARGO_PROFILE_TEST_DEBUG=0 \
+  -e CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" -e CARGO_PROFILE_DEV_DEBUG=0 -e CARGO_PROFILE_TEST_DEBUG=0 -e CARGO_INCREMENTAL=0 \
   -e FLOW_BUDGET_CHROMIUM=/usr/local/bin/flow-budget-browser \
   "$image" cargo nextest run --locked "$@"
