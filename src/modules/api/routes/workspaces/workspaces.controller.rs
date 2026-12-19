@@ -1,3 +1,12 @@
+#[path = "delete/delete.route.rs"]
+/// Provides the delete-all-data route of a Workspace.
+mod delete;
+#[path = "delete/delete.store.rs"]
+/// Provides the rows that Workspace deletion removes.
+mod delete_store;
+#[cfg(test)]
+#[path = "delete/delete.tests.rs"]
+mod delete_tests;
 #[path = "workspaces.export.rs"]
 /// Provides internal `export` behavior.
 mod export;
@@ -24,6 +33,7 @@ mod memberships;
 /// Provides Workspace read route behavior.
 mod reads;
 
+pub(crate) use delete::{__path_delete_workspace_data, delete_workspace_data};
 pub(crate) use export::{__path_export_workspace, export_workspace};
 #[cfg(test)]
 pub(crate) use export::{

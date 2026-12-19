@@ -2584,6 +2584,33 @@
           }
         }
       },
+      "delete": {
+        "tags": [
+          "workspaces_route"
+        ],
+        "summary": "Deletes every Registry row of one Workspace: Systems, Flows, Runs, Reports, memberships and settings.",
+        "description": "Only Auth Service calls this, with a scoped registry token issued for the same Workspace. The check\nreads the token signature and claims only, so a retry still works after Auth Service removed the\nWorkspace and its roles. A Workspace with no rows returns `204` too, so a retry is safe.",
+        "operationId": "delete_workspace_data",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Every row of the Workspace is deleted, or none was left"
+          },
+          "401": {
+            "description": "The bearer is not a scoped registry token for this Workspace"
+          }
+        }
+      },
       "patch": {
         "tags": [
           "workspaces_writes"
