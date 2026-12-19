@@ -78,7 +78,7 @@ fn no_run_body_links_the_web_app_home_when_set() {
     let body = no_run_check_body("owner/name", "abc", PrGateApproval::AgentResult, Some(url));
     assert_eq!(body["details_url"], url);
     let summary = body["output"]["summary"].as_str().unwrap();
-    assert!(summary.ends_with(&format!("[Open the NO RUN page]({url})")));
+    assert!(summary.ends_with(&format!("Open the NO RUN page: {url}")));
 }
 
 #[test]
