@@ -31,14 +31,18 @@ fn drop_created_databases() {
 /// Connects with a timeout and drops one database. `WITH (FORCE)` needs PostgreSQL 13 or newer:
 /// only a syntax error means the server is older and gets a plain drop; any other error is reported.
 fn drop_database(admin_url: &str, name: &str) -> Result<(), String> {
-    let mut config: Config = admin_url.parse().map_err(|e| format!("bad admin URL: {e}"))?;
+    let mut config: Config = admin_url
+        .parse()
+        .map_err(|reason| format!("bad admin URL: {reason}"))?;
     config.connect_timeout(CONNECT_TIMEOUT);
-    let mut admin: Client = config.connect(NoTls).map_err(|e| format!("connect: {e}"))?;
+    let mut admin: Client = config
+        .connect(NoTls)
+        .map_err(|reason| format!("connect: {reason}"))?;
     match admin.batch_execute(&format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)")) {
         Err(error) if error.code() == Some(&SqlState::SYNTAX_ERROR) => admin
             .batch_execute(&format!("DROP DATABASE IF EXISTS {name}"))
-            .map_err(|e| format!("plain drop: {e}")),
-        other => other.map_err(|e| format!("drop with force: {e}")),
+            .map_err(|reason| format!("plain drop: {reason}")),
+        other => other.map_err(|reason| format!("drop with force: {reason}")),
     }
 }
 
