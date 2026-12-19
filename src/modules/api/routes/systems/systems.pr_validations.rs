@@ -7,6 +7,9 @@ mod auth;
 #[path = "pr_validations_gate/carry_over.rs"]
 /// Reuses an approval from an earlier commit of the same pull request.
 mod carry_over;
+#[path = "pr_validations_gate/commit_pull.rs"]
+/// Finds the open pull request that has a commit as its head.
+mod commit_pull;
 #[path = "pr_validations_checks/coverage.rs"]
 /// Coverage rows of a commit and the verdict "not covered".
 mod coverage;

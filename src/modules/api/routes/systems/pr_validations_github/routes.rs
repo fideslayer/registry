@@ -28,7 +28,7 @@ pub(super) fn github_route(
         return match head {
             Some(sha) if authorized => (
                 StatusCode::OK,
-                Json(json!([{"number": 7, "head": {"sha": sha}}])),
+                Json(json!([{"number": 7, "state": "open", "head": {"sha": sha}}])),
             ),
             _ => (pull, Json(json!({"message": "unavailable"}))),
         };
