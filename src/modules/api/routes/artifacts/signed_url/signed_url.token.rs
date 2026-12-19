@@ -74,17 +74,10 @@ fn mac(key: &str, workspace_id: &str, artifact: &str, expires_at: u64) -> Hmac<S
     mac
 }
 
-/// Serializes tests that set or remove `REGISTRY_ARTIFACT_URL_KEY`, which is process-wide.
-#[cfg(test)]
-pub(crate) fn env_lock() -> &'static tokio::sync::Mutex<()> {
-    static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
-    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        env_lock, sign, validate_signing_key_env, verify, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV,
+        sign, validate_signing_key_env, verify, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV,
     };
 
     const KEY: &str = "test-signing-key";
@@ -139,12 +132,14 @@ mod tests {
 
     #[test]
     fn short_signing_key_fails_startup_validation() {
-        let _guard = env_lock().blocking_lock();
-        std::env::set_var(SIGNING_KEY_ENV, "too-short");
-        assert!(validate_signing_key_env().is_err());
-        std::env::set_var(SIGNING_KEY_ENV, "k".repeat(32));
-        assert!(validate_signing_key_env().is_ok());
-        std::env::remove_var(SIGNING_KEY_ENV);
-        assert!(validate_signing_key_env().is_ok());
+        temp_env::with_var(SIGNING_KEY_ENV, Some("too-short"), || {
+            assert!(validate_signing_key_env().is_err());
+        });
+        temp_env::with_var(SIGNING_KEY_ENV, Some("k".repeat(32)), || {
+            assert!(validate_signing_key_env().is_ok());
+        });
+        temp_env::with_var_unset(SIGNING_KEY_ENV, || {
+            assert!(validate_signing_key_env().is_ok());
+        });
     }
 }

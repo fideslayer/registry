@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
 use axum::{
+    http::{header::CACHE_CONTROL, HeaderValue},
     routing::{get, post},
     Router,
 };
+use tower_http::set_header::SetResponseHeaderLayer;
 
 use crate::modules::api::service::{artifact, create_signed_url, signed_artifact, AppState};
 
@@ -13,6 +15,8 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
 }
 
 /// Builds the workspace-scoped signed artifact links, mounted under the versioned product API.
+///
+/// A signed link is a credential, so every response carries `Cache-Control: no-store`.
 pub(crate) fn signed_router() -> Router<Arc<AppState>> {
     Router::new()
         .route(
@@ -23,4 +27,8 @@ pub(crate) fn signed_router() -> Router<Arc<AppState>> {
             "/workspaces/{workspace_id}/artifacts/{artifact}",
             get(signed_artifact),
         )
+        .layer(SetResponseHeaderLayer::overriding(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ))
 }
