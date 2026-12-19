@@ -84,6 +84,7 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
     workspaces_route::list_workspaces,
     workspaces_writes::create_workspace,
     workspaces_route::get_workspace,
+    workspaces_route::delete_workspace_data,
     workspaces_writes::update_workspace,
     workspaces_writes::archive_workspace,
     workspaces_route::list_workspace_memberships,
