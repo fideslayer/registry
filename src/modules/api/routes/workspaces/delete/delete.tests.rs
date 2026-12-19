@@ -145,3 +145,58 @@ async fn the_route_refuses_a_bearer_that_is_not_a_scoped_registry_token() {
     assert_eq!(anonymous.status(), reqwest::StatusCode::UNAUTHORIZED);
     assert_eq!(doomed.counts(&state), before);
 }
+
+const ISSUER: &str = "https://auth.delete-test.invalid";
+const KID: &str = "delete-test-key";
+
+/// Signs a scoped registry token of `subject` for `workspace`, the way Auth Service does.
+fn scoped_token(pkcs8: &[u8], subject: &str, workspace: &str) -> String {
+    let now = crate::modules::api::clock::now_unix();
+    let claims = serde_json::json!({"iss": ISSUER, "aud": "http://127.0.0.1:8787", "sub": subject,
+        "workspace_id": workspace, "iat": now, "exp": now + 300});
+    let mut header = jsonwebtoken::Header::new(jsonwebtoken::Algorithm::EdDSA);
+    header.kid = Some(KID.to_string());
+    jsonwebtoken::encode(&header, &claims, &jsonwebtoken::EncodingKey::from_ed_der(pkcs8)).expect("sign")
+}
+
+/// Serves the public key of `pkcs8` as a JWKS and points the scoped token settings at it.
+async fn serve_jwks(pkcs8: &[u8]) {
+    use base64::Engine;
+    use ring::signature::KeyPair;
+    let pair = ring::signature::Ed25519KeyPair::from_pkcs8(pkcs8).expect("key");
+    let jwks = serde_json::json!({"keys": [{"kid": KID, "kty": "OKP", "crv": "Ed25519",
+        "x": base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(pair.public_key().as_ref())}]});
+    let router = axum::Router::new().route("/jwks.json", axum::routing::get(move || async move { axum::Json(jwks) }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("jwks listener");
+    let address = listener.local_addr().expect("jwks address");
+    tokio::spawn(async move { axum::serve(listener, router).await.expect("jwks") });
+    // Each test runs in its own process under nextest, so these settings reach no other test.
+    std::env::set_var("REGISTRY_TOKEN_ISSUER", ISSUER);
+    std::env::set_var("REGISTRY_SCOPED_TOKEN_JWKS_URL", format!("http://{address}/jwks.json"));
+    std::env::set_var("API_BASE_URL", "http://127.0.0.1:8787");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scoped_token_deletes_only_when_auth_service_allows_the_delete_action() {
+    use ring::rand::SystemRandom;
+    let pkcs8 = ring::signature::Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).expect("key").as_ref().to_vec();
+    serve_jwks(&pkcs8).await;
+    let (state, base) = fixture().await;
+    let doomed = seed(&state, &format!("ws-scoped-{}", Uuid::new_v4().simple()));
+    let before = doomed.counts(&state);
+    let url = format!("{base}/workspaces/{}", doomed.workspace);
+    let client = reqwest::Client::new();
+    let delete = |token: String| client.delete(&url).bearer_auth(token).send();
+
+    let member = delete(scoped_token(&pkcs8, "auth0|member", &doomed.workspace)).await.expect("response");
+    assert_eq!(member.status(), reqwest::StatusCode::FORBIDDEN, "Auth Service denies delete");
+    assert_eq!(doomed.counts(&state), before, "a denied delete removes no row");
+
+    let elsewhere = delete(scoped_token(&pkcs8, "auth0|owner", "ws-other")).await.expect("response");
+    assert_eq!(elsewhere.status(), reqwest::StatusCode::UNAUTHORIZED, "token of another Workspace");
+    assert_eq!(doomed.counts(&state), before);
+
+    let owner = delete(scoped_token(&pkcs8, "auth0|owner", &doomed.workspace)).await.expect("response");
+    assert_eq!(owner.status(), reqwest::StatusCode::NO_CONTENT);
+    assert!(doomed.counts(&state).iter().all(|count| *count == 0));
+}
