@@ -8,7 +8,7 @@ pub(crate) use super::storage_service::{
 };
 pub(crate) use super::system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, require_system_action,
-    require_system_action_origin, require_workspace_membership, required_flow_system_id,
+    require_scoped_workspace_action, require_system_action_origin, require_workspace_membership, required_flow_system_id,
     run_belongs_to_viewable_system,
 };
 pub(crate) use super::system_members::{

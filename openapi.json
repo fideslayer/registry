@@ -2589,7 +2589,7 @@
           "workspaces_route"
         ],
         "summary": "Deletes every Registry row of one Workspace: Systems, Flows, Runs, Reports, memberships and settings.",
-        "description": "Only Auth Service calls this, with a scoped registry token issued for the same Workspace. The check\nreads the token signature and claims only, so a retry still works after Auth Service removed the\nWorkspace and its roles. A Workspace with no rows returns `204` too, so a retry is safe.",
+        "description": "The bearer must be a scoped registry token issued for the same Workspace, and its holder must hold\nthe `delete` action there, which Auth Service decides from the persisted membership. So a viewer's\nor a removed member's token is refused, and Auth Service must call this before it removes the\nWorkspace and its memberships. A Workspace with no rows returns `204` too, so a retry is safe.\nFiles in the artifacts directory are not rows and stay.",
         "operationId": "delete_workspace_data",
         "parameters": [
           {
@@ -2608,6 +2608,9 @@
           },
           "401": {
             "description": "The bearer is not a scoped registry token for this Workspace"
+          },
+          "403": {
+            "description": "Auth Service does not allow the token holder to delete the Workspace"
           }
         }
       },
