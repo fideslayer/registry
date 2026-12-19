@@ -1,13 +1,15 @@
 use std::sync::Arc;
 
 use axum::{
-    routing::{get, post},
+    routing::{get, post, put},
     Router,
 };
 
 use crate::modules::api::service::{
-    archive_run, create_run, create_run_for_flow, delete_run, execute_run, get_evidence, get_run,
-    list_runs, review_run, stop_run, submit_run_result, unarchive_run, update_run, AppState,
+    accept_plan_area_flow, archive_run, create_run, create_run_for_flow, delete_run,
+    draft_plan_area_flow, execute_run, get_evidence, get_run, list_runs,
+    record_plan_area_not_applicable, review_run, set_run_plan, stop_run, submit_run_result,
+    unarchive_run, update_run, AppState,
 };
 
 /// Builds every Run-owned Registry route.
@@ -22,6 +24,19 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route("/runs/{run_id}/execute", post(execute_run))
         .route("/runs/{run_id}/evidence", get(get_evidence))
         .route("/runs/{run_id}/stop", post(stop_run))
+        .route("/runs/{run_id}/plan", put(set_run_plan))
+        .route(
+            "/runs/{run_id}/plan/areas/{area_id}/flow-draft",
+            post(draft_plan_area_flow),
+        )
+        .route(
+            "/runs/{run_id}/plan/areas/{area_id}/accept-flow",
+            post(accept_plan_area_flow),
+        )
+        .route(
+            "/runs/{run_id}/plan/areas/{area_id}/not-applicable",
+            post(record_plan_area_not_applicable),
+        )
         .route("/runs/{run_id}/review", post(review_run))
         .route("/runs/{run_id}/result", post(submit_run_result))
         .route("/runs/{run_id}/archive", post(archive_run))

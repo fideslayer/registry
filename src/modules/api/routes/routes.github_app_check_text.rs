@@ -9,7 +9,7 @@ pub(crate) const AGENT_INSTRUCTION: &str = concat!(
     "Agent: use the FidesLayer MCP server.\n\n",
     "1. Find the Flows that cover this change with `list_flows` and `get_flow`.\n",
     "2. If no Flow covers it, create one with `create_flow_after_discovery`. Change a Flow that is out of date with `update_flow`.\n",
-    "3. Link each Flow to the Flows that reach the State it starts from. Create a missing prerequisite Flow first, because a `/flow:<flow-name>` link must name an existing Flow. Then write `/flow:<flow-name>` in the instructions of the new Flow (`create_flow_after_discovery`) or of an existing Flow (`update_flow`).\n",
+    "3. Link each Flow to the Flows that reach the State it starts from. Create a missing prerequisite Flow first, because a `/flow:<flow-name>` link must name an existing Flow. Then write `/flow:<flow-name>` in the instructions of the new Flow (`create_flow_after_discovery`) or of an existing Flow (`update_flow`). Start each `/flow:<flow-name>` link on its own line. Linked Flows must be in `selected_flows` and in the same System. After you create a prerequisite Flow, call `list_flows` again: the old capability token is stale and the next `create_flow_after_discovery` fails with Forbidden.\n",
     "4. Create a run with `create_run_for_flow` (`flow_id` plus `github` {`repository_id`, `repository`, `pr_number`, `head_sha`}), run it, and submit it with `submit_run_result`. The check updates by itself.\n\n",
     "Read first: [Create a Flow](https://docs.fideslayer.com/create-a-flow/), ",
     "[Compose Flows](https://docs.fideslayer.com/flow-composition/), ",
@@ -36,7 +36,9 @@ pub(crate) const fn check_state(verdict: Verdict) -> (&'static str, Option<&'sta
     match verdict {
         Verdict::Pending => ("in_progress", None),
         Verdict::Approved => ("completed", Some("success")),
-        Verdict::Failed | Verdict::Rejected => ("completed", Some("failure")),
+        Verdict::Failed | Verdict::Rejected | Verdict::NotCovered => {
+            ("completed", Some("failure"))
+        }
     }
 }
 
@@ -47,6 +49,7 @@ pub(crate) const fn verdict_label(verdict: Verdict) -> &'static str {
         Verdict::Approved => "approved",
         Verdict::Failed => "failed",
         Verdict::Rejected => "rejected",
+        Verdict::NotCovered => "not covered",
     }
 }
 

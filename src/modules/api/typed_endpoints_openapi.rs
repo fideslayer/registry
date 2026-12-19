@@ -1,7 +1,15 @@
+use capabilities_manifest::Capabilities;
+
+/// Capabilities this API declares in its `OpenAPI` document.
+/// `scoped-token`: the registry accepts the Auth Service scoped registry token, which has no endpoint of its own.
+static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
+
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    artifacts_route::create_signed_url,
+    artifacts_route::signed_artifact,
     client_auth_diagnostics::ingest_client_auth_diagnostic,
     client_auth_diagnostics::attribution::ingest_attributed_client_auth_diagnostic,
     crate::modules::api::routes::openapi::openapi_json,
@@ -12,6 +20,8 @@
     flows_get_controller::get_flow,
     flows_update_controller::update_flow,
     flows_delete_controller::delete_flow,
+    flows_evidence_requirements_controller::get_flow_evidence_requirements,
+    flows_evidence_requirements_controller::put_flow_evidence_requirements,
     entity_versions_controller::flow_controller::create_flow_version,
     entity_versions_controller::flow_controller::list_flow_versions,
     health_route::health,
@@ -35,6 +45,10 @@
     runs_lifecycle::stop_run,
     runs_lifecycle::review_run,
     runs_lifecycle::submit_run_result,
+    runs_lifecycle::set_run_plan,
+    runs_lifecycle::draft_plan_area_flow,
+    runs_lifecycle::accept_plan_area_flow,
+    runs_lifecycle::record_plan_area_not_applicable,
     runs_lifecycle::archive_run,
     runs_lifecycle::unarchive_run,
     system_members::controller::list_system_members,
@@ -50,7 +64,14 @@
     systems_service::system_github_repository::unlink_system_github_repository,
     systems_service::pr_validations::get_pr_validation,
     systems_service::pr_validations::record_not_applicable,
+    systems_service::pr_validations::start_missing_runs,
     systems_service::pr_validations::get_not_applicable,
+    miss_reviews_service::controller::create_miss_review,
+    miss_reviews_service::controller::list_miss_reviews,
+    miss_reviews_service::controller::get_miss_review,
+    miss_reviews_service::apply::apply_miss_action,
+    miss_reviews_service::custom::add_miss_action,
+    miss_reviews_service::rerun::rerun_miss_review,
     settings_route::get_environment_settings,
     settings_route::update_environment_settings,
     settings_route::validation_toggle::get_not_applicable_setting,
@@ -63,6 +84,7 @@
     workspaces_route::list_workspaces,
     workspaces_writes::create_workspace,
     workspaces_route::get_workspace,
+    workspaces_route::delete_workspace_data,
     workspaces_writes::update_workspace,
     workspaces_writes::archive_workspace,
     workspaces_route::list_workspace_memberships,
@@ -73,7 +95,12 @@
     workspaces_route::import_workspace,
     workspaces_route::plan_workspace_import,
     workspaces_route::decide_workspace_import
-))]
+), components(schemas(
+    CoverageItem, DraftAreaFlowRequest, EvidenceRequirement, PlanAreaInput,
+    PlanAreaNotApplicableRequest, RunPlan, SetRunPlanRequest,
+    miss_types::CreateMissReviewRequest, miss_types::MissReport,
+    artifacts_route::SignedArtifactUrl,
+)), modifiers(&CAPABILITIES))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

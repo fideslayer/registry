@@ -34,3 +34,7 @@ pub(crate) use page_links::{
 #[cfg(test)]
 #[path = "web_app_url_link_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "web_app_url_base_and_encoding_tests.rs"]
+mod base_and_encoding_tests;

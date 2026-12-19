@@ -33,7 +33,7 @@ fn found_summary_ends_with_the_approval_sentence() {
 }
 
 #[test]
-fn no_run_summary_ends_with_the_approval_sentence() {
+fn no_run_summary_without_a_link_ends_with_the_approval_sentence() {
     for (approval, sentence) in [
         (PrGateApproval::AgentResult, AGENT),
         (PrGateApproval::HumanReview, HUMAN),

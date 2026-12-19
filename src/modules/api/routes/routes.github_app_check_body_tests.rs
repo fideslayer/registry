@@ -65,6 +65,9 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     assert!(text.contains("create_flow_after_discovery"));
     assert!(text.contains("update_flow"));
     assert!(text.contains("/flow:<flow-name>"));
+    assert!(text.contains("call `list_flows` again"));
+    assert!(text.contains("`selected_flows`"));
+    assert!(text.contains("on its own line"));
     assert!(text.contains("https://docs.fideslayer.com/flow-composition/"));
     assert!(body.get("details_url").is_none());
 }
@@ -74,6 +77,17 @@ fn no_run_body_links_the_web_app_home_when_set() {
     let url = "https://app.example.com";
     let body = no_run_check_body("owner/name", "abc", PrGateApproval::AgentResult, Some(url));
     assert_eq!(body["details_url"], url);
+    let summary = body["output"]["summary"].as_str().unwrap();
+    assert!(summary.ends_with(&format!("Open the NO RUN page: {url}")));
+}
+
+#[test]
+fn no_run_body_has_no_page_link_without_a_url() {
+    let body = no_run_check_body("owner/name", "abc", PrGateApproval::AgentResult, None);
+    assert!(!body["output"]["summary"]
+        .as_str()
+        .unwrap()
+        .contains("NO RUN page"));
 }
 
 #[test]

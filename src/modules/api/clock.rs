@@ -13,7 +13,7 @@ pub(crate) fn now_rfc3339() -> String {
 /// Formats a timestamp the way chrono's `to_rfc3339` did, so stored and signed text stays stable.
 fn format_rfc3339(ts: jiff::Timestamp) -> String {
     let base = ts
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .strftime("%Y-%m-%dT%H:%M:%S")
         .to_string();
     let digits = format!("{:09}", ts.subsec_nanosecond().rem_euclid(1_000_000_000));

@@ -1,0 +1,185 @@
+# Runs on GitHub-hosted ubuntu-latest runners. PRs to develop run only the fast checks; the per-PR test run is
+# pr-handling's local gate before merge (there is no pre-push hook). The tests run on
+# each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
+# main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
+# push, nightly or manual run on develop opens or updates one "develop tests failing" issue. A newer push to
+# the same ref cancels the older run (see concurrency below).
+
+name: checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run of the same ref, so merges that arrive faster than a run
+# finishes coalesce into one run (the natural batch of about 5 PRs). Nightly and manual runs
+# have their own groups and are not cancelled by pushes.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static checks
+    # Not on push to develop: the PR already ran it.
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      # Full history: check-migration-versions.sh compares the branch with origin/develop.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # rustup reads rust-toolchain.toml and installs the pinned toolchain with clippy and rustfmt.
+      - name: Cache cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            target
+          key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      # Only runs outside pull requests write the cache, so PRs do not fill it.
+      - name: Restore cargo cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+
+      - name: migration versions
+        run: |
+          scripts/check-migration-versions-test.sh
+          scripts/check-migration-versions.sh
+
+      - name: cargo fmt
+        run: cargo fmt -- --check
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      # Keyed on the script, so a changed tool pin gets a fresh cache. Tools already at their pin are skipped.
+      - name: Cache Rust tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
+
+      - name: setup tools
+        run: scripts/setup-tools.sh
+
+      - name: cargo deny
+        run: cargo deny check
+
+      - name: cargo doc
+        run: cargo doc --no-deps --document-private-items
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+      # develop already has four files above the limit (api.service.rs and three test files), so this step
+      # cannot block yet. Remove continue-on-error once they are split (see the linecheck issue on the PR).
+      - name: linecheck
+        continue-on-error: true
+        run: |
+          if command -v linecheck >/dev/null 2>&1; then
+            linecheck .
+          else
+            echo "linecheck is not installed; continuing without it" >&2
+          fi
+
+      - name: Save cargo cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: static-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+
+  tests:
+    name: cargo nextest
+    # Not on PRs to develop: pr-handling runs the tests locally before merge.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      REGISTRY_TEST_PG_NAME: pg-registry-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only runs outside pull requests write the cache, so PRs do not fill it.
+      - name: Restore cargo cache
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+          restore-keys: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+
+      - name: Cache Rust tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cargo/bin
+          key: rust-tools-${{ runner.os }}-${{ hashFiles('scripts/setup-tools.sh') }}
+
+      # Throwaway Postgres and browser for the tests; scripts/setup.sh owns the details and
+      # installs cargo-nextest through scripts/setup-tools.sh. ubuntu-latest ships google-chrome.
+      - name: Set up test services
+        run: scripts/setup.sh >> "$GITHUB_ENV"
+
+      - name: cargo nextest
+        run: cargo nextest run --locked
+
+      - name: Remove PostgreSQL
+        if: always()
+        run: docker rm -f "$REGISTRY_TEST_PG_NAME" || true
+
+      - name: Save cargo cache
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.run_id }}
+
+  # One open issue collects failures of the push, nightly and manual runs.
+  notify:
+    name: develop tests failing issue
+    needs: [static, tests]
+    # Only develop: a manual run on a feature branch must not open the develop issue.
+    if: failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          title='develop tests failing'
+          body="$GITHUB_EVENT_NAME run failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

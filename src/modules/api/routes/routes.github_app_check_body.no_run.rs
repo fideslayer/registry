@@ -43,6 +43,8 @@ pub(crate) fn no_run_check_body(
     });
     if let Some(url) = link {
         body["details_url"] = json!(url);
+        let summary = body["output"]["summary"].as_str().unwrap_or_default();
+        body["output"]["summary"] = json!(format!("{summary}\nOpen the NO RUN page: {url}"));
     }
     body
 }

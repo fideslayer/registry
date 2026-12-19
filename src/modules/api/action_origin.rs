@@ -5,12 +5,24 @@ use serde::{Deserialize, Serialize};
 pub(crate) struct WriteOrigin {
     /// `ui`, `mcp`, `api`, or `unknown`.
     pub(crate) channel: String,
-    /// `session`, `mcp_oauth`, `api_token`, or `unknown`.
+    /// `session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`.
     pub(crate) credential_type: String,
     /// OAuth client id or API token id, or `-`.
     pub(crate) client: String,
     /// `person_verified` or `unverified`. Always `unverified` before the passkey slice.
     pub(crate) actor: String,
+    /// Display names from the signed context. Stored, never returned by the origin API.
+    #[serde(skip)]
+    pub(crate) names: ActorNames,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// Display text for who acted and which client acted. Null when the context did not carry it.
+pub(crate) struct ActorNames {
+    /// The signed-in person's name, from the Auth0 profile.
+    pub(crate) subject: Option<String>,
+    /// The fixed client label, for an agent. Never the client's own name.
+    pub(crate) client: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +48,19 @@ impl RecordType {
 }
 
 impl WriteOrigin {
+    /// The origin for a write made with a scoped registry token from Auth Service, whose signature
+    /// and workspace were verified.
+    /// The actor stays `unverified`: a bearer token does not prove a person.
+    pub(crate) fn scoped_token() -> Self {
+        Self {
+            channel: "api".to_string(),
+            credential_type: "scoped_token".to_string(),
+            client: "-".to_string(),
+            actor: "unverified".to_string(),
+            names: ActorNames::default(),
+        }
+    }
+
     /// The origin for a write whose path cannot tell how it arrived.
     pub(crate) fn unknown() -> Self {
         Self {
@@ -43,6 +68,7 @@ impl WriteOrigin {
             credential_type: "unknown".to_string(),
             client: "-".to_string(),
             actor: "unverified".to_string(),
+            names: ActorNames::default(),
         }
     }
 }

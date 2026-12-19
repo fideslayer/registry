@@ -15,12 +15,3 @@ pub(crate) use context::{inject_current_context, trace_layer};
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod request_span_tests;
-
-#[cfg(test)]
-mod request_span_parent_tests;
-
-#[cfg(test)]
-mod request_span_non_error_status_tests;

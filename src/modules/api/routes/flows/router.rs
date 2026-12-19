@@ -4,7 +4,8 @@ use axum::{routing::get, Router};
 
 use crate::modules::api::service::{
     create_flow, create_flow_after_discovery, create_flow_version, delete_flow, get_flow,
-    list_flow_versions, list_flows, update_flow, AppState,
+    get_flow_evidence_requirements, list_flow_versions, list_flows, put_flow_evidence_requirements,
+    update_flow, AppState,
 };
 
 /// Builds every Flow-owned Registry route.
@@ -18,6 +19,10 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route(
             "/flows/{flow_id}",
             get(get_flow).put(update_flow).delete(delete_flow),
+        )
+        .route(
+            "/flows/{flow_id}/evidence-requirements",
+            get(get_flow_evidence_requirements).put(put_flow_evidence_requirements),
         )
         .route(
             "/flows/{flow_id}/versions",

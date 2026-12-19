@@ -1,5 +1,10 @@
+use std::sync::Arc;
+
 use axum::http::HeaderMap;
 
+#[path = "pr_republish/republish.rs"]
+/// Republishes open pull request checks after a PR gate setting changes.
+pub(crate) mod pr_republish;
 #[path = "systems.pr_validations.rs"]
 /// Provides the GitHub Action pull request validation verdict.
 pub(crate) mod pr_validations;
@@ -37,7 +42,7 @@ pub(crate) async fn create_system(
 
 /// Validates, authorizes, and updates a persisted System.
 pub(crate) async fn update_system(
-    state: &AppState,
+    state: &Arc<AppState>,
     headers: &HeaderMap,
     system_id: &str,
     request: UpdateSystemRequest,
@@ -46,7 +51,8 @@ pub(crate) async fn update_system(
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
     let scope = request.validated_approval_scope()?;
-    update_system_name_and_gate(
+    let before = load_system(state, &system_id)?;
+    let updated = update_system_name_and_gate(
         state,
         &system_id,
         &name,
@@ -54,7 +60,11 @@ pub(crate) async fn update_system(
         scope,
         request.pr_gate_enforcement,
     )?
-        .ok_or(ApiError::NotFound)
+    .ok_or(ApiError::NotFound)?;
+    if let Some(before) = before {
+        pr_republish::republish_after_change(state, &system_id, &before, &updated);
+    }
+    Ok(updated)
 }
 
 /// Authorizes and soft-deletes an active System, retaining dependent audit records.

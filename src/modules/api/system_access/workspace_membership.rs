@@ -20,6 +20,17 @@ pub(crate) async fn require_workspace_membership(
     workspace_id: &str,
 ) -> Result<(), ApiError> {
     state.settings.user_management.validate_for_startup()?;
+    if let Some(subject) =
+        super::super::verified_subject(headers, &state.client, workspace_id)
+            .await?
+    {
+        return if gateway_authorized_workspace_action(state, &subject, workspace_id, "view").await?
+        {
+            Ok(())
+        } else {
+            Err(ApiError::Forbidden)
+        };
+    }
     if !headers.contains_key(axum::http::header::AUTHORIZATION) {
         let principal = verified_gateway_principal(state, headers)?;
         if principal.workspace_id != workspace_id {
@@ -64,5 +75,27 @@ pub(crate) async fn require_workspace_membership(
             response.error_for_status()?;
             Ok(())
         }
+    }
+}
+
+/// Requires a scoped registry token for `workspace_id` whose holder Auth Service allows to do `action`.
+///
+/// A scoped token proves only that the holder has a Workspace session, so the persisted role decides.
+/// A token with a missing role, or for a missing or archived Workspace, gets `403`; a bearer that is
+/// not a scoped token gets `401`.
+pub(crate) async fn require_scoped_workspace_action(
+    state: &AppState,
+    headers: &HeaderMap,
+    workspace_id: &str,
+    action: &str,
+) -> Result<(), ApiError> {
+    state.settings.user_management.validate_for_startup()?;
+    let subject = super::super::verified_subject(headers, &state.client, workspace_id)
+        .await?
+        .ok_or(ApiError::Unauthorized)?;
+    if gateway_authorized_workspace_action(state, &subject, workspace_id, action).await? {
+        Ok(())
+    } else {
+        Err(ApiError::Forbidden)
     }
 }

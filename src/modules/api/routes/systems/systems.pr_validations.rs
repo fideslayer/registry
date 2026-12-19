@@ -1,59 +1,76 @@
 //! Serves the GitHub Action gate: the verdict of a System's newest Runs for one commit.
 //! The System comes from the path. The repository comes only from the verified token.
 
-#[path = "systems.pr_validations.auth.rs"]
+#[path = "pr_validations_gate/auth.rs"]
 /// Verifies the GitHub Actions bearer token through Auth Service.
 mod auth;
-#[path = "systems.pr_validations.carry_over.rs"]
+#[path = "pr_validations_gate/carry_over.rs"]
 /// Reuses an approval from an earlier commit of the same pull request.
 mod carry_over;
-#[path = "systems.pr_validations.commit.rs"]
+#[path = "pr_validations_gate/commit_pull.rs"]
+/// Finds the open pull request that has a commit as its head.
+mod commit_pull;
+#[path = "pr_validations_checks/coverage.rs"]
+/// Coverage rows of a commit and the verdict "not covered".
+mod coverage;
+#[path = "pr_validations_commit/commit.rs"]
 /// Verdict of one System for one exact commit.
 mod commit;
-#[path = "systems.pr_validations.controller.rs"]
+#[path = "pr_validations_api/controller.rs"]
 /// HTTP handler for the pull request validation verdict.
 mod controller;
-#[path = "systems.pr_validations.sha.rs"]
+#[path = "pr_validations_commit/sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
-#[path = "systems.pr_validations.linked_system.rs"]
+#[path = "pr_validations_checks/linked_system.rs"]
 /// Loads the linked System once and reads the verdict of the exact commit.
 mod linked_system;
-#[path = "systems.pr_validations.not_applicable_read.rs"]
+#[path = "pr_validations_checks/missing_runs.rs"]
+/// Starts the Runs a plan needs and the commit lacks.
+mod missing_runs;
+#[path = "pr_validations_not_applicable/read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;
-#[path = "systems.pr_validations.not_applicable.rs"]
+#[path = "pr_validations_record/record.rs"]
 /// Records "not applicable" for one pull request head commit.
 mod not_applicable;
-#[path = "systems.pr_validations.not_applicable_store.rs"]
+#[path = "pr_validations_record/store.rs"]
 /// Stores a "not applicable" record and sets the check.
 mod not_applicable_store;
-#[path = "systems.pr_validations.not_applicable_types.rs"]
+#[path = "pr_validations_not_applicable/types.rs"]
 /// Request and record types of the "not applicable" decision.
 mod not_applicable_types;
-#[path = "systems.pr_validations.not_applicable_view.rs"]
+#[path = "pr_validations_not_applicable/view.rs"]
 mod not_applicable_view;
-#[path = "systems.pr_validations.pr_ref.rs"]
+#[path = "pr_validations_identity/pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;
-#[path = "systems.pr_validations.service.rs"]
+#[path = "pr_validations_identity/pull_request.rs"]
+/// Pull request that a verdict's Run recorded.
+mod pull_request;
+#[path = "pr_validations_verdict/body.rs"]
+/// Gate verdict response body.
+mod verdict_body;
+#[path = "pr_validations_api/service.rs"]
 /// Verdict lookup for one System and commit.
 pub(crate) mod service;
-#[path = "systems.pr_validations.status.rs"]
+#[path = "pr_validations_state/status.rs"]
 /// Maps Run state and review decisions to gate verdicts.
 mod status;
-#[path = "systems.pr_validations.storage.rs"]
+#[path = "pr_validations_state/storage.rs"]
 /// Run lookup for one repository identity and commit.
 mod storage;
 
 #[cfg(test)]
-#[path = "systems.pr_validations_pr_ref_tests.rs"]
+#[path = "pr_validations_identity/pr_ref_tests.rs"]
 mod pr_ref_tests;
 
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
+pub(crate) use missing_runs::{__path_start_missing_runs, start_missing_runs};
 pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
 pub(crate) use not_applicable_view::{__path_get_not_applicable, get_not_applicable};
 pub(crate) use status::Verdict;
+pub(crate) use verdict_body::PrValidation;
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -61,30 +78,4 @@ pub(crate) use status::Verdict;
 pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
-}
-
-#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
-/// Gate verdict for one System and commit.
-pub(crate) struct PrValidation {
-    /// Gate verdict. Only `approved` passes the gate.
-    pub(crate) status: Verdict,
-    /// Run that produced the verdict.
-    pub(crate) run_id: String,
-    /// Run page link in the web app. Null when `WEB_APP_URL` is not set.
-    pub(crate) report_url: Option<String>,
-    /// Why no flow applies, when a recorded "not applicable" decision passes the commit.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) not_applicable_reason: Option<String>,
-}
-
-impl PrValidation {
-    /// A passing verdict for a commit with a recorded "not applicable" decision.
-    pub(crate) const fn not_applicable(reason: String) -> Self {
-        Self {
-            status: Verdict::Approved,
-            run_id: String::new(),
-            report_url: None,
-            not_applicable_reason: Some(reason),
-        }
-    }
 }

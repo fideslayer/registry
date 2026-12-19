@@ -1,5 +1,10 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "runs.summary_span.rs"]
+/// Defines the phrases of an agent summary and their evidence.
+mod summary_span;
+pub use summary_span::AgentSummarySpan;
+
 /// Outcome of one verification step that a local agent reports.
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -13,7 +18,7 @@ pub enum StepStatus {
 }
 
 /// One verification step result submitted by a local agent for a Run.
-#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct RunStepResult {
     /// Stable identifier of the step.
     pub(crate) key: String,
@@ -26,6 +31,9 @@ pub struct RunStepResult {
     /// Evidence references that support the step outcome.
     #[serde(default)]
     pub(crate) evidence: Vec<String>,
+    /// Kind of each evidence reference; `text` also counts a non-empty note.
+    #[serde(default)]
+    pub(crate) evidence_kinds: Vec<crate::modules::api::service::EvidenceKind>,
 }
 
 /// Usage that a local agent reports about its own Run; each counter is optional.

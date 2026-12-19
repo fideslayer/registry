@@ -289,6 +289,96 @@
         }
       }
     },
+    "/api/v1/flows/{flow_id}/evidence-requirements": {
+      "get": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Lists the evidence kinds a Flow requires per step.",
+        "operationId": "get_flow_evidence_requirements",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence the Flow requires per step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRequirement"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "flows"
+        ],
+        "summary": "Replaces the evidence kinds a Flow requires per step. A step without its kind cannot pass.",
+        "operationId": "put_flow_evidence_requirements",
+        "parameters": [
+          {
+            "name": "flow_id",
+            "in": "path",
+            "description": "Persisted Flow identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EvidenceRequirement"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stored requirements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceRequirement"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A step key is blank"
+          },
+          "404": {
+            "description": "Flow not found"
+          }
+        }
+      }
+    },
     "/api/v1/flows/{flow_id}/runs": {
       "post": {
         "tags": [
@@ -644,6 +734,17 @@
         ],
         "summary": "Lists Run Suites with current run-state projections.",
         "operationId": "list_run_suites",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "description": "Restricts results to Run Suites that include this Run id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "RunSuites",
@@ -1011,6 +1112,206 @@
           },
           "400": {
             "description": "Run is not ready or execution configuration is invalid"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan": {
+      "put": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Saves the plan of a Run: every changed area and the Flow that covers it.",
+        "operationId": "set_run_plan",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetRunPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunPlan"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Plan is empty, repeats a file, or names an unknown Flow"
+          },
+          "409": {
+            "description": "Run already has a result"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/accept-flow": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Accepts the drafted Flow: the area becomes covered by it.",
+        "operationId": "accept_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The covered area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area has no draft Flow"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/flow-draft": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "The agent drafts a Flow for an uncovered area.",
+        "operationId": "draft_plan_area_flow",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftAreaFlowRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The area with its draft Flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The area is not uncovered, or the Run has no plan"
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}/plan/areas/{area_id}/not-applicable": {
+      "post": {
+        "tags": [
+          "runs_lifecycle"
+        ],
+        "summary": "Records that no check applies to an uncovered area.",
+        "operationId": "record_plan_area_not_applicable",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area_id",
+            "in": "path",
+            "description": "Area id inside the plan",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanAreaNotApplicableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The not-applicable area",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanArea"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The area is not uncovered or the reason is blank"
           }
         }
       }
@@ -1651,6 +1952,294 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/miss-reviews": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Lists the miss reports of a System, newest first.",
+        "operationId": "list_miss_reviews",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Miss reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MissReport"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Marks a gap found after an earlier Go. Finds the earlier Runs that missed it, names why, and\noffers improvements.",
+        "operationId": "create_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMissReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid description, pull request or commit"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}": {
+      "get": {
+        "tags": [
+          "miss_reviews_service::controller"
+        ],
+        "summary": "Reads one miss report.",
+        "operationId": "get_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The miss report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::custom"
+        ],
+        "summary": "Adds an improvement the user wrote to a miss report. Apply it with the apply route.",
+        "operationId": "add_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMissActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The report with the new offered action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Blank title or detail"
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/actions/{action_id}/apply": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::apply"
+        ],
+        "summary": "Applies one offered improvement to the System: a draft Flow, or a recorded rule.",
+        "operationId": "apply_miss_action",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action_id",
+            "in": "path",
+            "description": "Improvement id inside the report",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report with the action applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No edit access to the System"
+          },
+          "404": {
+            "description": "Report or action not found"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/miss-reviews/{miss_id}/rerun": {
+      "post": {
+        "tags": [
+          "miss_reviews_service::rerun"
+        ],
+        "summary": "Starts a new Run of the area's Flow for each pull request head that an earlier Go missed.",
+        "operationId": "rerun_miss_review",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "miss_id",
+            "in": "path",
+            "description": "Miss report identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found"
+          },
+          "409": {
+            "description": "No Flow tagged with the area kind yet; apply add_flow first"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/pr-validations": {
       "get": {
         "tags": [
@@ -1697,6 +2286,53 @@
           },
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/pr-validations/missing-runs": {
+      "post": {
+        "tags": [
+          "systems_service::pr_validations"
+        ],
+        "summary": "Starts a Run, with the pull request of the commit, for each planned Flow that has none.",
+        "operationId": "start_missing_runs",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sha",
+            "in": "query",
+            "description": "Pull request head commit: 40 lowercase hexadecimal characters.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Runs started; empty when nothing was missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedRuns"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier or commit"
+          },
+          "404": {
+            "description": "Repository not linked, or no Run records the commit"
           }
         }
       }
@@ -1948,6 +2584,36 @@
           }
         }
       },
+      "delete": {
+        "tags": [
+          "workspaces_route"
+        ],
+        "summary": "Deletes every Registry row of one Workspace: Systems, Flows, Runs, Reports, memberships and settings.",
+        "description": "The bearer must be a scoped registry token issued for the same Workspace, and its holder must hold\nthe `delete` action there, which Auth Service decides from the persisted membership. So a viewer's\nor a removed member's token is refused, and Auth Service must call this before it removes the\nWorkspace and its memberships. A Workspace with no rows returns `204` too, so a retry is safe.\nFiles in the artifacts directory are not rows and stay.",
+        "operationId": "delete_workspace_data",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Every row of the Workspace is deleted, or none was left"
+          },
+          "401": {
+            "description": "The bearer is not a scoped registry token for this Workspace"
+          },
+          "403": {
+            "description": "Auth Service does not allow the token holder to delete the Workspace"
+          }
+        }
+      },
       "patch": {
         "tags": [
           "workspaces_writes"
@@ -2021,6 +2687,105 @@
           },
           "409": {
             "description": "Archiving would remove the caller's last active workspace"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}": {
+      "get": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Serves one artifact to a holder of a valid signed link. The link is the credential.",
+        "operationId": "signed_artifact",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exp",
+            "in": "query",
+            "description": "Expiry in Unix seconds",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "description": "Hex HMAC-SHA256 signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artifact bytes"
+          },
+          "403": {
+            "description": "Bad, expired or foreign signature"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}/signed-url": {
+      "post": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Issues a short-lived link to one artifact recorded in a workspace the caller can view.",
+        "operationId": "create_signed_url",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed link valid for five minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedArtifactUrl"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the artifact is not recorded in this workspace"
           }
         }
       }
@@ -2230,7 +2995,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Adds a persisted Workspace membership through the private Auth Service boundary.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -2244,10 +3009,15 @@
           }
         ],
         "requestBody": {
+          "description": "Invite by email (`{\"email\", \"role\"}`) or add an existing user (`{\"user_id\", \"role\"}`).",
           "content": {
             "application/json": {
               "schema": {
                 "type": "object"
+              },
+              "example": {
+                "email": "teammate@example.com",
+                "role": "member"
               }
             }
           },
@@ -2668,6 +3438,67 @@
           }
         }
       },
+      "AddMissActionRequest": {
+        "type": "object",
+        "description": "Request body of `add_miss_action`: an improvement the user wrote.",
+        "required": [
+          "kind",
+          "title",
+          "detail"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "What applying it changes."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImprovementKind",
+            "description": "Kind of improvement."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short title."
+          }
+        }
+      },
+      "AffectedRun": {
+        "type": "object",
+        "description": "An earlier Run that said Go, or had no check, for the missed area.",
+        "required": [
+          "run_id",
+          "verdict",
+          "cause"
+        ],
+        "properties": {
+          "cause": {
+            "$ref": "#/components/schemas/MissCause",
+            "description": "How this Run missed the gap."
+          },
+          "head_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Head commit of the Run."
+          },
+          "pr_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request number, when the Run has one."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "Run id."
+          },
+          "verdict": {
+            "type": "string",
+            "description": "Verdict the Run gave."
+          }
+        }
+      },
       "AgentOutcome": {
         "type": "object",
         "description": "One child-agent outcome included in the merged parent result.",
@@ -2782,6 +3613,33 @@
           "role": {
             "type": "string",
             "description": "Role name for this child agent."
+          }
+        }
+      },
+      "AgentSummarySpan": {
+        "type": "object",
+        "description": "One phrase of the agent summary and the evidence behind it.",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryEvidenceRef"
+            },
+            "description": "Evidence of any kind that supports the phrase. Empty for plain text."
+          },
+          "flow_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Flow that the phrase is about. Null when it concerns the whole Run."
+          },
+          "text": {
+            "type": "string",
+            "description": "The phrase. Joined in order, the spans form the summary text."
           }
         }
       },
@@ -2924,6 +3782,19 @@
             "description": "Selection strategy value for this API data type."
           }
         }
+      },
+      "ChangeKind": {
+        "type": "string",
+        "description": "What part of the product a changed file belongs to.",
+        "enum": [
+          "code",
+          "dependencies",
+          "look_ui",
+          "email",
+          "build_deploy",
+          "config",
+          "docs"
+        ]
       },
       "ClientAuthDiagnostic": {
         "type": "object",
@@ -3095,6 +3966,88 @@
           "inconclusive"
         ]
       },
+      "CoverageItem": {
+        "type": "object",
+        "description": "One row of the coverage table: what changed, what checked it, status.",
+        "required": [
+          "area_id",
+          "kind",
+          "title",
+          "files",
+          "status",
+          "evidence_refs"
+        ],
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "description": "Plan area id."
+          },
+          "checker": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text of the check: the covering Flow name; null when none."
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Evidence references of that Run's steps."
+          },
+          "evidence_strength": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`strong`, `standard` or `weaker`; null without a Run."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Changed files of the area."
+          },
+          "flow_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Covering Flow id; null when none."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Kind of change."
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Newest Run of the covering Flow at the commit."
+          },
+          "status": {
+            "$ref": "#/components/schemas/CoverageStatus",
+            "description": "Checked, not checked, failed or not applicable."
+          },
+          "title": {
+            "type": "string",
+            "description": "Area title."
+          }
+        }
+      },
+      "CoverageStatus": {
+        "type": "string",
+        "description": "Whether a changed area has a passing check.",
+        "enum": [
+          "checked",
+          "not_checked",
+          "failed",
+          "not_applicable"
+        ]
+      },
       "CreateFlowRequest": {
         "type": "object",
         "description": "Create flow request data used by the product API server.",
@@ -3149,6 +4102,39 @@
           "tags": {
             "$ref": "#/components/schemas/Tags",
             "description": "User-assigned labels for finding and grouping reusable Flows."
+          }
+        }
+      },
+      "CreateMissReviewRequest": {
+        "type": "object",
+        "description": "Request body of `create_miss_review`: a gap found after a Go.",
+        "required": [
+          "area_kind",
+          "description"
+        ],
+        "properties": {
+          "area_kind": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Kind of the area that had the gap."
+          },
+          "description": {
+            "type": "string",
+            "description": "What was missed, in plain words."
+          },
+          "head_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Commit where the gap was found, if any."
+          },
+          "pr_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request where the gap was found, if any."
           }
         }
       },
@@ -3338,6 +4324,24 @@
               "null"
             ],
             "description": "Optional display name for the owning System."
+          }
+        }
+      },
+      "DraftAreaFlowRequest": {
+        "type": "object",
+        "description": "Request body of `draft_plan_area_flow`: the agent drafts a Flow for an uncovered area.",
+        "required": [
+          "name",
+          "instructions"
+        ],
+        "properties": {
+          "instructions": {
+            "type": "string",
+            "description": "Instructions of the new Flow."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the new Flow."
           }
         }
       },
@@ -3602,6 +4606,16 @@
           }
         }
       },
+      "EvidenceKind": {
+        "type": "string",
+        "description": "Kind of evidence a step can attach.",
+        "enum": [
+          "screenshot",
+          "build_log",
+          "test_summary",
+          "text"
+        ]
+      },
       "EvidenceManager": {
         "type": "object",
         "description": "Evidence manager data used by the product API server.",
@@ -3617,6 +4631,24 @@
           "last_result": {
             "type": "object",
             "description": "Last result value for this API data type."
+          }
+        }
+      },
+      "EvidenceRequirement": {
+        "type": "object",
+        "description": "Evidence a Flow requires from one step. Steps without it cannot pass.",
+        "required": [
+          "step_key",
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind",
+            "description": "Kind of evidence the step must attach."
+          },
+          "step_key": {
+            "type": "string",
+            "description": "Key of the step."
           }
         }
       },
@@ -3731,6 +4763,85 @@
           }
         }
       },
+      "FlowReport": {
+        "type": "object",
+        "description": "Result of one Flow in the suite report: what the report list and the Flow page show.",
+        "required": [
+          "flow_id",
+          "flow_name",
+          "run_id",
+          "verdict",
+          "steps_passed",
+          "steps_total",
+          "steps"
+        ],
+        "properties": {
+          "agent_text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The agent's short text about what happened. Null when the agent sent none."
+          },
+          "failed_step_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Key of the first failed step. Null when no step failed."
+          },
+          "flow_id": {
+            "type": "string",
+            "description": "Flow that this result belongs to."
+          },
+          "flow_name": {
+            "type": "string",
+            "description": "Flow name; the flow id when the Flow is not loaded."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "Run whose report this result summarizes."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunStepResult"
+            },
+            "description": "Every reported step in order, each `passed`, `failed` or `skipped`."
+          },
+          "steps_passed": {
+            "type": "integer",
+            "description": "Steps with status `passed`.",
+            "minimum": 0
+          },
+          "steps_total": {
+            "type": "integer",
+            "description": "All reported steps, including failed and skipped ones.",
+            "minimum": 0
+          },
+          "time_to_failure_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Summed duration in milliseconds of the steps up to and including the first failed one.\nA step without a reported duration counts as 0. Null when no step failed.",
+            "minimum": 0
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/FlowReportVerdict",
+            "description": "Passed or failed."
+          }
+        }
+      },
+      "FlowReportVerdict": {
+        "type": "string",
+        "description": "Verdict of one Flow in the suite report.",
+        "enum": [
+          "passed",
+          "failed"
+        ]
+      },
       "HealthResponse": {
         "type": "object",
         "description": "Health response data used by the product API server.",
@@ -3748,6 +4859,57 @@
             "description": "Service value for this API data type."
           }
         }
+      },
+      "Improvement": {
+        "type": "object",
+        "description": "One improvement the user can apply.",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "detail",
+          "state"
+        ],
+        "properties": {
+          "detail": {
+            "type": "string",
+            "description": "What applying it changes."
+          },
+          "id": {
+            "type": "string",
+            "description": "Id inside the report."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ImprovementKind",
+            "description": "Kind of improvement."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ImprovementState",
+            "description": "Offered or applied."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short title, for example \"Add Flow: Email renders in Gmail\"."
+          }
+        }
+      },
+      "ImprovementKind": {
+        "type": "string",
+        "description": "Kind of improvement a miss report offers.",
+        "enum": [
+          "add_flow",
+          "evidence_rule",
+          "plan_rule",
+          "reviewer_rule"
+        ]
+      },
+      "ImprovementState": {
+        "type": "string",
+        "description": "Whether the user applied an improvement.",
+        "enum": [
+          "offered",
+          "applied"
+        ]
       },
       "LinkSystemGithubRepositoryRequest": {
         "type": "object",
@@ -3882,6 +5044,93 @@
       "MermaidFlowchart": {
         "type": "string",
         "description": "Safe Mermaid flowchart source that documents a Flow.\n\nPrefer horizontal Mermaid flowcharts: `flowchart LR` (left to right) or\n`flowchart RL` (right to left), rather than TD/TB/BT, for readable Flow-page diagrams."
+      },
+      "MissCause": {
+        "type": "string",
+        "description": "Why an earlier Go missed a gap.",
+        "enum": [
+          "no_flow",
+          "plan_skipped_area",
+          "weak_evidence",
+          "reviewer_passed_without_evidence",
+          "check_blind"
+        ]
+      },
+      "MissReport": {
+        "type": "object",
+        "description": "The miss report: what was missed, since when, which Runs said Go, and why.",
+        "required": [
+          "id",
+          "system_id",
+          "area_kind",
+          "description",
+          "created_at",
+          "cause",
+          "affected_runs",
+          "actions"
+        ],
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Improvement"
+            },
+            "description": "Improvements the user can apply, one `apply` call each."
+          },
+          "affected_runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffectedRun"
+            },
+            "description": "Earlier Runs that said Go for the area or had no check."
+          },
+          "area_kind": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Kind of the missed area."
+          },
+          "cause": {
+            "$ref": "#/components/schemas/MissCause",
+            "description": "Main cause: the cause of the newest affected Run."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "When the report was created."
+          },
+          "description": {
+            "type": "string",
+            "description": "What was missed."
+          },
+          "head_sha": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Commit where the gap was found, if any."
+          },
+          "id": {
+            "type": "string",
+            "description": "Report id."
+          },
+          "pr_number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Pull request where the gap was found, if any."
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time of the oldest affected Run; null when none."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "System that owns the report."
+          }
+        }
       },
       "NotApplicableRecord": {
         "type": "object",
@@ -4083,6 +5332,137 @@
           "needs_human_review"
         ]
       },
+      "PlanArea": {
+        "type": "object",
+        "description": "One changed area of a pull request and the check that covers it.",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "files",
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/PlanDecision",
+            "description": "Covered, uncovered or not applicable."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every changed file that belongs to the area."
+          },
+          "flow_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Flow that covers the area; null when uncovered."
+          },
+          "flow_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of that Flow, filled by the server."
+          },
+          "id": {
+            "type": "string",
+            "description": "Stable id of the area inside the plan."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Kind of change."
+          },
+          "not_applicable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why no check applies; set only for `not_applicable`."
+          },
+          "proposed_flow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedFlow",
+                "description": "Flow drafted for this area, if any."
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Short human title, for example \"Invite email look\"."
+          }
+        }
+      },
+      "PlanAreaInput": {
+        "type": "object",
+        "description": "One area in a plan the agent submits.",
+        "required": [
+          "kind",
+          "title",
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every changed file in the area."
+          },
+          "flow_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Covering Flow; omit when no Flow covers the area."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Kind of change."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short human title."
+          }
+        }
+      },
+      "PlanAreaNotApplicableRequest": {
+        "type": "object",
+        "description": "Request body of `record_plan_area_not_applicable`.",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Why no check applies to the area."
+          }
+        }
+      },
+      "PlanDecision": {
+        "type": "string",
+        "description": "How the plan treats one changed area.",
+        "enum": [
+          "covered",
+          "uncovered",
+          "not_applicable"
+        ]
+      },
+      "PlanStatus": {
+        "type": "string",
+        "description": "Whether the plan is still being written or is approved.",
+        "enum": [
+          "planning",
+          "approved"
+        ]
+      },
       "PrGateApproval": {
         "type": "string",
         "description": "Whether a PR gate passes on the agent's result alone or needs a human review.",
@@ -4099,12 +5479,37 @@
           "run_id"
         ],
         "properties": {
+          "coverage": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoverageItem"
+            },
+            "description": "What the pull request changes, what checked it, and the status. Absent for a Run without a plan."
+          },
+          "coverage_complete": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when every changed area has a passing check with evidence or a recorded not-applicable\ndecision. Null for a Run saved before plans existed."
+          },
           "not_applicable_reason": {
             "type": [
               "string",
               "null"
             ],
             "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit."
+          },
+          "pull_request": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PullRequest",
+                "description": "Pull request of the Run that produced the verdict. Null when that Run has none,\nfor example a manual Run, or when a recorded \"not applicable\" decision passes the commit."
+              }
+            ]
           },
           "report_url": {
             "type": [
@@ -4120,6 +5525,74 @@
           "status": {
             "$ref": "#/components/schemas/Verdict",
             "description": "Gate verdict. Only `approved` passes the gate."
+          }
+        }
+      },
+      "ProposedFlow": {
+        "type": "object",
+        "description": "A Flow drafted for an uncovered area.",
+        "required": [
+          "flow_id",
+          "name",
+          "state"
+        ],
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "description": "Id of the drafted Flow."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the drafted Flow."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposedFlowState",
+            "description": "Draft or accepted."
+          }
+        }
+      },
+      "ProposedFlowState": {
+        "type": "string",
+        "description": "State of a Flow that the agent drafted for an uncovered area.",
+        "enum": [
+          "draft",
+          "accepted"
+        ]
+      },
+      "PullRequest": {
+        "type": "object",
+        "description": "Pull request that the Run behind a gate verdict recorded.",
+        "required": [
+          "repository",
+          "number",
+          "head_sha",
+          "url"
+        ],
+        "properties": {
+          "head_sha": {
+            "type": "string",
+            "description": "Full head commit id the Run validated."
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request number.",
+            "minimum": 0
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title. Null when the caller that created the Run sent none."
+          },
+          "url": {
+            "type": "string",
+            "description": "Pull request page on GitHub."
           }
         }
       },
@@ -4193,6 +5666,22 @@
           }
         }
       },
+      "RerunResponse": {
+        "type": "object",
+        "description": "Runs started by a rerun.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "One entry per affected pull request head."
+          }
+        }
+      },
       "ReviewDecision": {
         "type": "string",
         "description": "Review decision states used by the product API server.",
@@ -4254,6 +5743,16 @@
               "null"
             ],
             "description": "Agent summary value for this API data type."
+          },
+          "agent_summary_spans": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AgentSummarySpan"
+            },
+            "description": "The summary split into phrases that cite evidence. Absent when the agent sent plain text only."
           },
           "archived_at": {
             "type": [
@@ -4413,7 +5912,24 @@
       "RunActorFields": {
         "type": "object",
         "description": "Who started and who reviewed a Run. Every field is null for Runs recorded before actors were stored.",
+        "required": [
+          "self_approved"
+        ],
         "properties": {
+          "on_behalf_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "User id whose standing approval an agent reviewer acts on; null when a person reviewed."
+          },
+          "on_behalf_of_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "That user's name, shown as the owner of the agent's standing approval; null when not sent."
+          },
           "reviewed_by": {
             "type": [
               "string",
@@ -4426,7 +5942,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the reviewer; always null until the gateway supplies a verified name."
+            "description": "The reviewer's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "reviewed_via": {
             "type": [
@@ -4434,6 +5950,10 @@
               "null"
             ],
             "description": "`person` or `agent`; null when the review channel is unknown."
+          },
+          "self_approved": {
+            "type": "boolean",
+            "description": "True when an agent reviewed a Run that an agent started."
           },
           "started_by": {
             "type": [
@@ -4447,7 +5967,7 @@
               "string",
               "null"
             ],
-            "description": "Display name of the starter; always null until the gateway supplies a verified name."
+            "description": "The starter's name for `person`, or the fixed label `Third-party MCP client` for `agent`; null when not sent."
           },
           "started_via": {
             "type": [
@@ -4570,6 +6090,13 @@
             "description": "Pull request number. Must be positive.",
             "minimum": 1
           },
+          "pr_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pull request title, shown on the gate verdict. At most 256 characters."
+          },
           "repository": {
             "type": "string",
             "description": "GitHub full repository name in `owner/name` form."
@@ -4577,6 +6104,39 @@
           "repository_id": {
             "type": "string",
             "description": "GitHub numeric repository identifier as a string."
+          }
+        }
+      },
+      "RunPlan": {
+        "type": "object",
+        "description": "The plan saved for a Run: every changed area and its covering Flow.",
+        "required": [
+          "status",
+          "created_at",
+          "areas"
+        ],
+        "properties": {
+          "approved_by_kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`agent` or `human`; null while planning."
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanArea"
+            },
+            "description": "Changed areas of the pull request."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "When the plan was saved."
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus",
+            "description": "Planning or approved."
           }
         }
       },
@@ -4655,6 +6215,17 @@
               "origin": {
                 "$ref": "#/components/schemas/WriteOrigin",
                 "description": "How the write arrived."
+              },
+              "plan": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RunPlan",
+                    "description": "The saved plan of the Run; omitted until the agent saves one."
+                  }
+                ]
               }
             }
           }
@@ -4697,6 +6268,13 @@
               "type": "string"
             },
             "description": "Evidence references that support the step outcome."
+          },
+          "evidence_kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceKind"
+            },
+            "description": "Kind of each evidence reference; `text` also counts a non-empty note."
           },
           "key": {
             "type": "string",
@@ -4825,10 +6403,24 @@
             },
             "description": "Matrix of Flow-owned evidence requirements and whether attached Run reports satisfy them."
           },
+          "failed_flow_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ids of the failed Flows in `flows` order, for a \"next failing flow\" link."
+          },
           "flow_count": {
             "type": "integer",
             "description": "Number of selected flows expected in the run set.",
             "minimum": 0
+          },
+          "flows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowReport"
+            },
+            "description": "Result of each selected Flow that has an attached Run, in suite order."
           },
           "gaps": {
             "type": "array",
@@ -4930,6 +6522,42 @@
           }
         }
       },
+      "SetRunPlanRequest": {
+        "type": "object",
+        "description": "Request body of `set_run_plan`: replaces the plan of a Run that has no result yet.",
+        "required": [
+          "areas"
+        ],
+        "properties": {
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanAreaInput"
+            },
+            "description": "Changed areas. Every changed file of the pull request must appear in one area."
+          }
+        }
+      },
+      "SignedArtifactUrl": {
+        "type": "object",
+        "description": "A signed link to one artifact, valid until `expires_at`.",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix time in seconds after which the link returns 403.",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "description": "Path and query of the link, relative to the registry origin."
+          }
+        }
+      },
       "StartRunSuiteRequest": {
         "type": "object",
         "description": "Request body for the unified manual run trigger endpoint.",
@@ -4984,6 +6612,41 @@
           }
         }
       },
+      "StartedRun": {
+        "type": "object",
+        "description": "One Run the rerun started.",
+        "required": [
+          "run_id",
+          "pr_number"
+        ],
+        "properties": {
+          "pr_number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Pull request the Run checks."
+          },
+          "run_id": {
+            "type": "string",
+            "description": "New Run id."
+          }
+        }
+      },
+      "StartedRuns": {
+        "type": "object",
+        "description": "Runs started for the planned Flows that had no Run for the commit.",
+        "required": [
+          "started"
+        ],
+        "properties": {
+          "started": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StartedRun"
+            },
+            "description": "Empty when nothing was missing."
+          }
+        }
+      },
       "StepStatus": {
         "type": "string",
         "description": "Outcome of one verification step that a local agent reports.",
@@ -5005,6 +6668,16 @@
           "report_answers"
         ],
         "properties": {
+          "agent_summary_spans": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AgentSummarySpan"
+            },
+            "description": "Optional agent summary split into phrases that cite evidence. Plain `report` text stays valid."
+          },
           "confidence": {
             "type": [
               "number",
@@ -5043,6 +6716,119 @@
             ]
           }
         }
+      },
+      "SummaryEvidenceRef": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A step of the Run, by its key.",
+            "required": [
+              "step_key",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "step"
+                ]
+              },
+              "step_key": {
+                "type": "string",
+                "description": "Key of a step submitted with the result."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A stored artifact, such as a screenshot.",
+            "required": [
+              "artifact_id",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Artifact identifier."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "artifact"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A time range of a video artifact.",
+            "required": [
+              "artifact_id",
+              "start_ms",
+              "end_ms",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Video artifact identifier."
+              },
+              "end_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "End of the range in milliseconds. At least `start_ms`.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "video"
+                ]
+              },
+              "start_ms": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Start of the range in milliseconds.",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "A line range of a log artifact.",
+            "required": [
+              "artifact_id",
+              "start_line",
+              "end_line",
+              "kind"
+            ],
+            "properties": {
+              "artifact_id": {
+                "type": "string",
+                "description": "Log artifact identifier."
+              },
+              "end_line": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Last line. At least `start_line`.",
+                "minimum": 0
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "log"
+                ]
+              },
+              "start_line": {
+                "type": "integer",
+                "format": "int64",
+                "description": "First line, counted from 1.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "Evidence that supports a phrase of the agent summary."
       },
       "System": {
         "type": "object",
@@ -5397,7 +7183,8 @@
           "pending",
           "approved",
           "failed",
-          "rejected"
+          "rejected",
+          "not_covered"
         ]
       },
       "VersionedEntityType": {
@@ -5991,7 +7778,7 @@
           },
           "credential_type": {
             "type": "string",
-            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
+            "description": "`session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`."
           }
         }
       }
@@ -6002,5 +7789,8 @@
         "scheme": "bearer"
       }
     }
-  }
+  },
+  "x-capabilities": [
+    "scoped-token"
+  ]
 }
