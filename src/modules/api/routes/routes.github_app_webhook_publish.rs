@@ -6,7 +6,7 @@ use tracing::Instrument;
 use super::github_app_auth::{github_app_config, GithubAppConfig};
 use super::github_app_check_lock::check_post_lock;
 use super::github_app_check_span::{
-    lookup_outcome, record_failure, require_app_config, FailureKind,
+    lookup_outcome, record_failure, require_app_config, within_limit, FailureKind,
 };
 use super::github_app_http::{app_jwt, post_check_body};
 use super::github_app_webhook_delivery::PullTarget;
@@ -30,7 +30,7 @@ async fn publish_locked(
     let Some((repository, repository_id, body)) = check else {
         return Ok(());
     };
-    let jwt = app_jwt(app).map_err(|error| (FailureKind::Post, error))?;
+    let jwt = app_jwt(app).map_err(|error| (FailureKind::Sign, error))?;
     post_check_body(
         &state.client,
         &app.api_url,
@@ -41,6 +41,22 @@ async fn publish_locked(
     )
     .await
     .map_err(|error| (FailureKind::Post, error))
+}
+
+/// Takes the post lock and publishes, all inside `limit`, so a stuck lock holder times out too.
+pub(crate) async fn publish_attempt(
+    state: Arc<AppState>,
+    target: PullTarget,
+    app: &GithubAppConfig,
+    limit: Duration,
+) -> Result<(), (FailureKind, String)> {
+    within_limit(limit, async {
+        let _order = check_post_lock(&target.repository_id, &target.head_sha)
+            .lock()
+            .await;
+        publish_locked(state, target, app).await
+    })
+    .await
 }
 
 /// Posts the check in the background, under the commit's post lock and a 30 second timeout that
@@ -57,22 +73,9 @@ pub(crate) fn publish_target(state: &Arc<AppState>, target: PullTarget, span: tr
     let failure_span = span.clone();
     let task = async move {
         let _permit = permit;
-        let attempt = tokio::time::timeout(Duration::from_secs(30), async {
-            let _order = check_post_lock(&target.repository_id, &target.head_sha)
-                .lock()
-                .await;
-            publish_locked(state, target, app).await
-        });
-        match attempt.await {
-            Err(_) => {
-                record_failure(
-                    &failure_span,
-                    FailureKind::Timeout,
-                    "timed out after 30 seconds",
-                );
-            }
-            Ok(Err((kind, error))) => record_failure(&failure_span, kind, &error),
-            Ok(Ok(())) => {}
+        let limit = Duration::from_secs(30);
+        if let Err((kind, error)) = publish_attempt(state, target, app, limit).await {
+            record_failure(&failure_span, kind, &error);
         }
     };
     tokio::spawn(task.instrument(span));

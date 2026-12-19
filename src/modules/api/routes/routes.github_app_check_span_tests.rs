@@ -21,6 +21,7 @@ fn each_failure_kind_has_its_own_message() {
             FailureKind::Task,
             "GitHub App check lookup task panicked or was cancelled",
         ),
+        (FailureKind::Sign, "GitHub App JWT signing failed"),
         (FailureKind::Post, "GitHub App check run post failed"),
         (
             FailureKind::Timeout,
