@@ -37,7 +37,7 @@ async fn no_run_check_for_human_review_says_a_person_approves() {
         "\nThis System needs a person to approve the run; the agent's own result is not enough."
     ));
     assert!(summary.ends_with(&format!(
-        "\n\n[Open the NO RUN page]({})",
+        "\nOpen the NO RUN page: {}",
         body["details_url"].as_str().unwrap()
     )));
     assert!(body["output"]["text"]
@@ -81,7 +81,7 @@ async fn commit_without_a_run_gets_the_no_run_check_for_the_linked_repository() 
     );
     assert_eq!(
         body["output"]["summary"],
-        format!("No FidesLayer run checked this commit yet (owner/linked@{SHA}). An AI agent must run the matching FidesLayer flows on this pull request.\nThis System lets the agent's own run approve this pull request; no person needs to approve.\n\n[Open the NO RUN page]({no_run}?repository=owner/linked&pr=7&sha={SHA})")
+        format!("No FidesLayer run checked this commit yet (owner/linked@{SHA}). An AI agent must run the matching FidesLayer flows on this pull request.\nThis System lets the agent's own run approve this pull request; no person needs to approve.\nOpen the NO RUN page: {no_run}?repository=owner/linked&pr=7&sha={SHA}")
     );
     assert!(body["output"]["text"]
         .as_str()
