@@ -65,6 +65,9 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
     assert!(text.contains("create_flow_after_discovery"));
     assert!(text.contains("update_flow"));
     assert!(text.contains("/flow:<flow-name>"));
+    assert!(text.contains("call `list_flows` again"));
+    assert!(text.contains("`selected_flows`"));
+    assert!(text.contains("on its own line"));
     assert!(text.contains("https://docs.fideslayer.com/flow-composition/"));
     assert!(body.get("details_url").is_none());
 }
