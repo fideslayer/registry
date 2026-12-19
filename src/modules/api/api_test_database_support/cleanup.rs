@@ -1,5 +1,10 @@
-use postgres::{Client, NoTls};
+use postgres::error::SqlState;
+use postgres::{Client, Config, NoTls};
 use std::sync::{Mutex, Once};
+use std::time::Duration;
+
+/// An unreachable server must not hang the exit hook for longer than this.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 static REGISTER: Once = Once::new();
 
@@ -16,17 +21,25 @@ fn drop_created_databases() {
     );
     drop(std::panic::catch_unwind(|| {
         for (admin_url, name) in created {
-            if let Ok(mut admin) = Client::connect(&admin_url, NoTls) {
-                // WITH (FORCE) needs PostgreSQL 13 or newer; an older server gets a plain drop.
-                if admin
-                    .batch_execute(&format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
-                    .is_err()
-                {
-                    drop(admin.batch_execute(&format!("DROP DATABASE IF EXISTS {name}")));
-                }
+            if let Err(reason) = drop_database(&admin_url, &name) {
+                eprintln!("test database {name} was not dropped and leaks: {reason}");
             }
         }
     }));
+}
+
+/// Connects with a timeout and drops one database. `WITH (FORCE)` needs PostgreSQL 13 or newer:
+/// only a syntax error means the server is older and gets a plain drop; any other error is reported.
+fn drop_database(admin_url: &str, name: &str) -> Result<(), String> {
+    let mut config: Config = admin_url.parse().map_err(|e| format!("bad admin URL: {e}"))?;
+    config.connect_timeout(CONNECT_TIMEOUT);
+    let mut admin: Client = config.connect(NoTls).map_err(|e| format!("connect: {e}"))?;
+    match admin.batch_execute(&format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)")) {
+        Err(error) if error.code() == Some(&SqlState::SYNTAX_ERROR) => admin
+            .batch_execute(&format!("DROP DATABASE IF EXISTS {name}"))
+            .map_err(|e| format!("plain drop: {e}")),
+        other => other.map_err(|e| format!("drop with force: {e}")),
+    }
 }
 
 extern "C" fn drop_on_new_thread(_: *mut libc::c_void) -> *mut libc::c_void {
