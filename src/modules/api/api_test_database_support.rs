@@ -1,7 +1,7 @@
 use postgres::{Client, NoTls};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-#[path = "api_test_database_cleanup.rs"]
+#[path = "api_test_database_support/cleanup.rs"]
 mod api_test_database_cleanup;
 
 static TEST_DATABASE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
