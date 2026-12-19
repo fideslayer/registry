@@ -33,7 +33,8 @@ pub(super) async fn user_lookup(
     };
     let (repository, repository_id) = (&link.repository, &link.repository_id);
     let direct = commit_verdict(state, system_id, repository, repository_id, sha, None, None)?;
-    if !matches!(direct, Lookup::NoRun | Lookup::NotApplicable(_)) {
+    // Without a proven pull request no "not applicable" record matches, so only a miss goes on.
+    if !matches!(direct, Lookup::NoRun) {
         return Ok(direct);
     }
     let pull = commit_pull::open_pull_with_head(state, app, repository, repository_id, sha).await;
@@ -69,6 +70,10 @@ pub(crate) fn commit_verdict(
         ControlFlow::Break(found) => return Ok(found),
         ControlFlow::Continue(system) => system,
     };
+    // Same order as the GitHub Actions caller: a decision on this commit comes before any carry-over.
+    if let Some(reason) = not_applicable_for(state, &system, repository_id, pr_number, sha)? {
+        return Ok(Lookup::NotApplicable(reason));
+    }
     let earlier = carry_over::earlier_approval(
         state,
         &system_id,
@@ -81,9 +86,6 @@ pub(crate) fn commit_verdict(
     if let Some(validation) = earlier {
         return Ok(Lookup::Found(validation));
     }
-    let mut reason = not_applicable_for(state, &system, repository_id, pr_number, sha)?;
-    if reason.is_none() {
-        reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)?;
-    }
+    let reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)?;
     Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
 }

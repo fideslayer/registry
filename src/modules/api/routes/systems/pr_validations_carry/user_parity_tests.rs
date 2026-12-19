@@ -46,6 +46,7 @@ async fn read(state: &AppState, token: &str, app: Option<&GithubAppConfig>) -> V
             json!({"status": validation.status, "run_id": validation.run_id})
         }
         Lookup::NoRun => json!({"reason": "no_run"}),
+        Lookup::NotApplicable(reason) => json!({"not_applicable": reason}),
         _ => json!({"reason": "other"}),
     }
 }
@@ -86,5 +87,28 @@ async fn both_callers_dismiss_the_stale_approval_when_the_system_says_so() {
     let actions = read(&state, "gha-main", Some(app)).await;
     let user = read(&state, "allowed", Some(app)).await;
     assert_eq!(actions, json!({"reason": "no_run"}));
+    assert_eq!(user, actions);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn both_callers_prefer_a_decision_on_this_commit_over_the_carried_over_approval() {
+    let state = setup(false).await;
+    state
+        .with_db(|db| {
+            db.execute(
+                "INSERT INTO workspace_validation_settings (workspace_id, allow_not_applicable_validation, updated_by, updated_at) VALUES ('workspace-main', true, 'auth0|owner', '2026-11-02T00:00:00Z')",
+                &[],
+            )?;
+            db.execute(
+                "INSERT INTO pr_not_applicable_records (repository_id, pr_number, head_sha, system_id, reason, recorded_by, recorded_at) VALUES ('123', 7, $1, $2, 'docs only', 'auth0|editor', '2026-11-02T00:00:00Z')",
+                &[&NEW_SHA, &SYSTEM_ID],
+            )?;
+            Ok(())
+        })
+        .expect("record");
+    let app = github_app(Some(NEW_SHA)).await;
+    let actions = read(&state, "gha-main", Some(app)).await;
+    let user = read(&state, "allowed", Some(app)).await;
+    assert_eq!(actions, json!({"not_applicable": "docs only"}));
     assert_eq!(user, actions);
 }
