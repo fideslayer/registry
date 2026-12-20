@@ -6,6 +6,7 @@ use super::{
 pub(crate) fn artifact_summary(
     artifacts: &[Value],
     failure: Option<&Value>,
+    uses_browser: bool,
 ) -> Vec<EvidenceArtifactSummary> {
     [
         (
@@ -35,6 +36,7 @@ pub(crate) fn artifact_summary(
     ]
     .into_iter()
     .map(|(kind, label, requirement, fallback_reason)| {
+        let applicable = uses_browser || !matches!(kind, "playwright-trace" | "screenshot");
         artifact_summary_item(
             artifacts,
             failure,
@@ -42,6 +44,7 @@ pub(crate) fn artifact_summary(
             label,
             requirement,
             fallback_reason,
+            applicable,
         )
     })
     .collect()

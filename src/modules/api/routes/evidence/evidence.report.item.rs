@@ -10,6 +10,7 @@ pub(crate) fn artifact_summary_item(
     label: &str,
     requirement: ArtifactRequirementLevel,
     fallback_reason: &str,
+    applicable: bool,
 ) -> EvidenceArtifactSummary {
     let artifact = artifacts
         .iter()
@@ -20,11 +21,18 @@ pub(crate) fn artifact_summary_item(
         .map(ToString::to_string);
     let status = if artifact.is_some() {
         EvidenceArtifactStatus::Ready
-    } else {
+    } else if applicable {
         EvidenceArtifactStatus::Missing
+    } else {
+        EvidenceArtifactStatus::NotApplicable
     };
-    let reason = (status == EvidenceArtifactStatus::Missing)
-        .then(|| missing_artifact_reason(failure, kind, fallback_reason));
+    let reason = match status {
+        EvidenceArtifactStatus::Missing => {
+            Some(missing_artifact_reason(failure, kind, fallback_reason))
+        }
+        EvidenceArtifactStatus::NotApplicable => Some("This flow has no browser steps.".to_string()),
+        _ => None,
+    };
     EvidenceArtifactSummary {
         kind: kind.to_string(),
         label: label.to_string(),

@@ -3,13 +3,14 @@ use axum::http::HeaderMap;
 use super::evidence_run_actors::run_actor_fields;
 use super::{
     artifact_manifest, artifact_status, artifact_summary, enrich_langsmith_trace_url,
-    extract_artifacts, extract_logs, load_run, load_runs, parallelism_review, parent_review_result,
-    run_comparison, run_progress, run_timeline, runtime_failure, trace_review_status, ApiError,
-    AppState, Arc, Evidence, EvidenceManager,
+    extract_artifacts, extract_logs, flow_uses_browser, load_run, load_runs, parallelism_review,
+    parent_review_result, run_comparison, run_progress, run_timeline, runtime_failure,
+    trace_review_status, ApiError, AppState, Arc, Evidence, EvidenceManager,
 };
 use crate::modules::api::service::{
     evidence_adapter_status::adapter_status_snapshot, runs_status::refresh_running_run,
 };
+use super::evidence_requirements_store::load_requirements;
 
 /// Refreshes a run, authorizes evidence access, and builds its evidence bundle.
 pub(crate) async fn evidence_bundle(
@@ -45,7 +46,15 @@ pub(crate) async fn evidence_bundle(
         .manager_last_result
         .as_ref()
         .and_then(runtime_failure);
-    let artifact_summary = artifact_summary(&artifacts, failure);
+    let flow = super::evidence_service_authorization::authorize_evidence_access(
+        state,
+        headers,
+        &stored.run.flow_id,
+    )
+    .await?;
+    let requirements = state.with_db(|db| load_requirements(db, &stored.run.flow_id))?;
+    let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
+    let artifact_summary = artifact_summary(&artifacts, failure, uses_browser);
     let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
     let artifact_status = artifact_status(&artifact_manifest, &artifact_summary);
 
@@ -55,12 +64,6 @@ pub(crate) async fn evidence_bundle(
     let run_timeline = run_timeline(&stored.run, &logs, &artifacts, &trace);
     let run_progress = run_progress(&stored, &artifact_summary, &run_timeline);
     let comparison = run_comparison(&stored, &all_runs);
-    let flow = super::evidence_service_authorization::authorize_evidence_access(
-        state,
-        headers,
-        &stored.run.flow_id,
-    )
-    .await?;
     let parallelism = parallelism_review(&flow, &stored);
     let parent_review = parent_review_result(&stored, &comparison, &parallelism);
     let actors = run_actor_fields(state, &stored.run.id)?;
