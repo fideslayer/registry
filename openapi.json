@@ -4561,7 +4561,8 @@
           "ready",
           "warning",
           "blocked",
-          "missing"
+          "missing",
+          "not_applicable"
         ]
       },
       "EvidenceArtifactSummary": {
@@ -4613,6 +4614,7 @@
           "screenshot",
           "build_log",
           "test_summary",
+          "http_exchange",
           "text"
         ]
       },
