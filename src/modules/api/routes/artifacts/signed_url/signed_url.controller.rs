@@ -11,8 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::modules::api::service::{
     load_flows, load_runs, require_workspace_membership, run_belongs_to_viewable_system,
-    runs_lifecycle_service::artifact_upload_controller::lookup::uploaded_artifact_file,
-    systems_repository::load_systems_for_workspace, ApiError, AppState, StoredRun,
+    systems_repository::load_systems_for_workspace, ApiError, AppState,
 };
 
 use super::path_validation::safe_relative_artifact_path;
@@ -123,18 +122,9 @@ pub(crate) fn workspace_artifact_file(
         .map(|system| system.id)
         .collect();
     let (runs, flows) = state.with_db(|db| Ok((load_runs(db)?, load_flows(db)?)))?;
-    let in_workspace: Vec<&StoredRun> = runs
-        .iter()
-        .filter(|stored| {
-            run_belongs_to_viewable_system(&stored.run, &flows)
-                .is_some_and(|system_id| system_ids.contains(&system_id))
-        })
-        .collect();
-    if let Some(file) = recorded_artifact_file(in_workspace.iter().copied(), artifact) {
-        return Ok(file);
-    }
-    let run_ids: Vec<String> = in_workspace.iter().map(|stored| stored.run.id.clone()).collect();
-    state
-        .with_db(|db| uploaded_artifact_file(db, &state.settings.artifacts_dir, &run_ids, artifact))?
-        .ok_or(ApiError::Forbidden)
+    let in_workspace = runs.iter().filter(|stored| {
+        run_belongs_to_viewable_system(&stored.run, &flows)
+            .is_some_and(|system_id| system_ids.contains(&system_id))
+    });
+    recorded_artifact_file(in_workspace, artifact).ok_or(ApiError::Forbidden)
 }
