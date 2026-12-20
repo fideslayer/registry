@@ -219,3 +219,45 @@ async fn invalid_scoped_tokens_still_fail_the_list_with_unauthorized() {
         assert!(matches!(runs, Err(ApiError::Unauthorized)), "{case}: runs");
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn invalid_scoped_tokens_fail_the_list_even_when_there_is_nothing_to_list() {
+    let key = new_key();
+    let own = format!("ws-own-{}", Uuid::new_v4().simple());
+    let state = state_for(&own, &key).await;
+    let stranger = new_key();
+    let cases = [
+        ("bad signature", sign(&stranger, &own, AUDIENCE, 300)),
+        (
+            "wrong audience",
+            sign(&key, &own, "https://other.test", 300),
+        ),
+        ("expired", sign(&key, &own, AUDIENCE, -120)),
+    ];
+    for (case, token) in cases {
+        let headers = bearer(&token);
+        let flows = list_flows(State(Arc::clone(&state)), headers.clone()).await;
+        assert!(
+            matches!(flows, Err(ApiError::Unauthorized)),
+            "{case}: empty flows"
+        );
+        let runs = list_runs(
+            State(Arc::clone(&state)),
+            Query(ListRunsQuery {
+                system_id: None,
+                flow_id: None,
+            }),
+            headers,
+        )
+        .await;
+        assert!(
+            matches!(runs, Err(ApiError::Unauthorized)),
+            "{case}: empty runs"
+        );
+    }
+    let valid = bearer(&sign(&key, &own, AUDIENCE, 300));
+    let (_, axum::Json(flows)) = list_flows(State(Arc::clone(&state)), valid)
+        .await
+        .expect("a valid token lists an empty database");
+    assert!(flows.is_empty());
+}

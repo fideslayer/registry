@@ -117,6 +117,17 @@ pub(crate) async fn verified_subject(
     subject_in_workspace(claims, workspace_id).map(Some)
 }
 
+/// Rejects a request whose bearer is a scoped registry token that fails verification.
+///
+/// Checks the signature, audience and expiry once. Returns `Ok(())` for a valid scoped token and for a
+/// bearer that is not a scoped token, which keeps its own authentication path.
+pub(crate) async fn reject_invalid_scoped_token(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+) -> Result<(), ApiError> {
+    verified_claims(headers, client).await.map(|_claims| ())
+}
+
 /// Outcome of checking a verified scoped token against one Workspace.
 pub(crate) enum TokenWorkspace {
     /// The token was issued for the Workspace; carries the token subject.
