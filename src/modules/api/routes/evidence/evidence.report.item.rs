@@ -1,6 +1,79 @@
 use super::{
     ArtifactRequirementLevel, EvidenceArtifactStatus, EvidenceArtifactSummary, Value,
 };
+use crate::modules::api::service::{EvidenceKind, EvidenceRequirement};
+
+/// Words in Flow instructions that show a browser or page is driven.
+const BROWSER_WORDS: [&str; 31] = [
+    "browser",
+    "playwright",
+    "screenshot",
+    "screenshots",
+    "click",
+    "navigate",
+    "page",
+    "button",
+    "form",
+    "login",
+    "ui",
+    "tab",
+    "open",
+    "visit",
+    "go",
+    "sign",
+    "submit",
+    "fill",
+    "type",
+    "select",
+    "press",
+    "hover",
+    "scroll",
+    "link",
+    "menu",
+    "input",
+    "dialog",
+    "modal",
+    "dashboard",
+    "checkbox",
+    "upload",
+];
+
+/// Words in Flow instructions that show an API-only call. A URL scheme or the
+/// word api alone is not enough, because pages and prose use both.
+const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
+
+/// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
+/// unless its instructions show an API call and no browser action or Flow call.
+pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequirement]) -> bool {
+    if requirements
+        .iter()
+        .any(|requirement| matches!(requirement.kind, EvidenceKind::Screenshot))
+    {
+        return true;
+    }
+    let lowercase = instructions.to_lowercase();
+    let words: Vec<&str> = lowercase
+        .split(|character: char| !character.is_alphanumeric())
+        .collect();
+    let has_api_word = words.iter().any(|word| API_WORDS.contains(word));
+    let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
+    let has_flow_call = instructions.split_whitespace().any(is_flow_call);
+    !(has_api_word && !has_browser_word && !has_flow_call)
+}
+
+/// Checks whether a word calls another Flow by its `/flow-name` form.
+fn is_flow_call(word: &str) -> bool {
+    let word = word
+        .trim_matches(|character: char| matches!(character, '"' | '\'' | '`' | '(' | ')'))
+        .trim_end_matches(['.', ',', ';', ':', '!', '?'])
+        .trim_matches(|character: char| matches!(character, '"' | '\'' | '`' | '(' | ')'));
+    word.strip_prefix('/').is_some_and(|name| {
+        !name.is_empty()
+            && name.chars().all(|character| {
+                character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-'
+            })
+    })
+}
 
 /// Projects one expected artifact into its report-summary entry.
 pub(crate) fn artifact_summary_item(
@@ -10,6 +83,7 @@ pub(crate) fn artifact_summary_item(
     label: &str,
     requirement: ArtifactRequirementLevel,
     fallback_reason: &str,
+    applicable: bool,
 ) -> EvidenceArtifactSummary {
     let artifact = artifacts
         .iter()
@@ -20,11 +94,18 @@ pub(crate) fn artifact_summary_item(
         .map(ToString::to_string);
     let status = if artifact.is_some() {
         EvidenceArtifactStatus::Ready
-    } else {
+    } else if applicable {
         EvidenceArtifactStatus::Missing
+    } else {
+        EvidenceArtifactStatus::NotApplicable
     };
-    let reason = (status == EvidenceArtifactStatus::Missing)
-        .then(|| missing_artifact_reason(failure, kind, fallback_reason));
+    let reason = match status {
+        EvidenceArtifactStatus::Missing => {
+            Some(missing_artifact_reason(failure, kind, fallback_reason))
+        }
+        EvidenceArtifactStatus::NotApplicable => Some("This flow has no browser steps.".to_string()),
+        _ => None,
+    };
     EvidenceArtifactSummary {
         kind: kind.to_string(),
         label: label.to_string(),

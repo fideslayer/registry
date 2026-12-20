@@ -4561,7 +4561,8 @@
           "ready",
           "warning",
           "blocked",
-          "missing"
+          "missing",
+          "not_applicable"
         ]
       },
       "EvidenceArtifactSummary": {
