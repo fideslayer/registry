@@ -20,6 +20,9 @@ pub(crate) mod rules;
 #[path = "runs.artifact_upload.store.rs"]
 /// Stores uploaded run files and their metadata.
 pub(crate) mod store;
+#[path = "runs.artifact_upload.lookup.rs"]
+/// Reads uploaded run files for evidence and signed links.
+pub(crate) mod lookup;
 
 use request::{UploadRunArtifactRequest, UploadedRunArtifact};
 

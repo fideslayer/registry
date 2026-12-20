@@ -11,7 +11,7 @@ use super::{
 };
 use crate::modules::api::service::{
     evidence_adapter_status::adapter_status_snapshot,
-    runs_lifecycle_service::artifact_upload_controller::store::load_run_artifacts,
+    runs_lifecycle_service::artifact_upload_controller::lookup::load_run_artifacts,
     runs_status::refresh_running_run,
 };
 
