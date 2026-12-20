@@ -16,7 +16,7 @@ fn missing_playwright_trace_blocks_clean_artifact_status() {
     };
 
     let manifest = artifact_manifest(&stored, &artifacts, None);
-    let summary = artifact_summary(&artifacts, None);
+    let summary = artifact_summary(&artifacts, None, true);
 
     assert!(summary.iter().any(|item| {
         item.kind == "playwright-trace"

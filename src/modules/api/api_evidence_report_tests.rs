@@ -6,6 +6,8 @@ mod artifact_manifest_durability;
 mod artifact_status_blocking;
 #[path = "api_evidence_report_tests/artifact_summary_missing_capture.rs"]
 mod artifact_summary_missing_capture;
+#[path = "api_evidence_report_tests/artifact_summary_not_applicable.rs"]
+mod artifact_summary_not_applicable;
 #[path = "api_evidence_report_tests/artifact_summary_readiness.rs"]
 mod artifact_summary_readiness;
 #[path = "api_evidence_report_tests/manager_artifact_snapshot.rs"]

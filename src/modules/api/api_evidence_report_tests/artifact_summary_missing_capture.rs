@@ -10,7 +10,7 @@ fn artifact_summary_explains_partial_capture() {
         "browser_trace_reason": "No Playwright trace was produced because browser tracing tools never ran."
     });
 
-    let summary = artifact_summary(&artifacts, Some(&failure));
+    let summary = artifact_summary(&artifacts, Some(&failure), true);
 
     let playwright = summary
         .iter()

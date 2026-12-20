@@ -1,5 +1,11 @@
 # api
 
+## Unreleased
+
+### Patch Changes
+
+- Show the Playwright trace and screenshot evidence slots as `not_applicable` for flows without browser steps.
+
 ## 0.1.7
 
 ### Patch Changes

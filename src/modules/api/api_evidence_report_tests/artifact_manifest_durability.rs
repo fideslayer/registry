@@ -10,7 +10,7 @@ fn artifact_manifest_adds_durable_object_refs_and_blocks_missing_required_report
 
     let manifest = artifact_manifest(&stored, &artifacts, None);
 
-    let summary = artifact_summary(&artifacts, None);
+    let summary = artifact_summary(&artifacts, None, true);
     assert_eq!(
         artifact_status(&manifest, &summary),
         EvidenceArtifactStatus::Blocked

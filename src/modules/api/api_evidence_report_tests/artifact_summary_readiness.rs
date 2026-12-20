@@ -9,7 +9,7 @@ fn artifact_summary_marks_default_artifacts_ready() {
         serde_json::json!({ "kind": "screenshot", "name": "home", "url": "/artifacts/run/screenshots/home.png" }),
     ];
 
-    let summary = artifact_summary(&artifacts, None);
+    let summary = artifact_summary(&artifacts, None, true);
 
     assert!(summary
         .iter()

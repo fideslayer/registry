@@ -45,7 +45,7 @@ fn run_progress_projects_goal_language_phases_for_running_run() {
     let artifacts = vec![
         serde_json::json!({ "kind": "trace", "name": "full-trace", "url": "/artifacts/run/full-trace.jsonl" }),
     ];
-    let summary = artifact_summary(&artifacts, None);
+    let summary = artifact_summary(&artifacts, None, true);
     let timeline = run_timeline(
         &stored.run,
         &["agent selected checkout path".to_string()],
