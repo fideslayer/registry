@@ -4613,6 +4613,7 @@
           "screenshot",
           "build_log",
           "test_summary",
+          "http_exchange",
           "text"
         ]
       },
