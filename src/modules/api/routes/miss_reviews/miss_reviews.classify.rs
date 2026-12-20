@@ -33,7 +33,7 @@ pub(super) fn classify(kind: ChangeKind, facts: &Facts<'_>) -> Option<MissCause>
     if area.decision != PlanDecision::Covered || area.flow_id.is_none() {
         return Some(MissCause::NoFlow);
     }
-    Some(if !facts.has_evidence {
+    Some(if !facts.has_evidence || facts.strength == Some("none") {
         MissCause::ReviewerPassedWithoutEvidence
     } else if facts.strength == Some("weaker") {
         MissCause::WeakEvidence
