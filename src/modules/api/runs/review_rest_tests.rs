@@ -124,6 +124,10 @@ fn a_run_with_passed_steps_and_no_evidence_cannot_be_reviewed_pass() {
     let (state, recorded) = review_pass_with(Some("none"), "none");
     let error = recorded.expect_err("pass refused");
     assert!(error.contains("no evidence"), "{error}");
-    let run = state.with_db(|db| load_run(db, "run-1")).expect("load").expect("run").run;
+    let run = state
+        .with_db(|db| load_run(db, "run-1"))
+        .expect("load")
+        .expect("run")
+        .run;
     assert_eq!(run.reviewer_kind, None);
 }
