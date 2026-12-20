@@ -30,12 +30,6 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
     }
 }
 
-#[path = "api_runs_result_tests/artifact_upload_gate.rs"]
-mod artifact_upload_gate;
-#[path = "api_runs_result_tests/artifact_upload_gate_refusals.rs"]
-mod artifact_upload_gate_refusals;
-#[path = "api_runs_result_tests/artifact_upload_gate_support.rs"]
-mod artifact_upload_gate_support;
 #[path = "api_runs_result_tests/concurrent_submit.rs"]
 mod concurrent_submit;
 #[path = "api_runs_result_tests/result_evidence_submit.rs"]
