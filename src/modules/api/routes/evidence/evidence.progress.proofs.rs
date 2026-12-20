@@ -22,7 +22,10 @@ pub(crate) fn latest_timeline_label(timeline: &[RunTimelineEvent]) -> Option<Str
 pub(crate) fn evidence_proof(summary: &[EvidenceArtifactSummary]) -> Option<String> {
     let review_items = summary
         .iter()
-        .filter(|item| item.requirement != ArtifactRequirementLevel::Optional)
+        .filter(|item| {
+            item.requirement != ArtifactRequirementLevel::Optional
+                && item.status != EvidenceArtifactStatus::NotApplicable
+        })
         .collect::<Vec<_>>();
     let ready = review_items
         .iter()
