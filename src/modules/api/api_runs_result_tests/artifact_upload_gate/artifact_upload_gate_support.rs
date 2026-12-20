@@ -10,7 +10,7 @@ pub(super) struct ArtifactsDirGuard(std::path::PathBuf);
 
 impl Drop for ArtifactsDirGuard {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        std::fs::remove_dir_all(&self.0).expect("artifacts folder removed");
     }
 }
 
