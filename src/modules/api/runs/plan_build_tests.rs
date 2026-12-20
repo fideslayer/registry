@@ -50,3 +50,9 @@ fn bad_plans_are_rejected() {
         assert!(matches!(build(areas), Err(ApiError::BadRequest(_))));
     }
 }
+
+#[test]
+fn blank_file_name_is_rejected() {
+    let error = build(vec![area(ChangeKind::Code, &["  "], None)]).expect_err("blank file");
+    assert!(matches!(error, ApiError::BadRequest(text) if text.contains("blank")));
+}

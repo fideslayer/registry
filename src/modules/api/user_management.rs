@@ -50,6 +50,11 @@ pub(crate) async fn authenticated_principal(
     settings: &UserManagementSettings,
 ) -> Result<AuthenticatedPrincipal, ApiError> {
     settings.validate_for_startup()?;
+    if let Some(principal) =
+        super::scoped_registry_token::scoped_principal(headers, client, settings).await?
+    {
+        return Ok(principal);
+    }
     let token = bearer_token(headers)?;
     let mut trace_headers = HeaderMap::new();
     crate::telemetry::inject_current_context(&mut trace_headers);

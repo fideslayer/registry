@@ -25,6 +25,27 @@ pub(super) async fn authorize_system_action(
     let Some(workspace_id) = workspace_id else {
         return Ok(denied());
     };
+    match super::super::verified_workspace_token(headers, &state.client, &workspace_id).await? {
+        Some(super::super::TokenWorkspace::InWorkspace(subject)) => {
+            let allow = gateway_authorized_workspace_action(
+                state,
+                &subject,
+                &workspace_id,
+                action_name(action),
+            )
+            .await?;
+            return Ok(Authorization {
+                allow,
+                origin: WriteOrigin::scoped_token(),
+                subject,
+            });
+        }
+        Some(super::super::TokenWorkspace::OtherWorkspace) => {
+            tracing::debug!("scoped registry token is for another workspace; the item is hidden");
+            return Ok(denied());
+        }
+        None => {}
+    }
     if !headers.contains_key(axum::http::header::AUTHORIZATION) {
         let principal = verified_gateway_principal(state, headers)?;
         if principal.workspace_id != workspace_id {

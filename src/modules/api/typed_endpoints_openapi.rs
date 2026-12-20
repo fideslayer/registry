@@ -1,7 +1,15 @@
+use capabilities_manifest::Capabilities;
+
+/// Capabilities this API declares in its `OpenAPI` document.
+/// `scoped-token`: the registry accepts the Auth Service scoped registry token, which has no endpoint of its own.
+static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
+
 /// Aggregate Utoipa document for every typed product endpoint.
 #[derive(utoipa::OpenApi)]
 #[openapi(paths(
     artifacts_route::artifact,
+    artifacts_route::create_signed_url,
+    artifacts_route::signed_artifact,
     client_auth_diagnostics::ingest_client_auth_diagnostic,
     client_auth_diagnostics::attribution::ingest_attributed_client_auth_diagnostic,
     crate::modules::api::routes::openapi::openapi_json,
@@ -76,6 +84,7 @@
     workspaces_route::list_workspaces,
     workspaces_writes::create_workspace,
     workspaces_route::get_workspace,
+    workspaces_route::delete_workspace_data,
     workspaces_writes::update_workspace,
     workspaces_writes::archive_workspace,
     workspaces_route::list_workspace_memberships,
@@ -90,7 +99,8 @@
     CoverageItem, DraftAreaFlowRequest, EvidenceRequirement, PlanAreaInput,
     PlanAreaNotApplicableRequest, RunPlan, SetRunPlanRequest,
     miss_types::CreateMissReviewRequest, miss_types::MissReport,
-)))]
+    artifacts_route::SignedArtifactUrl,
+)), modifiers(&CAPABILITIES))]
 pub(crate) struct TypedEndpointsOpenApi;
 
 include!("api.exports.rs");

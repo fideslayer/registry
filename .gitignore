@@ -7,3 +7,4 @@ target/
 !.env.example
 *.sqlite3
 artifacts/
+!src/modules/api/routes/artifacts/

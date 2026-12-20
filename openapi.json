@@ -2584,6 +2584,36 @@
           }
         }
       },
+      "delete": {
+        "tags": [
+          "workspaces_route"
+        ],
+        "summary": "Deletes every Registry row of one Workspace: Systems, Flows, Runs, Reports, memberships and settings.",
+        "description": "The bearer must be a scoped registry token issued for the same Workspace, and its holder must hold\nthe `delete` action there, which Auth Service decides from the persisted membership. So a viewer's\nor a removed member's token is refused, and Auth Service must call this before it removes the\nWorkspace and its memberships. A Workspace with no rows returns `204` too, so a retry is safe.\nFiles in the artifacts directory are not rows and stay.",
+        "operationId": "delete_workspace_data",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Every row of the Workspace is deleted, or none was left"
+          },
+          "401": {
+            "description": "The bearer is not a scoped registry token for this Workspace"
+          },
+          "403": {
+            "description": "Auth Service does not allow the token holder to delete the Workspace"
+          }
+        }
+      },
       "patch": {
         "tags": [
           "workspaces_writes"
@@ -2657,6 +2687,105 @@
           },
           "409": {
             "description": "Archiving would remove the caller's last active workspace"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}": {
+      "get": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Serves one artifact to a holder of a valid signed link. The link is the credential.",
+        "operationId": "signed_artifact",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "exp",
+            "in": "query",
+            "description": "Expiry in Unix seconds",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "description": "Hex HMAC-SHA256 signature",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artifact bytes"
+          },
+          "403": {
+            "description": "Bad, expired or foreign signature"
+          }
+        }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/artifacts/{artifact}/signed-url": {
+      "post": {
+        "tags": [
+          "artifacts_route"
+        ],
+        "summary": "Issues a short-lived link to one artifact recorded in a workspace the caller can view.",
+        "operationId": "create_signed_url",
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "description": "Workspace identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "artifact",
+            "in": "path",
+            "description": "Percent-encoded recorded artifact path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed link valid for five minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedArtifactUrl"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed, or the artifact is not recorded in this workspace"
           }
         }
       }
@@ -2866,7 +2995,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Adds a persisted Workspace membership through the private Auth Service boundary.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -2880,10 +3009,15 @@
           }
         ],
         "requestBody": {
+          "description": "Invite by email (`{\"email\", \"role\"}`) or add an existing user (`{\"user_id\", \"role\"}`).",
           "content": {
             "application/json": {
               "schema": {
                 "type": "object"
+              },
+              "example": {
+                "email": "teammate@example.com",
+                "role": "member"
               }
             }
           },
@@ -3867,7 +4001,7 @@
               "string",
               "null"
             ],
-            "description": "`strong`, `standard` or `weaker`; null without a Run."
+            "description": "`strong`, `standard`, `weaker` or `none` (a passed step with no evidence); null without a Run."
           },
           "files": {
             "type": "array",
@@ -4427,7 +4561,8 @@
           "ready",
           "warning",
           "blocked",
-          "missing"
+          "missing",
+          "not_applicable"
         ]
       },
       "EvidenceArtifactSummary": {
@@ -4479,6 +4614,7 @@
           "screenshot",
           "build_log",
           "test_summary",
+          "http_exchange",
           "text"
         ]
       },
@@ -6404,6 +6540,26 @@
           }
         }
       },
+      "SignedArtifactUrl": {
+        "type": "object",
+        "description": "A signed link to one artifact, valid until `expires_at`.",
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix time in seconds after which the link returns 403.",
+            "minimum": 0
+          },
+          "url": {
+            "type": "string",
+            "description": "Path and query of the link, relative to the registry origin."
+          }
+        }
+      },
       "StartRunSuiteRequest": {
         "type": "object",
         "description": "Request body for the unified manual run trigger endpoint.",
@@ -7624,7 +7780,7 @@
           },
           "credential_type": {
             "type": "string",
-            "description": "`session`, `mcp_oauth`, `api_token`, or `unknown`."
+            "description": "`session`, `mcp_oauth`, `api_token`, `scoped_token`, or `unknown`."
           }
         }
       }
@@ -7635,5 +7791,8 @@
         "scheme": "bearer"
       }
     }
-  }
+  },
+  "x-capabilities": [
+    "scoped-token"
+  ]
 }

@@ -14,6 +14,9 @@ mod runs_lifecycle_creation;
 /// Checks step evidence against Flow requirements and grades it.
 #[path = "runs.evidence_check.rs"]
 pub(crate) mod evidence_check;
+/// Enforces the evidence rule a user applied from a miss review.
+#[path = "runs.evidence_rule.rs"]
+pub(crate) mod evidence_rule;
 /// Provides local-agent execution handoff operations.
 #[path = "run_lifecycle/runs.lifecycle.execution.rs"]
 mod runs_lifecycle_execution;
@@ -23,6 +26,9 @@ mod runs_lifecycle_persistence;
 /// Provides local-agent result submission operations.
 #[path = "run_result_review/runs.lifecycle.result.rs"]
 mod runs_lifecycle_result;
+/// Stores files that a `local_agent` uploads as evidence for its Run.
+#[path = "run_artifact_upload/runs.artifact_upload.controller.rs"]
+pub(crate) mod artifact_upload_controller;
 /// Provides lifecycle review operations.
 #[path = "run_result_review/runs.lifecycle.review.rs"]
 mod runs_lifecycle_review;

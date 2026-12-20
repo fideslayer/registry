@@ -2,6 +2,8 @@ use serde_json::{json, Value};
 
 #[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
+#[path = "pr_validations_carry/user_parity_tests.rs"]
+mod carry_user_parity_tests;
 #[path = "pr_validations_policy/coverage_tests.rs"]
 mod coverage_tests;
 #[path = "pr_validations_policy/enforcement_tests.rs"]
@@ -28,10 +30,14 @@ mod keep_approval_tests;
 mod pr_republish_tests;
 #[path = "pr_validations_scenarios/pull_request_tests.rs"]
 mod pull_request_tests;
+#[path = "pr_validations_github/run_publish_failure_tests.rs"]
+mod run_publish_failure_tests;
 #[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
 #[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
+#[path = "pr_validations_github/webhook_publish_failure_tests.rs"]
+mod webhook_publish_failure_tests;
 
 #[path = "pr_validations_scenarios/not_found_tests.rs"]
 /// Verifies a linked System whose row is gone answers 404.

@@ -31,9 +31,11 @@ pub(crate) enum FailureKind {
     Lookup,
     /// The blocking task that reads the database panicked or was cancelled.
     Task,
+    /// The App JWT could not be signed, so no GitHub call ran.
+    Sign,
     /// The App token or the GitHub check run call failed.
     Post,
-    /// The whole publish, lock wait included, did not finish in time.
+    /// The publish did not finish in time. The wait for the post lock counts, for both publishers.
     Timeout,
 }
 
@@ -50,12 +52,29 @@ where
     }
 }
 
+/// Runs `work` for at most `limit`. A timeout becomes a `Timeout` failure.
+pub(crate) async fn within_limit<F>(
+    limit: std::time::Duration,
+    work: F,
+) -> Result<(), (FailureKind, String)>
+where
+    F: std::future::Future<Output = Result<(), (FailureKind, String)>>,
+{
+    tokio::time::timeout(limit, work).await.unwrap_or_else(|_| {
+        Err((
+            FailureKind::Timeout,
+            format!("timed out after {} seconds", limit.as_secs()),
+        ))
+    })
+}
+
 /// Marks a publish span as an error and logs the failure under a message of its kind.
 pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
     span.record("otel.status_code", "ERROR");
     let message = match kind {
         FailureKind::Lookup => "GitHub App check database lookup failed",
         FailureKind::Task => "GitHub App check lookup task panicked or was cancelled",
+        FailureKind::Sign => "GitHub App JWT signing failed",
         FailureKind::Post => "GitHub App check run post failed",
         FailureKind::Timeout => "GitHub App check run publish timed out",
     };
@@ -65,3 +84,7 @@ pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
 #[cfg(test)]
 #[path = "routes.github_app_check_span_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "routes.github_app_check_span_log_tests.rs"]
+mod log_tests;

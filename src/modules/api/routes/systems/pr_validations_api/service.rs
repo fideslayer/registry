@@ -54,7 +54,7 @@ pub(crate) async fn lookup(
         Ok(identity) => identity,
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
         Err(ApiError::Unauthorized) => {
-            return user_lookup(state, headers, &system_id, sha).await;
+            return user_lookup(state, headers, &system_id, sha, app).await;
         }
         Err(error) => return Err(error),
     };

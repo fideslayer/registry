@@ -45,4 +45,4 @@ pub(crate) use run_system_scope::{load_runs_with_flows, run_belongs_to_viewable_
 pub(crate) use system_action_policy::{can_view_system, require_system_action, require_system_action_origin};
 pub(crate) use system_identifiers::{normalized_system_id, required_flow_system_id};
 pub(crate) use gateway_service_authorization::verified_gateway_principal;
-pub(crate) use workspace_membership::require_workspace_membership;
+pub(crate) use workspace_membership::{require_scoped_workspace_action, require_workspace_membership};

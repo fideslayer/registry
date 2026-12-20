@@ -19,4 +19,8 @@ pub(super) fn merge_typed_endpoint_openapi(document: &mut Value, typed: OpenApi)
         .as_object_mut()
         .expect("OpenAPI schemas should be an object");
     target_schemas.extend(schemas.clone());
+    let capabilities = typed["x-capabilities"]
+        .as_array()
+        .expect("Utoipa typed endpoint capabilities should be an array");
+    document["x-capabilities"] = Value::Array(capabilities.clone());
 }

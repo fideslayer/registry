@@ -6,6 +6,13 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
+#[path = "api_error/db_response.rs"]
+/// The plain database error text and the server-side log of the driver error.
+mod db_response;
+#[cfg(test)]
+#[path = "api_error/db_response_tests.rs"]
+mod db_response_tests;
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -27,6 +34,9 @@ pub enum ApiError {
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
+    #[error("payload too large: {0}")]
+    /// Payload-too-large state for this API enum.
+    PayloadTooLarge(String),
     #[error("unprocessable: {0}")]
     /// Rejected-value state for this API enum.
     UnprocessableEntity(String),
@@ -66,6 +76,7 @@ impl IntoResponse for ApiError {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -73,12 +84,11 @@ impl IntoResponse for ApiError {
             | Self::Migration(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
-        (
-            status,
-            Json(ErrorResponse {
-                error: self.to_string(),
-            }),
-        )
+        let error = match &self {
+            Self::Db(error) => db_response::plain_message(error),
+            _ => self.to_string(),
+        };
+        (status, Json(ErrorResponse { error }))
             .into_response()
     }
 }

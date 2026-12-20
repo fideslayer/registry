@@ -81,3 +81,33 @@ fn pass_review_without_a_saved_plan_is_rejected_but_block_is_allowed() {
     save_test_plan(&state);
     review_run_state(&state, "run-1", ReviewDecision::Exception, None).expect("plan present");
 }
+
+#[test]
+fn exception_review_without_a_saved_plan_is_rejected() {
+    let state = seeded_state("fideslayer-plan-gate-exception");
+    let error = review_run_state(&state, "run-1", ReviewDecision::Exception, None)
+        .expect_err("no plan, no exception");
+    assert!(matches!(error, ApiError::Conflict(_)));
+}
+
+/// The MCP tool `record_review_decision` goes through the same plan gate as REST review.
+#[test]
+fn mcp_review_without_a_saved_plan_is_refused() {
+    let state = seeded_state("fideslayer-plan-gate-mcp");
+    let call = |decision: &str| {
+        let args = serde_json::json!({"run_id": "run-1", "decision": decision});
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("runtime")
+            .block_on(crate::modules::api::service::mcp_tool_call(
+                &state,
+                "record_review_decision",
+                &args,
+                None,
+            ))
+    };
+    assert!(call("pass").is_err());
+    assert!(call("exception").is_err());
+    assert!(call("block").is_ok());
+}

@@ -11,6 +11,10 @@ pub(super) fn user_routes() -> Router {
     Router::new()
         .route("/v1/verify", post(verify_user))
         .route("/v1/workspace-roles", post(workspace_roles))
+        .route(
+            "/v1/service/workspace-actions/check",
+            post(workspace_action_check),
+        )
         .route("/v1/workspaces/{workspace_id}", get(workspace_view))
 }
 
@@ -68,4 +72,18 @@ async fn workspace_view(headers: HeaderMap) -> Result<Json<Value>, StatusCode> {
         }
         _ => Err(StatusCode::UNAUTHORIZED),
     }
+}
+
+/// Answers the persisted action check: only `auth0|owner` may do any action, like the real owner role.
+async fn workspace_action_check(
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> Result<Json<Value>, StatusCode> {
+    let key = headers
+        .get("x-auth-service-key")
+        .and_then(|value| value.to_str().ok());
+    if key != Some("registry-secret") {
+        return Err(StatusCode::UNAUTHORIZED);
+    }
+    Ok(Json(json!({"allow": body["subject_id"] == "auth0|owner"})))
 }

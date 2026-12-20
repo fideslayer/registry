@@ -88,18 +88,19 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.22"
-jiff = "0.2"
-jsonwebtoken = "9"
+capabilities-manifest = "0.1"
+jiff = "1.1"
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 hex = "0.4.3"
 # cspell:ignore hmac
 hmac = "0.13.0"
 # Typed GitHub webhook events. Pinned to a release at least two weeks old.
 octocrab = { version = "=0.54.9", default-features = false }
-opentelemetry = "0.32"
-opentelemetry-http = "0.32"
-opentelemetry-otlp = { version = "0.32", default-features = false, features = ["trace", "logs", "metrics", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
-opentelemetry_sdk = { version = "0.32", features = ["rt-tokio", "logs", "metrics"] }
-opentelemetry-appender-tracing = "0.32"
+opentelemetry = "0.33"
+opentelemetry-http = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["trace", "logs", "metrics", "http-proto", "reqwest-blocking-client", "reqwest-rustls"] }
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio", "logs", "metrics"] }
+opentelemetry-appender-tracing = "0.33"
 percent-encoding = "2"
 postgres = { version = "0.19", features = ["with-uuid-1"] }
 refinery = { version = "0.9.2", features = ["postgres"] }
@@ -115,10 +116,10 @@ semver = { version = "1", features = ["serde"] }
 sha2 = "0.11.0"
 subtle = "2.6.1"
 thiserror = "2"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "process"] }
-tower-http = { version = "0.6", features = ["trace", "cors"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "process", "sync"] }
+tower-http = { version = "0.6", features = ["trace", "cors", "set-header"] }
 tracing = "0.1"
-tracing-opentelemetry = "0.33"
+tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
@@ -127,5 +128,7 @@ merman-core = "0.8.0-alpha.5"
 
 [dev-dependencies]
 libc = "0.2"
-opentelemetry_sdk = { version = "0.32", features = ["testing"] }
+opentelemetry_sdk = { version = "0.33", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
+temp-env = { version = "0.3", features = ["async_closure"] }
+ring = "0.17"
