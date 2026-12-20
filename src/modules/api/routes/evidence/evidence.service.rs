@@ -10,7 +10,9 @@ use super::{
     Evidence, EvidenceManager,
 };
 use crate::modules::api::service::{
-    evidence_adapter_status::adapter_status_snapshot, runs_status::refresh_running_run,
+    evidence_adapter_status::adapter_status_snapshot,
+    runs_lifecycle_service::artifact_upload_controller::lookup::load_run_artifacts,
+    runs_status::refresh_running_run,
 };
 
 /// Refreshes a run, authorizes evidence access, and builds its evidence bundle.
@@ -22,12 +24,12 @@ pub(crate) async fn evidence_bundle(
     if let Err(err) = refresh_running_run(state).await {
         eprintln!("failed to refresh running run: {err}");
     }
-    let (stored, all_runs) = state.with_db(|db| {
+    let (stored, all_runs, uploads) = state.with_db(|db| {
         let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
         let all_runs = load_runs(db)?;
-        Ok((stored, all_runs))
+        let uploads = load_run_artifacts(db, run_id)?;
+        Ok((stored, all_runs, uploads))
     })?;
-
     let logs = stored
         .manager_current
         .as_ref()
@@ -39,10 +41,11 @@ pub(crate) async fn evidence_bundle(
                 .and_then(|value| extract_logs(value.get("container")?))
         })
         .unwrap_or_default();
-    let artifacts = extract_artifacts(
+    let mut artifacts = extract_artifacts(
         stored.manager_current.as_ref(),
         stored.manager_last_result.as_ref(),
     );
+    artifacts.extend(uploads);
     let failure = stored
         .manager_last_result
         .as_ref()

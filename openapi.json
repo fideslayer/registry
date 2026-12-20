@@ -1038,6 +1038,57 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/artifacts": {
+      "post": {
+        "tags": [
+          "runs_lifecycle_service::artifact_upload_controller"
+        ],
+        "summary": "Stores one file as evidence of a ready `local_agent` Run, before its result is submitted.",
+        "operationId": "upload_run_artifact",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRunArtifactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stored run artifact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedRunArtifact"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Run is not a ready local_agent Run, or the file is not allowed"
+          },
+          "409": {
+            "description": "Run already has a result"
+          },
+          "413": {
+            "description": "File is larger than the upload limit"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/evidence": {
       "get": {
         "tags": [
@@ -7162,6 +7213,68 @@
               "null"
             ],
             "description": "PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value."
+          }
+        }
+      },
+      "UploadRunArtifactRequest": {
+        "type": "object",
+        "description": "Request body for uploading one file as evidence of a `local_agent` Run.",
+        "required": [
+          "kind",
+          "name",
+          "content_type",
+          "data_base64"
+        ],
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "description": "MIME type: `image/png`, `image/jpeg`, `text/plain` or `application/json`."
+          },
+          "data_base64": {
+            "type": "string",
+            "description": "Standard base64 encoding of the file bytes."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Evidence kind: `screenshot`, `build_log` or `test_summary`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Label shown with the file. It never chooses the stored path."
+          }
+        }
+      },
+      "UploadedRunArtifact": {
+        "type": "object",
+        "description": "One file stored as evidence for a Run.",
+        "required": [
+          "kind",
+          "name",
+          "content_type",
+          "url",
+          "size_bytes"
+        ],
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "description": "MIME type of the stored bytes."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Evidence kind of the file."
+          },
+          "name": {
+            "type": "string",
+            "description": "Label the local agent gave the file."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Stored size in bytes."
+          },
+          "url": {
+            "type": "string",
+            "description": "Path under `/artifacts/` that serves the bytes."
           }
         }
       },
