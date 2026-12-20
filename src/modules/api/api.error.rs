@@ -6,6 +6,13 @@ use axum::{
 use serde::Serialize;
 use thiserror::Error;
 
+#[path = "api_error/db_response.rs"]
+/// The plain database error text and the server-side log of the driver error.
+mod db_response;
+#[cfg(test)]
+#[path = "api_error/db_response_tests.rs"]
+mod db_response_tests;
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -73,12 +80,11 @@ impl IntoResponse for ApiError {
             | Self::Migration(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
-        (
-            status,
-            Json(ErrorResponse {
-                error: self.to_string(),
-            }),
-        )
+        let error = match &self {
+            Self::Db(error) => db_response::plain_message(error),
+            _ => self.to_string(),
+        };
+        (status, Json(ErrorResponse { error }))
             .into_response()
     }
 }
