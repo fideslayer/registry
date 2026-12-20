@@ -3,7 +3,7 @@ use crate::modules::api::service::runs_lifecycle_service::artifact_upload_contro
 
 #[test]
 fn ready_local_agent_run_stores_the_file_and_its_row() {
-    let (state, run_id) = seeded("accept", ready_local_agent());
+    let (state, run_id, _artifacts) = seeded("accept", ready_local_agent());
     let stored = upload_run_artifact_state(&state, &run_id, png_upload("home")).expect("stored");
     assert_eq!(stored.content_type, "image/png");
     assert_eq!(
@@ -21,7 +21,7 @@ fn ready_local_agent_run_stores_the_file_and_its_row() {
 
 #[test]
 fn client_label_never_shapes_the_stored_path() {
-    let (state, run_id) = seeded("label", ready_local_agent());
+    let (state, run_id, _artifacts) = seeded("label", ready_local_agent());
     let stored =
         upload_run_artifact_state(&state, &run_id, png_upload("../../escape")).expect("stored");
     assert_eq!(stored.name, "../../escape");

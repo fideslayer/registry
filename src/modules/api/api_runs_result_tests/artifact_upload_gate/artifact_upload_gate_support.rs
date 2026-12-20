@@ -5,13 +5,24 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 /// PNG signature bytes used as a small valid upload.
 pub(super) const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 
+/// Removes the per-test artifacts folder when the test ends.
+pub(super) struct ArtifactsDirGuard(std::path::PathBuf);
+
+impl Drop for ArtifactsDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// Seeds one Flow and Run in a fresh database and returns the state with the Run id.
-pub(super) fn seeded(name: &str, mut run: Run) -> (AppState, String) {
+/// Keep the returned guard alive for the whole test so the artifacts folder is removed after it.
+pub(super) fn seeded(name: &str, mut run: Run) -> (AppState, String, ArtifactsDirGuard) {
+    let artifacts_dir =
+        std::env::temp_dir().join(format!("run-artifact-gate-{}-{name}", std::process::id()));
     let state = AppState::new(Settings {
         bind_addr: "127.0.0.1:0".to_string(),
         database_url: test_database_url(),
-        artifacts_dir: std::env::temp_dir()
-            .join(format!("run-artifact-gate-{}-{name}", std::process::id())),
+        artifacts_dir: artifacts_dir.clone(),
         manager_base_url: "http://127.0.0.1:5790".to_string(),
         api_base_url: "http://127.0.0.1:8787".to_string(),
         langsmith_api_key: None,
@@ -59,7 +70,7 @@ pub(super) fn seeded(name: &str, mut run: Run) -> (AppState, String) {
             )
         })
         .expect("seed");
-    (state, run_id)
+    (state, run_id, ArtifactsDirGuard(artifacts_dir))
 }
 
 pub(super) fn png_upload(name: &str) -> UploadRunArtifactRequest {
