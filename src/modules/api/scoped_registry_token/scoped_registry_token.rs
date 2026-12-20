@@ -117,13 +117,57 @@ pub(crate) async fn verified_subject(
     subject_in_workspace(claims, workspace_id).map(Some)
 }
 
+/// Rejects a request whose bearer is a scoped registry token that fails verification.
+///
+/// Checks the signature, audience and expiry once. Returns `Ok(())` for a valid scoped token and for a
+/// bearer that is not a scoped token, which keeps its own authentication path.
+pub(crate) async fn reject_invalid_scoped_token(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+) -> Result<(), ApiError> {
+    verified_claims(headers, client).await.map(|_claims| ())
+}
+
+/// Outcome of checking a verified scoped token against one Workspace.
+pub(crate) enum TokenWorkspace {
+    /// The token was issued for the Workspace; carries the token subject.
+    InWorkspace(String),
+    /// The token is valid but was issued for another Workspace.
+    OtherWorkspace,
+}
+
+/// Returns the verified scoped token of `headers` as a [`TokenWorkspace`] for `workspace_id`.
+///
+/// A token of another Workspace is a normal answer here, not an error. Bad signatures, audiences
+/// and expiry still fail with `Unauthorized`. Returns `Ok(None)` for other bearer tokens.
+pub(crate) async fn verified_workspace_token(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+    workspace_id: &str,
+) -> Result<Option<TokenWorkspace>, ApiError> {
+    let Some(claims) = verified_claims(headers, client).await? else {
+        return Ok(None);
+    };
+    Ok(Some(token_workspace(claims, workspace_id)))
+}
+
+/// Tells whether `claims` were issued for `workspace_id`, and returns the subject when they were.
+fn token_workspace(claims: ScopedClaims, workspace_id: &str) -> TokenWorkspace {
+    if claims.workspace_id != workspace_id {
+        return TokenWorkspace::OtherWorkspace;
+    }
+    TokenWorkspace::InWorkspace(claims.sub)
+}
+
 /// Returns the subject of `claims` when the token was issued for `workspace_id`.
 fn subject_in_workspace(claims: ScopedClaims, workspace_id: &str) -> Result<String, ApiError> {
-    if claims.workspace_id != workspace_id {
-        tracing::warn!("scoped registry token is for another workspace");
-        return Err(ApiError::Unauthorized);
+    match token_workspace(claims, workspace_id) {
+        TokenWorkspace::InWorkspace(subject) => Ok(subject),
+        TokenWorkspace::OtherWorkspace => {
+            tracing::warn!("scoped registry token is for another workspace");
+            Err(ApiError::Unauthorized)
+        }
     }
-    Ok(claims.sub)
 }
 
 /// Builds the principal of a valid scoped registry token, limited to the token's workspace.
@@ -375,6 +419,20 @@ fn key_for_kid(keys: &BTreeMap<String, String>, kid: &str) -> Option<String> {
 /// Locks the JWKS cache, ignoring poisoning because the cache holds no invariant.
 fn lock_cache() -> MutexGuard<'static, Option<KeyCache>> {
     KEY_CACHE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Serializes the tests that set the scoped token environment or use `KEY_CACHE`, and clears the cache
+/// for each. `cargo test` runs every test in one process, so they share both; nextest runs each test
+/// in its own process, which hides that. Hold the returned guard for the whole test.
+#[cfg(test)]
+pub(crate) async fn process_state_guard() -> tokio::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    let guard = LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
+    *lock_cache() = None;
+    guard
 }
 
 #[cfg(test)]

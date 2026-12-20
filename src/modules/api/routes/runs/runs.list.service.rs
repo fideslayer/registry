@@ -19,6 +19,7 @@ pub(crate) async fn list_visible_runs(
     system_id: Option<&str>,
     flow_id: Option<&str>,
 ) -> Result<Vec<Run>, ApiError> {
+    crate::modules::api::service::reject_invalid_scoped_token(headers, &state.client).await?;
     if let Err(err) = refresh_running_run(state).await {
         eprintln!("failed to refresh running run: {err}");
     }

@@ -170,7 +170,7 @@ async fn serve_jwks(pkcs8: &[u8]) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("jwks listener");
     let address = listener.local_addr().expect("jwks address");
     tokio::spawn(async move { axum::serve(listener, router).await.expect("jwks") });
-    // Each test runs in its own process under nextest, so these settings reach no other test.
+    // Callers hold `process_state_guard()`, so these settings reach no other test under cargo test or nextest.
     std::env::set_var("REGISTRY_TOKEN_ISSUER", ISSUER);
     std::env::set_var("REGISTRY_SCOPED_TOKEN_JWKS_URL", format!("http://{address}/jwks.json"));
     std::env::set_var("API_BASE_URL", "http://127.0.0.1:8787");
@@ -179,6 +179,7 @@ async fn serve_jwks(pkcs8: &[u8]) {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_scoped_token_deletes_only_when_auth_service_allows_the_delete_action() {
     use ring::rand::SystemRandom;
+    let _guard = crate::modules::api::service::scoped_registry_token::process_state_guard().await;
     let pkcs8 = ring::signature::Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).expect("key").as_ref().to_vec();
     serve_jwks(&pkcs8).await;
     let (state, base) = fixture().await;

@@ -10,8 +10,8 @@ use serde_json::{json, Value};
 
 use super::{
     cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
-    record_attempt, subject_in_workspace, verify_claims, verify_token, ApiError, ScopedClaims,
-    ScopedTokenConfig,
+    process_state_guard, record_attempt, subject_in_workspace, token_workspace, verify_claims,
+    verify_token, ApiError, ScopedClaims, ScopedTokenConfig, TokenWorkspace,
 };
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
@@ -74,12 +74,6 @@ fn config() -> ScopedTokenConfig {
 /// Reports whether verification rejected the token with 401.
 fn rejected(result: &Result<super::ScopedClaims, ApiError>) -> bool {
     matches!(result, Err(ApiError::Unauthorized))
-}
-
-/// Serializes the tests that share the process-wide JWKS cache.
-fn cache_test_lock() -> &'static tokio::sync::Mutex<()> {
-    static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
-    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
 }
 
 /// Puts `key` in the JWKS cache under `KID`, as a successful fetch would.
@@ -166,6 +160,14 @@ fn subject_must_match_the_token_workspace() {
 }
 
 #[test]
+fn token_workspace_tells_own_and_other_workspaces_apart() {
+    let own = token_workspace(token_claims(WORKSPACE), WORKSPACE);
+    assert!(matches!(&own, TokenWorkspace::InWorkspace(subject) if subject == "user-1"));
+    let other = token_workspace(token_claims(WORKSPACE), "ws-2");
+    assert!(matches!(other, TokenWorkspace::OtherWorkspace));
+}
+
+#[test]
 fn principal_keeps_only_the_token_workspace_role() {
     let roles = BTreeMap::from([
         (WORKSPACE.to_string(), "owner".to_string()),
@@ -192,7 +194,7 @@ fn principal_without_a_role_in_the_token_workspace_is_refused() {
 
 #[tokio::test]
 async fn failed_fetch_does_not_extend_key_trust() {
-    let _guard = cache_test_lock().lock().await;
+    let _guard = process_state_guard().await;
     let key = test_key();
     cache_key(&key);
     let fetched_before = lock_cache().as_ref().and_then(|entry| entry.fetched_at);
