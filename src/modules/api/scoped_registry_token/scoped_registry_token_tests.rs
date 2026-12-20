@@ -10,8 +10,8 @@ use serde_json::{json, Value};
 
 use super::{
     cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
-    record_attempt, subject_in_workspace, verify_claims, verify_token, ApiError, ScopedClaims,
-    ScopedTokenConfig,
+    record_attempt, subject_in_workspace, token_workspace, verify_claims, verify_token, ApiError,
+    ScopedClaims, ScopedTokenConfig, TokenWorkspace,
 };
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
@@ -163,6 +163,14 @@ fn subject_must_match_the_token_workspace() {
     assert_eq!(subject.expect("token workspace").as_str(), "user-1");
     let other = subject_in_workspace(token_claims(WORKSPACE), "ws-2");
     assert!(matches!(other, Err(ApiError::Unauthorized)));
+}
+
+#[test]
+fn token_workspace_tells_own_and_other_workspaces_apart() {
+    let own = token_workspace(token_claims(WORKSPACE), WORKSPACE);
+    assert!(matches!(&own, TokenWorkspace::InWorkspace(subject) if subject == "user-1"));
+    let other = token_workspace(token_claims(WORKSPACE), "ws-2");
+    assert!(matches!(other, TokenWorkspace::OtherWorkspace));
 }
 
 #[test]
