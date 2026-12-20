@@ -4,6 +4,7 @@ mod read;
 /// Artifact path validation.
 #[path = "artifacts.controller.path_validation.rs"]
 mod path_validation;
+pub(crate) use path_validation::safe_relative_artifact_path;
 /// Stored runtime artifact lookup.
 #[path = "artifacts.controller.record_lookup.rs"]
 mod record_lookup;
