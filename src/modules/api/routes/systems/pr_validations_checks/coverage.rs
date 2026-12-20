@@ -20,7 +20,7 @@ fn item(area: &PlanArea, runs: &[Checked]) -> CoverageItem {
         .and_then(|flow| runs.iter().find(|(run, _)| run.flow_id == flow));
     let status = match (area.decision, found) {
         (PlanDecision::NotApplicable, _) => CoverageStatus::NotApplicable,
-        (_, Some((run, Verdict::Approved))) if run.evidence_strength.as_deref() != Some("weaker") => {
+        (_, Some((run, Verdict::Approved))) if !matches!(run.evidence_strength.as_deref(), Some("weaker" | "none")) => {
             CoverageStatus::Checked
         }
         (_, Some((_, Verdict::Failed | Verdict::Rejected))) => CoverageStatus::Failed,

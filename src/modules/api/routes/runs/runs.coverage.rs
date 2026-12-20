@@ -37,6 +37,6 @@ pub struct CoverageItem {
     pub run_id: Option<String>,
     /// Evidence references of that Run's steps.
     pub evidence_refs: Vec<String>,
-    /// `strong`, `standard` or `weaker`; null without a Run.
+    /// `strong`, `standard`, `weaker` or `none`; null without a Run.
     pub evidence_strength: Option<String>,
 }
