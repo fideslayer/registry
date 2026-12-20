@@ -34,6 +34,9 @@ pub enum ApiError {
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
+    #[error("payload too large: {0}")]
+    /// Payload-too-large state for this API enum.
+    PayloadTooLarge(String),
     #[error("unprocessable: {0}")]
     /// Rejected-value state for this API enum.
     UnprocessableEntity(String),
@@ -73,6 +76,7 @@ impl IntoResponse for ApiError {
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)

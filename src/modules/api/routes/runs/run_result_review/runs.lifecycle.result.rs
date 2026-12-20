@@ -21,11 +21,8 @@ pub(crate) async fn submit_run_result(
     Ok(run)
 }
 
-/// Validates a submitted result and applies it to a ready `local_agent` Run.
-pub(crate) fn apply_run_result(
-    run: &mut Run,
-    request: SubmitRunResultRequest,
-) -> Result<(), ApiError> {
+/// Refuses a Run that already has a result, and a Run that is not a ready `local_agent` Run.
+pub(crate) fn ensure_open_local_agent_run(run: &Run) -> Result<(), ApiError> {
     if run.steps.is_some() {
         return Err(ApiError::Conflict(
             "this Run already has a result".to_string(),
@@ -38,6 +35,15 @@ pub(crate) fn apply_run_result(
             "only a ready local_agent Run accepts a submitted result".to_string(),
         ));
     }
+    Ok(())
+}
+
+/// Validates a submitted result and applies it to a ready `local_agent` Run.
+pub(crate) fn apply_run_result(
+    run: &mut Run,
+    request: SubmitRunResultRequest,
+) -> Result<(), ApiError> {
+    ensure_open_local_agent_run(run)?;
     if request.steps.is_empty() {
         return Err(ApiError::BadRequest(
             "a result needs at least one step".to_string(),
