@@ -2,4 +2,4 @@
 "registry": patch
 ---
 
-A Run whose passed steps have no evidence now gets evidence strength `none` and cannot be reviewed pass, and API and curl steps can attach the new `http_exchange` evidence kind.
+A Run whose passed steps have no evidence now gets evidence strength `none`, cannot be reviewed pass and does not count as checked. A step note still counts as `text` evidence.

@@ -62,7 +62,12 @@ fn strength_needs_a_reference_for_a_declared_non_text_kind() {
 }
 
 #[test]
-fn http_exchange_counts_as_strong_evidence() {
-    let call = || step("api", &["req-1"], &[EvidenceKind::HttpExchange]);
-    assert_eq!(strength(&[call(), call()]), "strong");
+fn note_only_step_meets_a_text_requirement_and_is_not_none() {
+    let mut noted = step("say", &[], &[]);
+    noted.note = Some("done".to_string());
+    assert!(check_requirements(std::slice::from_ref(&noted), &[need("say", EvidenceKind::Text)]).is_ok());
+    assert_eq!(strength(&[noted]), "weaker");
+    let mut blank = step("say", &[], &[]);
+    blank.note = Some("  ".to_string());
+    assert_eq!(strength(&[blank]), "none");
 }

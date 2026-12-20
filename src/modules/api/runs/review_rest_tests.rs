@@ -131,3 +131,9 @@ fn a_run_with_passed_steps_and_no_evidence_cannot_be_reviewed_pass() {
         .run;
     assert_eq!(run.reviewer_kind, None);
 }
+
+#[test]
+fn a_run_with_only_a_note_as_evidence_can_be_reviewed_pass() {
+    let (_state, recorded) = review_pass_with(Some("weaker"), "weaker");
+    assert!(recorded.is_ok(), "{:?}", recorded.err());
+}

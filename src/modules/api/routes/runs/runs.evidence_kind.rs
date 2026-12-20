@@ -10,8 +10,6 @@ pub enum EvidenceKind {
     BuildLog,
     /// Output summary of a test run.
     TestSummary,
-    /// Request, HTTP status and response body of an API or curl step.
-    HttpExchange,
     /// A self-reported note. Weak evidence.
     Text,
 }
