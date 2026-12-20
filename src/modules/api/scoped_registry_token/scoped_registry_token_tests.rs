@@ -168,7 +168,7 @@ fn subject_must_match_the_token_workspace() {
 #[test]
 fn token_workspace_tells_own_and_other_workspaces_apart() {
     let own = token_workspace(token_claims(WORKSPACE), WORKSPACE);
-    assert!(matches!(own, TokenWorkspace::InWorkspace(ref subject) if subject == "user-1"));
+    assert!(matches!(&own, TokenWorkspace::InWorkspace(subject) if subject == "user-1"));
     let other = token_workspace(token_claims(WORKSPACE), "ws-2");
     assert!(matches!(other, TokenWorkspace::OtherWorkspace));
 }
