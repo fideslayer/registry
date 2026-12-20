@@ -152,7 +152,21 @@ mod tests {
     }
 
     #[test]
-    fn paginated_list_does_not_use_browser() {
-        assert!(!flow_uses_browser("paginated list", &[]));
+    fn flow_call_with_trailing_dot_uses_browser() {
+        assert!(flow_uses_browser("Run /login-email-otp. Then curl the api", &[]));
+    }
+
+    #[test]
+    fn instructions_without_api_signal_use_browser() {
+        assert!(flow_uses_browser("Verify checkout", &[]));
+        assert!(flow_uses_browser("Create an account", &[]));
+    }
+
+    #[test]
+    fn api_only_list_call_does_not_use_browser() {
+        assert!(!flow_uses_browser(
+            "Call the paginated list endpoint with curl",
+            &[]
+        ));
     }
 }

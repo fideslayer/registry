@@ -19,25 +19,39 @@ const BROWSER_WORDS: [&str; 12] = [
     "tab",
 ];
 
-/// Decides whether a Flow uses a browser, from its evidence requirements and instructions.
+/// Words in Flow instructions that show an API call.
+const API_WORDS: [&str; 6] = ["curl", "http", "https", "api", "endpoint", "endpoints"];
+
+/// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
+/// unless its instructions show an API call and no browser action or Flow call.
 pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequirement]) -> bool {
-    requirements
+    if requirements
         .iter()
         .any(|requirement| matches!(requirement.kind, EvidenceKind::Screenshot))
-        || instructions
-            .to_lowercase()
-            .split(|character: char| !character.is_alphanumeric())
-            .any(|word| BROWSER_WORDS.contains(&word))
-        || instructions.split_whitespace().any(is_flow_call)
+    {
+        return true;
+    }
+    let lowercase = instructions.to_lowercase();
+    let words: Vec<&str> = lowercase
+        .split(|character: char| !character.is_alphanumeric())
+        .collect();
+    let has_api_word = words.iter().any(|word| API_WORDS.contains(word));
+    let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
+    let has_flow_call = instructions.split_whitespace().any(is_flow_call);
+    !(has_api_word && !has_browser_word && !has_flow_call)
 }
 
 /// Checks whether a word calls another Flow by its `/flow-name` form.
 fn is_flow_call(word: &str) -> bool {
+    let word = word
+        .trim_matches(|character: char| matches!(character, '"' | '\'' | '`' | '(' | ')'))
+        .trim_end_matches(['.', ',', ';', ':', '!', '?'])
+        .trim_matches(|character: char| matches!(character, '"' | '\'' | '`' | '(' | ')'));
     word.strip_prefix('/').is_some_and(|name| {
         !name.is_empty()
-            && name
-                .chars()
-                .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-')
+            && name.chars().all(|character| {
+                character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-'
+            })
     })
 }
 
