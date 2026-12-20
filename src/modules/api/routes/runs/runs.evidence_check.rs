@@ -34,7 +34,8 @@ pub(crate) fn check_requirements(
 }
 
 /// Grades evidence: `strong` when every passed step declares a non-text kind and attaches at least one
-/// evidence reference, `weaker` when there is none or only text, else `standard`.
+/// evidence reference, `none` when a step passed and no step has any evidence reference, `weaker` when
+/// there is a failed step without evidence or only text, else `standard`.
 pub(crate) fn strength(steps: &[RunStepResult]) -> &'static str {
     let visual = |step: &RunStepResult| {
         !step.evidence.is_empty()
@@ -44,8 +45,11 @@ pub(crate) fn strength(steps: &[RunStepResult]) -> &'static str {
     let strong = passed.peek().is_some() && passed.all(visual);
     let has_refs = steps.iter().any(|step| !step.evidence.is_empty());
     let declared = steps.iter().any(|step| !step.evidence_kinds.is_empty());
+    let any_passed = steps.iter().any(|step| step.status == StepStatus::Passed);
     if strong {
         "strong"
+    } else if !has_refs && any_passed {
+        "none"
     } else if !has_refs || (declared && !steps.iter().any(visual)) {
         "weaker"
     } else {
