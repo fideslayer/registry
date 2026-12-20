@@ -117,13 +117,46 @@ pub(crate) async fn verified_subject(
     subject_in_workspace(claims, workspace_id).map(Some)
 }
 
+/// Outcome of checking a verified scoped token against one Workspace.
+pub(crate) enum TokenWorkspace {
+    /// The token was issued for the Workspace; carries the token subject.
+    InWorkspace(String),
+    /// The token is valid but was issued for another Workspace.
+    OtherWorkspace,
+}
+
+/// Returns the verified scoped token of `headers` as a [`TokenWorkspace`] for `workspace_id`.
+///
+/// A token of another Workspace is a normal answer here, not an error. Bad signatures, audiences
+/// and expiry still fail with `Unauthorized`. Returns `Ok(None)` for other bearer tokens.
+pub(crate) async fn verified_workspace_token(
+    headers: &HeaderMap,
+    client: &reqwest::Client,
+    workspace_id: &str,
+) -> Result<Option<TokenWorkspace>, ApiError> {
+    let Some(claims) = verified_claims(headers, client).await? else {
+        return Ok(None);
+    };
+    Ok(Some(token_workspace(claims, workspace_id)))
+}
+
+/// Tells whether `claims` were issued for `workspace_id`, and returns the subject when they were.
+fn token_workspace(claims: ScopedClaims, workspace_id: &str) -> TokenWorkspace {
+    if claims.workspace_id != workspace_id {
+        return TokenWorkspace::OtherWorkspace;
+    }
+    TokenWorkspace::InWorkspace(claims.sub)
+}
+
 /// Returns the subject of `claims` when the token was issued for `workspace_id`.
 fn subject_in_workspace(claims: ScopedClaims, workspace_id: &str) -> Result<String, ApiError> {
-    if claims.workspace_id != workspace_id {
-        tracing::warn!("scoped registry token is for another workspace");
-        return Err(ApiError::Unauthorized);
+    match token_workspace(claims, workspace_id) {
+        TokenWorkspace::InWorkspace(subject) => Ok(subject),
+        TokenWorkspace::OtherWorkspace => {
+            tracing::warn!("scoped registry token is for another workspace");
+            Err(ApiError::Unauthorized)
+        }
     }
-    Ok(claims.sub)
 }
 
 /// Builds the principal of a valid scoped registry token, limited to the token's workspace.
