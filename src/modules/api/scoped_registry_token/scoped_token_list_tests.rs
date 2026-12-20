@@ -62,7 +62,7 @@ async fn serve_jwks(pkcs8: &[u8]) {
         .expect("jwks listener");
     let address = listener.local_addr().expect("jwks address");
     tokio::spawn(async move { axum::serve(listener, router).await.expect("jwks") });
-    // Each test runs in its own process under nextest, so these settings reach no other test.
+    // Callers hold `process_state_guard()`, so these settings reach no other test under cargo test or nextest.
     std::env::set_var("REGISTRY_TOKEN_ISSUER", ISSUER);
     std::env::set_var(
         "REGISTRY_SCOPED_TOKEN_JWKS_URL",
@@ -157,6 +157,7 @@ fn seed_workspace(state: &AppState, workspace: &str) -> (String, String) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn scoped_token_lists_only_items_of_its_own_workspace() {
+    let _guard = crate::modules::api::service::scoped_registry_token::process_state_guard().await;
     let key = new_key();
     let own = format!("ws-own-{}", Uuid::new_v4().simple());
     let other = format!("ws-other-{}", Uuid::new_v4().simple());
@@ -187,6 +188,7 @@ async fn scoped_token_lists_only_items_of_its_own_workspace() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn invalid_scoped_tokens_still_fail_the_list_with_unauthorized() {
+    let _guard = crate::modules::api::service::scoped_registry_token::process_state_guard().await;
     let key = new_key();
     let own = format!("ws-own-{}", Uuid::new_v4().simple());
     let state = state_for(&own, &key).await;
@@ -222,6 +224,7 @@ async fn invalid_scoped_tokens_still_fail_the_list_with_unauthorized() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn invalid_scoped_tokens_fail_the_list_even_when_there_is_nothing_to_list() {
+    let _guard = crate::modules::api::service::scoped_registry_token::process_state_guard().await;
     let key = new_key();
     let own = format!("ws-own-{}", Uuid::new_v4().simple());
     let state = state_for(&own, &key).await;

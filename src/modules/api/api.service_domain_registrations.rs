@@ -76,7 +76,7 @@ mod token_attribute_profile;
 mod trace_types;
 #[path = "scoped_registry_token/scoped_registry_token.rs"]
 /// Verifies the scoped registry token that Auth Service issues per workspace.
-mod scoped_registry_token;
+pub(crate) mod scoped_registry_token;
 #[path = "user_management.rs"]
 /// Provides internal `user_management` behavior.
 mod user_management;
