@@ -51,7 +51,7 @@ mod runs_list_service_tests;
 mod runs_tests;
 #[path = "api_runs_visibility_tests.rs"]
 mod runs_visibility_tests;
-#[path = "api_scoped_token_list_tests.rs"]
+#[path = "scoped_registry_token/scoped_token_list_tests.rs"]
 mod scoped_token_list_tests;
 #[path = "api_settings_tests.rs"]
 mod settings_tests;

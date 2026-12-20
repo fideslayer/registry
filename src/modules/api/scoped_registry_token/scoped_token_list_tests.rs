@@ -194,13 +194,19 @@ async fn invalid_scoped_tokens_still_fail_the_list_with_unauthorized() {
     let stranger = new_key();
     let cases = [
         ("bad signature", sign(&stranger, &own, AUDIENCE, 300)),
-        ("wrong audience", sign(&key, &own, "https://other.test", 300)),
+        (
+            "wrong audience",
+            sign(&key, &own, "https://other.test", 300),
+        ),
         ("expired", sign(&key, &own, AUDIENCE, -120)),
     ];
     for (case, token) in cases {
         let headers = bearer(&token);
         let flows = list_flows(State(Arc::clone(&state)), headers.clone()).await;
-        assert!(matches!(flows, Err(ApiError::Unauthorized)), "{case}: flows");
+        assert!(
+            matches!(flows, Err(ApiError::Unauthorized)),
+            "{case}: flows"
+        );
         let runs = list_runs(
             State(Arc::clone(&state)),
             Query(ListRunsQuery {
