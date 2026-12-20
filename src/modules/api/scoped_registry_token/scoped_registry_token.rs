@@ -421,6 +421,20 @@ fn lock_cache() -> MutexGuard<'static, Option<KeyCache>> {
     KEY_CACHE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Serializes the tests that set the scoped token environment or use `KEY_CACHE`, and clears the cache
+/// for each. `cargo test` runs every test in one process, so they share both; nextest runs each test
+/// in its own process, which hides that. Hold the returned guard for the whole test.
+#[cfg(test)]
+pub(crate) async fn process_state_guard() -> tokio::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
+    let guard = LOCK
+        .get_or_init(|| tokio::sync::Mutex::new(()))
+        .lock()
+        .await;
+    *lock_cache() = None;
+    guard
+}
+
 #[cfg(test)]
 #[path = "scoped_registry_token_tests.rs"]
 mod tests;
