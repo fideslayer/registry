@@ -45,6 +45,7 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
     runs_lifecycle::stop_run,
     runs_lifecycle::review_run,
     runs_lifecycle::submit_run_result,
+    runs_lifecycle_service::artifact_upload_controller::upload_run_artifact,
     runs_lifecycle::set_run_plan,
     runs_lifecycle::draft_plan_area_flow,
     runs_lifecycle::accept_plan_area_flow,
