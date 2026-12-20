@@ -20,6 +20,7 @@ fn an_agent_may_approve_only_complete_coverage_with_evidence() {
     assert!(agent_may_approve(&plan, &run_with(Some("standard"))));
     assert!(agent_may_approve(&plan, &run_with(Some("strong"))));
     assert!(!agent_may_approve(&plan, &run_with(Some("weaker"))));
+    assert!(!agent_may_approve(&plan, &run_with(Some("none"))));
     assert!(!agent_may_approve(&plan, &run_with(None)));
     plan.areas[0].decision = PlanDecision::NotApplicable;
     assert!(agent_may_approve(&plan, &run_with(Some("standard"))));
