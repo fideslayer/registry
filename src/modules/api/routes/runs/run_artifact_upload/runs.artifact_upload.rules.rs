@@ -73,3 +73,7 @@ fn too_large() -> ApiError {
         "the file must be at most {MAX_RUN_ARTIFACT_BYTES} bytes"
     ))
 }
+
+#[cfg(test)]
+#[path = "runs.artifact_upload.rules_tests.rs"]
+mod rules_tests;
