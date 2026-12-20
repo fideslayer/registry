@@ -34,6 +34,11 @@ pub(crate) fn require_review(
         ));
     };
     let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    if decision == ReviewDecision::Pass && run.run.evidence_strength.as_deref() == Some("none") {
+        return Err(ApiError::Conflict(
+            "a Run whose passed steps have no evidence cannot be reviewed pass".to_string(),
+        ));
+    }
     if run.run.evidence_strength.as_deref() != Some("strong") {
         let covering = state.with_db(|db| super::evidence_rule::rule_covering(db, &run.run.flow_id))?;
         if let Some(kind) = covering {
@@ -53,11 +58,11 @@ pub(crate) fn require_review(
     Ok(())
 }
 
-/// True when coverage is complete and the evidence is not weaker.
+/// True when coverage is complete and the evidence is not weaker or missing.
 pub(crate) fn agent_may_approve(plan: &RunPlan, run: &Run) -> bool {
     let covered = plan
         .areas
         .iter()
         .all(|area| area.decision != crate::modules::api::service::PlanDecision::Uncovered);
-    covered && run.evidence_strength.as_deref().is_some_and(|strength| strength != "weaker")
+    covered && run.evidence_strength.as_deref().is_some_and(|strength| !matches!(strength, "weaker" | "none"))
 }

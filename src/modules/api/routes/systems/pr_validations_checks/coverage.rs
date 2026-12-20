@@ -20,7 +20,7 @@ fn item(area: &PlanArea, runs: &[Checked]) -> CoverageItem {
         .and_then(|flow| runs.iter().find(|(run, _)| run.flow_id == flow));
     let status = match (area.decision, found) {
         (PlanDecision::NotApplicable, _) => CoverageStatus::NotApplicable,
-        (_, Some((run, Verdict::Approved))) if run.evidence_strength.as_deref() != Some("weaker") => {
+        (_, Some((run, Verdict::Approved))) if !matches!(run.evidence_strength.as_deref(), Some("weaker" | "none")) => {
             CoverageStatus::Checked
         }
         (_, Some((_, Verdict::Failed | Verdict::Rejected))) => CoverageStatus::Failed,
@@ -67,5 +67,68 @@ pub(super) fn verdict(current: Verdict, items: &[CoverageItem]) -> Verdict {
         Verdict::NotCovered
     } else {
         current
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::api::service::{ChangeKind, PlanStatus, RunStatus, RunTrigger};
+
+    fn run_with(strength: &str) -> Run {
+        Run {
+            id: "run-1".to_string(),
+            flow_id: "flow-1".to_string(),
+            status: RunStatus::Done,
+            confidence: None,
+            agent_result: None,
+            agent_summary: None,
+            report: None,
+            report_answers: None,
+            blocked_bucket: None,
+            review_decision: None,
+            review_note: None,
+            created_at: "2026-12-20T00:00:00Z".to_string(),
+            finished_at: None,
+            reviewed_at: None,
+            reviewer_kind: None,
+            archived_at: None,
+            deleted_at: None,
+            trigger: RunTrigger::Manual,
+            environment: None,
+            execution_target: None,
+            steps: None,
+            evidence_strength: Some(strength.to_string()),
+            agent_summary_spans: None,
+            usage: None,
+        }
+    }
+
+    fn status_for(strength: &str) -> CoverageStatus {
+        let area = PlanArea {
+            id: "a1".to_string(),
+            kind: ChangeKind::Code,
+            title: "Code".to_string(),
+            files: Vec::new(),
+            flow_id: Some("flow-1".to_string()),
+            flow_name: None,
+            decision: PlanDecision::Covered,
+            not_applicable_reason: None,
+            proposed_flow: None,
+        };
+        let plan = RunPlan {
+            status: PlanStatus::Approved,
+            approved_by_kind: None,
+            created_at: String::new(),
+            areas: vec![area],
+        };
+        evaluate(&plan, &[(run_with(strength), Verdict::Approved)]).remove(0).status
+    }
+
+    #[test]
+    fn a_none_or_weaker_run_does_not_count_as_checked() {
+        assert_eq!(status_for("none"), CoverageStatus::NotChecked);
+        assert_eq!(status_for("weaker"), CoverageStatus::NotChecked);
+        assert_eq!(status_for("standard"), CoverageStatus::Checked);
     }
 }
