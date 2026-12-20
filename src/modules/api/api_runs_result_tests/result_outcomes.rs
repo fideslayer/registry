@@ -28,16 +28,3 @@ fn failed_step_without_evidence_marks_run_failed_with_weaker_evidence() {
     assert_eq!(run.status, RunStatus::Failed);
     assert_eq!(run.evidence_strength.as_deref(), Some("weaker"));
 }
-
-#[test]
-fn passed_steps_without_evidence_store_none_strength() {
-    let mut run = local_agent_run();
-    let request = result_request(vec![
-        step("open", StepStatus::Passed, vec![]),
-        step("pay", StepStatus::Passed, vec![]),
-    ]);
-
-    apply_run_result(&mut run, request).expect("result applies");
-
-    assert_eq!(run.evidence_strength.as_deref(), Some("none"));
-}

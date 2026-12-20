@@ -4001,7 +4001,7 @@
               "string",
               "null"
             ],
-            "description": "`strong`, `standard`, `weaker` or `none`; null without a Run."
+            "description": "`strong`, `standard` or `weaker`; null without a Run."
           },
           "files": {
             "type": "array",
