@@ -4052,7 +4052,7 @@
               "string",
               "null"
             ],
-            "description": "`strong`, `standard` or `weaker`; null without a Run."
+            "description": "`strong`, `standard`, `weaker` or `none` (a passed step with no evidence); null without a Run."
           },
           "files": {
             "type": "array",
@@ -4612,7 +4612,8 @@
           "ready",
           "warning",
           "blocked",
-          "missing"
+          "missing",
+          "not_applicable"
         ]
       },
       "EvidenceArtifactSummary": {
@@ -4664,6 +4665,7 @@
           "screenshot",
           "build_log",
           "test_summary",
+          "http_exchange",
           "text"
         ]
       },

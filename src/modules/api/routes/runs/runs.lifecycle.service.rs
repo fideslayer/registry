@@ -26,6 +26,9 @@ mod runs_lifecycle_persistence;
 /// Provides local-agent result submission operations.
 #[path = "run_result_review/runs.lifecycle.result.rs"]
 mod runs_lifecycle_result;
+/// Stores files that a `local_agent` uploads as evidence for its Run.
+#[path = "run_artifact_upload/runs.artifact_upload.controller.rs"]
+pub(crate) mod artifact_upload_controller;
 /// Provides lifecycle review operations.
 #[path = "run_result_review/runs.lifecycle.review.rs"]
 mod runs_lifecycle_review;

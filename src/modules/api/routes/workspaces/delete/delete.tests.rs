@@ -6,7 +6,7 @@ use crate::modules::api::service_tests::pr_validations_test_support::fixture;
 
 /// Row counts of one seeded Workspace, from every table that can hold its rows. `$1` is the
 /// Workspace id, `$2` the System id and `$3` the id prefix of the seeded rows.
-const COUNTS: [&str; 20] = [
+const COUNTS: [&str; 21] = [
     "SELECT COUNT(*) FROM systems WHERE workspace_id = $1",
     "SELECT COUNT(*) FROM environments WHERE system_id::text = $2",
     "SELECT COUNT(*) FROM system_members WHERE system_id::text = $2",
@@ -16,6 +16,7 @@ const COUNTS: [&str; 20] = [
     "SELECT COUNT(*) FROM flow_evidence_requirements WHERE flow_id LIKE $3",
     "SELECT COUNT(*) FROM runs WHERE id LIKE $3",
     "SELECT COUNT(*) FROM run_plans WHERE run_id LIKE $3",
+    "SELECT COUNT(*) FROM run_artifacts WHERE run_id LIKE $3",
     "SELECT COUNT(*) FROM entity_versions WHERE entity_id LIKE $3",
     "SELECT COUNT(*) FROM action_origins WHERE record_id LIKE $3",
     "SELECT COUNT(*) FROM run_suites WHERE id LIKE $3",
@@ -88,6 +89,7 @@ fn seed(state: &AppState, workspace: &str) -> Seeded {
             tx.execute("INSERT INTO runs (id, flow_id, data, created_at) VALUES ($1, $2, '{}', 'now')", &[&run, &flow])?;
             tx.execute("INSERT INTO runs (id, flow_id, data, created_at, deleted_at) VALUES ($1, $2, '{}', 'now', 'then')", &[&format!("{prefix}-run-gone"), &flow])?;
             tx.execute("INSERT INTO run_plans (run_id, plan, updated_at) VALUES ($1, '{}', 'now')", &[&run])?;
+            tx.execute("INSERT INTO run_artifacts (id, run_id, kind, name, content_type, size_bytes, path, created_at) VALUES ($1, $2, 'screenshot', 'shot.png', 'image/png', 3, $3, 'now')", &[&format!("{prefix}-artifact"), &run, &format!("{prefix}/shot.png")])?;
             tx.execute("INSERT INTO entity_versions (id, entity_type, entity_id, version, data, created_at) VALUES ($1, 'flow', $2, 1, '{}', 'now')", &[&Uuid::new_v4(), &flow])?;
             tx.execute("INSERT INTO entity_versions (id, entity_type, entity_id, version, data, created_at) VALUES ($1, 'report', $2, 1, '{}', 'now')", &[&Uuid::new_v4(), &report])?;
             for (kind, id) in [("run", &run), ("run_review", &run), ("report", &report)] {

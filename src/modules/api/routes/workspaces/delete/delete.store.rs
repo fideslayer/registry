@@ -35,6 +35,7 @@ pub(crate) fn delete_workspace_rows(db: &mut Client, workspace_id: &str) -> Resu
              OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(data::jsonb -> 'flow_ids') AS suite_flow(id) \
              WHERE suite_flow.id IN ({FLOWS}))"
         ),
+        format!("DELETE FROM run_artifacts WHERE run_id IN ({RUNS})"),
         format!("DELETE FROM runs WHERE id IN ({RUNS})"),
         format!("DELETE FROM flow_evidence_requirements WHERE flow_id IN ({FLOWS})"),
         format!("DELETE FROM flows WHERE id IN ({FLOWS})"),

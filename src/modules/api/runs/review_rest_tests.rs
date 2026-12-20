@@ -1,13 +1,16 @@
 use super::*;
 
-#[test]
-fn rest_review_records_agent_reviewer_kind() {
+/// Reviews a stored Run with the given evidence strength pass; returns the state and the outcome.
+fn review_pass_with(
+    strength: Option<&str>,
+    tag: &str,
+) -> (std::sync::Arc<AppState>, Result<(), String>) {
     // The sync Postgres client must not start inside a Tokio runtime, so only the async call runs in one.
     let auth_listener = std::net::TcpListener::bind("127.0.0.1:0").expect("auth port");
     auth_listener.set_nonblocking(true).expect("nonblocking");
     let auth = auth_listener.local_addr().expect("auth address");
     let root = std::env::temp_dir().join(format!(
-        "fideslayer-rest-reviewer-kind-{}",
+        "fideslayer-rest-reviewer-{tag}-{}",
         std::process::id()
     ));
     let settings = Settings {
@@ -46,7 +49,9 @@ fn rest_review_records_agent_reviewer_kind() {
     {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
-        save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
+        let mut stored = stored_run_for_test();
+        stored.run.evidence_strength = strength.map(str::to_string);
+        save_run_for_test(&mut db, &stored).expect("run saved");
         crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
             &mut db,
             "run-1",
@@ -78,8 +83,15 @@ fn rest_review_records_agent_reviewer_kind() {
             }),
         )
         .await
-        .map(|axum::Json(run)| run)
+        .map(|_| ())
+        .map_err(|error| format!("{error:?}"))
     });
+    (state, recorded)
+}
+
+#[test]
+fn rest_review_records_agent_reviewer_kind() {
+    let (state, recorded) = review_pass_with(Some("standard"), "kind");
     assert!(recorded.is_ok(), "{:?}", recorded.err());
     let run = state
         .with_db(|db| load_run(db, "run-1"))
@@ -105,4 +117,23 @@ fn run_response_carries_the_saved_plan_only_when_attached() {
     assert!(response(None).get("plan").is_none());
     let with = response(Some(super::plan_test_support::one_area_plan()));
     assert_eq!(with["plan"]["areas"][0]["decision"], "covered");
+}
+
+#[test]
+fn a_run_with_passed_steps_and_no_evidence_cannot_be_reviewed_pass() {
+    let (state, recorded) = review_pass_with(Some("none"), "none");
+    let error = recorded.expect_err("pass refused");
+    assert!(error.contains("no evidence"), "{error}");
+    let run = state
+        .with_db(|db| load_run(db, "run-1"))
+        .expect("load")
+        .expect("run")
+        .run;
+    assert_eq!(run.reviewer_kind, None);
+}
+
+#[test]
+fn a_run_with_only_a_note_as_evidence_can_be_reviewed_pass() {
+    let (_state, recorded) = review_pass_with(Some("weaker"), "weaker");
+    assert!(recorded.is_ok(), "{:?}", recorded.err());
 }
