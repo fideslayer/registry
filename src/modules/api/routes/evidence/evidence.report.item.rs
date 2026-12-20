@@ -4,7 +4,7 @@ use super::{
 use crate::modules::api::service::{EvidenceKind, EvidenceRequirement};
 
 /// Words in Flow instructions that show a browser or page is driven.
-const BROWSER_WORDS: [&str; 12] = [
+const BROWSER_WORDS: [&str; 31] = [
     "browser",
     "playwright",
     "screenshot",
@@ -17,10 +17,30 @@ const BROWSER_WORDS: [&str; 12] = [
     "login",
     "ui",
     "tab",
+    "open",
+    "visit",
+    "go",
+    "sign",
+    "submit",
+    "fill",
+    "type",
+    "select",
+    "press",
+    "hover",
+    "scroll",
+    "link",
+    "menu",
+    "input",
+    "dialog",
+    "modal",
+    "dashboard",
+    "checkbox",
+    "upload",
 ];
 
-/// Words in Flow instructions that show an API call.
-const API_WORDS: [&str; 6] = ["curl", "http", "https", "api", "endpoint", "endpoints"];
+/// Words in Flow instructions that show an API-only call. A URL scheme or the
+/// word api alone is not enough, because pages and prose use both.
+const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
 
 /// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
 /// unless its instructions show an API call and no browser action or Flow call.

@@ -163,6 +163,28 @@ mod tests {
     }
 
     #[test]
+    fn https_url_with_page_words_uses_browser() {
+        assert!(flow_uses_browser(
+            "Open https://app.example.com/dashboard and check the invoice list",
+            &[]
+        ));
+        assert!(flow_uses_browser("Sign in and submit the form", &[]));
+    }
+
+    #[test]
+    fn api_in_prose_uses_browser() {
+        assert!(flow_uses_browser("Verify the account in the API docs site", &[]));
+    }
+
+    #[test]
+    fn curl_with_https_url_does_not_use_browser() {
+        assert!(!flow_uses_browser(
+            "curl https://example.com/health and check the endpoint",
+            &[]
+        ));
+    }
+
+    #[test]
     fn api_only_list_call_does_not_use_browser() {
         assert!(!flow_uses_browser(
             "Call the paginated list endpoint with curl",
