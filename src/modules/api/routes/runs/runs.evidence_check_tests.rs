@@ -71,3 +71,9 @@ fn note_only_step_meets_a_text_requirement_and_is_not_none() {
     blank.note = Some("  ".to_string());
     assert_eq!(strength(&[blank]), "none");
 }
+
+#[test]
+fn http_exchange_counts_as_strong_evidence() {
+    let call = || step("api", &["req-1"], &[EvidenceKind::HttpExchange]);
+    assert_eq!(strength(&[call(), call()]), "strong");
+}
