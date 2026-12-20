@@ -1,6 +1,7 @@
 use std::{fs, path::Path};
 
 use sea_query::{Alias, Query};
+use serde_json::{json, Value};
 use uuid::Uuid;
 
 use super::request::{
@@ -25,6 +26,31 @@ pub(crate) fn upload_locked(
     ensure_open_local_agent_run(&stored.run)?;
     let upload = validate_run_artifact(request)?;
     store_upload(db, artifacts_dir, run_id, upload)
+}
+
+/// Lists the uploads of one Run as evidence artifacts, in upload order.
+pub(crate) fn load_run_artifacts(
+    db: &mut postgres::Client,
+    run_id: &str,
+) -> Result<Vec<Value>, ApiError> {
+    let rows = db.query(
+        "SELECT kind, name, content_type, path, size_bytes FROM run_artifacts \
+         WHERE run_id = $1 ORDER BY created_at, id",
+        &[&run_id],
+    )?;
+    Ok(rows
+        .iter()
+        .map(|row| {
+            let path: String = row.get("path");
+            json!({
+                "kind": row.get::<_, String>("kind"),
+                "name": row.get::<_, String>("name"),
+                "content_type": row.get::<_, String>("content_type"),
+                "url": format!("/artifacts/{path}"),
+                "size_bytes": row.get::<_, i64>("size_bytes"),
+            })
+        })
+        .collect())
 }
 
 /// Records the metadata row, then writes the bytes under the artifacts root.
