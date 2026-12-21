@@ -13,13 +13,13 @@ mod review;
 mod result_step;
 pub use result_step::{AgentSummarySpan, RunStepResult, RunUsage, StepStatus};
 pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
-#[path = "runs.plan.rs"]
+#[path = "run_plan/runs.plan.rs"]
 /// Defines the plan saved for a Run: changed areas and their covering Flows.
 mod plan;
-#[path = "runs.plan_request.rs"]
+#[path = "run_plan/runs.plan_request.rs"]
 /// Defines the requests that write a Run plan.
 mod plan_request;
-#[path = "runs.coverage.rs"]
+#[path = "run_plan/runs.coverage.rs"]
 /// Defines the coverage rows the PR validation returns.
 mod coverage;
 #[path = "runs.evidence_kind.rs"]
