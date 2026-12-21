@@ -80,7 +80,7 @@ async fn app_off_is_a_clear_error() {
 }
 
 /// Turns the lookup error into the HTTP status a caller sees.
-async fn status_of(error: ApiError) -> StatusCode {
+fn status_of(error: ApiError) -> StatusCode {
     use axum::response::IntoResponse;
     error.into_response().status()
 }
@@ -91,7 +91,7 @@ async fn uninstalled_repository_answers_404() {
     let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
         .await
         .unwrap_err();
-    assert_eq!(status_of(error).await, StatusCode::NOT_FOUND);
+    assert_eq!(status_of(error), StatusCode::NOT_FOUND);
 }
 
 #[tokio::test]
@@ -102,7 +102,7 @@ async fn github_failure_answers_502_without_github_text() {
         .unwrap_err();
     let message = error.to_string();
     assert!(!message.contains("http"), "GitHub URL text leaked: {message}");
-    assert_eq!(status_of(error).await, StatusCode::BAD_GATEWAY);
+    assert_eq!(status_of(error), StatusCode::BAD_GATEWAY);
 }
 
 #[tokio::test]
@@ -115,7 +115,7 @@ async fn unusable_app_key_answers_500() {
     let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
         .await
         .unwrap_err();
-    assert_eq!(status_of(error).await, StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(status_of(error), StatusCode::INTERNAL_SERVER_ERROR);
 }
 
 #[tokio::test]
@@ -123,7 +123,7 @@ async fn app_off_answers_503() {
     let error = lookup_repository(&reqwest::Client::new(), None, REPOSITORY)
         .await
         .unwrap_err();
-    assert_eq!(status_of(error).await, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(status_of(error), StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[tokio::test(flavor = "multi_thread")]

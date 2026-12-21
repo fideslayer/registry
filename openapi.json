@@ -1919,11 +1919,11 @@
           "404": {
             "description": "Repository not found or the GitHub App is not installed on it"
           },
-          "500": {
-            "description": "GitHub App is off"
-          },
           "502": {
             "description": "GitHub did not answer the lookup"
+          },
+          "503": {
+            "description": "GitHub App is off"
           }
         }
       }
