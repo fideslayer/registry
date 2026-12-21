@@ -77,5 +77,5 @@ mod github_webhook_found_tests;
 mod github_webhook_route_tests;
 #[path = "../github_webhook/tests.rs"]
 mod github_webhook_tests;
-#[path = "lookup_tests.rs"]
+#[path = "lookup/lookup_tests.rs"]
 mod lookup_tests;

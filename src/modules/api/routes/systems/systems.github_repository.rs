@@ -11,10 +11,10 @@ mod service;
 #[path = "github_repository/storage.rs"]
 /// Persistence for the link.
 mod storage;
-#[path = "github_repository/lookup.rs"]
+#[path = "github_repository/lookup/app_lookup.rs"]
 /// Asks the GitHub App whether it can read one repository.
-mod lookup;
-#[path = "github_repository/lookup_controller.rs"]
+mod app_lookup;
+#[path = "github_repository/lookup/lookup_controller.rs"]
 /// HTTP handler for the repository lookup.
 mod lookup_controller;
 
@@ -30,7 +30,7 @@ pub(crate) use lookup_controller::{
 /// Finds the Systems linked to one GitHub repository id.
 mod repository_links;
 
-pub(crate) use lookup::{lookup_repository, GithubRepositoryLookup};
+pub(crate) use app_lookup::{lookup_repository, GithubRepositoryLookup};
 pub(crate) use repository_links::load_links_by_repository_id;
 pub(crate) use storage::{delete_link, load_link};
 
