@@ -50,7 +50,9 @@ async fn an_ambiguous_request_is_refused_and_stores_nothing() {
 #[tokio::test]
 async fn a_repository_that_is_not_linked_is_refused_and_stores_nothing() {
     let (state, base) = two_repositories().await;
-    assert_eq!(record(&base, Some("999")).await.0, StatusCode::CONFLICT);
+    let (status, body) = record(&base, Some("999")).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(body.to_string().contains("is not linked"), "{body}");
     assert_eq!(read(&base, Some("999")).await.0, StatusCode::NOT_FOUND);
     assert_eq!(stored(&state, SHA), Vec::<String>::new());
 }
@@ -63,4 +65,13 @@ async fn the_same_pull_request_number_in_the_other_repository_has_no_record() {
     assert_eq!(body["repository"], "owner/api");
     assert_eq!(read(&base, Some("456")).await.0, StatusCode::OK);
     assert_eq!(read(&base, Some("123")).await.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn a_system_without_a_repository_says_so() {
+    let (_state, base) = fixture().await;
+    set_switch(&base, true).await;
+    let (status, body) = record(&base, None).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(body.to_string().contains("no linked GitHub repository"), "{body}");
 }
