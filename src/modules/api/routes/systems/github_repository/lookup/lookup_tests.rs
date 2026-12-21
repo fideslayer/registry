@@ -9,7 +9,7 @@ use serde_json::{json, Value};
     clippy::duplicate_mod,
     reason = "the throwaway test key is shared with the verdict tests"
 )]
-#[path = "../pr_validations_github/key.rs"]
+#[path = "../../pr_validations_github/key.rs"]
 mod github_key;
 
 const REPOSITORY: &str = "owner/name";
