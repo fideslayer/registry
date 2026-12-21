@@ -4,6 +4,7 @@ fn reported_usage() -> RunUsage {
     RunUsage {
         tool_calls: Some(37),
         tokens: Some(48_200),
+        ..Default::default()
     }
 }
 
@@ -33,15 +34,35 @@ fn applied_result_keeps_usage() {
 }
 
 #[test]
+fn input_and_output_tokens_round_trip() {
+    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
+        "steps": [{ "key": "open", "status": "passed" }],
+        "usage": { "tokens_in": 12000, "tokens_out": 3400 }
+    }))
+    .expect("usage parses");
+
+    let mut run = local_agent_run();
+    apply_run_result(&mut run, request).expect("result applies");
+
+    let usage = run.usage.expect("usage is kept");
+    assert_eq!(usage.tokens_in, Some(12_000));
+    assert_eq!(usage.tokens_out, Some(3_400));
+}
+
+#[test]
 fn negative_usage_counts_are_rejected() {
     let bad = [
         RunUsage {
             tool_calls: Some(-1),
-            tokens: None,
+            ..Default::default()
         },
         RunUsage {
-            tool_calls: None,
             tokens: Some(-5),
+            ..Default::default()
+        },
+        RunUsage {
+            tokens_out: Some(-7),
+            ..Default::default()
         },
     ];
     for usage in bad {
@@ -73,11 +94,15 @@ fn usage_counts_above_the_limit_are_rejected() {
     let over = [
         RunUsage {
             tool_calls: Some(1_000_000_001),
-            tokens: None,
+            ..Default::default()
         },
         RunUsage {
-            tool_calls: None,
             tokens: Some(1_000_000_001),
+            ..Default::default()
+        },
+        RunUsage {
+            tokens_in: Some(1_000_000_001),
+            ..Default::default()
         },
     ];
     for usage in over {
@@ -100,6 +125,7 @@ fn usage_counts_at_the_limit_are_kept() {
     request.usage = Some(RunUsage {
         tool_calls: Some(1_000_000_000),
         tokens: Some(0),
+        ..Default::default()
     });
 
     apply_run_result(&mut run, request).expect("result applies");
@@ -109,6 +135,7 @@ fn usage_counts_at_the_limit_are_kept() {
         Some(RunUsage {
             tool_calls: Some(1_000_000_000),
             tokens: Some(0),
+            ..Default::default()
         })
     );
 }
