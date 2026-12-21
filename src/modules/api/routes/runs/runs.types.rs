@@ -22,7 +22,7 @@ mod plan_request;
 #[path = "runs.coverage.rs"]
 /// Defines the coverage rows the PR validation returns.
 mod coverage;
-#[path = "runs.evidence_kind.rs"]
+#[path = "run_evidence/runs.evidence_kind.rs"]
 /// Defines evidence kinds and the evidence a Flow requires per step.
 mod evidence_kind;
 pub use coverage::{CoverageItem, CoverageStatus};
