@@ -1880,7 +1880,7 @@
         "tags": [
           "systems_service::system_github_repository"
         ],
-        "summary": "Reads the numeric id and full name of a GitHub repository that the FidesLayer App can read.",
+        "summary": "Reads the numeric id and full name of a GitHub repository that the App can read.",
         "operationId": "lookup_system_github_repository",
         "parameters": [
           {
@@ -4950,7 +4950,7 @@
       },
       "GithubRepositoryLookup": {
         "type": "object",
-        "description": "A GitHub repository that the FidesLayer App can read.",
+        "description": "A GitHub repository that the App can read.",
         "required": [
           "repository_id",
           "repository"
