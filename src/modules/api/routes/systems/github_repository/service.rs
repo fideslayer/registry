@@ -52,7 +52,7 @@ pub(super) async fn unlink(
 ) -> Result<(), ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
-    if storage::delete_link(state, &system_id)? {
+    if storage::delete_only_link(state, &system_id)? {
         Ok(())
     } else {
         Err(ApiError::NotFound)

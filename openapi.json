@@ -1802,6 +1802,9 @@
           },
           "404": {
             "description": "No GitHub repository is linked"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       },
@@ -1845,6 +1848,9 @@
           },
           "400": {
             "description": "Invalid repository identity"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       },
@@ -1871,6 +1877,9 @@
           },
           "404": {
             "description": "No GitHub repository is linked"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       }
