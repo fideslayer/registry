@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use super::{EnvironmentRef, RunStatus};
-#[path = "runs.execution_target.rs"]
+#[path = "run_lifecycle/runs.execution_target.rs"]
 /// Defines the Run execution-target contract.
 mod execution_target;
 pub use execution_target::RunExecutionTarget;
