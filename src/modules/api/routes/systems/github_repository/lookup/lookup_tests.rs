@@ -101,7 +101,10 @@ async fn github_failure_answers_502_without_github_text() {
         .await
         .unwrap_err();
     let message = error.to_string();
-    assert!(!message.contains("http"), "GitHub URL text leaked: {message}");
+    assert!(
+        !message.contains("http"),
+        "GitHub URL text leaked: {message}"
+    );
     assert_eq!(status_of(error), StatusCode::BAD_GATEWAY);
 }
 
