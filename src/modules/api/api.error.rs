@@ -34,6 +34,9 @@ pub enum ApiError {
     #[error("repository not found or GitHub App not installed")]
     /// A missing repository and an uninstalled App give this same answer, so neither leaks.
     RepositoryNotAvailable,
+    #[error("GitHub App is off")]
+    /// The GitHub App is not configured on this server, so the lookup cannot run.
+    GithubAppOff,
     #[error("GitHub request failed: {0}")]
     /// GitHub answered a lookup call with an error or an unexpected body.
     GithubUnavailable(String),
@@ -81,6 +84,7 @@ impl IntoResponse for ApiError {
             Self::Forbidden => StatusCode::FORBIDDEN,
             Self::NotFound | Self::RepositoryNotAvailable => StatusCode::NOT_FOUND,
             Self::GithubUnavailable(_) => StatusCode::BAD_GATEWAY,
+            Self::GithubAppOff => StatusCode::SERVICE_UNAVAILABLE,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,

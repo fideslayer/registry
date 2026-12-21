@@ -29,7 +29,7 @@ pub(crate) struct LookupGithubRepositoryQuery {
         (status = 200, description = "Repository the App can read", body = GithubRepositoryLookup),
         (status = 400, description = "Invalid repository name"),
         (status = 404, description = "Repository not found or the GitHub App is not installed on it"),
-        (status = 500, description = "GitHub App is off"),
+        (status = 503, description = "GitHub App is off"),
         (status = 502, description = "GitHub did not answer the lookup")
     )
 )]

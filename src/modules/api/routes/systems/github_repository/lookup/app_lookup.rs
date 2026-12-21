@@ -23,7 +23,7 @@ pub(crate) async fn lookup_repository(
     app: Option<&GithubAppConfig>,
     repository: &str,
 ) -> Result<GithubRepositoryLookup, ApiError> {
-    let app = app.ok_or_else(|| ApiError::Configuration("GitHub App is off".to_string()))?;
+    let app = app.ok_or(ApiError::GithubAppOff)?;
     let jwt = app_jwt(app).map_err(ApiError::Configuration)?;
     let installation = send_json(
         client
@@ -70,11 +70,12 @@ pub(crate) async fn lookup_repository(
 }
 
 /// A 404 from GitHub means the repository is missing or the App is not installed on it.
+/// Other failures keep GitHub's text out of the response: its URLs name other tenants' installations.
 fn lookup_error(error: &GithubError) -> ApiError {
     if error.status == Some(404) {
         ApiError::RepositoryNotAvailable
     } else {
-        github_unavailable(&error.message)
+        github_unavailable("GitHub did not answer the lookup")
     }
 }
 

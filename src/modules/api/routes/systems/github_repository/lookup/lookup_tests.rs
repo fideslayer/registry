@@ -76,7 +76,54 @@ async fn app_off_is_a_clear_error() {
     let error = lookup_repository(&reqwest::Client::new(), None, REPOSITORY)
         .await
         .unwrap_err();
-    assert_eq!(error.to_string(), "configuration error: GitHub App is off");
+    assert_eq!(error.to_string(), "GitHub App is off");
+}
+
+/// Turns the lookup error into the HTTP status a caller sees.
+async fn status_of(error: ApiError) -> StatusCode {
+    use axum::response::IntoResponse;
+    error.into_response().status()
+}
+
+#[tokio::test]
+async fn uninstalled_repository_answers_404() {
+    let app = fake_github(StatusCode::NOT_FOUND, StatusCode::OK).await;
+    let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
+        .await
+        .unwrap_err();
+    assert_eq!(status_of(error).await, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn github_failure_answers_502_without_github_text() {
+    let app = fake_github(StatusCode::INTERNAL_SERVER_ERROR, StatusCode::OK).await;
+    let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
+        .await
+        .unwrap_err();
+    let message = error.to_string();
+    assert!(!message.contains("http"), "GitHub URL text leaked: {message}");
+    assert_eq!(status_of(error).await, StatusCode::BAD_GATEWAY);
+}
+
+#[tokio::test]
+async fn unusable_app_key_answers_500() {
+    let app = Box::leak(Box::new(GithubAppConfig {
+        app_id: "1".to_string(),
+        private_key: "not a key".to_string(),
+        api_url: "http://127.0.0.1:1".to_string(),
+    }));
+    let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
+        .await
+        .unwrap_err();
+    assert_eq!(status_of(error).await, StatusCode::INTERNAL_SERVER_ERROR);
+}
+
+#[tokio::test]
+async fn app_off_answers_503() {
+    let error = lookup_repository(&reqwest::Client::new(), None, REPOSITORY)
+        .await
+        .unwrap_err();
+    assert_eq!(status_of(error).await, StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[tokio::test(flavor = "multi_thread")]
