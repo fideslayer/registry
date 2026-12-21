@@ -31,6 +31,12 @@ pub enum ApiError {
     #[error("not found")]
     /// Not found state for this API enum.
     NotFound,
+    #[error("repository not found or GitHub App not installed")]
+    /// A missing repository and an uninstalled App give this same answer, so neither leaks.
+    RepositoryNotAvailable,
+    #[error("GitHub request failed: {0}")]
+    /// GitHub answered a lookup call with an error or an unexpected body.
+    GithubUnavailable(String),
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
@@ -73,7 +79,8 @@ impl IntoResponse for ApiError {
             Self::BadRequest(_) | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
-            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::NotFound | Self::RepositoryNotAvailable => StatusCode::NOT_FOUND,
+            Self::GithubUnavailable(_) => StatusCode::BAD_GATEWAY,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,

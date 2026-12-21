@@ -1875,6 +1875,59 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/github-repository/lookup": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Reads the numeric id and full name of a GitHub repository that the FidesLayer App can read.",
+        "operationId": "lookup_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository",
+            "in": "query",
+            "description": "GitHub full repository name in `owner/name` form.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Repository the App can read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubRepositoryLookup"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository name"
+          },
+          "404": {
+            "description": "Repository not found or the GitHub App is not installed on it"
+          },
+          "500": {
+            "description": "GitHub App is off"
+          },
+          "502": {
+            "description": "GitHub did not answer the lookup"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/members": {
       "get": {
         "tags": [
@@ -4894,6 +4947,24 @@
           "passed",
           "failed"
         ]
+      },
+      "GithubRepositoryLookup": {
+        "type": "object",
+        "description": "A GitHub repository that the FidesLayer App can read.",
+        "required": [
+          "repository_id",
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form, as GitHub spells it."
+          },
+          "repository_id": {
+            "type": "string",
+            "description": "GitHub numeric repository identifier as a string, for example `\"123456\"`."
+          }
+        }
       },
       "HealthResponse": {
         "type": "object",
