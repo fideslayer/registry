@@ -5529,7 +5529,11 @@
         "description": "Gate verdict for one System and commit.",
         "required": [
           "status",
-          "run_id"
+          "run_id",
+          "flows_passed",
+          "flows_total",
+          "evidence_satisfied",
+          "evidence_required"
         ],
         "properties": {
           "coverage": {
@@ -5545,6 +5549,30 @@
               "null"
             ],
             "description": "True when every changed area has a passing check with evidence or a recorded not-applicable\ndecision. Null for a Run saved before plans existed."
+          },
+          "evidence_required": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Evidence the flows of this pull request require.",
+            "minimum": 0
+          },
+          "evidence_satisfied": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Required evidence that a passed step attaches, over the flows of this pull request.",
+            "minimum": 0
+          },
+          "flows_passed": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Flows of this pull request whose newest Run is approved.",
+            "minimum": 0
+          },
+          "flows_total": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Flows of this pull request: the planned flows, or the flows checked when there is no plan.",
+            "minimum": 0
           },
           "not_applicable_reason": {
             "type": [

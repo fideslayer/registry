@@ -23,6 +23,14 @@ pub(crate) struct PrValidation {
     /// decision. Null for a Run saved before plans existed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) coverage_complete: Option<bool>,
+    /// Flows of this pull request whose newest Run is approved.
+    pub(crate) flows_passed: u32,
+    /// Flows of this pull request: the planned flows, or the flows checked when there is no plan.
+    pub(crate) flows_total: u32,
+    /// Required evidence that a passed step attaches, over the flows of this pull request.
+    pub(crate) evidence_satisfied: u32,
+    /// Evidence the flows of this pull request require.
+    pub(crate) evidence_required: u32,
 }
 
 impl PrValidation {
@@ -36,6 +44,10 @@ impl PrValidation {
             not_applicable_reason: Some(reason),
             coverage: Vec::new(),
             coverage_complete: None,
+            flows_passed: 0,
+            flows_total: 0,
+            evidence_satisfied: 0,
+            evidence_required: 0,
         }
     }
 }

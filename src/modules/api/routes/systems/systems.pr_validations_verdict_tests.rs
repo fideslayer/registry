@@ -55,7 +55,7 @@ async fn passing_review_approves() {
     let body = verdict_of("done", Some("pass")).await;
     assert_eq!(
         body,
-        json!({"status": "approved", "run_id": "run-1", "report_url": null, "pull_request": {"repository": "owner/name", "number": 7, "title": null, "head_sha": super::pr_validations_test_support::SHA, "url": "https://github.com/owner/name/pull/7"}})
+        json!({"status": "approved", "run_id": "run-1", "report_url": null, "pull_request": {"repository": "owner/name", "number": 7, "title": null, "head_sha": super::pr_validations_test_support::SHA, "url": "https://github.com/owner/name/pull/7"}, "flows_passed": 1, "flows_total": 1, "evidence_satisfied": 0, "evidence_required": 0})
     );
 }
 
