@@ -12,16 +12,14 @@ mod service;
 /// Persistence for the link.
 mod storage;
 
-pub(crate) use controller::{
-    __path_get_system_github_repository, __path_link_system_github_repository,
-    __path_unlink_system_github_repository, get_system_github_repository,
-    link_system_github_repository, unlink_system_github_repository,
-};
+pub(crate) use controller::*;
 #[path = "github_repository/repository_links.rs"]
-/// Finds the Systems linked to one GitHub repository id.
+/// Reads the links between Systems and GitHub repositories.
 mod repository_links;
 
-pub(crate) use repository_links::load_links_by_repository_id;
+pub(crate) use repository_links::{
+    load_link_for_repository, load_links, load_links_by_repository_id,
+};
 pub(crate) use storage::{delete_link, load_link};
 
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
@@ -30,15 +28,6 @@ pub(crate) struct SystemGithubRepository {
     /// Registry System identifier.
     pub(crate) system_id: String,
     /// GitHub numeric repository identifier, stable across renames.
-    pub(crate) repository_id: String,
-    /// GitHub full repository name in `owner/name` form.
-    pub(crate) repository: String,
-}
-
-#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
-/// Request body that links a System to a GitHub repository.
-pub(crate) struct LinkSystemGithubRepositoryRequest {
-    /// GitHub numeric repository identifier as a string, for example `"123456"`.
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,

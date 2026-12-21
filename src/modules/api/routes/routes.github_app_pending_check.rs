@@ -5,7 +5,7 @@ use super::routes_web_app_url::verdict_page_link;
 use crate::modules::api::service::{
     systems_service::load_system,
     systems_service::pr_validations::service::{commit_verdict, Lookup},
-    systems_service::system_github_repository::load_link,
+    systems_service::system_github_repository::load_link_for_repository,
     ApiError, AppState,
 };
 
@@ -20,11 +20,10 @@ pub(crate) fn pending_check(
         tracing::debug!(run_id, "run has no GitHub context; no check run");
         return Ok(None);
     };
-    let Some(link) = load_link(state, &system_id)? else {
-        return Ok(None);
-    };
-    let Some((repository, repository_id)) = linked_target(&link, &run_repository_id) else {
-        tracing::warn!(run_id, "run repository is not the linked System repository");
+    let link = load_link_for_repository(state, &system_id, &run_repository_id)?;
+    let target = link.and_then(|link| linked_target(&link, &run_repository_id));
+    let Some((repository, repository_id)) = target else {
+        tracing::warn!(run_id, "run repository is not linked to the System");
         return Ok(None);
     };
     let verdict = commit_verdict(
