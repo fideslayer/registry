@@ -67,7 +67,7 @@ fn submit_run_result_tool_stores_usage_and_rejects_counts_over_limit() {
     let rt = tokio::runtime::Runtime::new().expect("runtime");
 
     let usage = serde_json::json!({ "tool_calls": 37, "tokens": 48200 });
-    let args = serde_json::json!({ "run_id": "run-1", "steps": steps.clone(), "usage": usage });
+    let args = serde_json::json!({ "run_id": "run-1", "steps": steps, "usage": usage });
     rt.block_on(mcp_tool_call(&state, "submit_run_result", &args, None)).expect("usage call works");
     let stored = state.with_db(|db| load_run(db, "run-1")).expect("load").expect("run");
     assert_eq!(
