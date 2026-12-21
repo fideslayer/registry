@@ -14,6 +14,9 @@ use crate::modules::api::service::{
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, link, SYSTEM_ID};
 
+#[path = "publish_tests.rs"]
+mod publish_tests;
+
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn linked(repository: &str) -> SystemGithubRepository {

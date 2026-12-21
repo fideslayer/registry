@@ -1,41 +1,26 @@
-//! Lists the open pull requests of a linked repository and publishes the check of each head commit.
+//! Publishes the check of each open pull request head in the repositories linked to a System.
 use std::sync::Arc;
+use std::time::Duration;
 
-use serde_json::{json, Value};
-
-use super::super::system_github_repository::{load_link, SystemGithubRepository};
+use super::super::system_github_repository::{load_links, SystemGithubRepository};
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig,
-    github_app_http::{app_jwt, send_json},
-    github_app_token::installation_token,
-    github_app_webhook_delivery::PullTarget,
-    github_app_webhook_publish::publish_target,
-    AppState,
+    github_app_auth::GithubAppConfig, github_app_check_span::record_failure,
+    github_app_webhook_publish::publish_attempt, AppState,
 };
 
-// shortcut: publish_target drops a check beyond 16 in flight, so one change republishes at most 16 open pull requests; a repository with more keeps stale checks until its next push or run, upgrade to an awaited publish when that happens.
-/// Most open pull requests republished per change.
-pub(crate) const MAX_PULLS: usize = 16;
+#[path = "open_pulls.rs"]
+/// Reads the open pull requests of one linked repository.
+mod open_pulls;
+use open_pulls::fetch_open_pulls;
+#[cfg(test)]
+pub(crate) use open_pulls::{open_pull_targets, MAX_PULLS};
 
-/// Maps the entries of a pull request list to publish targets, at most `MAX_PULLS`.
-pub(crate) fn open_pull_targets(link: &SystemGithubRepository, pulls: &Value) -> Vec<PullTarget> {
-    pulls
-        .as_array()
-        .into_iter()
-        .flatten()
-        .take(MAX_PULLS)
-        .filter_map(|pull| {
-            Some(PullTarget {
-                repository_id: link.repository_id.clone(),
-                repository: link.repository.clone(),
-                pr_number: pull["number"].as_u64()?,
-                head_sha: pull["head"]["sha"].as_str()?.to_string(),
-            })
-        })
-        .collect()
-}
+/// Longest time one check publish may take, the same as for a webhook check.
+const PUBLISH_LIMIT: Duration = Duration::from_secs(30);
 
-/// Publishes each open pull request head of the linked repository. `Ok` with no GitHub call when unlinked.
+/// Publishes each open pull request head of every linked repository. A failure in one repository
+/// does not stop the others; the error names each repository that failed. `Ok` with no GitHub call
+/// when unlinked.
 pub(crate) async fn republish(
     state: &Arc<AppState>,
     system_id: &str,
@@ -43,37 +28,35 @@ pub(crate) async fn republish(
 ) -> Result<(), String> {
     let db_state = Arc::clone(state);
     let id = system_id.to_string();
-    let link = tokio::task::spawn_blocking(move || load_link(&db_state, &id))
+    let links = tokio::task::spawn_blocking(move || load_links(&db_state, &id))
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())?;
-    let Some(link) = link else {
-        return Ok(());
-    };
-    let repository_id = link
-        .repository_id
-        .parse::<u64>()
-        .map_err(|error| error.to_string())?;
-    let jwt = app_jwt(app)?;
-    let token = installation_token(
-        &state.client,
-        &app.api_url,
-        &jwt,
-        &link.repository,
-        repository_id,
-        json!({"pull_requests": "read"}),
-    )
-    .await
-    .map_err(|error| error.to_string())?;
-    let url = format!(
-        "{}/repos/{}/pulls?state=open&per_page={MAX_PULLS}",
-        app.api_url, link.repository
-    );
-    let pulls = send_json(state.client.get(url).bearer_auth(token))
-        .await
-        .map_err(|error| error.to_string())?;
-    for target in open_pull_targets(&link, &pulls) {
-        publish_target(state, target, tracing::Span::current());
+    let mut failures = Vec::new();
+    for link in links {
+        if let Err(error) = republish_repository(state, &link, app).await {
+            failures.push(format!("{}: {error}", link.repository));
+        }
+    }
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(failures.join("; "))
+    }
+}
+
+/// Publishes each open pull request head of one repository, one after the other. The webhook
+/// publisher drops a check when too many are in flight, so this waits for each check instead.
+async fn republish_repository(
+    state: &Arc<AppState>,
+    link: &SystemGithubRepository,
+    app: &GithubAppConfig,
+) -> Result<(), String> {
+    for target in fetch_open_pulls(state, link, app).await? {
+        let published = publish_attempt(Arc::clone(state), target, app, PUBLISH_LIMIT).await;
+        if let Err((kind, error)) = published {
+            record_failure(&tracing::Span::current(), kind, &error);
+        }
     }
     Ok(())
 }

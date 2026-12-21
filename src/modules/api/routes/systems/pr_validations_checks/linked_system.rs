@@ -3,7 +3,7 @@ use std::ops::ControlFlow;
 use super::{commit::verdict_for_commit, service::Lookup};
 use crate::modules::api::service::{
     systems_route::System, systems_service::load_system,
-    systems_service::system_github_repository::load_link, ApiError, AppState,
+    systems_service::system_github_repository::load_link_for_repository, ApiError, AppState,
 };
 
 /// Loads the linked System once and reads the verdict of the commit itself.
@@ -15,8 +15,7 @@ pub(super) fn direct_verdict(
     repository_id: &str,
     sha: &str,
 ) -> Result<ControlFlow<Lookup, System>, ApiError> {
-    let linked = load_link(state, system_id)?;
-    if linked.is_none_or(|link| link.repository_id != repository_id) {
+    if load_link_for_repository(state, system_id, repository_id)?.is_none() {
         let repository = repository.to_string();
         return Ok(ControlFlow::Break(Lookup::NotLinked { repository }));
     }
