@@ -25,7 +25,8 @@ pub(crate) struct LinkSystemGithubRepositoryRequest {
     params(("system_id" = String, Path, description = "Persisted System identifier")),
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
-        (status = 404, description = "No GitHub repository is linked")
+        (status = 404, description = "No GitHub repository is linked"),
+        (status = 409, description = "The System links to more than one GitHub repository")
     )
 )]
 pub(crate) async fn get_system_github_repository(
@@ -44,7 +45,8 @@ pub(crate) async fn get_system_github_repository(
     request_body = LinkSystemGithubRepositoryRequest,
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
-        (status = 400, description = "Invalid repository identity")
+        (status = 400, description = "Invalid repository identity"),
+        (status = 409, description = "The System links to more than one GitHub repository")
     )
 )]
 pub(crate) async fn link_system_github_repository(
@@ -65,7 +67,8 @@ pub(crate) async fn link_system_github_repository(
     params(("system_id" = String, Path, description = "Persisted System identifier")),
     responses(
         (status = 204, description = "GitHub repository link removed"),
-        (status = 404, description = "No GitHub repository is linked")
+        (status = 404, description = "No GitHub repository is linked"),
+        (status = 409, description = "The System links to more than one GitHub repository")
     )
 )]
 pub(crate) async fn unlink_system_github_repository(
