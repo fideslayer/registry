@@ -9,7 +9,7 @@ use super::super::mcp_errors::mcp_error;
 use super::super::mcp_github_context::github_context_arg;
 use super::super::flows_route_service::access_policy::SystemAction;
 use super::super::mcp_read_authorization::require_access;
-use crate::modules::api::service::systems_service::system_github_repository::load_link;
+use crate::modules::api::service::systems_service::system_github_repository::load_link_for_repository;
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
 use crate::modules::api::action_origin_store::record_origin;
 
@@ -31,8 +31,9 @@ pub(super) async fn create_run_for_flow_tool(
     let github = github_context_arg(args)?;
     if let Some(context) = &github {
         let system_id = required_flow_system_id(&flow).map_err(|error| api_error(&error))?;
-        let linked = load_link(state, system_id).map_err(|error| api_error(&error))?;
-        if linked.map(|link| link.repository_id) != Some(context.repository_id.clone()) {
+        let linked = load_link_for_repository(state, system_id, &context.repository_id)
+            .map_err(|error| api_error(&error))?;
+        if linked.is_none() {
             return Err(mcp_error(-32602, "github repository is not linked to the flow System"));
         }
     }

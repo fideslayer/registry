@@ -18,7 +18,7 @@ use crate::modules::api::service::{
     normalized_system_id,
     require_system_action,
     settings_route::validation_store::load_switch,
-    systems_service::{load_system, system_github_repository::load_link},
+    systems_service::{load_system, system_github_repository::load_requested_link},
     system_access::verified_gateway_principal,
     user_management::authenticated_principal,
     ApiError, AppState,
@@ -34,11 +34,11 @@ use crate::modules::api::service::{
     request_body = NotApplicableRequest,
     responses(
         (status = 200, description = "Recorded. `check_updated` tells whether the validation check is green.", body = NotApplicableRecord),
-        (status = 400, description = "Invalid pull request number, commit, or reason"),
+        (status = 400, description = "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"),
         (status = 401, description = "Bearer token rejected"),
         (status = 403, description = "No edit access to the System"),
         (status = 404, description = "System not found"),
-        (status = 409, description = "Not-applicable validation is off for the workspace, or the System has no linked repository")
+        (status = 409, description = "Not-applicable validation is off for the workspace, or the repository is not linked to the System")
     )
 )]
 pub(crate) async fn record_not_applicable(
@@ -64,8 +64,8 @@ pub(crate) async fn record_not_applicable(
         let message = "not-applicable validation is off for this workspace; a workspace owner must turn it on";
         return Err(ApiError::Conflict(message.to_string()));
     }
-    let link = load_link(&state, &system_id)?.ok_or_else(|| {
-        ApiError::Conflict("the System has no linked GitHub repository".to_string())
+    let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?.ok_or_else(|| {
+        ApiError::Conflict("the GitHub repository is not linked to the System".to_string())
     })?;
     let mut record = NotApplicableRecord {
         repository: link.repository.clone(),
