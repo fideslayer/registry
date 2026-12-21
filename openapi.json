@@ -3046,7 +3046,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nAn invite has one of four states: `pending`, `accepted`, `expired` or `revoked`.\nA pending invite expires 7 days after creation and is single use.\nAccept and revoke are follow-on routes for invites; this route only creates them.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nAn invite is `pending` until it is claimed or expires. It expires 7 days after it is created or sent again.\nAn expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.\nNo route sets `accepted` or `revoked` yet; the accept and revoke routes are follow-on work.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
