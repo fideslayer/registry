@@ -8,13 +8,13 @@ use axum::{
 };
 use serde::Serialize;
 
-use super::{head_sha::valid_head_sha, service::Lookup, PrValidationQuery};
+use super::{head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidationQuery};
 use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_flow;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
     systems_service::pr_validations::service::commit_verdict,
-    systems_service::system_github_repository::load_link, ApiError, AppState, CoverageStatus,
-    CreateRunForFlowRequest, RunGithubContext,
+    systems_service::system_github_repository::{load_links, SystemGithubRepository}, ApiError,
+    AppState, CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
 };
 
 /// One Run that the request started.
@@ -31,6 +31,21 @@ pub(crate) struct StartedRun {
 pub(crate) struct StartedRuns {
     /// Empty when nothing was missing.
     pub(crate) started: Vec<StartedRun>,
+}
+
+/// Finds the linked repository whose Runs record the commit, with the verdict of those Runs.
+fn linked_verdict(
+    state: &AppState,
+    system_id: &str,
+    sha: &str,
+) -> Result<Option<(SystemGithubRepository, PrValidation)>, ApiError> {
+    for link in load_links(state, system_id)? {
+        let (name, id) = (&link.repository, &link.repository_id);
+        if let Lookup::Found(validation) = commit_verdict(state, system_id, name, id, sha, None, None)? {
+            return Ok(Some((link, validation)));
+        }
+    }
+    Ok(None)
 }
 
 /// Starts a Run, with the pull request of the commit, for each planned Flow that has none.
@@ -58,19 +73,7 @@ pub(crate) async fn start_missing_runs(
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
-    let link = load_link(&state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let Lookup::Found(validation) = commit_verdict(
-        &state,
-        &system_id,
-        &link.repository,
-        &link.repository_id,
-        sha,
-        None,
-        None,
-    )?
-    else {
-        return Err(ApiError::NotFound);
-    };
+    let (link, validation) = linked_verdict(&state, &system_id, sha)?.ok_or(ApiError::NotFound)?;
     let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
     let mut started = Vec::new();
     for row in validation.coverage {

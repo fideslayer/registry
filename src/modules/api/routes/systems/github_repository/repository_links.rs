@@ -1,29 +1,69 @@
-use sea_query::{Alias, Expr, ExprTrait, Query};
+//! Reads the links between active Systems and GitHub repositories.
+use sea_query::{Alias, Expr, ExprTrait, Order, Query, SelectStatement};
 
-use super::{link_from_row, SystemGithubRepository};
-use crate::modules::api::{query::query_map, service::{ApiError, AppState}};
+use super::{link_from_row, parsed_id, SystemGithubRepository};
+use crate::modules::api::{
+    query::{query_map, query_optional},
+    service::{ApiError, AppState},
+};
 
-/// Table holding one GitHub repository link per System.
+/// Table of the links between Systems and GitHub repositories.
 const TABLE: &str = "system_github_repositories";
 
-/// Loads every active System linked to one GitHub repository id. The link is not unique per repository.
-pub(crate) fn load_links_by_repository_id(
-    state: &AppState,
-    repository_id: &str,
-) -> Result<Vec<SystemGithubRepository>, ApiError> {
+/// Names a column of the link table.
+fn column(name: &str) -> Expr {
+    Expr::col((Alias::new(TABLE), Alias::new(name)))
+}
+
+/// Selects the links of active Systems; a deleted System has no readable link.
+fn active_links() -> SelectStatement {
     let (link, systems) = (Alias::new(TABLE), Alias::new("systems"));
-    let column = |name: &str| Expr::col((link.clone(), Alias::new(name)));
-    let select = Query::select()
+    Query::select()
         .expr(column("system_id").cast_as(Alias::new("text")))
         .expr(column("github_repository_id"))
         .expr(column("repository"))
         .from(link.clone())
         .inner_join(
             systems.clone(),
-            Expr::col((systems.clone(), Alias::new("id"))).equals((link.clone(), Alias::new("system_id"))),
+            Expr::col((systems.clone(), Alias::new("id"))).equals((link, Alias::new("system_id"))),
         )
-        .and_where(column("github_repository_id").eq(repository_id))
         .and_where(Expr::col((systems, Alias::new("deleted_at"))).is_null())
+        .to_owned()
+}
+
+/// Loads every GitHub repository linked to one active System, sorted by repository name.
+pub(crate) fn load_links(
+    state: &AppState,
+    system_id: &str,
+) -> Result<Vec<SystemGithubRepository>, ApiError> {
+    let select = active_links()
+        .and_where(column("system_id").eq(parsed_id(system_id)?))
+        .order_by((Alias::new(TABLE), Alias::new("repository")), Order::Asc)
+        .order_by((Alias::new(TABLE), Alias::new("github_repository_id")), Order::Asc)
+        .to_owned();
+    state.with_db(|db| query_map(db, select, link_from_row))
+}
+
+/// Loads the link between one active System and one GitHub repository id.
+pub(crate) fn load_link_for_repository(
+    state: &AppState,
+    system_id: &str,
+    repository_id: &str,
+) -> Result<Option<SystemGithubRepository>, ApiError> {
+    let select = active_links()
+        .and_where(column("system_id").eq(parsed_id(system_id)?))
+        .and_where(column("github_repository_id").eq(repository_id))
+        .to_owned();
+    state.with_db(|db| query_optional(db, select, link_from_row))
+}
+
+/// Loads every active System linked to one GitHub repository id. The link is not unique per repository.
+pub(crate) fn load_links_by_repository_id(
+    state: &AppState,
+    repository_id: &str,
+) -> Result<Vec<SystemGithubRepository>, ApiError> {
+    let select = active_links()
+        .and_where(column("github_repository_id").eq(repository_id))
         .to_owned();
     state.with_db(|db| query_map(db, select, link_from_row))
 }

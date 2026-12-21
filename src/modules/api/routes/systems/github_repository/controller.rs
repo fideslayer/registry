@@ -6,8 +6,17 @@ use axum::{
     Json,
 };
 
-use super::{service, LinkSystemGithubRepositoryRequest, SystemGithubRepository};
+use super::{service, SystemGithubRepository};
 use crate::modules::api::service::{ApiError, AppState};
+
+#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
+/// Request body that links a System to a GitHub repository.
+pub(crate) struct LinkSystemGithubRepositoryRequest {
+    /// GitHub numeric repository identifier as a string, for example `"123456"`.
+    pub(crate) repository_id: String,
+    /// GitHub full repository name in `owner/name` form.
+    pub(crate) repository: String,
+}
 
 /// Reads the GitHub repository linked to one System.
 #[utoipa::path(
