@@ -18,7 +18,7 @@ pub mod trace;
 /// Module containing evidence DTOs for the product API server.
 pub mod types;
 
-#[path = "comparison.types.rs"]
+#[path = "comparison/types.rs"]
 /// Module containing comparison DTOs for the product API server.
 pub mod comparison_types;
 

@@ -13,7 +13,7 @@ mod comparison;
 #[path = "api.comparison.helpers.rs"]
 /// Provides comparison helper behavior.
 mod comparison_helpers;
-#[path = "routes/evidence/comparison.types.rs"]
+#[path = "routes/evidence/comparison/types.rs"]
 /// Provides typed comparison contracts.
 mod comparison_types;
 #[path = "api.database_thread.rs"]
