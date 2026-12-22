@@ -65,7 +65,7 @@ mod systems_contracts;
 #[path = "routes/systems/systems.controller.rs"]
 /// Provides internal `systems_route` behavior.
 mod systems_route;
-#[path = "routes/systems/systems.service.rs"]
+#[path = "routes/systems/systems_service/service.rs"]
 /// Provides internal `systems_service` behavior.
 pub(crate) mod systems_service;
 #[path = "routes/token_attribute_profile/controller.rs"]

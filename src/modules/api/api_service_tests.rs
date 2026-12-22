@@ -29,11 +29,11 @@ mod parallel_tests;
 mod pr_validations_auth_mock;
 #[path = "pr_validations_support/seed.rs"]
 mod pr_validations_seed;
-#[path = "routes/systems/systems.pr_validations_selection_tests.rs"]
+#[path = "routes/systems/systems_pr_fixtures/selection_tests.rs"]
 mod pr_validations_selection_tests;
-#[path = "routes/systems/systems.pr_validations_test_support.rs"]
+#[path = "routes/systems/systems_pr_fixtures/test_support.rs"]
 pub(crate) mod pr_validations_test_support;
-#[path = "routes/systems/systems.pr_validations_tests.rs"]
+#[path = "routes/systems/systems_pr_fixtures/tests.rs"]
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]
 mod pr_validations_verdict_tests;
