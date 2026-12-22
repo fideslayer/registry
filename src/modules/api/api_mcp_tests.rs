@@ -1,10 +1,10 @@
-include!("api_mcp_principal_support.rs");
+include!("mcp_tests/principal.rs");
 include!("api_mcp_tests_parts/part_1.rs");
 include!("api_mcp_tests_parts/part_2.rs");
 include!("api_mcp_tests_parts/part_3.rs");
 include!("api_mcp_tests_parts/part_4.rs");
 include!("api_mcp_tests_parts/part_5.rs");
-include!("api_mcp_github_fixtures.rs");
-include!("api_mcp_create_run_github_accept_tests.rs");
-include!("api_mcp_create_run_github_reject_tests.rs");
-include!("api_mcp_retry_run_github_tests.rs");
+include!("mcp_tests/github_fixtures.rs");
+include!("mcp_tests/create_run_accept.rs");
+include!("mcp_tests/create_run_reject.rs");
+include!("mcp_tests/retry_run.rs");
