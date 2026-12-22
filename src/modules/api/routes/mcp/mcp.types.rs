@@ -1,7 +1,7 @@
-#[path = "mcp.request.rs"]
+#[path = "dispatch/request.rs"]
 /// Defines the incoming MCP JSON-RPC request contract.
 mod request;
-#[path = "mcp.response.rs"]
+#[path = "dispatch/response.rs"]
 /// Defines outgoing MCP JSON-RPC response and error contracts.
 mod response;
 #[path = "tool/tool.rs"]
