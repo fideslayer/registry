@@ -49,11 +49,11 @@ mod run_github_context_tests;
 mod run_suites_domain_tests;
 #[path = "api_run_suites_tests.rs"]
 mod run_suites_tests;
-#[path = "api_runs_list_service_tests.rs"]
+#[path = "runs_list_service/tests.rs"]
 mod runs_list_service_tests;
 #[path = "api_runs_tests.rs"]
 mod runs_tests;
-#[path = "api_runs_visibility_tests.rs"]
+#[path = "runs_visibility/tests.rs"]
 mod runs_visibility_tests;
 #[path = "scoped_registry_token/scoped_token_list_tests.rs"]
 mod scoped_token_list_tests;
