@@ -1,7 +1,7 @@
 #[path = "routes/flows/create/controller.rs"]
 /// Provides Flow-creation route behavior.
 mod flows_create_controller;
-#[path = "routes/flows/create.request.rs"]
+#[path = "routes/flows/create_request/request.rs"]
 /// Provides Flow-creation request decoding behavior.
 mod flows_create_request;
 #[path = "routes/flows/create/service.rs"]
