@@ -39,13 +39,25 @@ fn failed_and_hanging_flushes_are_logged_within_the_limit() {
             Duration::from_millis(200),
         );
     });
+    let elapsed = started.elapsed();
+    let subscriber = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(Arc::new(
+            fs::OpenOptions::new().append(true).open(&log).unwrap(),
+        ))
+        .finish();
+    tracing::subscriber::with_default(subscriber, || {
+        let panics = Box::new(|| std::panic::resume_unwind(Box::new("flush panic")));
+        flush_all(vec![("metrics", panics)], Duration::from_secs(5));
+    });
 
-    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(elapsed < Duration::from_secs(5));
     let output = fs::read_to_string(&log).unwrap();
     fs::remove_file(log).unwrap();
     assert!(output.contains("telemetry flush failed"), "{output}");
     assert!(
-        output.contains("telemetry flush did not finish"),
+        output.contains("telemetry flush did not finish in time"),
         "{output}"
     );
+    assert!(output.contains("stopped without a result"), "{output}");
 }

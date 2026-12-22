@@ -53,7 +53,7 @@ fn wait(mut waiting: Vec<&'static str>, receiver: &Receiver<Done>, limit: Durati
                 }
             }
             Err(error) => {
-                log_unfinished(&waiting, error);
+                log_unfinished(&waiting, error, limit);
                 waiting.clear();
             }
         }
@@ -61,8 +61,18 @@ fn wait(mut waiting: Vec<&'static str>, receiver: &Receiver<Done>, limit: Durati
 }
 
 /// Logs every signal whose flush did not report back.
-fn log_unfinished(waiting: &[&str], error: RecvTimeoutError) {
+fn log_unfinished(waiting: &[&str], error: RecvTimeoutError, limit: Duration) {
+    let flush_timeout_ms = limit.as_millis();
     for signal in waiting {
-        error!(signal, %error, "telemetry flush did not finish; pending data is lost");
+        match error {
+            RecvTimeoutError::Timeout => error!(
+                signal,
+                flush_timeout_ms, "telemetry flush did not finish in time; pending data is lost"
+            ),
+            RecvTimeoutError::Disconnected => error!(
+                signal,
+                "telemetry flush thread stopped without a result; pending data is lost"
+            ),
+        }
     }
 }

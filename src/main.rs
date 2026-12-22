@@ -12,7 +12,7 @@ use registry::{
         signals::signals,
     },
 };
-use tracing::info;
+use tracing::{error, info};
 
 /// Longest wait for background tasks after the server stops.
 const RUNTIME_STOP_TIMEOUT: Duration = Duration::from_millis(500);
@@ -24,6 +24,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .enable_all()
         .build()?;
     let result = runtime.block_on(run());
+    // Logged here: after `main` returns, telemetry is gone and only stderr gets the error.
+    if let Err(error) = &result {
+        error!(%error, "Registry API stopped");
+    }
     runtime.shutdown_timeout(RUNTIME_STOP_TIMEOUT);
     result
 }

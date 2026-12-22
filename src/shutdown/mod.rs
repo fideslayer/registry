@@ -6,6 +6,8 @@
 pub mod serve;
 /// Waits for SIGTERM or Ctrl-C.
 pub mod signals;
+/// Logs background tasks that end without finishing.
+pub(crate) mod watched_task;
 
 #[cfg(test)]
 mod tests;

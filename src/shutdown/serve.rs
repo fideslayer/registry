@@ -17,7 +17,7 @@ pub const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 ///
 /// # Errors
 ///
-/// Returns an error when the server fails.
+/// Returns an error when the server fails, or when the drain limit drops in-flight requests.
 pub async fn serve<S>(
     listener: TcpListener,
     app: Router,
@@ -51,7 +51,10 @@ where
                 drain_timeout_ms = drain.as_millis(),
                 "graceful shutdown timed out; dropping in-flight requests"
             );
-            Ok(())
+            Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "graceful shutdown timed out; in-flight requests were dropped",
+            ))
         })
     })
     .await
