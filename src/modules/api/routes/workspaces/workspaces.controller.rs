@@ -26,10 +26,10 @@ mod import_test_support;
 pub(crate) use import_test_support::{import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test};
 #[cfg(test)]
 pub(crate) use import::apply_workspace_import as apply_import_for_test;
-#[path = "workspaces.memberships.rs"]
+#[path = "workspace_crud/memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;
-#[path = "workspaces.reads.rs"]
+#[path = "workspace_crud/reads.rs"]
 /// Provides Workspace read route behavior.
 mod reads;
 
