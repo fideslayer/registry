@@ -103,7 +103,7 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
     CoverageItem, DraftAreaFlowRequest, EvidenceRequirement, PlanAreaInput,
     PlanAreaNotApplicableRequest, RunPlan, SetRunPlanRequest,
     miss_types::CreateMissReviewRequest, miss_types::MissReport,
-    artifacts_route::SignedArtifactUrl,
+    artifacts_route::SignedArtifactUrl, ErrorResponse,
 )), modifiers(&CAPABILITIES))]
 pub(crate) struct TypedEndpointsOpenApi;
 
