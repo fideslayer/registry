@@ -64,8 +64,8 @@ async fn deleting_the_system_removes_its_link() {
     put(&url, "allowed", body.clone(), StatusCode::OK).await;
     let system = format!("{base}/systems/{SYSTEM_ID}");
     bare(Method::DELETE, &system, "allowed", StatusCode::NO_CONTENT).await;
-    let link = systems_service::system_github_repository::load_link(&state, SYSTEM_ID);
-    assert!(link.expect("link query").is_none());
+    let links = systems_service::system_github_repository::load_links(&state, SYSTEM_ID);
+    assert!(links.expect("link query").is_empty());
     put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }
 
