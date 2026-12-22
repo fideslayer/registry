@@ -10,7 +10,9 @@ const MAX_REASON_CHARS: usize = 500;
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Body of a not-applicable record.
 pub(crate) struct NotApplicableRequest {
-    /// Pull request number in the repository that the System links.
+    /// GitHub numeric repository identifier. Required when the System links more than one repository.
+    pub(crate) repository_id: Option<String>,
+    /// Pull request number in that repository.
     pub(crate) pr_number: u64,
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) head_sha: String,

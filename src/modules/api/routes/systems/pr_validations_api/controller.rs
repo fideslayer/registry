@@ -37,7 +37,7 @@ fn enforcement_off_body() -> serde_json::Value {
     ),
     responses(
         (status = 200, description = "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.", body = PrValidation),
-        (status = 400, description = "Invalid System identifier or commit"),
+        (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"),
         (status = 401, description = "GitHub Actions token rejected"),
         (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`.")
     )
@@ -49,7 +49,7 @@ pub(crate) async fn get_pr_validation(
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let app = github_app_config();
-    let body = match service::lookup(&state, &headers, &system_id, query.sha.as_deref(), app).await? {
+    let body = match service::lookup_commit(&state, &headers, &system_id, &query, app).await? {
         Lookup::Found(validation) => return Ok(Json(validation).into_response()),
         Lookup::NotApplicable(reason) => {
             let validation = PrValidation::not_applicable(reason);

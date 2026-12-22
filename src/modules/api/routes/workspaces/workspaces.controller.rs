@@ -13,23 +13,23 @@ mod export;
 #[path = "workspaces.import.rs"]
 /// Provides internal `import` behavior.
 mod import;
-#[path = "workspaces.import.decision.rs"]
+#[path = "import_decision/decision.rs"]
 /// Provides internal `import_decision` behavior.
 mod import_decision;
 #[path = "workspaces.import.plan.rs"]
 /// Provides internal `import_plan` behavior.
 mod import_plan;
 #[cfg(test)]
-#[path = "workspaces.import.test_support.rs"]
+#[path = "import_support/test_support.rs"]
 mod import_test_support;
 #[cfg(test)]
 pub(crate) use import_test_support::{import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test};
 #[cfg(test)]
 pub(crate) use import::apply_workspace_import as apply_import_for_test;
-#[path = "workspaces.memberships.rs"]
+#[path = "workspace_crud/memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;
-#[path = "workspaces.reads.rs"]
+#[path = "workspace_crud/reads.rs"]
 /// Provides Workspace read route behavior.
 mod reads;
 
