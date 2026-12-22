@@ -90,5 +90,5 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_checks_tests.rs"]
+#[path = "checks_tests.rs"]
 mod tests;
