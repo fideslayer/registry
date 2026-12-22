@@ -1,6 +1,6 @@
 use super::*;
 
-#[path = "api_comparison_tests.rs"]
+#[path = "../api_comparison_tests.rs"]
 mod comparison_tests;
 
 #[test]
