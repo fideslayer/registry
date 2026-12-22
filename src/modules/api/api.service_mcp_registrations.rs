@@ -20,7 +20,7 @@ pub(crate) mod mcp_github_context;
 #[path = "routes/mcp/context/context.rs"]
 /// Provides internal `mcp_context` behavior.
 pub(crate) mod mcp_context;
-#[path = "routes/mcp/mcp.errors.rs"]
+#[path = "routes/mcp/service/errors.rs"]
 /// Builds MCP JSON-RPC error responses.
 mod mcp_errors;
 #[path = "routes/mcp/mcp.precondition.rs"]
@@ -50,10 +50,10 @@ pub(crate) mod mcp_read_flow_detail;
 #[path = "routes/mcp/read/runs.rs"]
 /// Provides MCP Run and report reads.
 pub(crate) mod mcp_read_runs;
-#[path = "routes/mcp/mcp.controller.rs"]
+#[path = "routes/mcp/service/controller.rs"]
 /// Provides internal `mcp_route` behavior.
 pub(crate) mod mcp_route;
-#[path = "routes/mcp/mcp.service.rs"]
+#[path = "routes/mcp/service/service.rs"]
 /// Provides internal `mcp_service` behavior.
 pub(crate) mod mcp_service;
 #[path = "routes/mcp/tool/catalog.rs"]
