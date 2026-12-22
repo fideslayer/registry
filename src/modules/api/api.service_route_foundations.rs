@@ -18,7 +18,7 @@ mod entity_versions_controller;
 #[path = "routes/entity_versions/service.rs"]
 /// Provides explicit immutable entity-version behavior.
 mod entity_versions_service;
-#[path = "routes/flows/flow.entity.rs"]
+#[path = "routes/flows/entity/entity.rs"]
 /// Provides internal `flows_flow_entity` behavior.
 mod flows_flow_entity;
 #[path = "routes/flows/flows.shared.rs"]
