@@ -1,15 +1,15 @@
 //! Comparison projections grouped by identity, verdict, changes, and evidence.
 
-#[path = "comparison/changes.rs"]
+#[path = "changes.rs"]
 /// Projects reviewer-visible changes between runs.
 mod changes;
-#[path = "comparison/evidence.rs"]
+#[path = "evidence.rs"]
 /// Projects evidence availability and evidence-bundle links.
 mod evidence;
-#[path = "comparison/key.rs"]
+#[path = "key.rs"]
 /// Builds comparable-run identities and summaries.
 mod key;
-#[path = "comparison/verdict.rs"]
+#[path = "verdict.rs"]
 /// Classifies comparison outcomes and release actions.
 mod verdict;
 
