@@ -87,5 +87,5 @@ pub(crate) fn pick_shared_rows(
 }
 
 #[cfg(test)]
-#[path = "settings.shared_access_tests.rs"]
+#[path = "tests.rs"]
 mod settings_shared_access_tests;

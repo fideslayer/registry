@@ -87,5 +87,5 @@ pub(crate) async fn put_not_applicable_setting(
 }
 
 #[cfg(test)]
-#[path = "settings.validation_toggle_tests.rs"]
+#[path = "toggle_tests.rs"]
 mod tests;
