@@ -4,7 +4,7 @@ use crate::modules::api::service::comparison_helpers::{
     evidence_links, meaningful_changes, missing_evidence, recommended_action, report_question_keys,
 };
 
-#[path = "comparison/inconclusive.rs"]
+#[path = "inconclusive.rs"]
 /// Builds comparisons with no compatible baseline.
 mod inconclusive;
 pub(crate) use inconclusive::inconclusive_comparison;

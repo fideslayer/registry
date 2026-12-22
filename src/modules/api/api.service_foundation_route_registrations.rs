@@ -7,10 +7,10 @@ mod artifacts_route;
 #[path = "routes/client_auth_diagnostics/controller.rs"]
 /// Provides client-auth diagnostic route behavior.
 mod client_auth_diagnostics;
-#[path = "api.comparison.rs"]
+#[path = "comparison/comparison.rs"]
 /// Provides comparison operation behavior.
 mod comparison;
-#[path = "api.comparison.helpers.rs"]
+#[path = "comparison/helpers.rs"]
 /// Provides comparison helper behavior.
 mod comparison_helpers;
 #[path = "routes/evidence/comparison/types.rs"]
