@@ -11,11 +11,11 @@ pub(super) fn test_database() -> postgres::Client {
 mod api_test_fixtures;
 use api_test_fixtures::*;
 
-#[path = "api_artifacts_tests.rs"]
+#[path = "artifact_tests/tests.rs"]
 mod artifacts_tests;
 #[path = "test_harness/auth_support.rs"]
 mod auth_test_support;
-#[path = "api_environment_tests.rs"]
+#[path = "environment_tests/tests.rs"]
 mod environment_tests;
 #[path = "api_evidence_tests.rs"]
 mod evidence_tests;
