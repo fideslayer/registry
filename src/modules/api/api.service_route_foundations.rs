@@ -9,7 +9,7 @@ use axum::{
 use serde_json::Value;
 use uuid::Uuid;
 include!("api.service_foundation_route_registrations.rs");
-include!("api.service_evidence_route_registrations.rs");
+include!("service_registrations/evidence_routes.rs");
 include!("api.service_report_and_flow_registrations.rs");
 include!("typed_endpoints_openapi.rs");
 #[path = "routes/entity_versions/controller.rs"]
@@ -36,7 +36,7 @@ pub(crate) mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]
 /// Provides internal `health_route` behavior.
 mod health_route;
-#[path = "api.service_mcp_registrations.rs"]
+#[path = "service_registrations/mcp.rs"]
 /// Registers named MCP route responsibilities.
 mod mcp_registrations;
 pub(crate) use mcp_registrations::*;

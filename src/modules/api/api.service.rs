@@ -5,11 +5,11 @@ include!("api.service_domain_registrations.rs");
 /// Provides typed contracts for Run listing query filters.
 pub(crate) mod runs_query;
 pub(crate) use run_suite_registrations::*;
-#[path = "api.service_evidence_type_registrations.rs"]
+#[path = "service_registrations/evidence_types.rs"]
 /// Registers named evidence response-contract responsibilities.
 mod evidence_type_registrations;
 include!("api.service_workspace_registrations.rs");
-include!("api.service_github_app_registrations.rs");
+include!("service_registrations/github_app.rs");
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
