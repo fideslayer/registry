@@ -1,4 +1,4 @@
-#[path = "api_run_suite_flow_reports_fixtures.rs"]
+#[path = "fixtures.rs"]
 mod fixtures;
 
 use super::*;
