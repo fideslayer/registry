@@ -35,5 +35,5 @@ pub(crate) async fn update_flow(
 }
 
 #[cfg(test)]
-#[path = "update.controller_tests.rs"]
+#[path = "tests.rs"]
 mod tests;

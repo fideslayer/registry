@@ -3,7 +3,7 @@ use crate::modules::api::tags::Tags;
 use serde::Deserialize;
 
 #[cfg(test)]
-#[path = "create.request_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
