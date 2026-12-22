@@ -85,5 +85,5 @@ struct AuthorizationDecision {
 }
 
 #[cfg(test)]
-#[path = "authorization_request.decision_tests.rs"]
+#[path = "decision_tests.rs"]
 mod decision_tests;

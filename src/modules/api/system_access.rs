@@ -17,19 +17,19 @@
 #[path = "system_access/system_action_policy.rs"]
 mod system_action_policy;
 /// Calls Auth Service for system authorization decisions.
-#[path = "system_access/authorization_client.rs"]
+#[path = "system_access/authorization/client.rs"]
 mod authorization_client;
 /// Builds Auth Service authorization request payloads.
-#[path = "system_access/authorization_payload.rs"]
+#[path = "system_access/authorization/payload.rs"]
 mod authorization_payload;
 /// Sends Auth Service authorization requests.
-#[path = "system_access/authorization_request.rs"]
+#[path = "system_access/authorization/request.rs"]
 mod authorization_request;
 /// Checks trusted gateway workspace scope.
-#[path = "system_access/gateway_workspace_scope.rs"]
+#[path = "system_access/gateway/workspace_scope.rs"]
 mod gateway_workspace_scope;
 /// Confirms signed gateway identities against Auth Service without forwarding a bearer.
-#[path = "system_access/gateway_service_authorization.rs"]
+#[path = "system_access/gateway/service_authorization.rs"]
 mod gateway_service_authorization;
 /// Checks Auth Service workspace membership.
 #[path = "system_access/workspace_membership.rs"]
