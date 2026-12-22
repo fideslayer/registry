@@ -2,14 +2,14 @@ use std::sync::Arc;
 
 use axum::http::HeaderMap;
 
-#[path = "pr_republish/republish.rs"]
+#[path = "../pr_republish/republish.rs"]
 /// Republishes open pull request checks after a PR gate setting changes.
 pub(crate) mod pr_republish;
-#[path = "systems.pr_validations.rs"]
+#[path = "../systems.pr_validations.rs"]
 /// Provides the GitHub Action pull request validation verdict.
 pub(crate) mod pr_validations;
 /// Provides System-to-GitHub repository links.
-#[path = "systems.github_repository.rs"]
+#[path = "../systems.github_repository.rs"]
 pub(crate) mod system_github_repository;
 use super::systems_route::{CreateSystemRequest, System, UpdateSystemRequest};
 use crate::modules::api::service::{
@@ -18,7 +18,7 @@ use crate::modules::api::service::{
 };
 pub(crate) use crate::modules::api::service::{systems_create::*, systems_repository::*};
 
-#[path = "systems.service.read.rs"]
+#[path = "read.rs"]
 /// Reads Systems for listing and lookup.
 mod read;
 pub(crate) use read::{get_system, list_visible_systems};

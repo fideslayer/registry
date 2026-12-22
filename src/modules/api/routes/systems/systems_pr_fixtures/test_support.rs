@@ -1,5 +1,5 @@
 use super::pr_validations_auth_mock::auth_routes;
-#[path = "systems.pr_validations_user_auth_mock.rs"]
+#[path = "user_auth_mock.rs"]
 mod user_auth_mock;
 use super::*;
 use reqwest::StatusCode;
