@@ -6,17 +6,17 @@ use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
 /// Decodes and cleans the optional display names carried by v2 contexts.
-#[path = "mcp.context.names.rs"]
+#[path = "names.rs"]
 mod names;
 use names::{decode_display_name, name_headers};
 
 /// Gateway identity trusted only after HMAC context verification.
-#[path = "mcp.context.principal.rs"]
+#[path = "principal.rs"]
 mod principal;
 pub(crate) use principal::GatewayPrincipal;
 
 /// Header parsing and the accepted fact values for the gateway context.
-#[path = "mcp.context.headers.rs"]
+#[path = "headers.rs"]
 mod headers;
 use headers::{facts, forbidden, required_header, ACTOR_UNVERIFIED};
 

@@ -17,7 +17,7 @@ pub(crate) mod mcp_arguments;
 #[path = "routes/mcp/mcp.github_context.rs"]
 /// Parses the optional GitHub context of an MCP run request.
 pub(crate) mod mcp_github_context;
-#[path = "routes/mcp/mcp.context.rs"]
+#[path = "routes/mcp/context/context.rs"]
 /// Provides internal `mcp_context` behavior.
 pub(crate) mod mcp_context;
 #[path = "routes/mcp/mcp.errors.rs"]
@@ -62,7 +62,7 @@ pub(crate) mod mcp_tool_catalog;
 #[path = "routes/mcp/mcp.tool_contracts.rs"]
 /// Defines MCP tool descriptors and request JSON Schemas.
 mod mcp_tool_contracts;
-#[path = "routes/mcp/mcp.tools.submit_result.rs"]
+#[path = "routes/mcp/tools/submit_result.rs"]
 /// Handles the `submit_run_result` MCP tool.
 pub(crate) mod mcp_submit_result;
 #[path = "routes/mcp/mcp.tools.rs"]
