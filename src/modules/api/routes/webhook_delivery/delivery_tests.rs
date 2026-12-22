@@ -1,7 +1,7 @@
 use super::*;
 
 const HEAD: &str = "7e39d83fc6a99f2c6a02cc7637c4de8db50da6ca";
-const FIXTURE: &str = include_str!("routes.github_app_webhook_pull_request_fixture.json");
+const FIXTURE: &str = include_str!("../routes.github_app_webhook_pull_request_fixture.json");
 
 /// The fixture pull request event, with its action and head commit replaced.
 fn pull_body(action: &str, sha: &str) -> Vec<u8> {

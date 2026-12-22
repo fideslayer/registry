@@ -58,5 +58,5 @@ pub(crate) fn classify(
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_webhook_delivery_tests.rs"]
+#[path = "delivery_tests.rs"]
 mod tests;

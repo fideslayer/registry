@@ -46,13 +46,13 @@ pub(crate) mod github_app_webhook;
 #[path = "routes/webhook/commit.rs"]
 /// Reads the typed commit target of a pull request webhook event.
 pub(crate) mod github_app_webhook_commit;
-#[path = "routes/routes.github_app_webhook_delivery.rs"]
+#[path = "routes/webhook_delivery/delivery.rs"]
 /// Reads the event name and pull request commit of a webhook delivery.
 pub(crate) mod github_app_webhook_delivery;
-#[path = "routes/routes.github_app_webhook_fallback.rs"]
+#[path = "routes/webhook_delivery/fallback.rs"]
 /// Reads the four fields of a pull request delivery that the typed parse rejects.
 pub(crate) mod github_app_webhook_fallback;
-#[path = "routes/routes.github_app_webhook_in_flight.rs"]
+#[path = "routes/webhook_in_flight/in_flight.rs"]
 /// Limits webhook checks in flight and counts the ones dropped.
 pub(crate) mod github_app_webhook_in_flight;
 #[path = "routes/webhook/publish.rs"]
