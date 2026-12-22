@@ -1,4 +1,4 @@
-//! Input types for the shared Flow content layer in `flows.content.rs`.
+//! Input types for the shared Flow content layer in `content/content.rs`.
 //!
 //! Tags are the pre-validated `Tags` collection: request DTOs and the portable
 //! transfer document validate and normalize labels at their deserialization

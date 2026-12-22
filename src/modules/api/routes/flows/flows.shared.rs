@@ -21,11 +21,11 @@ pub(crate) fn normalized_flow_name(name: &str) -> Result<String, ApiError> {
     Ok(trimmed.to_string())
 }
 
-#[path = "flows.content.rs"]
+#[path = "content/content.rs"]
 /// Provides the shared Flow content constructor/application layer.
 pub(crate) mod content;
 
-#[path = "flows.access.rs"]
+#[path = "access/access.rs"]
 /// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
 
