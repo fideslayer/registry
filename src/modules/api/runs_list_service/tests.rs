@@ -1,7 +1,7 @@
 use super::{flow_for_test, run_for_test};
 use crate::modules::api::service::runs_list_service::runs_with_systems;
 
-#[path = "api_runs_list_service_filter_tests.rs"]
+#[path = "filter.rs"]
 mod filter_tests;
 
 #[test]

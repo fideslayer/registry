@@ -1,8 +1,8 @@
 use super::*;
 
-#[path = "api_runs_visibility_seed.rs"]
+#[path = "seed.rs"]
 mod seed;
-#[path = "api_runs_visibility_test_case.rs"]
+#[path = "test_case.rs"]
 mod test_case;
 
 pub(super) const ALLOWED_SYSTEM: &str = "00000000-0000-0000-0000-000000000010";
