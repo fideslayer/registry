@@ -30,25 +30,25 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
     }
 }
 
-#[path = "api_runs_result_tests/artifact_upload_gate/artifact_upload_gate.rs"]
+#[path = "../api_runs_result_tests/artifact_upload_gate/artifact_upload_gate.rs"]
 mod artifact_upload_gate;
-#[path = "api_runs_result_tests/artifact_upload_gate/artifact_upload_gate_refusals.rs"]
+#[path = "../api_runs_result_tests/artifact_upload_gate/artifact_upload_gate_refusals.rs"]
 mod artifact_upload_gate_refusals;
-#[path = "api_runs_result_tests/artifact_upload_gate/artifact_upload_gate_support.rs"]
+#[path = "../api_runs_result_tests/artifact_upload_gate/artifact_upload_gate_support.rs"]
 mod artifact_upload_gate_support;
-#[path = "api_runs_result_tests/concurrent_submit.rs"]
+#[path = "../api_runs_result_tests/concurrent_submit.rs"]
 mod concurrent_submit;
-#[path = "api_runs_result_tests/result_evidence_submit.rs"]
+#[path = "../api_runs_result_tests/result_evidence_submit.rs"]
 mod result_evidence_submit;
-#[path = "api_runs_result_tests/result_outcomes.rs"]
+#[path = "../api_runs_result_tests/result_outcomes.rs"]
 mod result_outcomes;
-#[path = "api_runs_result_tests/result_rejections.rs"]
+#[path = "../api_runs_result_tests/result_rejections.rs"]
 mod result_rejections;
-#[path = "api_runs_result_tests/result_summary_spans.rs"]
+#[path = "../api_runs_result_tests/result_summary_spans.rs"]
 mod result_summary_spans;
-#[path = "api_runs_result_tests/usage/result_usage.rs"]
+#[path = "../api_runs_result_tests/usage/result_usage.rs"]
 mod result_usage;
-#[path = "api_runs_result_tests/usage/result_usage_storage.rs"]
+#[path = "../api_runs_result_tests/usage/result_usage_storage.rs"]
 mod result_usage_storage;
-#[path = "api_runs_result_tests/update_keeps_result.rs"]
+#[path = "../api_runs_result_tests/update_keeps_result.rs"]
 mod update_keeps_result;

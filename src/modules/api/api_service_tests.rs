@@ -47,7 +47,7 @@ mod run_suites_domain_tests;
 mod run_suites_tests;
 #[path = "runs_list_service/tests.rs"]
 mod runs_list_service_tests;
-#[path = "api_runs_tests.rs"]
+#[path = "runs_tests/tests.rs"]
 mod runs_tests;
 #[path = "runs_visibility/tests.rs"]
 mod runs_visibility_tests;
