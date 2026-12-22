@@ -1,4 +1,4 @@
-include!("create_system_idempotency_test_settings.rs");
+include!("idempotency_settings.rs");
 
 #[tokio::test(flavor = "multi_thread")]
 async fn create_system_returns_existing_system_without_recreating_product_data() {

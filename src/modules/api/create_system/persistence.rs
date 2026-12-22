@@ -1,4 +1,4 @@
-#[path = "create_system_persistence_auth_server.rs"]
+#[path = "persistence_auth_server.rs"]
 /// Starts the authorization fixture used by this persistence test.
 mod auth_server;
 
