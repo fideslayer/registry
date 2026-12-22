@@ -1,6 +1,6 @@
 use super::{scalar_string, test_database};
 
-#[path = "system_uuid_migration_projections.rs"]
+#[path = "../system_uuid_migration_projections.rs"]
 /// Verifies migrated UUID references remain consistent across projections.
 mod projections;
 
@@ -8,11 +8,11 @@ mod projections;
 fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projections() {
     let mut db = test_database();
     for migration in [
-        include_str!("../../../migrations/V1__initial_schema.sql"),
-        include_str!("../../../migrations/V2__systems.sql"),
-        include_str!("../../../migrations/V3__system_workspace.sql"),
-        include_str!("../../../migrations/V4__system_environment_relations.sql"),
-        include_str!("../../../migrations/V5__system_workspace_name_unique.sql"),
+        include_str!("../../../../migrations/V1__initial_schema.sql"),
+        include_str!("../../../../migrations/V2__systems.sql"),
+        include_str!("../../../../migrations/V3__system_workspace.sql"),
+        include_str!("../../../../migrations/V4__system_environment_relations.sql"),
+        include_str!("../../../../migrations/V5__system_workspace_name_unique.sql"),
     ] {
         db.batch_execute(migration)
             .expect("legacy schema migration");
@@ -60,7 +60,7 @@ fn migrations_convert_legacy_system_references_to_native_uuids_and_json_projecti
     )
     .expect("legacy environment projection");
     db.batch_execute(include_str!(
-        "../../../migrations/V6__systems_native_uuid.sql"
+        "../../../../migrations/V6__systems_native_uuid.sql"
     ))
     .expect("V6 system UUID migration");
 

@@ -50,7 +50,7 @@ pub(crate) mod tags;
 pub mod routes;
 
 #[cfg(test)]
-#[path = "api_migrations_tests.rs"]
+#[path = "migrations_tests/tests.rs"]
 mod migrations_tests;
 
 #[cfg(test)]
