@@ -77,10 +77,10 @@ mod trace_types;
 #[path = "../scoped_registry_token/scoped_registry_token.rs"]
 /// Verifies the scoped registry token that Auth Service issues per workspace.
 pub(crate) mod scoped_registry_token;
-#[path = "../user_management.rs"]
+#[path = "../user_management_wiring/user_management.rs"]
 /// Provides internal `user_management` behavior.
 mod user_management;
-#[path = "../user_management.settings.rs"]
+#[path = "../user_management_wiring/user_management_settings.rs"]
 /// Provides internal `user_management_settings` behavior.
 mod user_management_settings;
 #[path = "../routes/run_suites/run_suites.requirements.rs"]
