@@ -7332,6 +7332,13 @@
             },
             "description": "Optional replacement active Report identifiers owned by the Flow System."
           },
+          "system_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional System of the same workspace to move the Flow to. The Flow keeps its id and its Runs.\nIt needs edit permission on both Systems. The answer is 409 with the cause when an unfinished\nRun uses an environment of the present System, when the target System has a Flow with the same\nname, or when the target System lacks an evidence rule that covers the Flow."
+          },
           "tags": {
             "oneOf": [
               {

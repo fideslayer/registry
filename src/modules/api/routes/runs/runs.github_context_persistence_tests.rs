@@ -110,4 +110,11 @@ async fn a_run_with_an_environment_of_another_system_is_not_stored() {
         .await
         .expect("run");
     assert_eq!(count(&state), 1);
+    // A flow that was deleted in the meantime gives its own answer.
+    let deleted = Flow {
+        id: "deleted-flow".to_string(),
+        ..flow
+    };
+    let missing = create_stored_run_for_flow(&state, &deleted, create(SYSTEM_ID)).await;
+    assert!(matches!(missing, Err(ApiError::NotFound)));
 }
