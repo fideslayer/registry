@@ -7,13 +7,13 @@ use super::{
     save_environment_settings, ApiError, AppState, DeploymentEnvironment, EnvironmentRef,
     EnvironmentSettings,
 };
-#[path = "settings.validation.rs"]
+#[path = "validation/validation.rs"]
 /// Validates and normalizes environment settings.
 mod settings_validation;
 pub(crate) use settings_validation::validate_environment_settings;
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::require_workspace_membership;
-#[path = "settings.shared_access.rs"]
+#[path = "shared_access/shared_access.rs"]
 /// Decides who may write shared environments and what a save reports.
 pub(crate) mod settings_shared_access;
 use settings_shared_access::{caller_can_write_shared, pick_shared_rows, shared_change_requested};
