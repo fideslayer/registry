@@ -79,8 +79,8 @@ pub(super) async fn list(
     load_links(state, &system_id)
 }
 
-/// Adds or updates one GitHub repository link of an authorized System. A change of the gate values
-/// publishes the checks of the open pull requests of this repository again.
+/// Adds or updates one GitHub repository link of an authorized System. A new link or a change of the
+/// gate values publishes the checks of the open pull requests of this repository again.
 pub(super) async fn add(
     state: &Arc<AppState>,
     headers: &HeaderMap,
@@ -109,9 +109,7 @@ pub(super) async fn add(
     let before = load_link_for_repository(state, &system_id, repository_id)?;
     let saved = storage::add_link(state, &link, &updated)?;
     let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    if let Some(before) = before {
-        republish_link_after_change(state, &system, &before, &saved);
-    }
+    republish_link_after_change(state, &system, before.as_ref(), &saved);
     Ok(saved)
 }
 

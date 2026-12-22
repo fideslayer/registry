@@ -16,6 +16,8 @@ use crate::modules::api::service_tests::pr_validations_test_support::{fixture, l
 
 #[path = "../pr_validations_verdict/github_limit_tests.rs"]
 mod github_limit_tests;
+#[path = "link_publish_tests.rs"]
+mod link_publish_tests;
 #[path = "publish_tests.rs"]
 mod publish_tests;
 #[path = "../pr_validations_verdict/repository_gate_tests.rs"]
@@ -57,9 +59,9 @@ async fn a_link_change_counts_only_when_the_repository_gets_other_values() {
     let mut after = linked("owner/renamed");
     after.pr_gate_enforcement = Some(system.pr_gate_enforcement);
     after.approval_scope = Some(system.approval_scope);
-    assert!(!link_gate_changed(&system, &before, &after));
+    assert!(!link_gate_changed(&system, Some(&before), &after));
     after.pr_gate_enforcement = Some(!system.pr_gate_enforcement);
-    assert!(link_gate_changed(&system, &before, &after));
+    assert!(link_gate_changed(&system, Some(&before), &after));
 }
 
 #[test]
