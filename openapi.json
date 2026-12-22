@@ -1771,6 +1771,133 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/github-repositories": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Lists the GitHub repositories linked to one System, sorted by repository name.",
+        "operationId": "list_system_github_repositories",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repositories; empty when none is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemGithubRepository"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/github-repositories/{repository_id}": {
+      "put": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Links one System to a GitHub repository, or updates the name of that link. Other links stay.",
+        "operationId": "put_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutSystemGithubRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Removes the link between one System and one GitHub repository. Other links stay.",
+        "operationId": "delete_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "GitHub repository link removed"
+          },
+          "404": {
+            "description": "This GitHub repository is not linked"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/github-repository": {
       "get": {
         "tags": [
@@ -5689,6 +5816,19 @@
           "url": {
             "type": "string",
             "description": "Pull request page on GitHub."
+          }
+        }
+      },
+      "PutSystemGithubRepositoryRequest": {
+        "type": "object",
+        "description": "Request body that links a System to the GitHub repository in the path.",
+        "required": [
+          "repository"
+        ],
+        "properties": {
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
           }
         }
       },

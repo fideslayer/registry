@@ -1,7 +1,10 @@
-//! Links a Registry System to one GitHub repository. Customers never paste a token here.
+//! Links a Registry System to its GitHub repositories. Customers never paste a token here.
 
 use crate::modules::api::service::ApiError;
 
+#[path = "github_repository/collection_controller.rs"]
+/// HTTP handlers for the GitHub repositories of a System.
+mod collection_controller;
 #[path = "github_repository/controller.rs"]
 /// HTTP handlers for the System GitHub repository link.
 mod controller;
@@ -12,6 +15,7 @@ mod service;
 /// Persistence for the link.
 mod storage;
 
+pub(crate) use collection_controller::*;
 pub(crate) use controller::*;
 #[path = "github_repository/repository_links.rs"]
 /// Reads the links between Systems and GitHub repositories.
