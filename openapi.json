@@ -1814,7 +1814,7 @@
         "tags": [
           "systems_service::system_github_repository"
         ],
-        "summary": "Links one System to a GitHub repository, or updates the name of that link. Other links stay.",
+        "summary": "Links one System to a GitHub repository, or updates that link. One write saves the name and the\ngate values that the request names. Other links stay.",
         "operationId": "put_system_github_repository",
         "parameters": [
           {
@@ -1858,7 +1858,7 @@
             }
           },
           "400": {
-            "description": "Invalid repository identity"
+            "description": "Invalid repository identity or approval scope"
           }
         }
       },
@@ -5826,6 +5826,24 @@
           "repository"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope of this repository. An absent field keeps the stored value. `null` returns to\nthe value of the System."
+              }
+            ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement of this repository. `false` approves every pull request without a run.\nAn absent field keeps the stored value. `null` returns to the value of the System."
+          },
           "repository": {
             "type": "string",
             "description": "GitHub full repository name in `owner/name` form."

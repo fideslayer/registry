@@ -1,11 +1,14 @@
+use std::sync::Arc;
+
 use axum::http::HeaderMap;
 
 use super::{
-    load_links, storage, valid_repository_id, valid_repository_name, LinkSystemGithubRepositoryRequest,
+    load_link_for_repository, load_links, storage, PutSystemGithubRepositoryRequest, valid_repository_id, valid_repository_name, LinkSystemGithubRepositoryRequest,
     SystemGithubRepository,
 };
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
+    systems_route::ApprovalScope, systems_service::{load_system, pr_republish::republish_link_after_change},
     ApiError, AppState,
 };
 
@@ -76,19 +79,40 @@ pub(super) async fn list(
     load_links(state, &system_id)
 }
 
-/// Adds or renames one GitHub repository link of an authorized System.
+/// Adds or updates one GitHub repository link of an authorized System. A change of the gate values
+/// publishes the checks of the open pull requests of this repository again.
 pub(super) async fn add(
-    state: &AppState,
+    state: &Arc<AppState>,
     headers: &HeaderMap,
     system_id: &str,
     repository_id: &str,
-    repository: &str,
+    request: PutSystemGithubRepositoryRequest,
 ) -> Result<SystemGithubRepository, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
-    let repository = repository.trim();
+    let repository = request.repository.trim();
     check_identity(repository_id, repository)?;
-    storage::add_link(state, &system_id, repository_id, repository)
+    let named = [
+        ("repository", true),
+        ("pr_gate_enforcement", request.pr_gate_enforcement.is_named()),
+        ("dismiss_stale_approvals", request.approval_scope.is_named()),
+    ];
+    let scope = request.approval_scope.own();
+    let link = SystemGithubRepository {
+        system_id: system_id.clone(),
+        repository_id: repository_id.into(),
+        repository: repository.into(),
+        pr_gate_enforcement: request.pr_gate_enforcement.own(),
+        approval_scope: scope.as_deref().map(ApprovalScope::parse).transpose()?,
+    };
+    let updated: Vec<&str> = named.iter().filter(|(_, is_named)| *is_named).map(|(name, _)| *name).collect();
+    let before = load_link_for_repository(state, &system_id, repository_id)?;
+    let saved = storage::add_link(state, &link, &updated)?;
+    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    if let Some(before) = before {
+        republish_link_after_change(state, &system, &before, &saved);
+    }
+    Ok(saved)
 }
 
 /// Removes one GitHub repository link of an authorized System.

@@ -68,3 +68,38 @@ async fn the_single_endpoint_refuses_after_the_collection_adds_a_second_reposito
     put(&single, "allowed", body, StatusCode::CONFLICT).await;
     assert_eq!(listed(&base).await, ["456 owner/api", "123 owner/web"]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_absent_gate_value_stays_and_null_returns_to_the_value_of_the_system() {
+    let (_state, base) = fixture().await;
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
+    let single = format!("{base}/systems/{SYSTEM_ID}/github-repository");
+    let own = json!({"repository": "owner/web", "pr_gate_enforcement": false, "approval_scope": "pull_request"});
+    put(&url, "allowed", own, StatusCode::OK).await;
+    assert_eq!(gate_values(&base).await, json!([false, "pull_request"]));
+    // The single endpoint does not know the values, so it does not change them.
+    let rename = json!({"repository_id": "123", "repository": "owner/app"});
+    put(&single, "allowed", rename, StatusCode::OK).await;
+    assert_eq!(listed(&base).await, ["123 owner/app"]);
+    assert_eq!(gate_values(&base).await, json!([false, "pull_request"]));
+    let wrong = json!({"repository": "owner/app", "approval_scope": "always"});
+    put(&url, "allowed", wrong, StatusCode::BAD_REQUEST).await;
+    assert_eq!(gate_values(&base).await, json!([false, "pull_request"]));
+    // A request that does not name the values keeps them.
+    add(&base, "123", "owner/renamed").await;
+    assert_eq!(gate_values(&base).await, json!([false, "pull_request"]));
+    let one = json!({"repository": "owner/app", "pr_gate_enforcement": null});
+    put(&url, "allowed", one, StatusCode::OK).await;
+    assert_eq!(gate_values(&base).await, json!([null, "pull_request"]));
+    let other = json!({"repository": "owner/app", "approval_scope": null});
+    put(&url, "allowed", other, StatusCode::OK).await;
+    assert_eq!(gate_values(&base).await, json!([null, null]));
+}
+
+/// Reads the gate values of the only link.
+async fn gate_values(base: &str) -> Value {
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repository");
+    let read = reqwest::Client::new().get(&url).bearer_auth("allowed");
+    let link: Value = read.send().await.unwrap().json().await.unwrap();
+    json!([link["pr_gate_enforcement"], link["approval_scope"]])
+}

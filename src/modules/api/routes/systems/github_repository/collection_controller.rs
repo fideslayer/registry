@@ -8,13 +8,60 @@ use axum::{
 };
 
 use super::{service, SystemGithubRepository};
-use crate::modules::api::service::{ApiError, AppState};
+use crate::modules::api::service::{systems_route::ApprovalScope, ApiError, AppState};
+
+/// One gate value in a request.
+#[derive(Debug, Default)]
+pub(crate) enum GateValue<T> {
+    /// The request does not name the value, so the stored value stays.
+    #[default]
+    Absent,
+    /// The request sends `null`: the repository uses the value of the System.
+    System,
+    /// The repository has its own value.
+    Own(T),
+}
+
+/// Reads a field that the request names. Serde uses the default, `Absent`, for a field that it does not name.
+fn named_value<'de, D, T>(deserializer: D) -> Result<GateValue<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::Deserialize<'de>,
+{
+    let value: Option<T> = serde::Deserialize::deserialize(deserializer)?;
+    Ok(value.map_or(GateValue::System, GateValue::Own))
+}
+
+impl<T> GateValue<T> {
+    /// True when the request names the value, also with `null`.
+    pub(super) const fn is_named(&self) -> bool {
+        !matches!(self, Self::Absent)
+    }
+
+    /// Gives the value of the repository itself, when the request has one.
+    pub(super) fn own(self) -> Option<T> {
+        match self {
+            Self::Own(value) => Some(value),
+            Self::Absent | Self::System => None,
+        }
+    }
+}
 
 #[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
 /// Request body that links a System to the GitHub repository in the path.
 pub(crate) struct PutSystemGithubRepositoryRequest {
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
+    /// PR gate enforcement of this repository. `false` approves every pull request without a run.
+    /// An absent field keeps the stored value. `null` returns to the value of the System.
+    #[serde(default, deserialize_with = "named_value")]
+    #[schema(value_type = Option<bool>)]
+    pub(crate) pr_gate_enforcement: GateValue<bool>,
+    /// Approval scope of this repository. An absent field keeps the stored value. `null` returns to
+    /// the value of the System.
+    #[serde(default, deserialize_with = "named_value")]
+    #[schema(value_type = Option<ApprovalScope>)]
+    pub(crate) approval_scope: GateValue<String>,
 }
 
 /// Lists the GitHub repositories linked to one System, sorted by repository name.
@@ -35,7 +82,8 @@ pub(crate) async fn list_system_github_repositories(
     Ok(Json(service::list(&state, &headers, &system_id).await?))
 }
 
-/// Links one System to a GitHub repository, or updates the name of that link. Other links stay.
+/// Links one System to a GitHub repository, or updates that link. One write saves the name and the
+/// gate values that the request names. Other links stay.
 #[utoipa::path(
     put,
     path = "/api/v1/systems/{system_id}/github-repositories/{repository_id}",
@@ -46,7 +94,7 @@ pub(crate) async fn list_system_github_repositories(
     request_body = PutSystemGithubRepositoryRequest,
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
-        (status = 400, description = "Invalid repository identity")
+        (status = 400, description = "Invalid repository identity or approval scope")
     )
 )]
 pub(crate) async fn put_system_github_repository(
@@ -55,9 +103,8 @@ pub(crate) async fn put_system_github_repository(
     headers: HeaderMap,
     Json(request): Json<PutSystemGithubRepositoryRequest>,
 ) -> Result<Json<SystemGithubRepository>, ApiError> {
-    let repository = &request.repository;
     Ok(Json(
-        service::add(&state, &headers, &system_id, &repository_id, repository).await?,
+        service::add(&state, &headers, &system_id, &repository_id, request).await?,
     ))
 }
 

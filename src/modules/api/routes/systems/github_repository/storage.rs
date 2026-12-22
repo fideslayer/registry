@@ -3,21 +3,22 @@ use sea_query::{Alias, Expr, ExprTrait, InsertStatement, OnConflict, Query};
 use super::{link_from_row, load_links, parsed_id, SystemGithubRepository};
 use crate::modules::api::{
     query::{execute, query_optional},
-    service::{ApiError, AppState},
+    service::{systems_route::ApprovalScope, ApiError, AppState},
 };
 
 /// Table of the links between Systems and GitHub repositories.
 const TABLE: &str = "system_github_repositories";
 /// Columns written when a System link is inserted.
-const COLUMNS: [&str; 4] = [
+const COLUMNS: [&str; 6] = [
     "system_id",
     "github_repository_id",
     "repository",
     "created_at",
+    "pr_gate_enforcement",
+    "dismiss_stale_approvals",
 ];
 /// Columns that identify one link.
 const KEY: [&str; 2] = ["system_id", "github_repository_id"];
-
 /// Refuses a request that needs exactly one link of a System that has more.
 fn more_than_one_link() -> ApiError {
     ApiError::Conflict(
@@ -39,21 +40,26 @@ pub(crate) fn load_link(
     Ok(links.pop())
 }
 
-/// Builds the insert of one link and returns the row. A new save of the same repository updates its name and keeps
-/// `created_at`, the first link time.
-fn upsert_link(id: uuid::Uuid, repository_id: &str, repository: &str) -> InsertStatement {
+/// Builds the insert of one link and returns the row. For a link that exists it updates only the
+/// `updated` columns, so `created_at` keeps the first link time.
+fn upsert_link(id: uuid::Uuid, link: &SystemGithubRepository, updated: &[&str]) -> InsertStatement {
+    let dismiss = link
+        .approval_scope
+        .map(ApprovalScope::dismisses_stale_approvals);
     Query::insert()
         .into_table(Alias::new(TABLE))
         .columns(COLUMNS.map(Alias::new))
         .values_panic([
             id.into(),
-            repository_id.into(),
-            repository.into(),
+            link.repository_id.as_str().into(),
+            link.repository.as_str().into(),
             crate::modules::api::clock::now_rfc3339().into(),
+            link.pr_gate_enforcement.into(),
+            dismiss.into(),
         ])
         .on_conflict(
             OnConflict::columns(KEY.map(Alias::new))
-                .update_column(Alias::new("repository"))
+                .update_columns(updated.iter().map(|name| Alias::new(*name)))
                 .to_owned(),
         )
         .returning(Query::returning().exprs([
@@ -66,15 +72,17 @@ fn upsert_link(id: uuid::Uuid, repository_id: &str, repository: &str) -> InsertS
         .to_owned()
 }
 
-/// Adds one link of a System or updates its repository name. Other links stay.
+/// Adds one link of a System, or updates only the `updated` columns of that link. Other links stay.
+/// One statement writes the name and the gate values, so no reader sees a link without its values.
 pub(super) fn add_link(
     state: &AppState,
-    system_id: &str,
-    repository_id: &str,
-    repository: &str,
+    link: &SystemGithubRepository,
+    updated: &[&str],
 ) -> Result<SystemGithubRepository, ApiError> {
-    let upsert = upsert_link(parsed_id(system_id)?, repository_id, repository);
-    state.with_db(|db| query_optional(db, upsert, link_from_row))?.ok_or(ApiError::NotFound)
+    let upsert = upsert_link(parsed_id(&link.system_id)?, link, updated);
+    state
+        .with_db(|db| query_optional(db, upsert, link_from_row))?
+        .ok_or(ApiError::NotFound)
 }
 
 /// Inserts the System link or replaces its only link, in one transaction.
@@ -91,7 +99,15 @@ pub(super) fn save_link(
         .and_where(Expr::col(Alias::new("system_id")).eq(id))
         .and_where(Expr::col(Alias::new("github_repository_id")).ne(repository_id))
         .to_owned();
-    let upsert = upsert_link(id, repository_id, repository);
+    let link = SystemGithubRepository {
+        system_id: system_id.into(),
+        repository_id: repository_id.into(),
+        repository: repository.into(),
+        pr_gate_enforcement: None,
+        approval_scope: None,
+    };
+    // The gate values of a link that exists stay: this request does not name them.
+    let upsert = upsert_link(id, &link, &["repository"]);
     state.with_db(|db| {
         let mut transaction = db.transaction()?;
         // A new link needs a key share lock on the System row, so none can appear before the commit.

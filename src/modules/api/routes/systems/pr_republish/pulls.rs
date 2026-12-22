@@ -47,7 +47,7 @@ pub(crate) async fn republish(
 
 /// Publishes each open pull request head of one repository, one after the other. The webhook
 /// publisher drops a check when too many are in flight, so this waits for each check instead.
-async fn republish_repository(
+pub(super) async fn republish_repository(
     state: &Arc<AppState>,
     link: &SystemGithubRepository,
     app: &GithubAppConfig,
