@@ -67,11 +67,11 @@ mod system_delete_tests;
 mod system_github_repository_test_support;
 #[path = "routes/systems/github_repository/tests.rs"]
 mod system_github_repository_tests;
-#[path = "api_system_members_tests.rs"]
+#[path = "systems_api_tests/members.rs"]
 mod system_members_tests;
-#[path = "api_systems_service_tests.rs"]
+#[path = "systems_api_tests/service.rs"]
 mod systems_service_tests;
-#[path = "api_systems_tests.rs"]
+#[path = "systems_api_tests/tests.rs"]
 mod systems_tests;
 #[path = "token_attribute_profile/tests.rs"]
 mod token_attribute_profile_tests;
