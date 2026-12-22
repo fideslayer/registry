@@ -12,7 +12,7 @@ mod catalog;
 #[path = "flow_discovery/discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
-#[path = "mcp.precondition.gateway_context.rs"]
+#[path = "precondition/gateway_context.rs"]
 /// Verifies trusted gateway request context for MCP authoring.
 mod gateway_context;
 #[path = "request/request.rs"]
@@ -42,7 +42,7 @@ pub(crate) struct McpFlowSelection {
     pub(crate) name: String,
 }
 
-#[path = "mcp.precondition.create_flow_operation.rs"]
+#[path = "precondition/create_flow_operation.rs"]
 /// Owns the validated MCP Flow creation route operation.
 mod create_flow_operation;
 pub(crate) use create_flow_operation::{
@@ -50,5 +50,5 @@ pub(crate) use create_flow_operation::{
 };
 
 #[cfg(test)]
-#[path = "mcp.precondition.tests.rs"]
+#[path = "precondition/tests.rs"]
 mod tests;
