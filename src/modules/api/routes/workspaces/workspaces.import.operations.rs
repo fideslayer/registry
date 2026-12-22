@@ -10,7 +10,7 @@ mod validation;
 #[path = "import_system/systems.rs"]
 /// Persists imported System records.
 mod systems;
-#[path = "workspaces.import.resources.rs"]
+#[path = "import_support/resources.rs"]
 /// Persists imported Flow and Environment records.
 mod resources;
 #[path = "import_environment/environments.rs"]

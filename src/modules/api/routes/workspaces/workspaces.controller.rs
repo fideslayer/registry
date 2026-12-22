@@ -20,7 +20,7 @@ mod import_decision;
 /// Provides internal `import_plan` behavior.
 mod import_plan;
 #[cfg(test)]
-#[path = "workspaces.import.test_support.rs"]
+#[path = "import_support/test_support.rs"]
 mod import_test_support;
 #[cfg(test)]
 pub(crate) use import_test_support::{import_plan_for_test, legacy_import_plan_for_test, import_fingerprint_for_test};

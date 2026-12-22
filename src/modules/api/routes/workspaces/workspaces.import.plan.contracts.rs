@@ -16,10 +16,10 @@ mod resources;
 #[path = "plan_contracts/stored.rs"]
 /// Defines persisted import-plan state.
 mod stored;
-#[path = "workspaces.import.plan.contracts.summary.rs"]
+#[path = "plan_reporting/summary.rs"]
 /// Defines import-plan action totals.
 mod summary;
-#[path = "workspaces.import.plan.contracts.warning.rs"]
+#[path = "plan_reporting/warning.rs"]
 /// Defines non-blocking import-plan warnings.
 mod warning;
 
