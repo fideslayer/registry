@@ -55,6 +55,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Db state for this API enum.
     Db(#[from] postgres::Error),
+    #[error("database read failed")]
+    /// A failed read, so the client hears that the data could not be read.
+    DbRead(postgres::Error),
     #[error("database migration failed: {0}")]
     /// Migration state for this API enum.
     Migration(String),
@@ -89,6 +92,13 @@ fn trace_code() -> String {
     }
 }
 
+impl ApiError {
+    /// Marks a failed database read, so the client hears that the data could not be read.
+    pub(crate) const fn read(error: postgres::Error) -> Self {
+        Self::DbRead(error)
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
@@ -104,11 +114,13 @@ impl IntoResponse for ApiError {
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
+            | Self::DbRead(_)
             | Self::Migration(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
+            Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 SERVER_ERROR_MESSAGE.to_string()

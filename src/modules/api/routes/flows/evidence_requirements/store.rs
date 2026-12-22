@@ -17,7 +17,7 @@ pub(crate) fn load_requirements(
         "SELECT step_key, kind FROM flow_evidence_requirements \
          WHERE flow_id = $1 ORDER BY step_key, kind",
         &[&flow_id],
-    )?;
+    ).map_err(ApiError::read)?;
     rows.iter()
         .map(|row| {
             let kind: String = row.get(1);

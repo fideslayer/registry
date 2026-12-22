@@ -1,6 +1,10 @@
 use postgres::NoTls;
 
-use super::{db_response::DB_ERROR_MESSAGE, error_body_tests::error_body, ApiError};
+use super::{
+    db_response::{DB_ERROR_MESSAGE, DB_READ_ERROR_MESSAGE},
+    error_body_tests::error_body,
+    ApiError,
+};
 
 /// Reads the status and the `error` text of an API error response.
 fn error_response(error: ApiError) -> (u16, String) {
@@ -16,6 +20,18 @@ fn a_driver_failure_answers_500_with_the_plain_message() {
     let (status, text) = error_response(ApiError::Db(error));
     assert_eq!(status, 500);
     assert_eq!(text, DB_ERROR_MESSAGE);
+}
+
+#[test]
+fn a_failed_read_says_the_data_could_not_be_read() {
+    let mut db = crate::modules::api::service_tests::test_database();
+    let error = db
+        .query("SELECT * FROM no_such_read_table", &[])
+        .expect_err("the table does not exist");
+    let (status, text) = error_response(ApiError::read(error));
+    assert_eq!(status, 500);
+    assert_eq!(text, DB_READ_ERROR_MESSAGE);
+    assert!(!text.contains("no_such_read_table"), "no table name");
 }
 
 #[test]
