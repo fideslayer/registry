@@ -37,6 +37,10 @@ pub(crate) mod pr_validations_test_support;
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]
 mod pr_validations_verdict_tests;
+#[path = "routes/systems/github_repository/repository_systems_test_support.rs"]
+mod repository_systems_test_support;
+#[path = "routes/systems/github_repository/repository_systems_tests.rs"]
+mod repository_systems_tests;
 #[path = "routes/runs/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/runs.github_context_tests.rs"]
@@ -45,11 +49,11 @@ mod run_github_context_tests;
 mod run_suites_domain_tests;
 #[path = "api_run_suites_tests.rs"]
 mod run_suites_tests;
-#[path = "runs_list_service/tests.rs"]
+#[path = "api_runs_list_service_tests.rs"]
 mod runs_list_service_tests;
 #[path = "api_runs_tests.rs"]
 mod runs_tests;
-#[path = "runs_visibility/tests.rs"]
+#[path = "api_runs_visibility_tests.rs"]
 mod runs_visibility_tests;
 #[path = "scoped_registry_token/scoped_token_list_tests.rs"]
 mod scoped_token_list_tests;

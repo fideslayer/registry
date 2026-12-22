@@ -498,6 +498,44 @@
         }
       }
     },
+    "/api/v1/github-repositories/{repository_id}/systems": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Lists the Systems linked to one GitHub repository that the caller can view.",
+        "operationId": "list_repository_systems",
+        "parameters": [
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Viewable Systems linked to this GitHub repository; empty when none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositorySystems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identifier"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          }
+        }
+      }
+    },
     "/api/v1/reports": {
       "get": {
         "tags": [
@@ -5917,6 +5955,40 @@
           "updated_at": {
             "type": "string",
             "description": "Last update timestamp."
+          }
+        }
+      },
+      "RepositorySystem": {
+        "type": "object",
+        "description": "One System that links to a GitHub repository.",
+        "required": [
+          "system_id",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Registry System name."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "Registry System identifier."
+          }
+        }
+      },
+      "RepositorySystems": {
+        "type": "object",
+        "description": "Systems that link to one GitHub repository and that the caller can view.",
+        "required": [
+          "systems"
+        ],
+        "properties": {
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositorySystem"
+            },
+            "description": "Visible Systems; empty when no visible System links to the repository."
           }
         }
       },

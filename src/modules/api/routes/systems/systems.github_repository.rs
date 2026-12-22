@@ -20,6 +20,11 @@ mod storage;
 
 pub(crate) use collection_controller::*;
 pub(crate) use controller::*;
+#[path = "github_repository/repository_systems.rs"]
+/// Lists the Systems that a viewer can see for one GitHub repository.
+mod repository_systems;
+
+pub(crate) use repository_systems::*;
 #[path = "github_repository/repository_links.rs"]
 /// Reads the links between Systems and GitHub repositories.
 mod repository_links;

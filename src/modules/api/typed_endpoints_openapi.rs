@@ -64,6 +64,7 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
     systems_service::system_github_repository::link_system_github_repository,
     systems_service::system_github_repository::unlink_system_github_repository,
     systems_service::system_github_repository::list_system_github_repositories,
+    systems_service::system_github_repository::list_repository_systems,
     systems_service::system_github_repository::put_system_github_repository,
     systems_service::system_github_repository::delete_system_github_repository,
     systems_service::pr_validations::get_pr_validation,
