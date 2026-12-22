@@ -75,7 +75,7 @@ mod systems_service_tests;
 mod systems_tests;
 #[path = "api_token_attribute_profile_tests.rs"]
 mod token_attribute_profile_tests;
-#[path = "api_user_management_tests.rs"]
+#[path = "user_management_tests/tests.rs"]
 mod user_management_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
