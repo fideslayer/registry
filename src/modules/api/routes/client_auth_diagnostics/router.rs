@@ -17,10 +17,10 @@ pub(crate) fn router() -> Router {
 }
 
 #[cfg(test)]
-#[path = "router_test_server.rs"]
+#[path = "tests/router_server.rs"]
 mod router_test_server;
 #[cfg(test)]
-#[path = "router_tests.rs"]
+#[path = "tests/router.rs"]
 mod tests;
 
 /// Builds the separately authenticated route using only Auth Service verification state.
@@ -43,8 +43,8 @@ where
 }
 
 #[cfg(test)]
-#[path = "attribution_test_support.rs"]
+#[path = "tests/attribution_support.rs"]
 mod attribution_test_support;
 #[cfg(test)]
-#[path = "attribution_tests.rs"]
+#[path = "tests/attribution.rs"]
 mod attribution_tests;
