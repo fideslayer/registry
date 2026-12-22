@@ -85,9 +85,9 @@ mod workspace_detail_tests;
 mod workspace_export_tests;
 #[path = "api_workspace_import_tests.rs"]
 mod workspace_import_tests;
-#[path = "api_workspace_proxy_test_support.rs"]
+#[path = "workspace_proxy/test_support.rs"]
 mod workspace_proxy_test_support;
-#[path = "api_workspace_writes_tests.rs"]
+#[path = "workspace_writes/tests.rs"]
 mod workspace_writes_tests;
 #[path = "api_workspaces_tests.rs"]
 mod workspaces_tests;
