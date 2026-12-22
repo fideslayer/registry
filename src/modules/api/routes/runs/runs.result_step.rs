@@ -57,7 +57,7 @@ pub struct RunUsage {
 const MAX_USAGE_COUNT: i64 = 1_000_000_000;
 
 impl RunUsage {
-    /// Every counter, in schema order.
+    /// Every counter, in struct field order.
     pub(crate) const fn counts(&self) -> [Option<i64>; 4] {
         [self.tool_calls, self.tokens, self.tokens_in, self.tokens_out]
     }

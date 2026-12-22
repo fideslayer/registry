@@ -64,6 +64,10 @@ fn negative_usage_counts_are_rejected() {
             tokens_out: Some(-7),
             ..Default::default()
         },
+        RunUsage {
+            tokens_in: Some(-3),
+            ..Default::default()
+        },
     ];
     for usage in bad {
         let mut run = local_agent_run();
@@ -102,6 +106,10 @@ fn usage_counts_above_the_limit_are_rejected() {
         },
         RunUsage {
             tokens_in: Some(1_000_000_001),
+            ..Default::default()
+        },
+        RunUsage {
+            tokens_out: Some(1_000_000_001),
             ..Default::default()
         },
     ];
