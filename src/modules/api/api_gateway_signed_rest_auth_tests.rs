@@ -10,7 +10,7 @@ use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use std::sync::Arc;
 
-include!("api_workspace_export_test_support.rs");
+include!("workspace_export/test_support.rs");
 include!("gateway_signed_rest_auth/signing_core.rs");
 include!("gateway_signed_rest_auth/signing_support.rs");
 include!("gateway_signed_rest_auth/harness_support.rs");

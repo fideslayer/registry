@@ -81,7 +81,7 @@ mod user_management_tests;
 mod versioning_tests;
 #[path = "api_workspace_detail_tests.rs"]
 mod workspace_detail_tests;
-#[path = "api_workspace_export_tests.rs"]
+#[path = "workspace_export/tests.rs"]
 mod workspace_export_tests;
 #[path = "api_workspace_import_tests.rs"]
 mod workspace_import_tests;
