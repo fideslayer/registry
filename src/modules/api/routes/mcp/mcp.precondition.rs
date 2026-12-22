@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::mcp_context::verify_gateway_context;
 use super::mcp_precondition_hash::flow_catalog_hash;
 
-#[path = "mcp.precondition.capability_tokens.rs"]
+#[path = "capability/tokens.rs"]
 /// Encodes and verifies stateless MCP capability tokens.
 mod capability_tokens;
 #[path = "mcp.precondition.catalog.rs"]
@@ -15,7 +15,7 @@ mod discovery;
 #[path = "mcp.precondition.gateway_context.rs"]
 /// Verifies trusted gateway request context for MCP authoring.
 mod gateway_context;
-#[path = "mcp.precondition.request.rs"]
+#[path = "request/request.rs"]
 /// Defines the validated request contract for MCP Flow authoring.
 mod request;
 #[path = "precondition/validate_slash_references.rs"]

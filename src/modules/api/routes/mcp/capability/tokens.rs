@@ -11,7 +11,7 @@ pub(crate) const TOKEN_TTL_SECONDS: i64 = 60;
 /// HMAC implementation used to sign capability tokens.
 type HmacSha256 = Hmac<Sha256>;
 
-#[path = "mcp.precondition.capability_token_minting.rs"]
+#[path = "minting.rs"]
 /// Mints signed capabilities using the configured gateway secret.
 mod capability_token_minting;
 pub(crate) use capability_token_minting::mint_token;

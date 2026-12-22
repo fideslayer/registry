@@ -42,5 +42,5 @@ fn default_catalog() -> String {
 }
 
 #[cfg(test)]
-#[path = "mcp.precondition.request_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
