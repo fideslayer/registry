@@ -7,6 +7,8 @@ fn run_naming_another_repository_posts_only_to_the_linked_repository() {
         system_id: "system".to_string(),
         repository_id: "99".to_string(),
         repository: "owner/linked".to_string(),
+        pr_gate_enforcement: None,
+        approval_scope: None,
     };
     assert_eq!(
         linked_target(&link, "99"),

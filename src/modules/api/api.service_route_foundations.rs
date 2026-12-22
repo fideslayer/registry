@@ -59,13 +59,13 @@ mod routes_settings_environment;
 #[path = "routes/web_app_links/web_app_url.rs"]
 /// Provides the validated web app base for run page links.
 mod routes_web_app_url;
-#[path = "routes/routes.state.rs"]
+#[path = "routes/state/state.rs"]
 /// Provides internal `routes_state` behavior.
 mod routes_state;
-#[path = "routes/routes.state.database.rs"]
+#[path = "routes/state/database.rs"]
 /// Provides `PostgreSQL` connection lifecycle behavior for application state.
 mod routes_state_database;
-#[path = "routes/routes.state.mapped_operation.rs"]
+#[path = "routes/state/mapped_operation.rs"]
 /// Maps database operation errors for alternate API boundaries.
 mod routes_state_mapped_operation;
 #[path = "routes/runs/runs.adapter.rs"]

@@ -77,3 +77,44 @@ async fn run_persists_github_context_columns_only_when_given() {
         (None, None, None, None)
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_with_an_environment_of_another_system_is_not_stored() {
+    let (state, _base) = fixture().await;
+    let data = serde_json::json!({"id": "moved-flow", "system_id": SYSTEM_ID, "name": "Checkout", "instructions": "Verify checkout", "created_at": "2026-12-01T00:00:00Z"});
+    let flow: Flow = serde_json::from_value(data).expect("flow");
+    state
+        .with_db(|db| save_flow(db, &flow))
+        .expect("flow saved");
+    let create = |system_id: &str| {
+        let environment = EnvironmentRef::parse(system_id, "staging").expect("environment");
+        CreateRunOptions {
+            environment: Some(environment),
+            github: None,
+        }
+    };
+    let other = create("00000000-0000-0000-0000-0000000000ff");
+    let refused = create_stored_run_for_flow(&state, &flow, other).await;
+    assert!(matches!(refused, Err(ApiError::Conflict(_))));
+    let count = |state: &AppState| {
+        state
+            .with_db(|db| {
+                Ok(db
+                    .query("SELECT 1 FROM runs WHERE flow_id = 'moved-flow'", &[])?
+                    .len())
+            })
+            .expect("runs")
+    };
+    assert_eq!(count(&state), 0);
+    create_stored_run_for_flow(&state, &flow, create(SYSTEM_ID))
+        .await
+        .expect("run");
+    assert_eq!(count(&state), 1);
+    // A flow that was deleted in the meantime gives its own answer.
+    let deleted = Flow {
+        id: "deleted-flow".to_string(),
+        ..flow
+    };
+    let missing = create_stored_run_for_flow(&state, &deleted, create(SYSTEM_ID)).await;
+    assert!(matches!(missing, Err(ApiError::NotFound)));
+}
