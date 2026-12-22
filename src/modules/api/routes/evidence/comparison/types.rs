@@ -1,13 +1,13 @@
-#[path = "comparison.types.outcomes.rs"]
+#[path = "outcomes.rs"]
 /// Provides comparison outcome contracts.
 mod outcomes;
-#[path = "comparison.types.context.rs"]
+#[path = "context.rs"]
 /// Provides comparison context contracts.
 mod context;
-#[path = "comparison.types.details.rs"]
+#[path = "details.rs"]
 /// Provides comparison change and evidence contracts.
 mod details;
-#[path = "comparison.types.result.rs"]
+#[path = "result.rs"]
 /// Provides the aggregate comparison result contract.
 mod result;
 
