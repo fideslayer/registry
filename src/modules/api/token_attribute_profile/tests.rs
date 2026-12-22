@@ -1,6 +1,6 @@
 use super::*;
-include!("api_token_attribute_profile_test_settings.rs");
-#[path = "test_harness/database_reconnect.rs"]
+include!("test_settings.rs");
+#[path = "../test_harness/database_reconnect.rs"]
 mod database_reconnect_tests;
 
 #[tokio::test(flavor = "multi_thread")]
