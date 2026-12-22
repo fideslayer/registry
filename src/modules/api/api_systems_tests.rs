@@ -1,10 +1,10 @@
 use super::*;
 
-#[path = "api_systems_create_tests.rs"]
+#[path = "systems_tests/create.rs"]
 mod create_tests;
-#[path = "api_systems_openapi_tests.rs"]
+#[path = "systems_tests/openapi.rs"]
 mod openapi_tests;
-#[path = "api_systems_visibility_tests.rs"]
+#[path = "systems_tests/visibility.rs"]
 mod visibility_tests;
-#[path = "api_systems_workspace_tests.rs"]
+#[path = "systems_tests/workspace.rs"]
 mod workspace_tests;
