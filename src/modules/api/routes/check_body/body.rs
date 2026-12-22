@@ -3,7 +3,7 @@ use crate::modules::api::service::systems_route::PrGateApproval;
 use crate::modules::api::service::systems_service::pr_validations::Verdict;
 use serde_json::{json, Value};
 
-#[path = "routes.github_app_check_body.no_run.rs"]
+#[path = "body_no_run.rs"]
 /// Builds the check bodies for a System with no Run or enforcement off.
 mod no_run;
 pub(crate) use no_run::{enforcement_off_check_body, no_run_check_body};
@@ -62,8 +62,8 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_check_approval_tests.rs"]
+#[path = "approval_tests.rs"]
 mod approval_tests;
 #[cfg(test)]
-#[path = "routes.github_app_check_body_tests.rs"]
+#[path = "body_tests.rs"]
 mod tests;
