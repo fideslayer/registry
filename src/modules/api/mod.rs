@@ -10,7 +10,7 @@ pub mod migrations;
 /// Module containing the application query-builder boundary.
 pub mod query;
 
-#[path = "clock.rs"]
+#[path = "clock/clock.rs"]
 /// Provides the current time as Unix seconds and RFC 3339 text.
 pub(crate) mod clock;
 
@@ -42,7 +42,7 @@ pub(crate) mod action_origin_read;
 #[path = "action_origin/store.rs"]
 pub(crate) mod action_origin_store;
 
-#[path = "tags.rs"]
+#[path = "tags/tags.rs"]
 /// Provides reusable validated user-assigned labels.
 pub(crate) mod tags;
 

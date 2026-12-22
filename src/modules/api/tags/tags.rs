@@ -3,7 +3,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::modules::api::service::ApiError;
 
 #[cfg(test)]
-#[path = "tags_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
 
 /// Maximum number of tags accepted from one request.
