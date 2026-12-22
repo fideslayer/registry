@@ -47,6 +47,12 @@ pub(crate) struct UpdateFlowRequest {
     /// Optional replacement user-assigned Flow labels.
     #[serde(default)]
     pub(crate) tags: Option<Tags>,
+    /// Optional System of the same workspace to move the Flow to. The Flow keeps its id and its Runs.
+    /// It needs edit permission on both Systems. The answer is 409 with the cause when an unfinished
+    /// Run uses an environment of the present System, when the target System has a Flow with the same
+    /// name, or when the target System lacks an evidence rule that covers the Flow.
+    #[serde(default)]
+    pub(crate) system_id: Option<String>,
 }
 
 /// Formats one failed length check with the same text the validify-based validation used to produce.
