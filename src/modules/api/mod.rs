@@ -2,11 +2,11 @@
 /// Module containing service behavior for the product API server.
 pub mod service;
 
-#[path = "api.migrations.rs"]
+#[path = "persistence_boundary/migrations.rs"]
 /// Module containing checked-in database migration behavior.
 pub mod migrations;
 
-#[path = "api.query.rs"]
+#[path = "persistence_boundary/query.rs"]
 /// Module containing the application query-builder boundary.
 pub mod query;
 
