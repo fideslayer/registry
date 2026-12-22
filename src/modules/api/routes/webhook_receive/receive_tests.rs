@@ -10,7 +10,7 @@ use tracing_subscriber::layer::SubscriberExt;
 
 use super::receive;
 
-const FIXTURE: &str = include_str!("routes.github_app_webhook_pull_request_fixture.json");
+const FIXTURE: &str = include_str!("../routes.github_app_webhook_pull_request_fixture.json");
 
 /// Answers one delivery and returns its status and exported spans.
 fn delivery_spans(
