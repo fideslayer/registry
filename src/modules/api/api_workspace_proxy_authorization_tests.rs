@@ -1,5 +1,5 @@
 use super::*;
-#[path = "workspace_proxy_auth_principal.rs"]
+#[path = "workspace_proxy/auth_principal.rs"]
 /// Provides the trusted Auth Service principal used by workspace proxy tests.
 mod workspace_proxy_auth_principal;
 use super::workspace_proxy_registry_server::spawn_registry_server;
