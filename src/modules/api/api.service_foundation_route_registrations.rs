@@ -1,6 +1,9 @@
 #[path = "api.error.rs"]
 /// Provides API error mapping behavior.
 mod api_error;
+pub(crate) use api_error::{
+    error_body, refused_credential, upstream_message, ErrorCode, ErrorResponse,
+};
 #[path = "routes/artifacts/artifacts.controller.rs"]
 /// Provides artifact route behavior.
 mod artifacts_route;

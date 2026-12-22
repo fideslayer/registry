@@ -20,5 +20,5 @@ pub(crate) fn opt_arg_str(args: &Value, key: &str) -> Option<String> {
 
 /// Converts API errors into MCP JSON-RPC errors.
 pub(crate) fn api_error(error: &ApiError) -> McpError {
-    mcp_error(-32099, &error.to_string())
+    mcp_error(-32099, &error.client_message())
 }

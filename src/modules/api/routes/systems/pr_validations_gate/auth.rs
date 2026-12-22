@@ -45,6 +45,9 @@ pub(super) async fn verify(
         })?;
     let status = response.status();
     // Any Auth Service 4xx means the token was refused: a caller error, not a 500.
+    if status == axum::http::StatusCode::UNAUTHORIZED {
+        return Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await);
+    }
     if status.is_client_error() {
         return Err(ApiError::Unauthorized);
     }

@@ -25,10 +25,14 @@ pub(super) async fn get(
         .await
         .unwrap();
     let status = response.status();
-    (
-        status,
-        response.json::<Value>().await.unwrap_or(Value::Null),
-    )
+    let mut body = response.json::<Value>().await.unwrap_or(Value::Null);
+    // A missing verdict also carries the error contract; `trace_id` is random, so check and drop it.
+    if let Some(reason) = body.get("reason").cloned() {
+        let fields = body.as_object_mut().unwrap();
+        assert_eq!(fields.remove("code"), Some(reason));
+        assert!(fields.remove("error").is_some() && fields.remove("trace_id").is_some());
+    }
+    (status, body)
 }
 
 /// Starts Auth Service and Registry on loopback and seeds two Systems in one workspace.

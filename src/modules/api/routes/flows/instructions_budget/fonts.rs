@@ -12,7 +12,7 @@ pub(super) fn stylesheet() -> Result<&'static str, ApiError> {
     static CSS: OnceLock<Result<String, std::io::Error>> = OnceLock::new();
     CSS.get_or_init(load_stylesheet).as_ref().map(String::as_str).map_err(|error| {
         tracing::error!(%error, "Flow reference fonts are unavailable");
-        ApiError::Configuration("Flow preview fonts are unavailable; retry without discarding your draft".to_string())
+        ApiError::FlowPreviewUnavailable("Flow preview fonts are unavailable; retry without discarding your draft")
     })
 }
 

@@ -75,7 +75,8 @@ pub(super) async fn gateway_authorized_workspace_action(
         .send()
         .await?;
     if response.status() == axum::http::StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        // Only the service key was sent, so the key is wrong.
+        return Err(ApiError::ServiceKeyRejected);
     }
     Ok(response
         .error_for_status()?

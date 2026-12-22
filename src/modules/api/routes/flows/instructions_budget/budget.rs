@@ -63,9 +63,9 @@ fn renderer_error(error: &impl std::fmt::Display) -> ApiError {
 }
 
 /// Reports a service failure rather than blaming a valid user draft.
-fn unavailable() -> ApiError {
-    ApiError::Configuration(
-        "Flow layout validation is unavailable; retry without discarding your draft".to_string(),
+const fn unavailable() -> ApiError {
+    ApiError::FlowPreviewUnavailable(
+        "Flow layout validation is unavailable; retry without discarding your draft",
     )
 }
 

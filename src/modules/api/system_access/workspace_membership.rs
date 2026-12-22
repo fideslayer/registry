@@ -69,7 +69,7 @@ pub(crate) async fn require_workspace_membership(
         .send()
         .await?;
     match response.status() {
-        StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
+        StatusCode::UNAUTHORIZED => Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await),
         StatusCode::FORBIDDEN | StatusCode::NOT_FOUND => Err(ApiError::Forbidden),
         _ => {
             response.error_for_status()?;

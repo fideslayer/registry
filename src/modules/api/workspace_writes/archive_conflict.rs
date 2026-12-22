@@ -8,7 +8,9 @@ async fn archive_workspace_surfaces_the_last_active_workspace_conflict() {
         post(|| async {
             (
                 axum::http::StatusCode::CONFLICT,
-                "the caller would have no active workspace remaining",
+                axum::Json(serde_json::json!({
+                    "error": "conflict: the caller would have no active workspace remaining"
+                })),
             )
         }),
     ))

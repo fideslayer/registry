@@ -309,7 +309,8 @@ async fn workspace_roles_for(
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        // Only the service key was sent, so the key is wrong.
+        return Err(ApiError::ServiceKeyRejected);
     }
     Ok(response
         .error_for_status()?

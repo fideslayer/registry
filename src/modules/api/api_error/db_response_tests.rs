@@ -1,7 +1,8 @@
 use axum::response::IntoResponse;
 use postgres::NoTls;
 
-use super::{db_response::DB_ERROR_MESSAGE, ApiError};
+use super::super::db_response::DB_ERROR_MESSAGE;
+use crate::modules::api::service::ApiError;
 
 /// Reads the status and the `error` text of an API error response.
 fn error_response(error: ApiError) -> (u16, String) {

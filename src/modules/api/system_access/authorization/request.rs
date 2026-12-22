@@ -44,7 +44,7 @@ pub(super) async fn request_system_authorization(
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        return Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await);
     }
     let decision = response
         .error_for_status()?

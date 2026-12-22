@@ -17,6 +17,8 @@ mod artifacts_tests;
 mod auth_test_support;
 #[path = "environment_tests/tests.rs"]
 mod environment_tests;
+#[path = "api_error/router_tests.rs"]
+mod error_router_tests;
 #[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
 #[path = "api_gateway_signed_rest_auth_tests.rs"]

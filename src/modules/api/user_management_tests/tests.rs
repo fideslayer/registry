@@ -5,7 +5,7 @@ fn bearer_token_extraction_requires_authorization_header() {
     let headers = HeaderMap::new();
     assert!(matches!(
         bearer_token_for_test(&headers).expect_err("missing bearer denied"),
-        ApiError::Unauthorized
+        ApiError::CredentialMissing
     ));
 }
 #[test]
