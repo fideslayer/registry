@@ -8,7 +8,7 @@ pub(crate) use run_suite_registrations::*;
 #[path = "service_registrations/evidence_types.rs"]
 /// Registers named evidence response-contract responsibilities.
 mod evidence_type_registrations;
-include!("api.service_workspace_registrations.rs");
+include!("service_registrations/workspace.rs");
 include!("service_registrations/github_app.rs");
 #[cfg(test)]
 #[path = "routes/runs/runs.lifecycle_openapi_tests.rs"]
