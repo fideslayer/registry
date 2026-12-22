@@ -1,10 +1,10 @@
 /// Creates Runs through MCP.
-#[path = "mcp.tools.create.rs"]
+#[path = "tools/create.rs"]
 mod create;
 use create::create_run_for_flow_tool;
 
 /// Retries a Run through MCP.
-#[path = "mcp.tools.retry.rs"]
+#[path = "tools/retry.rs"]
 mod retry;
 use retry::retry_run_tool;
 
