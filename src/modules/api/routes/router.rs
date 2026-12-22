@@ -30,10 +30,10 @@ mod reports;
 mod runs;
 
 /// Browser CORS policy construction.
-#[path = "router.cors.rs"]
+#[path = "router_setup/cors.rs"]
 mod cors;
 /// Versioned product API route composition.
-#[path = "router.product_api.rs"]
+#[path = "router_setup/product_api.rs"]
 mod product_api;
 /// `RunSuite` route composition.
 #[path = "run_suites/router.rs"]
