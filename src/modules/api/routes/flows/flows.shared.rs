@@ -33,7 +33,7 @@ pub(crate) mod access_policy;
 pub(crate) mod flowchart;
 
 /// Browser-rendered small-screen instruction validation.
-#[path = "instructions_budget.rs"]
+#[path = "instructions_budget/budget.rs"]
 pub(crate) mod instructions_budget;
 
 /// Rejects report links that are unavailable or owned by a different System.
