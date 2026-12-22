@@ -71,7 +71,7 @@ pub(super) fn save_update(
 /// Locks the Flow, checks the move and saves. A new Run also locks the Flow, so it waits for the
 /// commit and then sees the new System.
 fn check_and_save(db: &mut postgres::Client, source: &str, flow: &Flow) -> Result<(), ApiError> {
-    db.query_opt("SELECT 1 FROM flows WHERE id = $1 FOR UPDATE", &[&flow.id]).map_err(ApiError::read)?;
+    db.query_opt("SELECT 1 FROM flows WHERE id = $1 FOR UPDATE", &[&flow.id])?;
     let stored = load_flow(db, &flow.id)?.ok_or(ApiError::NotFound)?;
     if stored.system_id.as_deref() != Some(source) {
         return Err(ApiError::Conflict(
@@ -92,21 +92,21 @@ fn refuse_conflicts(
     target: &str,
     flow: &Flow,
 ) -> Result<(), ApiError> {
-    if let Some(row) = db.query_opt(UNFINISHED_RUN, &[&flow.id, &source]).map_err(ApiError::read)? {
+    if let Some(row) = db.query_opt(UNFINISHED_RUN, &[&flow.id, &source])? {
         let run: String = row.get(0);
         return Err(ApiError::Conflict(format!(
             "run {run} is not finished and uses an environment of the present System; finish, stop or delete the run first"
         )));
     }
     let name = flow.name.trim();
-    if let Some(row) = db.query_opt(SAME_NAME, &[&flow.id, &target, &name]).map_err(ApiError::read)? {
+    if let Some(row) = db.query_opt(SAME_NAME, &[&flow.id, &target, &name])? {
         let other: String = row.get(0);
         return Err(ApiError::Conflict(format!(
             "the target System already has a flow named '{name}' ({other}); send another name in the same request"
         )));
     }
     let tags: Vec<String> = serde_json::from_value(serde_json::to_value(&flow.tags)?)?;
-    if let Some(row) = db.query_opt(LOST_RULE, &[&source, &target, &tags]).map_err(ApiError::read)? {
+    if let Some(row) = db.query_opt(LOST_RULE, &[&source, &target, &tags])? {
         let kind: String = row.get(0);
         return Err(ApiError::Conflict(format!(
             "the evidence rule '{kind}' of the present System covers this flow, and the target System has no such rule"
