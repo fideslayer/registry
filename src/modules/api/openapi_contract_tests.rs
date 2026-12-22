@@ -12,13 +12,13 @@ mod cors_origin_policy_contract_tests;
 mod cors_trace_context_contract_tests;
 #[path = "openapi_contracts/artifact_consistency.rs"]
 mod openapi_artifact_consistency_tests;
-#[path = "openapi_flow_composition_documentation_tests.rs"]
+#[path = "openapi_flow/composition_documentation.rs"]
 mod openapi_flow_composition_documentation_tests;
-#[path = "openapi_flow_discovery_contract_tests.rs"]
+#[path = "openapi_flow/discovery_contract.rs"]
 mod openapi_flow_discovery_contract_tests;
-#[path = "openapi_flow_run_operation_contract_tests.rs"]
+#[path = "openapi_flow/run_operation_contract.rs"]
 mod openapi_flow_run_operation_contract_tests;
-#[path = "openapi_flow_schema_contract_tests.rs"]
+#[path = "openapi_flow/schema_contract.rs"]
 mod openapi_flow_schema_contract_tests;
 #[path = "openapi_contracts/mounted_rest_operations.rs"]
 mod openapi_mounted_rest_operations_contract_tests;
