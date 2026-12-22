@@ -5,7 +5,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 use super::systems_repository_projection::{system_id_as_text, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_map},
-    service::{ApiError, AppState},
+    service::{parsed_system_id, ApiError, AppState},
 };
 
 /// Returns the ids of the Systems that keep a PR approval after a new commit.
@@ -30,8 +30,7 @@ pub(crate) fn set_dismiss_stale_approvals(
     system_id: &str,
     dismiss: bool,
 ) -> Result<(), ApiError> {
-    let system_id = uuid::Uuid::parse_str(system_id)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))?;
+    let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         let updated = execute(
             db,

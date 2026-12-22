@@ -1,6 +1,7 @@
 //! Links a Registry System to its GitHub repositories. Customers never paste a token here.
 
 use crate::modules::api::service::{
+    parsed_system_id,
     systems_route::{ApprovalScope, System},
     ApiError,
 };
@@ -70,8 +71,7 @@ fn link_from_row(row: &postgres::Row) -> Result<SystemGithubRepository, postgres
 
 /// Parses a canonical System UUID for database predicates.
 fn parsed_id(value: &str) -> Result<uuid::Uuid, ApiError> {
-    uuid::Uuid::parse_str(value)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
+    parsed_system_id(value)
 }
 
 /// Accepts a positive decimal GitHub repository id without leading zeros.
