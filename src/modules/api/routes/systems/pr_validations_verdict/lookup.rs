@@ -36,6 +36,9 @@ pub(crate) fn ambiguous_commit() -> ApiError {
     )
 }
 
+/// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
+const MAX_ASKED_REPOSITORIES: usize = 5;
+
 /// Reads the verdict for a user caller. System ABAC decides access; the repository is one of the System's links.
 /// A user token proves no pull request, so when no Run or decision records the commit, the GitHub App
 /// finds the open pull request with this head. That number and head then go through the same
@@ -69,6 +72,15 @@ pub(super) async fn user_lookup(
     }
     if off == links.len() {
         return Ok(Lookup::EnforcementOff);
+    }
+    if found.len() > 1 {
+        return Err(ambiguous_commit());
+    }
+    // A shorter search cannot prove that only one repository has the commit, so it asks none.
+    if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
+        return Err(ApiError::BadRequest(
+            "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
+        ));
     }
     // A repository without a record can still have an open pull request with this head. Without a
     // proven pull request no "not applicable" record matches, so GitHub is asked.

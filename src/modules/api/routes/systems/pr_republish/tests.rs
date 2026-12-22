@@ -14,6 +14,8 @@ use crate::modules::api::service::{
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, link, SYSTEM_ID};
 
+#[path = "../pr_validations_verdict/github_limit_tests.rs"]
+mod github_limit_tests;
 #[path = "publish_tests.rs"]
 mod publish_tests;
 #[path = "../pr_validations_verdict/repository_gate_tests.rs"]
