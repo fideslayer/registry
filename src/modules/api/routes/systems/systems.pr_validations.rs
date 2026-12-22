@@ -79,6 +79,7 @@ pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
     /// GitHub numeric repository identifier. Required when more than one linked repository has the
-    /// commit. A GitHub Actions token names its own repository, so this value is then ignored.
+    /// commit, or when more than five linked repositories have no record of it. A GitHub Actions
+    /// token names its own repository, so this value is then ignored.
     pub(crate) repository_id: Option<String>,
 }

@@ -4,6 +4,7 @@ use tracing::field::Empty;
 
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
+    github_app_error::GithubError,
     github_app_http::{app_jwt, send_json},
     github_app_token::installation_token,
     AppState,
@@ -79,9 +80,17 @@ async fn fetch_pulls(
         "{}/repos/{repository}/commits/{sha}/pulls?per_page=100",
         app.api_url
     );
-    send_json(state.client.get(url).bearer_auth(token))
-        .await
-        .map_err(|error| error.to_string())
+    pulls_answer(send_json(state.client.get(url).bearer_auth(token)).await)
+}
+
+/// GitHub answers 422 when the repository does not have the commit. That is a normal answer: no
+/// pull request. Every other failure stays an error.
+fn pulls_answer(answer: Result<Value, GithubError>) -> Result<Value, String> {
+    match answer {
+        Err(error) if error.status == Some(422) => Ok(json!([])),
+        Err(error) => Err(error.message),
+        Ok(pulls) => Ok(pulls),
+    }
 }
 
 /// Keeps the open pull requests whose head is `sha`. Two such pull requests are ambiguous, so none counts.
@@ -120,5 +129,19 @@ mod tests {
         ]);
         assert_eq!(single_open_pull_with_head(&two, SHA), None);
         assert_eq!(single_open_pull_with_head(&json!({}), SHA), None);
+    }
+
+    #[test]
+    fn an_unknown_commit_is_a_normal_answer_and_a_failure_is_not() {
+        let answer = |status| {
+            Err(GithubError {
+                status,
+                message: "failed".to_string(),
+            })
+        };
+        assert_eq!(pulls_answer(answer(Some(422))), Ok(json!([])));
+        for status in [Some(403), Some(404), Some(500), None] {
+            assert_eq!(pulls_answer(answer(status)), Err("failed".to_string()));
+        }
     }
 }
