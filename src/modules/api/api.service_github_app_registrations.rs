@@ -19,13 +19,13 @@ pub(crate) mod github_app_check_text;
 #[path = "routes/github_checks/checks.rs"]
 /// Publishes the `FidesLayer` `validation` check run through the GitHub App.
 pub(crate) mod github_app_checks;
-#[path = "routes/routes.github_app_config_warning.rs"]
+#[path = "routes/github_app_context/config_warning.rs"]
 /// Warns at startup when the GitHub App config is half set.
 pub mod github_app_config_warning;
 #[path = "routes/github_app_client/error.rs"]
 /// Keeps the HTTP status of a failed GitHub App call.
 pub(crate) mod github_app_error;
-#[path = "routes/routes.github_app_head_failure.rs"]
+#[path = "routes/github_app_context/head_failure.rs"]
 /// Classifies and reports failed pull request head lookups.
 pub(crate) mod github_app_head_failure;
 #[path = "routes/github_app_client/http.rs"]
@@ -34,7 +34,7 @@ pub(crate) mod github_app_http;
 #[path = "routes/github_checks/pending.rs"]
 /// Finds the verdict and System repository link that a check run publishes.
 pub(crate) mod github_app_pending_check;
-#[path = "routes/routes.github_app_pull_head.rs"]
+#[path = "routes/github_app_context/pull_head.rs"]
 /// Reads a pull request head commit through the GitHub App.
 pub(crate) mod github_app_pull_head;
 #[path = "routes/github_app_client/token.rs"]
@@ -70,7 +70,7 @@ pub(crate) mod github_app_webhook_target;
 #[path = "routes/github_checks/for_commit.rs"]
 /// Builds the check body for one commit of a linked repository.
 mod routes_github_app_check_for_commit;
-#[path = "routes/routes.github_app_lookup_body.rs"]
+#[path = "routes/github_app_context/lookup_body.rs"]
 /// Builds the check body from a commit verdict lookup.
 mod routes_github_app_lookup_body;
 #[path = "routes/github_checks/run_context.rs"]
