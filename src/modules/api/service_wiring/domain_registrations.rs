@@ -22,13 +22,13 @@ pub(crate) mod runs_list_service;
 #[path = "../routes/runs/runs.controller.rs"]
 /// Provides internal `runs_route` behavior.
 mod runs_route;
-#[path = "../routes/runs/runs.startup.service.rs"]
+#[path = "../routes/runs/run_startup/runs.startup.service.rs"]
 /// Provides internal `runs_startup` behavior.
 mod runs_startup;
 #[path = "../routes/runs/run_status_service/runs.status.service.rs"]
 /// Provides internal `runs_status` behavior.
 mod runs_status;
-#[path = "../routes/runs/startup_task.rs"]
+#[path = "../routes/runs/run_startup/startup_task.rs"]
 /// Builds the runtime startup task payload.
 mod startup_task;
 #[path = "../routes/settings/settings.controller.rs"]
