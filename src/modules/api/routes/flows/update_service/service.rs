@@ -9,13 +9,13 @@ use crate::modules::api::service::flows_route_service::{
 };
 
 /// Persistence lookup supporting Flow update operations.
-#[path = "update.load.rs"]
+#[path = "load.rs"]
 mod load;
 /// Request-field transformation supporting Flow update operations.
-#[path = "update_transform/transform.rs"]
+#[path = "../update_transform/transform.rs"]
 mod transform;
 /// Move of a Flow to another System.
-#[path = "update.move.rs"]
+#[path = "../update.move.rs"]
 mod move_system;
 
 use load::load_persisted_flow;
@@ -49,5 +49,5 @@ pub(crate) async fn update_flow(
 }
 
 #[cfg(test)]
-#[path = "update.service_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
