@@ -1,16 +1,16 @@
-#[path = "routes/evidence/evidence.adapter_status.fields.rs"]
+#[path = "routes/evidence/adapter_status/fields.rs"]
 /// Provides adapter-status field decoding behavior.
 mod evidence_adapter_status_fields;
-#[path = "routes/evidence/evidence.adapter_status.rs"]
+#[path = "routes/evidence/adapter_status/adapter_status.rs"]
 /// Provides adapter-status route behavior.
 mod evidence_adapter_status;
-#[path = "routes/evidence/evidence.adapter_status.legacy_snapshot.rs"]
+#[path = "routes/evidence/adapter_status/legacy_snapshot.rs"]
 /// Builds adapter-status responses for legacy container runtime snapshots.
 mod evidence_adapter_status_legacy_snapshot;
-#[path = "routes/evidence/evidence.artifacts.rs"]
+#[path = "routes/evidence/artifacts/artifacts.rs"]
 /// Provides evidence-artifact behavior.
 mod evidence_artifacts;
-#[path = "routes/evidence/evidence.artifact.contracts.rs"]
+#[path = "routes/evidence/artifacts/contracts.rs"]
 /// Provides durable evidence-artifact contracts.
 mod evidence_artifact_contracts;
 #[path = "routes/evidence/langsmith/langsmith.rs"]
@@ -31,10 +31,10 @@ mod evidence_progress_proofs;
 #[path = "routes/evidence/progress/states.rs"]
 /// Provides Run-progress completion-state projection behavior.
 mod evidence_progress_states;
-#[path = "routes/evidence/evidence.report.rs"]
+#[path = "routes/evidence/report/report.rs"]
 /// Provides evidence report behavior.
 mod evidence_report;
-#[path = "routes/evidence/evidence.report_text.rs"]
+#[path = "routes/evidence/report_text/report_text.rs"]
 /// Provides evidence report text behavior.
 mod evidence_report_text;
 #[path = "routes/evidence/evidence.controller.rs"]

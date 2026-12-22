@@ -6793,6 +6793,24 @@
             "description": "Tokens the agent used during the Run.",
             "minimum": 0
           },
+          "tokens_in": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Input tokens the agent sent during the Run.",
+            "minimum": 0
+          },
+          "tokens_out": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Output tokens the agent received during the Run.",
+            "minimum": 0
+          },
           "tool_calls": {
             "type": [
               "integer",

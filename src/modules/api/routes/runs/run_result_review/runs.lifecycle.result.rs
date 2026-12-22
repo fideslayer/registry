@@ -89,7 +89,7 @@ pub(crate) fn apply_run_result(
     run.confidence = request.confidence;
     run.usage = request
         .usage
-        .filter(|usage| usage.tool_calls.is_some() || usage.tokens.is_some());
+        .filter(|usage| usage.counts().iter().any(Option::is_some));
     run.evidence_strength = Some(super::evidence_check::strength(&request.steps).to_string());
     run.steps = Some(request.steps);
     Ok(())
