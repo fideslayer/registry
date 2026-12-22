@@ -3,10 +3,10 @@ use super::{
     TraceReviewStatus, TraceStatus, Value,
 };
 
-#[path = "evidence.trace.status.rs"]
+#[path = "status.rs"]
 /// Module containing trace-review status projection behavior for the product API server.
 mod status;
-#[path = "evidence.trace.timeline.rs"]
+#[path = "timeline.rs"]
 /// Module containing run-timeline projection behavior for the product API server.
 mod timeline;
 

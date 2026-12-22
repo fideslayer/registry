@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use crate::modules::api::tags::Tags;
 
 #[cfg(test)]
-#[path = "flow.entity_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
 
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]

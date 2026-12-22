@@ -43,13 +43,13 @@ mod evidence_route;
 #[path = "routes/evidence/evidence.run_actors.rs"]
 /// Reads the started-by and reviewed-by actors of a Run.
 mod evidence_run_actors;
-#[path = "routes/evidence/evidence.service.rs"]
+#[path = "routes/evidence/service/service.rs"]
 /// Provides evidence service behavior.
 mod evidence_service;
-#[path = "routes/evidence/evidence.service.authorization.rs"]
+#[path = "routes/evidence/service/authorization.rs"]
 /// Loads evidence Flows and authorizes report access.
 mod evidence_service_authorization;
-#[path = "routes/evidence/evidence.trace.rs"]
+#[path = "routes/evidence/trace/trace.rs"]
 /// Provides evidence trace behavior.
 mod evidence_trace;
 #[path = "routes/evidence/evidence.manager.rs"]

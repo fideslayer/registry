@@ -18,19 +18,19 @@ mod entity_versions_controller;
 #[path = "routes/entity_versions/service.rs"]
 /// Provides explicit immutable entity-version behavior.
 mod entity_versions_service;
-#[path = "routes/flows/flow.entity.rs"]
+#[path = "routes/flows/entity/entity.rs"]
 /// Provides internal `flows_flow_entity` behavior.
 mod flows_flow_entity;
 #[path = "routes/flows/flows.shared.rs"]
 /// Provides internal `flows_route_service` behavior.
 pub(crate) mod flows_route_service;
-#[path = "routes/flows/update.controller.rs"]
+#[path = "routes/flows/update_controller/controller.rs"]
 /// Provides internal `flows_update_controller` behavior.
 mod flows_update_controller;
-#[path = "routes/flows/update.request.rs"]
+#[path = "routes/flows/update_request/request.rs"]
 /// Provides internal `flows_update_request` behavior.
 mod flows_update_request;
-#[path = "routes/flows/update.service.rs"]
+#[path = "routes/flows/update_service/service.rs"]
 /// Provides internal `flows_update_service` behavior.
 pub(crate) mod flows_update_service;
 #[path = "routes/health/health.controller.rs"]
