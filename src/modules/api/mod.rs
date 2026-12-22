@@ -14,7 +14,7 @@ pub mod query;
 /// Provides the current time as Unix seconds and RFC 3339 text.
 pub(crate) mod clock;
 
-#[path = "action_origin.rs"]
+#[path = "access_wiring/action_origin.rs"]
 /// Records and reads how each Run, Run review and Report write arrived.
 pub(crate) mod action_origin;
 

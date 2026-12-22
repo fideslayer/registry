@@ -14,31 +14,31 @@
 //! exercises real services with disposable credentials and PostgreSQL databases.
 
 /// Applies system-level action policies.
-#[path = "system_access/system_action_policy.rs"]
+#[path = "../system_access/system_action_policy.rs"]
 mod system_action_policy;
 /// Calls Auth Service for system authorization decisions.
-#[path = "system_access/authorization/client.rs"]
+#[path = "../system_access/authorization/client.rs"]
 mod authorization_client;
 /// Builds Auth Service authorization request payloads.
-#[path = "system_access/authorization/payload.rs"]
+#[path = "../system_access/authorization/payload.rs"]
 mod authorization_payload;
 /// Sends Auth Service authorization requests.
-#[path = "system_access/authorization/request.rs"]
+#[path = "../system_access/authorization/request.rs"]
 mod authorization_request;
 /// Checks trusted gateway workspace scope.
-#[path = "system_access/gateway/workspace_scope.rs"]
+#[path = "../system_access/gateway/workspace_scope.rs"]
 mod gateway_workspace_scope;
 /// Confirms signed gateway identities against Auth Service without forwarding a bearer.
-#[path = "system_access/gateway/service_authorization.rs"]
+#[path = "../system_access/gateway/service_authorization.rs"]
 mod gateway_service_authorization;
 /// Checks Auth Service workspace membership.
-#[path = "system_access/workspace_membership.rs"]
+#[path = "../system_access/workspace_membership.rs"]
 mod workspace_membership;
 /// Validates identifiers used by system policies.
-#[path = "system_access/system_identifiers.rs"]
+#[path = "../system_access/system_identifiers.rs"]
 mod system_identifiers;
 /// Resolves run ownership for system visibility.
-#[path = "system_access/run_system_scope.rs"]
+#[path = "../system_access/run_system_scope.rs"]
 mod run_system_scope;
 
 pub(crate) use run_system_scope::{load_runs_with_flows, run_belongs_to_viewable_system};
