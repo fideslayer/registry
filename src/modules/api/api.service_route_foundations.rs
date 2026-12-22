@@ -41,7 +41,7 @@ mod health_route;
 mod mcp_registrations;
 pub(crate) use mcp_registrations::*;
 include!("api.service.parallel_modules.rs");
-#[path = "routes/reports/reports.controller.rs"]
+#[path = "routes/reports/controller/controller.rs"]
 /// Provides internal `reports_route` behavior.
 mod reports_route;
 #[path = "routes/reports/reports.contracts.rs"]

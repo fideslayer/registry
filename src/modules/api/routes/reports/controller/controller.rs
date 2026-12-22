@@ -12,5 +12,5 @@ use crate::modules::api::service::reports_service::{
     update_report as update_report_service,
 };
 
-include!("controller_read.rs");
-include!("controller_mutation.rs");
+include!("read.rs");
+include!("mutation.rs");
