@@ -63,7 +63,7 @@ fn stored_requirement_rejects_submit_and_leaves_run_ready() {
     let result = submit_run_result_state(&state, &run_id, result_request(vec![weak]));
     assert!(matches!(result, Err(ApiError::BadRequest(_))));
     let stored = state
-        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NotFound))
+        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NO_RUN))
         .unwrap();
     assert_eq!(stored.run.status, RunStatus::Ready);
     let shot = kinds("render", vec!["s1"], vec![EvidenceKind::Screenshot]);

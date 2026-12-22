@@ -33,5 +33,5 @@ pub(crate) async fn get_system(
 ) -> Result<System, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
-    load_system(state, &system_id)?.ok_or(ApiError::NotFound)
+    load_system(state, &system_id)?.ok_or(ApiError::NO_SYSTEM)
 }

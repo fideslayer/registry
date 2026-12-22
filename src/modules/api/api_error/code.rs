@@ -20,6 +20,12 @@ pub(crate) enum ErrorCode {
     CredentialRejected,
     /// The sign-in could not be checked because of a server fault.
     SignInUnavailable,
+    /// The signed artifact link is wrong or expired.
+    LinkInvalid,
+    /// The request signature is missing or wrong.
+    SignatureRejected,
+    /// The record is saved, but its validation check was not updated.
+    CheckNotUpdated,
     /// The caller may not do this.
     Forbidden,
     /// Nothing exists at this address or ID.
@@ -56,7 +62,7 @@ impl ErrorCode {
     /// The code of a rejection that carries only a status.
     pub(super) fn for_status(status: StatusCode) -> Self {
         match status {
-            StatusCode::UNAUTHORIZED => Self::CredentialRejected,
+            StatusCode::UNAUTHORIZED => Self::SignatureRejected,
             StatusCode::FORBIDDEN => Self::Forbidden,
             StatusCode::NOT_FOUND => Self::NotFound,
             StatusCode::METHOD_NOT_ALLOWED => Self::MethodNotAllowed,

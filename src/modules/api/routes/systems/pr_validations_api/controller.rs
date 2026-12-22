@@ -55,7 +55,7 @@ pub(crate) async fn get_pr_validation(
         Lookup::NotLinked { repository } => {
             let mut body = ErrorResponse::new(
                 ErrorCode::RepositoryNotLinked,
-                "This repository is not linked to the System. Link it in the System settings, then retry.",
+                "This repository is not linked to the System. Link it with POST /api/v1/systems/{system_id}/github-repositories, then retry.",
             );
             body.reason = Some(ErrorCode::RepositoryNotLinked);
             body.repository = Some(repository);

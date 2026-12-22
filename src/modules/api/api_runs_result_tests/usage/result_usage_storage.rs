@@ -66,7 +66,7 @@ fn stored_usage_writes_columns_and_loads_back() {
         })
         .expect("columns read");
     let loaded = state
-        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NotFound))
+        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NO_RUN))
         .expect("run loads");
 
     assert_eq!(columns, (Some(37), Some(48_200)));

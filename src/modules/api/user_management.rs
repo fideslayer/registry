@@ -35,6 +35,7 @@ pub(crate) fn bearer_token(headers: &HeaderMap) -> Result<&str, ApiError> {
         .get(header::AUTHORIZATION)
         .and_then(|header_value| header_value.to_str().ok())
         .map(str::trim)
+        .filter(|header_value| *header_value != "Bearer")
         .ok_or(ApiError::CredentialMissing)?;
     value
         .strip_prefix("Bearer ")

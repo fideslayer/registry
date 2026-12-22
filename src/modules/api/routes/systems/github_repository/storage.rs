@@ -82,7 +82,7 @@ pub(super) fn add_link(
     let upsert = upsert_link(parsed_id(&link.system_id)?, link, updated);
     state
         .with_db(|db| query_optional(db, upsert, link_from_row))?
-        .ok_or(ApiError::NotFound)
+        .ok_or(ApiError::NO_REPOSITORY_LINK)
 }
 
 /// Inserts the System link or replaces its only link, in one transaction.
@@ -119,7 +119,7 @@ pub(super) fn save_link(
         execute(&mut transaction, others)?;
         let saved = query_optional(&mut transaction, upsert, link_from_row)?;
         transaction.commit()?;
-        saved.ok_or(ApiError::NotFound)
+        saved.ok_or(ApiError::NO_REPOSITORY_LINK)
     })
 }
 

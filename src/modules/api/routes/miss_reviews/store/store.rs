@@ -22,7 +22,7 @@ pub(super) fn load(state: &AppState, system_id: &str, id: &str) -> Result<MissRe
             &[&system_id, &id],
         )?)
     })?;
-    let row = rows.first().ok_or(ApiError::NotFound)?;
+    let row = rows.first().ok_or(ApiError::NO_MISS_REVIEW)?;
     Ok(serde_json::from_str(&row.get::<_, String>(0))?)
 }
 

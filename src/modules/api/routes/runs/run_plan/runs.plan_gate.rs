@@ -33,7 +33,7 @@ pub(crate) fn require_review(
             "a Run without a saved plan cannot be reviewed pass".to_string(),
         ));
     };
-    let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NO_RUN))?;
     if decision == ReviewDecision::Pass && run.run.evidence_strength.as_deref() == Some("none") {
         return Err(ApiError::Conflict(
             "a Run whose passed steps have no evidence cannot be reviewed pass".to_string(),

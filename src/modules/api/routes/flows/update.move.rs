@@ -32,7 +32,7 @@ pub(super) async fn authorize_move(
     let Some(target) = target.map(normalized_system_id).transpose()? else {
         return Ok(());
     };
-    let source = flow.system_id.clone().ok_or(ApiError::NotFound)?;
+    let source = flow.system_id.clone().ok_or(ApiError::NO_FLOW)?;
     if target == source {
         return Ok(());
     }
@@ -40,7 +40,7 @@ pub(super) async fn authorize_move(
     for system_id in [&source, &target] {
         // A deleted System gives no permission, so a Flow cannot move into it.
         require_system_action(state, headers, system_id, SystemAction::EditSystem).await?;
-        let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;
+        let system = load_system(state, system_id)?.ok_or(ApiError::NO_SYSTEM)?;
         workspaces.push(system.workspace_id);
     }
     if workspaces.first() != workspaces.last() {
@@ -72,13 +72,13 @@ pub(super) fn save_update(
 /// commit and then sees the new System.
 fn check_and_save(db: &mut postgres::Client, source: &str, flow: &Flow) -> Result<(), ApiError> {
     db.query_opt("SELECT 1 FROM flows WHERE id = $1 FOR UPDATE", &[&flow.id])?;
-    let stored = load_flow(db, &flow.id)?.ok_or(ApiError::NotFound)?;
+    let stored = load_flow(db, &flow.id)?.ok_or(ApiError::NO_FLOW)?;
     if stored.system_id.as_deref() != Some(source) {
         return Err(ApiError::Conflict(
             "another request moved the flow; load the flow again".into(),
         ));
     }
-    let target = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let target = flow.system_id.as_deref().ok_or(ApiError::NO_SYSTEM)?;
     if target != source {
         refuse_conflicts(db, source, target, flow)?;
     }

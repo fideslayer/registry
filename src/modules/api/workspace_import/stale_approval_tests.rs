@@ -71,8 +71,14 @@ async fn set_dismiss_stale_approvals_rejects_unknown_system() {
         .expect("registry state"),
     );
     let missing = uuid::Uuid::new_v4().to_string();
+    let log = root.with_extension("log");
+    let sink = Arc::new(std::fs::File::create(&log).expect("log file"));
+    let subscriber = tracing_subscriber::fmt().with_writer(sink).finish();
+    let _default = tracing::subscriber::set_default(subscriber);
     let result = set_dismiss_stale_approvals(&state, &missing, true);
-    assert!(matches!(result, Err(ApiError::NotFound)));
+    assert!(matches!(result, Err(ApiError::NotFound(_))));
+    let lines = std::fs::read_to_string(&log).expect("log text");
+    assert!(!lines.contains("ERROR"), "{lines}");
     std::thread::spawn(move || drop(state))
         .join()
         .expect("app state dropped outside Tokio runtime");

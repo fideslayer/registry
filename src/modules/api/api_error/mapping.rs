@@ -1,12 +1,6 @@
 use axum::http::StatusCode;
 
-use super::{db_response, ApiError, ErrorCode};
-
-/// The text of a server fault that names no internal detail.
-pub(super) const SERVER_FAULT: &str = "Something went wrong on our side. Try again in a few minutes. If it keeps failing, contact support with the trace_id.";
-/// The text for a refused credential.
-pub(super) const SIGN_IN_REFUSED: &str =
-    "Your sign-in was not accepted. Sign in again, then retry.";
+use super::{ApiError, ErrorCode};
 
 impl ApiError {
     /// The HTTP status of this error.
@@ -16,14 +10,16 @@ impl ApiError {
             Self::Unauthorized
             | Self::CredentialMissing
             | Self::CredentialScheme
-            | Self::ServiceKeyRejected => StatusCode::UNAUTHORIZED,
-            Self::Forbidden => StatusCode::FORBIDDEN,
-            Self::NotFound => StatusCode::NOT_FOUND,
+            | Self::ServiceKeyRejected
+            | Self::SignInUnavailable => StatusCode::UNAUTHORIZED,
+            Self::Forbidden | Self::LinkInvalid => StatusCode::FORBIDDEN,
+            Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::Configuration(_)
             | Self::FlowPreviewUnavailable(_)
+            | Self::CheckNotUpdated
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
@@ -43,9 +39,11 @@ impl ApiError {
             Self::Unauthorized => ErrorCode::CredentialRejected,
             Self::CredentialMissing => ErrorCode::CredentialMissing,
             Self::CredentialScheme => ErrorCode::CredentialSchemeUnsupported,
-            Self::ServiceKeyRejected => ErrorCode::SignInUnavailable,
+            Self::ServiceKeyRejected | Self::SignInUnavailable => ErrorCode::SignInUnavailable,
+            Self::LinkInvalid => ErrorCode::LinkInvalid,
+            Self::CheckNotUpdated => ErrorCode::CheckNotUpdated,
             Self::Forbidden => ErrorCode::Forbidden,
-            Self::NotFound => ErrorCode::NotFound,
+            Self::NotFound(_) => ErrorCode::NotFound,
             Self::Conflict(_) => ErrorCode::Conflict,
             Self::PayloadTooLarge(_) => ErrorCode::PayloadTooLarge,
             Self::UnprocessableEntity(_) => ErrorCode::Unprocessable,
@@ -56,36 +54,5 @@ impl ApiError {
             Self::Http(_) => ErrorCode::UpstreamError,
             Self::StatePoisoned => ErrorCode::InternalError,
         }
-    }
-
-    /// The text a caller may read. Clients match the `bad request: ` prefix, so it stays.
-    pub(crate) fn client_message(&self) -> String {
-        let text = match self {
-            Self::BadRequest(_)
-            | Self::Conflict(_)
-            | Self::PayloadTooLarge(_)
-            | Self::UnprocessableEntity(_)
-            | Self::FlowPreviewUnavailable(_) => return self.to_string(),
-            Self::Serde(_) => "Some data could not be read. Check the request and try again.",
-            Self::Unauthorized => SIGN_IN_REFUSED,
-            Self::CredentialMissing => {
-                "This request has no sign-in. Sign in, or send `Authorization: Bearer <token>`."
-            }
-            Self::CredentialScheme => {
-                "The Authorization header must use the Bearer scheme: `Authorization: Bearer <token>`."
-            }
-            Self::ServiceKeyRejected => {
-                "We could not check your sign-in because of a problem on our side. Try again in a few minutes, or contact support with the trace_id."
-            }
-            Self::Forbidden => "You do not have access to this. Ask a Workspace owner for access.",
-            Self::NotFound => "We could not find that. Check the address or ID, then try again.",
-            Self::Db(_) => db_response::DB_ERROR_MESSAGE,
-            Self::Configuration(_)
-            | Self::StatePoisoned
-            | Self::Io(_)
-            | Self::Migration(_)
-            | Self::Http(_) => SERVER_FAULT,
-        };
-        text.to_string()
     }
 }

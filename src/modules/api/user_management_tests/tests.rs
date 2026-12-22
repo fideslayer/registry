@@ -81,3 +81,10 @@ async fn auth_service_verification_forwards_bearer_and_service_key_and_returns_t
     assert!(principal.email_verified);
     assert_eq!(principal.workspace_ids, vec!["workspace-main".to_string()]);
 }
+#[test]
+fn an_empty_bearer_token_is_a_missing_sign_in() {
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", "Bearer ".parse().expect("header"));
+    let error = bearer_token_for_test(&headers).expect_err("empty token");
+    assert!(matches!(error, ApiError::CredentialMissing));
+}

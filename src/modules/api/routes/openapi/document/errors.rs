@@ -1,14 +1,15 @@
 use serde_json::{json, Value};
 use utoipa::{PartialSchema, ToSchema};
 
-use crate::modules::api::service::{ErrorCode, ErrorResponse};
+use crate::modules::api::service::{ErrorCode, ErrorResponse, Resource};
 
-/// Adds the `ErrorResponse` and `ErrorCode` schemas, and points every error answer at them.
+/// Adds the `ErrorResponse`, `ErrorCode` and `Resource` schemas, and points every error answer at them.
 pub(super) fn declare_error_body(document: &mut Value) {
     let schemas = &mut document["components"]["schemas"];
     for (name, schema) in [
         (ErrorResponse::name(), ErrorResponse::schema()),
         (ErrorCode::name(), ErrorCode::schema()),
+        (Resource::name(), Resource::schema()),
     ] {
         schemas[name.as_ref()] = serde_json::to_value(schema).expect("schema serializes");
     }

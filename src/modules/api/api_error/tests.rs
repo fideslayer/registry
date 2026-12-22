@@ -3,6 +3,8 @@ use serde_json::Value;
 
 use super::ApiError;
 
+#[path = "fault_tests.rs"]
+mod fault_tests;
 #[path = "log_tests.rs"]
 mod log_tests;
 #[path = "db_response_tests.rs"]
@@ -56,7 +58,18 @@ async fn text_that_clients_match_stays() {
 fn every_error_answer_is_declared_in_the_contract() {
     let document = crate::modules::api::routes::openapi::openapi_document();
     let reference = "#/components/schemas/ErrorResponse";
-    let responses = &document["paths"]["/api/v1/flows"]["get"]["responses"];
-    assert_eq!(responses["default"]["content"]["application/json"]["schema"]["$ref"], reference);
+    for (path, operations) in document["paths"].as_object().expect("paths") {
+        for operation in operations.as_object().expect("path item").values() {
+            let Some(responses) = operation["responses"].as_object() else {
+                continue;
+            };
+            for (status, response) in responses {
+                if status == "default" || status.starts_with(['4', '5']) {
+                    let schema = &response["content"]["application/json"]["schema"];
+                    assert_eq!(schema["$ref"], reference, "{path} {status}");
+                }
+            }
+        }
+    }
     assert!(document["components"]["schemas"]["ErrorCode"]["enum"].is_array());
 }

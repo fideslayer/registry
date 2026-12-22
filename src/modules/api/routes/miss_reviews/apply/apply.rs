@@ -22,7 +22,7 @@ pub(super) fn apply(
 ) -> Result<MissReport, ApiError> {
     let mut report = store::load(state, system_id, miss_id)?;
     let index = report.actions.iter().position(|action| action.id == action_id);
-    let index = index.ok_or(ApiError::NotFound)?;
+    let index = index.ok_or(ApiError::NO_MISS_ACTION)?;
     let (kind, detail) = (report.actions[index].kind, report.actions[index].detail.clone());
     if report.actions[index].state == ImprovementState::Offered {
         if kind == ImprovementKind::AddFlow {

@@ -75,7 +75,7 @@ fn review_update_after_submit_keeps_submitted_result() {
     assert_eq!(updated.status, RunStatus::Done);
     assert_eq!(updated.review_decision, Some(ReviewDecision::Pass));
     let stored = state
-        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NotFound))
+        .with_db(|db| load_run(db, &run_id)?.ok_or(ApiError::NO_RUN))
         .expect("reload run");
     assert_eq!(stored.run.status, RunStatus::Done);
     assert_eq!(stored.run.report.as_deref(), Some("checked"));

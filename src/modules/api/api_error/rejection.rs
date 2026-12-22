@@ -6,17 +6,17 @@ use axum::{
 };
 
 use super::{
-    mapping::{SERVER_FAULT, SIGN_IN_REFUSED},
+    message::SERVER_FAULT,
     ErrorCode, ErrorResponse,
 };
 
 /// The most of a server fault text that goes to the log.
-const MAX_LOGGED_BYTES: usize = 4096;
+const MAX_LOGGED_CHARS: usize = 4096;
 
 /// The text for a status that reached the caller without a JSON body.
 fn message(status: StatusCode) -> &'static str {
     match status {
-        StatusCode::UNAUTHORIZED => SIGN_IN_REFUSED,
+        StatusCode::UNAUTHORIZED => "The request signature is missing or wrong.",
         StatusCode::NOT_FOUND => "We could not find that. Check the address or ID, then try again.",
         StatusCode::METHOD_NOT_ALLOWED => "This address does not support that method. Check the API documentation.",
         StatusCode::PAYLOAD_TOO_LARGE => "The request is too large. Send less data, then try again.",
@@ -38,16 +38,20 @@ pub(crate) async fn error_body(response: Response) -> Response {
     if json || !(status.is_client_error() || status.is_server_error()) {
         return response;
     }
-    // The rejection text can quote request values, so only a server fault logs it.
+    // The rejection text can quote request values: the sender gets it back, a 4xx log never does.
     let (mut parts, rejected) = response.into_parts();
-    let body = ErrorResponse::new(ErrorCode::for_status(status), message(status));
+    let mut body = ErrorResponse::new(ErrorCode::for_status(status), message(status));
+    let detail = to_bytes(rejected, usize::MAX).await.unwrap_or_default();
+    let detail = String::from_utf8_lossy(&detail);
     let (code, trace_id, span_id) = (body.code, &body.trace_id, &body.span_id);
     if status.is_server_error() {
-        let detail = to_bytes(rejected, MAX_LOGGED_BYTES).await.unwrap_or_default();
-        let detail = String::from_utf8_lossy(&detail);
+        let detail: String = detail.chars().take(MAX_LOGGED_CHARS).collect();
         tracing::error!(%detail, ?code, %trace_id, %span_id, "request failed");
     } else {
         tracing::info!(status = status.as_u16(), ?code, %trace_id, %span_id, "request rejected");
+        if !detail.is_empty() {
+            body.error = format!("{} Detail: {detail}", body.error);
+        }
     }
     let mut mapped = Json(body).into_response();
     parts.headers.remove(header::CONTENT_TYPE);

@@ -30,7 +30,7 @@ pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Respon
         configured_path
     } else {
         let runs = state.with_db(load_runs)?;
-        recorded_artifact_file(&runs, path).ok_or(ApiError::NotFound)?
+        recorded_artifact_file(&runs, path).ok_or(ApiError::NO_ARTIFACT)?
     };
     artifact_response(&full_path).await
 }

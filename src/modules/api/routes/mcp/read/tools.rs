@@ -35,5 +35,5 @@ pub(super) fn arg_str<'json>(args: &'json Value, key: &str) -> Result<&'json str
 
 /// Converts storage failures into MCP responses.
 pub(super) fn api_error(error: &ApiError) -> McpError {
-    super::mcp_error(-32099, &error.client_message())
+    super::mcp_error(-32099, &error.to_string())
 }

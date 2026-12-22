@@ -15,7 +15,7 @@ pub(crate) async fn create_report_version(
     headers: &HeaderMap,
     report_id: &str,
 ) -> Result<EntityVersion, ApiError> {
-    let report = state.with_db(|db| load_report(db, report_id)?.ok_or(ApiError::NotFound))?;
+    let report = state.with_db(|db| load_report(db, report_id)?.ok_or(ApiError::NO_REPORT))?;
     require_system_action(
         state,
         headers,
@@ -37,7 +37,7 @@ pub(crate) async fn list_report_versions(
     headers: &HeaderMap,
     report_id: &str,
 ) -> Result<Vec<EntityVersion>, ApiError> {
-    let report = state.with_db(|db| load_report(db, report_id)?.ok_or(ApiError::NotFound))?;
+    let report = state.with_db(|db| load_report(db, report_id)?.ok_or(ApiError::NO_REPORT))?;
     require_system_action(state, headers, &report.system_id, SystemAction::ViewReport).await?;
     state.with_db(|db| load_entity_versions(db, VersionedEntityType::Report, report_id))
 }

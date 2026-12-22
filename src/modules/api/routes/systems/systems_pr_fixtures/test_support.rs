@@ -1,6 +1,8 @@
 use super::pr_validations_auth_mock::auth_routes;
 #[path = "user_auth_mock.rs"]
 mod user_auth_mock;
+#[path = "verdict_contract.rs"]
+mod verdict_contract;
 use super::*;
 use reqwest::StatusCode;
 use serde_json::Value;
@@ -25,14 +27,8 @@ pub(super) async fn get(
         .await
         .unwrap();
     let status = response.status();
-    let mut body = response.json::<Value>().await.unwrap_or(Value::Null);
-    // A missing verdict also carries the error contract; `trace_id` is random, so check and drop it.
-    if let Some(reason) = body.get("reason").cloned() {
-        let fields = body.as_object_mut().unwrap();
-        assert_eq!(fields.remove("code"), Some(reason));
-        assert!(fields.remove("error").is_some() && fields.remove("trace_id").is_some());
-    }
-    (status, body)
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    (status, verdict_contract::strip(body))
 }
 
 /// Starts Auth Service and Registry on loopback and seeds two Systems in one workspace.

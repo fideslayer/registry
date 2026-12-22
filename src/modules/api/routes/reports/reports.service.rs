@@ -73,7 +73,7 @@ async fn load_authorized_report(
     action: SystemAction,
 ) -> Result<Report, ApiError> {
     let report =
-        state.with_db(|db| super::load_report(db, report_id)?.ok_or(ApiError::NotFound))?;
+        state.with_db(|db| super::load_report(db, report_id)?.ok_or(ApiError::NO_REPORT))?;
     require_system_action(state, headers, &report.system_id, action).await?;
     Ok(report)
 }

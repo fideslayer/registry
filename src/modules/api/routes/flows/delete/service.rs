@@ -10,8 +10,8 @@ pub(crate) async fn delete_flow(
     headers: &HeaderMap,
     flow_id: &str,
 ) -> Result<(), ApiError> {
-    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))?;
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NO_FLOW))?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NO_FLOW)?;
     require_system_action(
         state,
         headers,

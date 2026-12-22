@@ -58,7 +58,7 @@ pub(crate) async fn record_not_applicable(
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(&state, &headers, &system_id, SystemAction::EditSystem).await?;
     let reason = checked_request(&request)?;
-    let system = load_system(&state, &system_id)?.ok_or(ApiError::NotFound)?;
+    let system = load_system(&state, &system_id)?.ok_or(ApiError::NO_SYSTEM)?;
     let allowed = state.with_db(|db| load_switch(db, &system.workspace_id))?;
     if !allowed {
         let message = "not-applicable validation is off for this workspace; a workspace owner must turn it on";

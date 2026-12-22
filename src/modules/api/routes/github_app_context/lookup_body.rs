@@ -22,7 +22,7 @@ pub(super) fn lookup_check_body(
     lookup: Lookup,
 ) -> Result<Option<Value>, ApiError> {
     let approval = load_system(state, &link.system_id)?
-        .ok_or(ApiError::NotFound)?
+        .ok_or(ApiError::NO_SYSTEM)?
         .pr_gate_approval;
     let body = match lookup {
         Lookup::EnforcementOff => enforcement_off_check_body(

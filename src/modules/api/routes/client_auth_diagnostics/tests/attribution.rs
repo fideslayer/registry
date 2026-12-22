@@ -1,3 +1,5 @@
+#[path = "private_values.rs"]
+mod private_values;
 use super::attribution_test_support::start;
 use axum::http::StatusCode;
 
@@ -45,16 +47,7 @@ async fn authenticated_route_rejects_unverified_and_credential_bearing_payloads(
         .await
         .expect("oversize response");
     assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
-    let output = String::from_utf8(logs.0.lock().expect("logs").clone()).expect("UTF-8 logs");
-    for private in [
-        "private=secret",
-        "client-supplied-user",
-        "invalid-token",
-        "tenant.example.test",
-    ] {
-        assert!(!output.contains(private), "{private} reached the log");
-    }
-    assert!(!output.contains("untrusted_client_report"));
+    private_values::assert_no_private(&logs.0.lock().expect("logs"));
     for server in servers {
         server.abort();
     }

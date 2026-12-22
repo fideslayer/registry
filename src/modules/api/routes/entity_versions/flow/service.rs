@@ -15,8 +15,8 @@ pub(crate) async fn create_flow_version(
     headers: &HeaderMap,
     flow_id: &str,
 ) -> Result<EntityVersion, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))?;
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NO_FLOW))?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NO_FLOW)?;
     require_system_action(state, headers, system_id, SystemAction::EditFlow).await?;
     create_version(
         state,
@@ -32,8 +32,8 @@ pub(crate) async fn list_flow_versions(
     headers: &HeaderMap,
     flow_id: &str,
 ) -> Result<Vec<EntityVersion>, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))?;
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NO_FLOW))?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NO_FLOW)?;
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
     state.with_db(|db| load_entity_versions(db, VersionedEntityType::Flow, flow_id))
 }

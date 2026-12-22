@@ -53,7 +53,7 @@ pub(crate) fn pending_check(
                 run_id: validation.run_id,
                 verdict: validation.status,
                 approval: load_system(state, &system_id)?
-                    .ok_or(ApiError::NotFound)?
+                    .ok_or(ApiError::NO_SYSTEM)?
                     .pr_gate_approval,
             }))
         }

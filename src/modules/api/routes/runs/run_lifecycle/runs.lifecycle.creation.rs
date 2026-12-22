@@ -15,7 +15,7 @@ pub(crate) async fn create_manual_run_for_flow(
     flow_id: String,
     request: Option<CreateRunForFlowRequest>,
 ) -> Result<Run, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
+    let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NO_FLOW))?;
     let system_id = required_flow_system_id(&flow)?;
     let github = request.as_ref().and_then(|request| request.github.clone());
     let environment = request

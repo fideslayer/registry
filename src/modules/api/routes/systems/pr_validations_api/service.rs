@@ -54,7 +54,7 @@ pub(crate) async fn lookup_commit(
     let identity = match auth::verify(state, headers).await {
         Ok(identity) => identity,
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
-        Err(ApiError::Unauthorized | ApiError::CredentialMissing | ApiError::CredentialScheme) => {
+        Err(ApiError::Unauthorized | ApiError::CredentialMissing | ApiError::CredentialScheme | ApiError::SignInUnavailable) => {
             let repository_id = query.repository_id.as_deref();
             return user_lookup(state, headers, &system_id, sha, repository_id, app).await;
         }

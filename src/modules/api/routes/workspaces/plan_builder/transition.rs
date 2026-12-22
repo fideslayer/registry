@@ -10,7 +10,7 @@ pub(crate) fn transition_plan(
     from: &str,
     to: &str,
 ) -> Result<(), ApiError> {
-    let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NotFound)?;
+    let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NO_PLAN)?;
     let decided_at = matches!(to, "applied" | "denied").then(crate::modules::api::clock::now_rfc3339);
     let updated = state.with_db(move |db| {
         let mut statement = Query::update();

@@ -11,7 +11,7 @@ pub(super) async fn authorize_evidence_access(
     headers: &HeaderMap,
     flow_id: &str,
 ) -> Result<Flow, ApiError> {
-    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NotFound))?;
+    let flow = state.with_db(|db| load_flow(db, flow_id)?.ok_or(ApiError::NO_FLOW))?;
     require_system_action(
         state,
         headers,

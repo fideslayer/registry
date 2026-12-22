@@ -47,6 +47,7 @@ async fn a_wrong_service_key_is_not_blamed_on_the_caller() {
     for (key_check, code) in [
         (StatusCode::UNAUTHORIZED, "sign_in_unavailable"),
         (StatusCode::BAD_REQUEST, "credential_rejected"),
+        (StatusCode::SERVICE_UNAVAILABLE, "sign_in_unavailable"),
     ] {
         let registry = spawn_registry(refusing_auth(key_check).await).await;
         let url = format!("http://{registry}/api/v1/workspaces/w/archive");
@@ -67,4 +68,19 @@ async fn raw_upstream_text_does_not_reach_the_caller() {
     let (status, body) = send(reqwest::Client::new().post(url).bearer_auth("token")).await;
     assert_eq!(status, 409);
     assert!(!body["error"].as_str().expect("error").contains("10.0.0.1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bad_link_and_an_unset_secret_are_named_truly() {
+    let registry = spawn_registry(spawn_auth_service(Router::new()).await).await;
+    let client = reqwest::Client::new();
+    let link = format!("http://{registry}/api/v1/workspaces/w/artifacts/a?exp=1&sig=00");
+    let (status, body) = send(client.get(link)).await;
+    assert_eq!((status, body["code"].as_str()), (403, Some("link_invalid")));
+    let export = format!("http://{registry}/api/v1/workspaces/w/export");
+    let (status, body) = send(client.get(export).header("x-mcp-api-key", "key")).await;
+    assert_eq!(
+        (status, body["code"].as_str()),
+        (401, Some("sign_in_unavailable"))
+    );
 }

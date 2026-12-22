@@ -68,7 +68,7 @@ pub(crate) async fn delete_system(
     headers: HeaderMap,
 ) -> Result<StatusCode, ApiError> {
     if !delete_system_service(&state, &headers, &system_id).await? {
-        return Err(ApiError::NotFound);
+        return Err(ApiError::NO_SYSTEM);
     }
     Ok(StatusCode::NO_CONTENT)
 }

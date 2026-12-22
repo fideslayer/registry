@@ -25,7 +25,7 @@ pub(crate) async fn evidence_bundle(
         eprintln!("failed to refresh running run: {err}");
     }
     let (stored, all_runs, uploads) = state.with_db(|db| {
-        let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+        let stored = load_run(db, run_id)?.ok_or(ApiError::NO_RUN)?;
         let all_runs = load_runs(db)?;
         let uploads = load_run_artifacts(db, run_id)?;
         Ok((stored, all_runs, uploads))

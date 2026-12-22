@@ -54,7 +54,7 @@ pub(crate) struct NotApplicableView {
         (status = 404, description = "No not-applicable record passes this commit")
     )
 )]
-#[tracing::instrument(err, skip(state, headers))]
+#[tracing::instrument(skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -69,11 +69,11 @@ pub(crate) async fn get_not_applicable(
             "sha must be 40 lowercase hexadecimal characters".to_string(),
         ));
     }
-    let system = load_system(&state, &system_id)?.ok_or(ApiError::NotFound)?;
+    let system = load_system(&state, &system_id)?.ok_or(ApiError::NO_SYSTEM)?;
     let link = load_requested_link(&state, &system_id, query.repository_id.as_deref())?
-        .ok_or(ApiError::NotFound)?;
+        .ok_or(ApiError::NO_REPOSITORY_LINK)?;
     let reason = not_applicable_for(&state, &system, &link.repository_id, Some(query.pr_number), &sha)?
-        .ok_or(ApiError::NotFound)?;
+        .ok_or(ApiError::NO_NOT_APPLICABLE_RECORD)?;
     Ok(Json(NotApplicableView {
         pr_number: query.pr_number,
         head_sha: sha,

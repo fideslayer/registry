@@ -29,12 +29,21 @@ pub(crate) async fn refused_credential(
         Ok(response) if response.status() == StatusCode::UNAUTHORIZED => {
             ApiError::ServiceKeyRejected
         }
+        Ok(response) if is_outage(response.status()) => {
+            tracing::warn!(status = %response.status(), "Auth Service key check failed");
+            ApiError::SignInUnavailable
+        }
         Ok(_) => ApiError::Unauthorized,
         Err(error) => {
             tracing::warn!(%error, "Auth Service key check failed");
-            ApiError::Unauthorized
+            ApiError::SignInUnavailable
         }
     }
+}
+
+/// Tells whether the status says that Auth Service cannot answer now.
+fn is_outage(status: StatusCode) -> bool {
+    status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS
 }
 
 /// Returns the `error` text that Auth Service wrote for the caller. Any other body is logged and
@@ -47,8 +56,8 @@ pub(crate) async fn upstream_message(response: reqwest::Response) -> Result<Stri
         .and_then(|body| body.get("error")?.as_str().map(str::to_string));
     Ok(authored.map_or_else(
         || {
-            let body: String = text.chars().take(200).collect();
-            tracing::warn!(%status, %body, "Auth Service refusal had no error text");
+            let body_bytes = text.len();
+            tracing::warn!(%status, body_bytes, "Auth Service refusal had no error text");
             "the sign-in service refused this change. Check the values, then try again".to_string()
         },
         |message| {

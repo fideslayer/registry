@@ -44,12 +44,12 @@ pub(super) async fn verify(
             unavailable()
         })?;
     let status = response.status();
-    // Any Auth Service 4xx means the token was refused: a caller error, not a 500.
+    // An Auth Service 4xx is not a 500. Only 401 and 403 refuse the token.
     if status == axum::http::StatusCode::UNAUTHORIZED {
         return Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await);
     }
     if status.is_client_error() {
-        return Err(ApiError::Unauthorized);
+        return Err(refusal(status));
     }
     if !status.is_success() {
         tracing::warn!(%status, "Auth Service token verification returned an error status");
@@ -58,7 +58,25 @@ pub(super) async fn verify(
     Ok(response.json().await?)
 }
 
+/// The error for a 4xx answer that is not 401.
+fn refusal(status: axum::http::StatusCode) -> ApiError {
+    if status == axum::http::StatusCode::FORBIDDEN {
+        return ApiError::Unauthorized;
+    }
+    tracing::warn!(%status, "Auth Service did not check the token");
+    ApiError::SignInUnavailable
+}
+
 /// Hides Auth Service failure details from the caller.
 fn unavailable() -> ApiError {
     ApiError::Configuration("GitHub Actions token verification is unavailable".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_rate_limit_is_not_a_refused_sign_in() {
+        let error = super::refusal(axum::http::StatusCode::TOO_MANY_REQUESTS);
+        assert!(matches!(error, super::ApiError::SignInUnavailable));
+    }
 }

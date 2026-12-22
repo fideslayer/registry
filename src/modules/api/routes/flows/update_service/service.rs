@@ -30,7 +30,7 @@ pub(crate) async fn update_flow(
     request: UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
     let persisted = load_persisted_flow(state, flow_id)?;
-    let source = persisted.system_id.clone().ok_or(ApiError::NotFound)?;
+    let source = persisted.system_id.clone().ok_or(ApiError::NO_FLOW)?;
     let mut flow = flow_for_update_request(persisted, &request)?;
     require_system_action(
         state,
@@ -40,7 +40,7 @@ pub(crate) async fn update_flow(
     )
     .await?;
     authorize_move(state, headers, &mut flow, request.system_id.as_deref()).await?;
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NO_FLOW)?;
     let reports = state.with_db(load_reports)?;
     validate_report_ids(&flow.report_ids, system_id, &reports)?;
     crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;

@@ -7,7 +7,7 @@ pub(crate) fn area_mut<'plan>(
     plan: &'plan mut RunPlan,
     id: &str,
 ) -> Result<&'plan mut PlanArea, ApiError> {
-    plan.areas.iter_mut().find(|area| area.id == id).ok_or(ApiError::NotFound)
+    plan.areas.iter_mut().find(|area| area.id == id).ok_or(ApiError::NO_PLAN_AREA)
 }
 
 /// Records the Flow the agent drafted for an uncovered area.

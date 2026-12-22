@@ -4,7 +4,7 @@ use tracing::Span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use utoipa::ToSchema;
 
-use super::ErrorCode;
+use super::{ErrorCode, Resource};
 
 #[derive(Debug, Serialize, ToSchema)]
 /// The body of every HTTP error answer.
@@ -18,6 +18,9 @@ pub(crate) struct ErrorResponse {
     /// The span of the request, for the server logs only.
     #[serde(skip)]
     pub(crate) span_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    /// The kind of thing that was not found.
+    pub(crate) resource: Option<Resource>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// Why the gate verdict is missing: `repository_not_linked` or `no_run`.
     pub(crate) reason: Option<ErrorCode>,
@@ -43,6 +46,7 @@ impl ErrorResponse {
             code,
             trace_id,
             span_id,
+            resource: None,
             reason: None,
             repository: None,
         }
