@@ -68,7 +68,7 @@ mod routes_state_database;
 #[path = "../routes/state/mapped_operation.rs"]
 /// Maps database operation errors for alternate API boundaries.
 mod routes_state_mapped_operation;
-#[path = "../routes/runs/runs.adapter.rs"]
+#[path = "../routes/runs/run_status_service/runs.adapter.rs"]
 /// Provides internal `run_adapter_types` behavior.
 mod run_adapter_types;
 #[path = "../routes/runs/run_create/runs.create.service.rs"]
