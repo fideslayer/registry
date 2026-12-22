@@ -1,6 +1,6 @@
 #![allow(clippy::pub_use, reason = "service module exports API entry types")]
-include!("api.service_route_foundations.rs");
-include!("api.service_domain_registrations.rs");
+include!("service_wiring/route_foundations.rs");
+include!("service_wiring/domain_registrations.rs");
 #[path = "routes/runs/runs.query.rs"]
 /// Provides typed contracts for Run listing query filters.
 pub(crate) mod runs_query;
