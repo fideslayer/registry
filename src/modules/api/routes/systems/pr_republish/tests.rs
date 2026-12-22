@@ -16,6 +16,8 @@ use crate::modules::api::service_tests::pr_validations_test_support::{fixture, l
 
 #[path = "publish_tests.rs"]
 mod publish_tests;
+#[path = "../pr_validations_verdict/several_repositories_tests.rs"]
+mod several_repositories_tests;
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 

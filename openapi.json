@@ -2325,6 +2325,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit. A GitHub Actions token names its own repository, so this value is then ignored.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2339,7 +2348,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit"
+            "description": "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"
           },
           "401": {
             "description": "GitHub Actions token rejected"
@@ -2375,6 +2384,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit. A GitHub Actions token names its own repository, so this value is then ignored.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2389,7 +2407,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit"
+            "description": "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"
           },
           "404": {
             "description": "Repository not linked, or no Run records the commit"

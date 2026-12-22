@@ -11,8 +11,30 @@ use super::Lookup;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_service::system_github_repository::load_links, ApiError, AppState,
+    systems_service::system_github_repository::{
+        load_link_for_repository, load_links, SystemGithubRepository,
+    },
+    ApiError, AppState,
 };
+
+/// Lists the linked repositories that a request can mean: the named one, or every one.
+pub(crate) fn candidate_links(
+    state: &AppState,
+    system_id: &str,
+    repository_id: Option<&str>,
+) -> Result<Vec<SystemGithubRepository>, ApiError> {
+    match repository_id {
+        Some(id) => Ok(load_link_for_repository(state, system_id, id)?.into_iter().collect()),
+        None => load_links(state, system_id),
+    }
+}
+
+/// Refuses a commit that more than one linked repository has, so no caller gets the wrong verdict.
+pub(crate) fn ambiguous_commit() -> ApiError {
+    ApiError::BadRequest(
+        "more than one linked repository has this commit; repository_id is required".into(),
+    )
+}
 
 /// Reads the verdict for a user caller. System ABAC decides access; the repository is one of the System's links.
 /// A user token proves no pull request, so when no Run or decision records the commit, the GitHub App
@@ -23,33 +45,38 @@ pub(super) async fn user_lookup(
     headers: &HeaderMap,
     system_id: &str,
     sha: &str,
+    repository_id: Option<&str>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
-    let links = load_links(state, system_id)?;
+    let links = candidate_links(state, system_id, repository_id)?;
     if links.is_empty() {
         let repository = String::new();
         return Ok(Lookup::NotLinked { repository });
     }
-    // The caller names no repository: a commit on record in any linked one answers first. Without
-    // a proven pull request no "not applicable" record matches, so only then GitHub is asked.
-    for ask_github in [false, true] {
-        for link in &links {
-            let (name, id) = (&link.repository, &link.repository_id);
-            let mut pull = None;
-            if ask_github {
-                pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await;
-                if pull.is_none() {
-                    continue;
-                }
-            }
-            let found = commit_verdict(state, system_id, name, id, sha, pull, pull.map(|_| sha))?;
-            if !matches!(found, Lookup::NoRun) {
-                return Ok(found);
-            }
+    let (mut found, mut unknown) = (Vec::new(), Vec::new());
+    for link in &links {
+        let (name, id) = (&link.repository, &link.repository_id);
+        match commit_verdict(state, system_id, name, id, sha, None, None)? {
+            // Enforcement is a value of the System, so each linked repository has this answer.
+            Lookup::EnforcementOff => return Ok(Lookup::EnforcementOff),
+            Lookup::NoRun => unknown.push(link),
+            verdict => found.push(verdict),
         }
     }
-    Ok(Lookup::NoRun)
+    // A repository without a record can still have an open pull request with this head. Without a
+    // proven pull request no "not applicable" record matches, so GitHub is asked.
+    for link in unknown {
+        let (name, id) = (&link.repository, &link.repository_id);
+        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await;
+        if pull.is_some() {
+            found.push(commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?);
+        }
+    }
+    if found.len() > 1 {
+        return Err(ambiguous_commit());
+    }
+    Ok(found.pop().unwrap_or(Lookup::NoRun))
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a

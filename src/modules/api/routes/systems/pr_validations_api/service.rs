@@ -8,7 +8,7 @@ use super::{
     linked_system::direct_verdict,
     not_applicable_read::{earlier_not_applicable, not_applicable_for},
     pr_ref::pr_number_from_ref,
-    PrValidation,
+    PrValidation, PrValidationQuery,
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
@@ -17,7 +17,7 @@ use crate::modules::api::service::{
 #[path = "../pr_validations_verdict/lookup.rs"]
 /// Finds the verdict of one System for one commit.
 mod verdict_lookup;
-pub(crate) use verdict_lookup::commit_verdict;
+pub(crate) use verdict_lookup::{ambiguous_commit, candidate_links, commit_verdict};
 use verdict_lookup::user_lookup;
 
 /// Result of one verdict lookup, before HTTP mapping.
@@ -39,14 +39,15 @@ pub(crate) enum Lookup {
 
 /// Verifies the token, then finds the verdict of one System for one commit.
 /// `app` is the GitHub App that confirms the PR head for a carried-over approval.
-pub(crate) async fn lookup(
+pub(crate) async fn lookup_commit(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
-    sha: Option<&str>,
+    query: &PrValidationQuery,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
+    let sha = query.sha.as_deref();
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
@@ -54,7 +55,8 @@ pub(crate) async fn lookup(
         Ok(identity) => identity,
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
         Err(ApiError::Unauthorized) => {
-            return user_lookup(state, headers, &system_id, sha, app).await;
+            let repository_id = query.repository_id.as_deref();
+            return user_lookup(state, headers, &system_id, sha, repository_id, app).await;
         }
         Err(error) => return Err(error),
     };
@@ -86,4 +88,20 @@ pub(crate) async fn lookup(
     let reason =
         earlier_not_applicable(state, &system, repo_id, pr_number, sha, pr_head.as_deref())?;
     Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
+}
+
+/// Calls `lookup_commit` for a commit without a repository id.
+#[cfg(test)]
+pub(crate) async fn lookup(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    sha: Option<&str>,
+    app: Option<&GithubAppConfig>,
+) -> Result<Lookup, ApiError> {
+    let query = PrValidationQuery {
+        sha: sha.map(str::to_string),
+        repository_id: None,
+    };
+    lookup_commit(state, headers, system_id, &query, app).await
 }
