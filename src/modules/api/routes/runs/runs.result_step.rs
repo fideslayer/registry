@@ -45,15 +45,26 @@ pub struct RunUsage {
     /// Tokens the agent used during the Run.
     #[schema(minimum = 0)]
     pub(crate) tokens: Option<i64>,
+    /// Input tokens the agent sent during the Run.
+    #[schema(minimum = 0)]
+    pub(crate) tokens_in: Option<i64>,
+    /// Output tokens the agent received during the Run.
+    #[schema(minimum = 0)]
+    pub(crate) tokens_out: Option<i64>,
 }
 
 /// Largest usage counter a local agent may report.
 const MAX_USAGE_COUNT: i64 = 1_000_000_000;
 
 impl RunUsage {
+    /// Every counter, in struct field order.
+    pub(crate) const fn counts(&self) -> [Option<i64>; 4] {
+        [self.tool_calls, self.tokens, self.tokens_in, self.tokens_out]
+    }
+
     /// Returns true when every reported counter is zero or more.
     pub(crate) fn has_non_negative_counts(&self) -> bool {
-        [self.tool_calls, self.tokens]
+        self.counts()
             .into_iter()
             .flatten()
             .all(|count| count >= 0)
@@ -61,7 +72,7 @@ impl RunUsage {
 
     /// Returns true when every reported counter is at most `MAX_USAGE_COUNT`.
     pub(crate) fn has_counts_within_limit(&self) -> bool {
-        [self.tool_calls, self.tokens]
+        self.counts()
             .into_iter()
             .flatten()
             .all(|count| count <= MAX_USAGE_COUNT)
