@@ -13,7 +13,7 @@ mod evidence_artifacts;
 #[path = "routes/evidence/evidence.artifact.contracts.rs"]
 /// Provides durable evidence-artifact contracts.
 mod evidence_artifact_contracts;
-#[path = "routes/evidence/evidence.langsmith.rs"]
+#[path = "routes/evidence/langsmith/langsmith.rs"]
 /// Provides evidence `LangSmith` integration behavior.
 mod evidence_langsmith;
 #[path = "routes/evidence/evidence.progress.rs"]
