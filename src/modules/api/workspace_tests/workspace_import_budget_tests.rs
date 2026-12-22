@@ -1,15 +1,15 @@
-include!("workspace_import_budget/test_support.rs");
-#[path = "workspace_import_budget/approval_tests.rs"]
+include!("../workspace_import_budget/test_support.rs");
+#[path = "../workspace_import_budget/approval_tests.rs"]
 mod approval_tests;
-#[path = "workspace_import_budget/handbook_tests.rs"]
+#[path = "../workspace_import_budget/handbook_tests.rs"]
 mod handbook_tests;
-#[path = "workspace_import_budget/stale_tests.rs"]
+#[path = "../workspace_import_budget/stale_tests.rs"]
 mod stale_tests;
-#[path = "workspace_import_budget/update_tests.rs"]
+#[path = "../workspace_import_budget/update_tests.rs"]
 mod update_tests;
-#[path = "workspace_import_budget/variant_tests.rs"]
+#[path = "../workspace_import_budget/variant_tests.rs"]
 mod variant_tests;
-#[path = "workspace_import_budget/warning_tests.rs"]
+#[path = "../workspace_import_budget/warning_tests.rs"]
 mod warning_tests;
 
 #[tokio::test(flavor = "multi_thread")]
