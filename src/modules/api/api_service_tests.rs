@@ -41,7 +41,7 @@ mod pr_validations_verdict_tests;
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/runs.github_context_tests.rs"]
 mod run_github_context_tests;
-#[path = "api_run_suites_domain_tests.rs"]
+#[path = "run_suites_api/domain.rs"]
 mod run_suites_domain_tests;
 #[path = "api_run_suites_tests.rs"]
 mod run_suites_tests;
