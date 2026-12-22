@@ -25,10 +25,10 @@ pub(crate) mod mermaid_flowchart;
 #[path = "routes/reports/reports.validation.rs"]
 /// Provides report request validation behavior.
 mod reports_validation;
-#[path = "routes/flows/delete.controller.rs"]
+#[path = "routes/flows/delete/controller.rs"]
 /// Provides internal `flows_delete_controller` behavior.
 mod flows_delete_controller;
-#[path = "routes/flows/delete.service.rs"]
+#[path = "routes/flows/delete/service.rs"]
 /// Provides internal `flows_delete_service` behavior.
 pub(crate) mod flows_delete_service;
 #[path = "routes/flows/evidence_requirements/store.rs"]
