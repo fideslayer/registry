@@ -12,10 +12,10 @@ mod runs_lifecycle_archival;
 #[path = "run_lifecycle/runs.lifecycle.creation.rs"]
 mod runs_lifecycle_creation;
 /// Checks step evidence against Flow requirements and grades it.
-#[path = "runs.evidence_check.rs"]
+#[path = "run_evidence/runs.evidence_check.rs"]
 pub(crate) mod evidence_check;
 /// Enforces the evidence rule a user applied from a miss review.
-#[path = "runs.evidence_rule.rs"]
+#[path = "run_evidence/runs.evidence_rule.rs"]
 pub(crate) mod evidence_rule;
 /// Provides local-agent execution handoff operations.
 #[path = "run_lifecycle/runs.lifecycle.execution.rs"]
