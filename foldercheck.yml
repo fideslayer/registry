@@ -9,10 +9,6 @@ rules:
   # Checked-in database migrations: one file per version.
   - pattern: "migrations/*"
     error: 37
-  # Temporary: routes/runs/ is being split by the other session's #630 PRs (#793-#798).
-  # Lower to 7 when those PRs merge.
-  - pattern: "src/modules/api/routes/runs/*"
-    error: 33
   # Temporary: blocked by open PR #689, which touches these files.
   # Lower to 7 when #689 merges.
   - pattern: "src/modules/api/routes/systems/github_repository/*"
