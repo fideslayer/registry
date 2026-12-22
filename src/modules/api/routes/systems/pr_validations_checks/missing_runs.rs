@@ -12,9 +12,9 @@ use super::{head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidatio
 use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_flow;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_service::pr_validations::service::commit_verdict,
-    systems_service::system_github_repository::{load_links, SystemGithubRepository}, ApiError,
-    AppState, CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
+    systems_service::pr_validations::service::{ambiguous_commit, candidate_links, commit_verdict},
+    systems_service::system_github_repository::SystemGithubRepository, ApiError, AppState,
+    CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
 };
 
 /// One Run that the request started.
@@ -38,14 +38,19 @@ fn linked_verdict(
     state: &AppState,
     system_id: &str,
     sha: &str,
+    repository_id: Option<&str>,
 ) -> Result<Option<(SystemGithubRepository, PrValidation)>, ApiError> {
-    for link in load_links(state, system_id)? {
+    let mut found = None;
+    for link in candidate_links(state, system_id, repository_id)? {
         let (name, id) = (&link.repository, &link.repository_id);
         if let Lookup::Found(validation) = commit_verdict(state, system_id, name, id, sha, None, None)? {
-            return Ok(Some((link, validation)));
+            if found.is_some() {
+                return Err(ambiguous_commit());
+            }
+            found = Some((link, validation));
         }
     }
-    Ok(None)
+    Ok(found)
 }
 
 /// Starts a Run, with the pull request of the commit, for each planned Flow that has none.
@@ -58,7 +63,7 @@ fn linked_verdict(
     ),
     responses(
         (status = 200, description = "Runs started; empty when nothing was missing", body = StartedRuns),
-        (status = 400, description = "Invalid System identifier or commit"),
+        (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"),
         (status = 404, description = "Repository not linked, or no Run records the commit")
     )
 )]
@@ -73,7 +78,9 @@ pub(crate) async fn start_missing_runs(
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
-    let (link, validation) = linked_verdict(&state, &system_id, sha)?.ok_or(ApiError::NotFound)?;
+    let repository_id = query.repository_id.as_deref();
+    let (link, validation) =
+        linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NotFound)?;
     let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
     let mut started = Vec::new();
     for row in validation.coverage {

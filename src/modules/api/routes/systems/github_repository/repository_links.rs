@@ -22,6 +22,8 @@ fn active_links() -> SelectStatement {
         .expr(column("system_id").cast_as(Alias::new("text")))
         .expr(column("github_repository_id"))
         .expr(column("repository"))
+        .expr(column("pr_gate_enforcement"))
+        .expr(column("dismiss_stale_approvals"))
         .from(link.clone())
         .inner_join(
             systems.clone(),
@@ -66,4 +68,23 @@ pub(crate) fn load_links_by_repository_id(
         .and_where(column("github_repository_id").eq(repository_id))
         .to_owned();
     state.with_db(|db| query_map(db, select, link_from_row))
+}
+
+/// Finds the link that a request means. With one link the repository id can be absent; with more
+/// than one link the request must name it. `None` when that repository, or any, is not linked.
+pub(crate) fn load_requested_link(
+    state: &AppState,
+    system_id: &str,
+    repository_id: Option<&str>,
+) -> Result<Option<SystemGithubRepository>, ApiError> {
+    if let Some(repository_id) = repository_id {
+        return load_link_for_repository(state, system_id, repository_id);
+    }
+    let mut links = load_links(state, system_id)?;
+    if links.len() > 1 {
+        return Err(ApiError::BadRequest(
+            "the System links to more than one GitHub repository; repository_id is required".into(),
+        ));
+    }
+    Ok(links.pop())
 }

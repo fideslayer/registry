@@ -64,11 +64,13 @@ async fn deleting_the_system_removes_its_link() {
     put(&url, "allowed", body.clone(), StatusCode::OK).await;
     let system = format!("{base}/systems/{SYSTEM_ID}");
     bare(Method::DELETE, &system, "allowed", StatusCode::NO_CONTENT).await;
-    let link = systems_service::system_github_repository::load_link(&state, SYSTEM_ID);
-    assert!(link.expect("link query").is_none());
+    let links = systems_service::system_github_repository::load_links(&state, SYSTEM_ID);
+    assert!(links.expect("link query").is_empty());
     put(&url, "allowed", body, StatusCode::FORBIDDEN).await;
 }
 
+#[path = "collection_tests.rs"]
+mod collection_tests;
 #[path = "../github_webhook/approval_tests.rs"]
 mod github_webhook_approval_tests;
 #[path = "../github_webhook/found_tests.rs"]
@@ -77,3 +79,5 @@ mod github_webhook_found_tests;
 mod github_webhook_route_tests;
 #[path = "../github_webhook/tests.rs"]
 mod github_webhook_tests;
+#[path = "single_link_tests.rs"]
+mod single_link_tests;
