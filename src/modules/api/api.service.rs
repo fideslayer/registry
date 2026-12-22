@@ -1,7 +1,7 @@
 #![allow(clippy::pub_use, reason = "service module exports API entry types")]
 include!("service_wiring/route_foundations.rs");
 include!("service_wiring/domain_registrations.rs");
-#[path = "routes/runs/runs.query.rs"]
+#[path = "routes/runs/run_query_contracts/runs.query.rs"]
 /// Provides typed contracts for Run listing query filters.
 pub(crate) mod runs_query;
 pub(crate) use run_suite_registrations::*;
@@ -15,6 +15,6 @@ include!("service_registrations/github_app.rs");
 /// Verifies documented response statuses for lifecycle Run operations.
 mod runs_lifecycle_openapi_tests;
 #[cfg(test)]
-#[path = "routes/runs/runs.list_openapi_tests.rs"]
+#[path = "routes/runs/run_list/runs.list_openapi_tests.rs"]
 /// Verifies documented optional query filters for the Run listing operation.
 mod runs_list_openapi_tests;
