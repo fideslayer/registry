@@ -50,6 +50,6 @@ pub(crate) mod run_suites_synthesis_flows;
 #[path = "routes/run_suites/synthesis/synthesis.rs"]
 /// Provides internal `Run Suites_synthesis` behavior.
 pub(crate) mod run_suites_synthesis;
-#[path = "routes/run_suites/run_suites.types.rs"]
+#[path = "routes/run_suites/types/types.rs"]
 /// Provides internal `Run Suites_types` behavior.
 pub(crate) mod run_suites_types;
