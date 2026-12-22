@@ -55,13 +55,13 @@ mod runs_visibility_tests;
 mod scoped_token_list_tests;
 #[path = "api_settings_tests.rs"]
 mod settings_tests;
-#[path = "api_system_delete_access_tests.rs"]
+#[path = "system_delete/access_tests.rs"]
 mod system_delete_access_tests;
-#[path = "api_system_delete_assertions.rs"]
+#[path = "system_delete/assertions.rs"]
 mod system_delete_assertions;
-#[path = "api_system_delete_test_support.rs"]
+#[path = "system_delete/test_support.rs"]
 mod system_delete_test_support;
-#[path = "api_system_delete_tests.rs"]
+#[path = "system_delete/tests.rs"]
 mod system_delete_tests;
 #[path = "routes/systems/github_repository/test_support.rs"]
 mod system_github_repository_test_support;
