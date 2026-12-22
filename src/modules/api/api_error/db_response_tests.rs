@@ -1,19 +1,10 @@
-use axum::response::IntoResponse;
 use postgres::NoTls;
 
-use super::{db_response::DB_ERROR_MESSAGE, ApiError};
+use super::{db_response::DB_ERROR_MESSAGE, error_body_tests::error_body, ApiError};
 
 /// Reads the status and the `error` text of an API error response.
 fn error_response(error: ApiError) -> (u16, String) {
-    let response = error.into_response();
-    let status = response.status().as_u16();
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .expect("runtime");
-    let bytes = runtime
-        .block_on(axum::body::to_bytes(response.into_body(), usize::MAX))
-        .expect("response body");
-    let body: serde_json::Value = serde_json::from_slice(&bytes).expect("json body");
+    let (status, body) = error_body(error);
     (status, body["error"].as_str().expect("error text").to_string())
 }
 

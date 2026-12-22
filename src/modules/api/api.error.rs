@@ -3,8 +3,11 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use opentelemetry::trace::{TraceContextExt, TraceId};
 use serde::Serialize;
 use thiserror::Error;
+use tracing::Span;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
 
 #[path = "api_error/db_response.rs"]
 /// The plain database error text and the server-side log of the driver error.
@@ -12,6 +15,9 @@ mod db_response;
 #[cfg(test)]
 #[path = "api_error/db_response_tests.rs"]
 mod db_response_tests;
+#[cfg(test)]
+#[path = "api_error/error_body_tests.rs"]
+mod error_body_tests;
 
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
@@ -60,16 +66,33 @@ pub enum ApiError {
     Http(#[from] reqwest::Error),
 }
 
+/// The text a client gets for a server failure that is not a database failure. It names no URL, path or config key.
+const SERVER_ERROR_MESSAGE: &str =
+    "The server could not finish your request. Try again later, or contact support.";
+
 #[derive(Debug, Serialize)]
 /// Error response data used by the product API server.
 struct ErrorResponse {
     /// Error value for this API data type.
     error: String,
+    /// Trace code of this error, which a support request can quote to find the server log.
+    trace_id: String,
+}
+
+/// The request's trace id, or a new random code when telemetry gives the request no trace.
+fn trace_code() -> String {
+    let trace_id = Span::current().context().span().span_context().trace_id();
+    if trace_id == TraceId::INVALID {
+        uuid::Uuid::new_v4().simple().to_string()
+    } else {
+        trace_id.to_string()
+    }
 }
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let status = match self {
+        let trace_id = trace_code();
+        let status = match &self {
             Self::BadRequest(_) | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden => StatusCode::FORBIDDEN,
@@ -85,10 +108,13 @@ impl IntoResponse for ApiError {
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
-            Self::Db(error) => db_response::plain_message(error),
+            Self::Db(error) => db_response::plain_message(error, &trace_id),
+            _ if status.is_server_error() => {
+                tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
+                SERVER_ERROR_MESSAGE.to_string()
+            }
             _ => self.to_string(),
         };
-        (status, Json(ErrorResponse { error }))
-            .into_response()
+        (status, Json(ErrorResponse { error, trace_id })).into_response()
     }
 }
