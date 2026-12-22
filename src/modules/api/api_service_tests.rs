@@ -79,7 +79,7 @@ mod token_attribute_profile_tests;
 mod user_management_tests;
 #[path = "api_versioning_tests.rs"]
 mod versioning_tests;
-#[path = "api_workspace_detail_tests.rs"]
+#[path = "workspace_detail/tests.rs"]
 mod workspace_detail_tests;
 #[path = "workspace_export/tests.rs"]
 mod workspace_export_tests;
