@@ -6,10 +6,10 @@ use super::mcp_precondition_hash::flow_catalog_hash;
 #[path = "capability/tokens.rs"]
 /// Encodes and verifies stateless MCP capability tokens.
 mod capability_tokens;
-#[path = "mcp.precondition.catalog.rs"]
+#[path = "flow_discovery/catalog.rs"]
 /// Checks selected Flow membership in the authorized catalog.
 mod catalog;
-#[path = "mcp.precondition.discovery.rs"]
+#[path = "flow_discovery/discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
 #[path = "mcp.precondition.gateway_context.rs"]

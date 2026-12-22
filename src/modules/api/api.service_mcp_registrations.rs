@@ -26,7 +26,7 @@ mod mcp_errors;
 #[path = "routes/mcp/mcp.precondition.rs"]
 /// Provides stateless MCP read-before-mutation flow capabilities.
 pub(crate) mod mcp_precondition;
-#[path = "routes/mcp/mcp.request_dispatch.rs"]
+#[path = "routes/mcp/dispatch/dispatch.rs"]
 /// Routes MCP JSON-RPC methods and tool calls.
 pub(crate) mod mcp_request_dispatch;
 #[path = "routes/mcp/flow_catalog_hash.rs"]
