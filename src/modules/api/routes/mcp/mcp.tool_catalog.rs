@@ -26,7 +26,7 @@ pub(crate) const MUTATING_TOOLS: &[(&str, &str, bool)] = &[
     ("stop_run", "Stop a running run by run_id.", true),
     (
         "submit_run_result",
-        "Submit the per-step result of a local_agent Run by run_id. Optional usage: {tool_calls, tokens} self-reported counts, zero or more; send it so the run shows its usage.",
+        "Submit the per-step result of a local_agent Run by run_id. Upload each screenshot, build log or test summary first with POST /api/v1/runs/{run_id}/artifacts (JSON: kind, name, content_type, data_base64), then cite the returned url in a step's evidence and list its kind in that step's evidence_kinds (screenshot for a PNG). Optional usage: {tool_calls, tokens} self-reported counts, zero or more; send it so the run shows its usage.",
         true,
     ),
     (

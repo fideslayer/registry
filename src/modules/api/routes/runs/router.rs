@@ -1,10 +1,14 @@
 use std::sync::Arc;
 
 use axum::{
+    extract::DefaultBodyLimit,
     routing::{get, post, put},
     Router,
 };
 
+use crate::modules::api::service::runs_lifecycle_service::artifact_upload_controller::{
+    request::MAX_RUN_ARTIFACT_BODY_BYTES, upload_run_artifact,
+};
 use crate::modules::api::service::{
     accept_plan_area_flow, archive_run, create_run, create_run_for_flow, delete_run,
     draft_plan_area_flow, execute_run, get_evidence, get_run, list_runs,
@@ -39,6 +43,10 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         )
         .route("/runs/{run_id}/review", post(review_run))
         .route("/runs/{run_id}/result", post(submit_run_result))
+        .route(
+            "/runs/{run_id}/artifacts",
+            post(upload_run_artifact).layer(DefaultBodyLimit::max(MAX_RUN_ARTIFACT_BODY_BYTES)),
+        )
         .route("/runs/{run_id}/archive", post(archive_run))
         .route("/runs/{run_id}/unarchive", post(unarchive_run))
 }

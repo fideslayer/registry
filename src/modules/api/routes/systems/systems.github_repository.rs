@@ -1,7 +1,13 @@
-//! Links a Registry System to one GitHub repository. Customers never paste a token here.
+//! Links a Registry System to its GitHub repositories. Customers never paste a token here.
 
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{
+    systems_route::{ApprovalScope, System},
+    ApiError,
+};
 
+#[path = "github_repository/collection_controller.rs"]
+/// HTTP handlers for the GitHub repositories of a System.
+mod collection_controller;
 #[path = "github_repository/controller.rs"]
 /// HTTP handlers for the System GitHub repository link.
 mod controller;
@@ -12,17 +18,16 @@ mod service;
 /// Persistence for the link.
 mod storage;
 
-pub(crate) use controller::{
-    __path_get_system_github_repository, __path_link_system_github_repository,
-    __path_unlink_system_github_repository, get_system_github_repository,
-    link_system_github_repository, unlink_system_github_repository,
-};
+pub(crate) use collection_controller::*;
+pub(crate) use controller::*;
 #[path = "github_repository/repository_links.rs"]
-/// Finds the Systems linked to one GitHub repository id.
+/// Reads the links between Systems and GitHub repositories.
 mod repository_links;
 
-pub(crate) use repository_links::load_links_by_repository_id;
-pub(crate) use storage::{delete_link, load_link};
+pub(crate) use repository_links::{
+    load_link_for_repository, load_links, load_links_by_repository_id, load_requested_link,
+};
+pub(crate) use storage::delete_link;
 
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
 /// GitHub repository linked to one Registry System.
@@ -33,15 +38,21 @@ pub(crate) struct SystemGithubRepository {
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
+    /// PR gate enforcement of this repository. `null` uses the value of the System.
+    pub(crate) pr_gate_enforcement: Option<bool>,
+    /// Approval scope of this repository. `null` uses the value of the System.
+    pub(crate) approval_scope: Option<ApprovalScope>,
 }
 
-#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
-/// Request body that links a System to a GitHub repository.
-pub(crate) struct LinkSystemGithubRepositoryRequest {
-    /// GitHub numeric repository identifier as a string, for example `"123456"`.
-    pub(crate) repository_id: String,
-    /// GitHub full repository name in `owner/name` form.
-    pub(crate) repository: String,
+impl SystemGithubRepository {
+    /// Gives the System with the gate values that count for this repository.
+    pub(crate) fn effective_system(&self, mut system: System) -> System {
+        system.pr_gate_enforcement = self
+            .pr_gate_enforcement
+            .unwrap_or(system.pr_gate_enforcement);
+        system.approval_scope = self.approval_scope.unwrap_or(system.approval_scope);
+        system
+    }
 }
 
 /// Maps a link row whose System identifier is already text.
@@ -50,6 +61,10 @@ fn link_from_row(row: &postgres::Row) -> Result<SystemGithubRepository, postgres
         system_id: row.try_get(0)?,
         repository_id: row.try_get(1)?,
         repository: row.try_get(2)?,
+        pr_gate_enforcement: row.try_get(3)?,
+        approval_scope: row
+            .try_get::<_, Option<bool>>(4)?
+            .map(ApprovalScope::from_dismisses_stale_approvals),
     })
 }
 

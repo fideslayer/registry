@@ -11,5 +11,8 @@ mod item;
 mod summary;
 
 pub(crate) use snapshot::extract_artifacts;
+#[cfg(test)]
 pub(crate) use summary::artifact_summary;
+pub(crate) use item::flow_uses_browser;
+pub(crate) use summary::artifact_summary_for_flow;
 use item::artifact_summary_item;

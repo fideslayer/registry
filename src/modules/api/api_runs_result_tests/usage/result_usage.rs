@@ -53,5 +53,62 @@ fn negative_usage_counts_are_rejected() {
 
         assert!(matches!(result, Err(ApiError::BadRequest(_))));
         assert!(run.steps.is_none());
+        assert_eq!(run.usage, None);
     }
+}
+
+#[test]
+fn empty_usage_is_stored_as_none() {
+    let mut run = local_agent_run();
+    let mut request = result_request(vec![step("open", StepStatus::Passed, vec![])]);
+    request.usage = Some(serde_json::from_value(serde_json::json!({})).expect("usage parses"));
+
+    apply_run_result(&mut run, request).expect("result applies");
+
+    assert_eq!(run.usage, None);
+}
+
+#[test]
+fn usage_counts_above_the_limit_are_rejected() {
+    let over = [
+        RunUsage {
+            tool_calls: Some(1_000_000_001),
+            tokens: None,
+        },
+        RunUsage {
+            tool_calls: None,
+            tokens: Some(1_000_000_001),
+        },
+    ];
+    for usage in over {
+        let mut run = local_agent_run();
+        let mut request = result_request(vec![step("open", StepStatus::Passed, vec![])]);
+        request.usage = Some(usage);
+
+        let result = apply_run_result(&mut run, request);
+
+        assert!(matches!(result, Err(ApiError::BadRequest(_))));
+        assert!(run.steps.is_none());
+        assert_eq!(run.usage, None);
+    }
+}
+
+#[test]
+fn usage_counts_at_the_limit_are_kept() {
+    let mut run = local_agent_run();
+    let mut request = result_request(vec![step("open", StepStatus::Passed, vec![])]);
+    request.usage = Some(RunUsage {
+        tool_calls: Some(1_000_000_000),
+        tokens: Some(0),
+    });
+
+    apply_run_result(&mut run, request).expect("result applies");
+
+    assert_eq!(
+        run.usage,
+        Some(RunUsage {
+            tool_calls: Some(1_000_000_000),
+            tokens: Some(0),
+        })
+    );
 }

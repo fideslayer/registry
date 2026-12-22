@@ -21,11 +21,8 @@ pub(crate) async fn submit_run_result(
     Ok(run)
 }
 
-/// Validates a submitted result and applies it to a ready `local_agent` Run.
-pub(crate) fn apply_run_result(
-    run: &mut Run,
-    request: SubmitRunResultRequest,
-) -> Result<(), ApiError> {
+/// Refuses a Run that already has a result, and a Run that is not a ready `local_agent` Run.
+pub(crate) fn ensure_open_local_agent_run(run: &Run) -> Result<(), ApiError> {
     if run.steps.is_some() {
         return Err(ApiError::Conflict(
             "this Run already has a result".to_string(),
@@ -38,14 +35,34 @@ pub(crate) fn apply_run_result(
             "only a ready local_agent Run accepts a submitted result".to_string(),
         ));
     }
+    Ok(())
+}
+
+/// Validates a submitted result and applies it to a ready `local_agent` Run.
+pub(crate) fn apply_run_result(
+    run: &mut Run,
+    request: SubmitRunResultRequest,
+) -> Result<(), ApiError> {
+    ensure_open_local_agent_run(run)?;
     if request.steps.is_empty() {
         return Err(ApiError::BadRequest(
             "a result needs at least one step".to_string(),
         ));
     }
-    if !request.usage.is_none_or(|usage| usage.has_only_counts()) {
+    if !request
+        .usage
+        .is_none_or(|usage| usage.has_non_negative_counts())
+    {
         return Err(ApiError::BadRequest(
             "usage counts must be zero or more".to_string(),
+        ));
+    }
+    if !request
+        .usage
+        .is_none_or(|usage| usage.has_counts_within_limit())
+    {
+        return Err(ApiError::BadRequest(
+            "usage counts must be 1000000000 or less".to_string(),
         ));
     }
     if !request.confidence.is_none_or(|value| (0.0..=1.0).contains(&value)) {
@@ -70,7 +87,9 @@ pub(crate) fn apply_run_result(
     run.report = request.report;
     run.report_answers = request.report_answers;
     run.confidence = request.confidence;
-    run.usage = request.usage;
+    run.usage = request
+        .usage
+        .filter(|usage| usage.tool_calls.is_some() || usage.tokens.is_some());
     run.evidence_strength = Some(super::evidence_check::strength(&request.steps).to_string());
     run.steps = Some(request.steps);
     Ok(())

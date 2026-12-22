@@ -14,8 +14,12 @@ mod load;
 /// Request-field transformation supporting Flow update operations.
 #[path = "update.transform.rs"]
 mod transform;
+/// Move of a Flow to another System.
+#[path = "update.move.rs"]
+mod move_system;
 
 use load::load_persisted_flow;
+use move_system::{authorize_move, save_update};
 pub(crate) use transform::flow_for_update_request;
 
 /// Validates, authorizes, and persists an update to one Flow.
@@ -26,19 +30,21 @@ pub(crate) async fn update_flow(
     request: UpdateFlowRequest,
 ) -> Result<Flow, ApiError> {
     let persisted = load_persisted_flow(state, flow_id)?;
-    let flow = flow_for_update_request(persisted, &request)?;
-    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
+    let source = persisted.system_id.clone().ok_or(ApiError::NotFound)?;
+    let mut flow = flow_for_update_request(persisted, &request)?;
     require_system_action(
         state,
         headers,
-        system_id,
+        &source,
         access_policy::SystemAction::EditFlow,
     )
     .await?;
-    crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
+    authorize_move(state, headers, &mut flow, request.system_id.as_deref()).await?;
+    let system_id = flow.system_id.as_deref().ok_or(ApiError::NotFound)?;
     let reports = state.with_db(load_reports)?;
     validate_report_ids(&flow.report_ids, system_id, &reports)?;
-    state.with_db(|db| save_flow(db, &flow))?;
+    crate::modules::api::service::flows_route_service::instructions_budget::validate_instructions(&flow.instructions).await?;
+    state.with_db(|db| save_update(db, &source, &flow))?;
     Ok(flow)
 }
 

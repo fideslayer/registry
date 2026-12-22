@@ -63,3 +63,10 @@ fn covered_area_splits_by_evidence() {
     assert_eq!(classify(ChangeKind::Email, &weak), Some(MissCause::WeakEvidence));
     assert_eq!(classify(ChangeKind::Email, &facts(Some(&covered))), Some(MissCause::CheckBlind));
 }
+
+#[test]
+fn none_strength_is_a_pass_without_evidence_even_with_references() {
+    let covered = plan(PlanDecision::Covered, Some("f"));
+    let none = Facts { strength: Some("none"), ..facts(Some(&covered)) };
+    assert_eq!(classify(ChangeKind::Email, &none), Some(MissCause::ReviewerPassedWithoutEvidence));
+}

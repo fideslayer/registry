@@ -1038,6 +1038,57 @@
         }
       }
     },
+    "/api/v1/runs/{run_id}/artifacts": {
+      "post": {
+        "tags": [
+          "runs_lifecycle_service::artifact_upload_controller"
+        ],
+        "summary": "Stores one file as evidence of a ready `local_agent` Run, before its result is submitted.",
+        "operationId": "upload_run_artifact",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "description": "Persisted Run identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRunArtifactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Stored run artifact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedRunArtifact"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Run is not a ready local_agent Run, or the file is not allowed"
+          },
+          "409": {
+            "description": "Run already has a result"
+          },
+          "413": {
+            "description": "File is larger than the upload limit"
+          }
+        }
+      }
+    },
     "/api/v1/runs/{run_id}/evidence": {
       "get": {
         "tags": [
@@ -1720,6 +1771,133 @@
         }
       }
     },
+    "/api/v1/systems/{system_id}/github-repositories": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Lists the GitHub repositories linked to one System, sorted by repository name.",
+        "operationId": "list_system_github_repositories",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repositories; empty when none is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemGithubRepository"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid System identifier"
+          }
+        }
+      }
+    },
+    "/api/v1/systems/{system_id}/github-repositories/{repository_id}": {
+      "put": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Links one System to a GitHub repository, or updates that link. One write saves the name and the\ngate values that the request names. Other links stay.",
+        "operationId": "put_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutSystemGithubRepositoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Linked GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemGithubRepository"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identity or approval scope"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Removes the link between one System and one GitHub repository. Other links stay.",
+        "operationId": "delete_system_github_repository",
+        "parameters": [
+          {
+            "name": "system_id",
+            "in": "path",
+            "description": "Persisted System identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "GitHub repository link removed"
+          },
+          "404": {
+            "description": "This GitHub repository is not linked"
+          }
+        }
+      }
+    },
     "/api/v1/systems/{system_id}/github-repository": {
       "get": {
         "tags": [
@@ -1751,6 +1929,9 @@
           },
           "404": {
             "description": "No GitHub repository is linked"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       },
@@ -1794,6 +1975,9 @@
           },
           "400": {
             "description": "Invalid repository identity"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       },
@@ -1820,6 +2004,9 @@
           },
           "404": {
             "description": "No GitHub repository is linked"
+          },
+          "409": {
+            "description": "The System links to more than one GitHub repository"
           }
         }
       }
@@ -2265,6 +2452,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2279,7 +2475,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit"
+            "description": "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"
           },
           "401": {
             "description": "GitHub Actions token rejected"
@@ -2315,6 +2511,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2329,7 +2534,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit"
+            "description": "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"
           },
           "404": {
             "description": "Repository not linked, or no Run records the commit"
@@ -2342,7 +2547,7 @@
         "tags": [
           "systems_service::pr_validations"
         ],
-        "summary": "Reads the \"not applicable\" reason for one commit of the System's linked repository.",
+        "summary": "Reads the \"not applicable\" reason for one commit of a repository linked to the System.",
         "operationId": "get_not_applicable",
         "parameters": [
           {
@@ -2350,6 +2555,15 @@
             "in": "path",
             "description": "Persisted System identifier",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "repository_id",
+            "in": "query",
+            "description": "GitHub numeric repository identifier. Required when the System links more than one repository.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2387,7 +2601,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit"
+            "description": "Invalid System identifier or commit, or `repository_id` is missing for a System with more than one linked repository"
           },
           "404": {
             "description": "No not-applicable record passes this commit"
@@ -2433,7 +2647,7 @@
             }
           },
           "400": {
-            "description": "Invalid pull request number, commit, or reason"
+            "description": "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"
           },
           "401": {
             "description": "Bearer token rejected"
@@ -2445,7 +2659,7 @@
             "description": "System not found"
           },
           "409": {
-            "description": "Not-applicable validation is off for the workspace, or the System has no linked repository"
+            "description": "Not-applicable validation is off for the workspace, or the repository is not linked to the System"
           }
         }
       }
@@ -2995,7 +3209,7 @@
         "tags": [
           "workspaces_route"
         ],
-        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nAn invite is `pending` until it is claimed or expires. It expires 7 days after it is created or sent again.\nAn expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.\nNo route sets `accepted` or `revoked` yet; the accept and revoke routes are follow-on work.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -4001,7 +4215,7 @@
               "string",
               "null"
             ],
-            "description": "`strong`, `standard` or `weaker`; null without a Run."
+            "description": "`strong`, `standard`, `weaker` or `none` (a passed step with no evidence); null without a Run."
           },
           "files": {
             "type": "array",
@@ -4561,7 +4775,8 @@
           "ready",
           "warning",
           "blocked",
-          "missing"
+          "missing",
+          "not_applicable"
         ]
       },
       "EvidenceArtifactSummary": {
@@ -4613,6 +4828,7 @@
           "screenshot",
           "build_log",
           "test_summary",
+          "http_exchange",
           "text"
         ]
       },
@@ -5193,12 +5409,19 @@
           "pr_number": {
             "type": "integer",
             "format": "int64",
-            "description": "Pull request number in the repository that the System links.",
+            "description": "Pull request number in that repository.",
             "minimum": 0
           },
           "reason": {
             "type": "string",
             "description": "Why no `FidesLayer` flow fits this pull request. Required; shown on the GitHub check."
+          },
+          "repository_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "GitHub numeric repository identifier. Required when the System links more than one repository."
           }
         }
       },
@@ -5593,6 +5816,37 @@
           "url": {
             "type": "string",
             "description": "Pull request page on GitHub."
+          }
+        }
+      },
+      "PutSystemGithubRepositoryRequest": {
+        "type": "object",
+        "description": "Request body that links a System to the GitHub repository in the path.",
+        "required": [
+          "repository"
+        ],
+        "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope of this repository. An absent field keeps the stored value. `null` returns to\nthe value of the System."
+              }
+            ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement of this repository. `false` approves every pull request without a run.\nAn absent field keeps the stored value. `null` returns to the value of the System."
+          },
+          "repository": {
+            "type": "string",
+            "description": "GitHub full repository name in `owner/name` form."
           }
         }
       },
@@ -6877,6 +7131,24 @@
           "repository"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope of this repository. `null` uses the value of the System."
+              }
+            ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement of this repository. `null` uses the value of the System."
+          },
           "repository": {
             "type": "string",
             "description": "GitHub full repository name in `owner/name` form."
@@ -7060,6 +7332,13 @@
             },
             "description": "Optional replacement active Report identifiers owned by the Flow System."
           },
+          "system_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional System of the same workspace to move the Flow to. The Flow keeps its id and its Runs.\nIt needs edit permission on both Systems. The answer is 409 with the cause when an unfinished\nRun uses an environment of the present System, when the target System has a Flow with the same\nname, or when the target System lacks an evidence rule that covers the Flow."
+          },
           "tags": {
             "oneOf": [
               {
@@ -7160,6 +7439,68 @@
               "null"
             ],
             "description": "PR gate enforcement. `false` approves every pull request without a run. Omit to keep the current value."
+          }
+        }
+      },
+      "UploadRunArtifactRequest": {
+        "type": "object",
+        "description": "Request body for uploading one file as evidence of a `local_agent` Run.",
+        "required": [
+          "kind",
+          "name",
+          "content_type",
+          "data_base64"
+        ],
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "description": "MIME type: `image/png`, `image/jpeg`, `text/plain` or `application/json`."
+          },
+          "data_base64": {
+            "type": "string",
+            "description": "Standard base64 encoding of the file bytes."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Evidence kind: `screenshot`, `build_log` or `test_summary`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Label shown with the file. It never chooses the stored path."
+          }
+        }
+      },
+      "UploadedRunArtifact": {
+        "type": "object",
+        "description": "One file stored as evidence for a Run.",
+        "required": [
+          "kind",
+          "name",
+          "content_type",
+          "url",
+          "size_bytes"
+        ],
+        "properties": {
+          "content_type": {
+            "type": "string",
+            "description": "MIME type of the stored bytes."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Evidence kind of the file."
+          },
+          "name": {
+            "type": "string",
+            "description": "Label the local agent gave the file."
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Stored size in bytes."
+          },
+          "url": {
+            "type": "string",
+            "description": "Path under `/artifacts/` that serves the bytes."
           }
         }
       },

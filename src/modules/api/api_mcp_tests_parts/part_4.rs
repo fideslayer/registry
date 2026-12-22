@@ -43,6 +43,48 @@ fn submit_run_result_tool_applies_once_for_ready_local_agent_run() {
 }
 
 #[test]
+fn submit_run_result_tool_stores_usage_and_rejects_counts_over_limit() {
+    let state = submit_state("usage", true, Some("k"));
+    {
+        let mut db = state.lock_db().expect("db lock");
+        let system_id = uuid::Uuid::parse_str("00000000-0000-0000-0000-000000000001").expect("uuid");
+        db.execute(
+            "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+            &[&system_id, &"Marketing", &"workspace-main", &"2026-01-01T00:00:00Z"],
+        )
+        .expect("system saved");
+        save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
+        for id in ["run-1", "run-2"] {
+            let mut stored = stored_run_for_test();
+            stored.run.id = id.to_string();
+            stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+            stored.run.status = RunStatus::Ready;
+            save_run_for_test(&mut db, &stored).expect("run saved");
+        }
+        drop(db);
+    }
+    let steps = serde_json::json!([{ "key": "open", "status": "passed", "evidence": [] }]);
+    let rt = tokio::runtime::Runtime::new().expect("runtime");
+
+    let usage = serde_json::json!({ "tool_calls": 37, "tokens": 48200 });
+    let args = serde_json::json!({ "run_id": "run-1", "steps": steps, "usage": usage });
+    rt.block_on(mcp_tool_call(&state, "submit_run_result", &args, None)).expect("usage call works");
+    let stored = state.with_db(|db| load_run(db, "run-1")).expect("load").expect("run");
+    assert_eq!(
+        stored.run.usage,
+        Some(serde_json::from_value(usage).expect("usage parses"))
+    );
+
+    let over = serde_json::json!({ "tool_calls": 1_000_000_001 });
+    let args = serde_json::json!({ "run_id": "run-2", "steps": steps, "usage": over });
+    let rejected = rt.block_on(mcp_tool_call(&state, "submit_run_result", &args, None));
+    assert_eq!(rejected.expect_err("over limit").code, -32099);
+    let unchanged = state.with_db(|db| load_run(db, "run-2")).expect("load").expect("run");
+    assert_eq!(unchanged.run.usage, None);
+    assert!(unchanged.run.steps.is_none());
+}
+
+#[test]
 fn submit_run_result_requires_enabled_mutating_tools_and_api_key() {
     let mut headers = HeaderMap::new();
     let disabled = submit_state("auth-off", false, Some("k"));

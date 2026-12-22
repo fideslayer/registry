@@ -12,4 +12,6 @@ pub enum EvidenceArtifactStatus {
     Blocked,
     /// Required evidence artifact is not present.
     Missing,
+    /// Evidence artifact does not apply to this flow.
+    NotApplicable,
 }
