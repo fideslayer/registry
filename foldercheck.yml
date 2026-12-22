@@ -9,10 +9,6 @@ rules:
   # Checked-in database migrations: one file per version.
   - pattern: "migrations/*"
     error: 37
-  # Temporary: blocked by open PR #689, which touches these files.
-  # Lower to 7 when #689 merges.
-  - pattern: "src/modules/api/routes/systems/github_repository/*"
-    error: 9
   # Default limit for every other folder.
   - pattern: "**/*"
     error: 7
