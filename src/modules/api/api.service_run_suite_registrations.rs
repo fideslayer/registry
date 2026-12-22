@@ -35,19 +35,19 @@ pub(crate) mod run_suites_start_openapi_tests;
 #[path = "routes/run_suites/run_suites.start.rs"]
 /// Provides internal `Run Suites_start` behavior.
 pub(crate) mod run_suites_start;
-#[path = "routes/run_suites/run_suites.synthesis.attached_runs.rs"]
+#[path = "routes/run_suites/synthesis/attached_runs.rs"]
 /// Selects attached Run Suite children for synthesis.
 pub(crate) mod run_suites_synthesis_attached_runs;
-#[path = "routes/run_suites/run_suites.synthesis.conclusions.rs"]
+#[path = "routes/run_suites/synthesis/conclusions.rs"]
 /// Produces Run Suite synthesis conclusions.
 pub(crate) mod run_suites_synthesis_conclusions;
-#[path = "routes/run_suites/run_suites.synthesis.findings.rs"]
+#[path = "routes/run_suites/synthesis/findings.rs"]
 /// Produces Run Suite synthesis findings.
 pub(crate) mod run_suites_synthesis_findings;
-#[path = "routes/run_suites/run_suites.synthesis.flows.rs"]
+#[path = "routes/run_suites/synthesis/flows.rs"]
 /// Projects per-Flow results for the Run Suite report.
 pub(crate) mod run_suites_synthesis_flows;
-#[path = "routes/run_suites/run_suites.synthesis.rs"]
+#[path = "routes/run_suites/synthesis/synthesis.rs"]
 /// Provides internal `Run Suites_synthesis` behavior.
 pub(crate) mod run_suites_synthesis;
 #[path = "routes/run_suites/run_suites.types.rs"]
