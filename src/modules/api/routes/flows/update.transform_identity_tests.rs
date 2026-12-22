@@ -29,9 +29,7 @@ fn flow_for_update_request_preserves_identity_and_system() {
         &UpdateFlowRequest {
             name: Some("Checkout purchase".to_string()),
             instructions: Some("Verify a customer can complete a purchase".to_string()),
-            mermaid_flowchart: None,
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     )
     .expect("valid update request");
@@ -49,10 +47,7 @@ fn flow_for_update_request_trims_a_supplied_name() {
         original_flow(),
         &UpdateFlowRequest {
             name: Some("  Checkout purchase  ".to_string()),
-            instructions: None,
-            mermaid_flowchart: None,
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     )
     .expect("valid update request");
@@ -67,9 +62,7 @@ fn flow_for_update_request_rejects_a_blank_name() {
         &UpdateFlowRequest {
             name: Some("   ".to_string()),
             instructions: Some("Verify a customer can complete a purchase".to_string()),
-            mermaid_flowchart: None,
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     );
 

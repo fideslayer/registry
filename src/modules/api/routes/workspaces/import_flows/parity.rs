@@ -60,8 +60,8 @@ fn same_tags_and_mermaid_normalize_identically_across_create_update_and_import_p
             name: Some("Checkout purchase".to_string()),
             instructions: Some("Verify checkout".to_string()),
             mermaid_flowchart: Some(raw_mermaid.to_string().into()),
-            report_ids: None,
             tags: Some(raw_tags.clone()),
+            ..Default::default()
         },
     )
     .expect("valid update");

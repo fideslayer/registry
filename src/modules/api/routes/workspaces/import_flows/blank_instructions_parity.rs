@@ -49,11 +49,8 @@ fn blank_instructions_rejected_identically_across_create_update_and_import_paths
     let update_result = flow_for_update_request(
         other_flow_for_update(),
         &UpdateFlowRequest {
-            name: None,
             instructions: Some("   ".to_string()),
-            mermaid_flowchart: None,
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     );
     assert!(matches!(update_result, Err(ApiError::BadRequest(_))));
