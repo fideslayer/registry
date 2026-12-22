@@ -57,7 +57,7 @@ fn submit_locked(
     run_id: &str,
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
-    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
+    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id]).map_err(ApiError::read)?;
     let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     let required = load_requirements(db, &stored.run.flow_id)?;
     check_requirements(&request.steps, &required)?;
@@ -80,7 +80,7 @@ pub(crate) fn update_run_locked(
 ) -> Result<Run, ApiError> {
     db.batch_execute("BEGIN")?;
     let outcome = (|| {
-        db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
+        db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id]).map_err(ApiError::read)?;
         let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
         apply_update(&mut stored.run, request);
         save_run(db, &stored)?;

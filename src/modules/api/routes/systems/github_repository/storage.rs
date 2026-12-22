@@ -111,9 +111,9 @@ pub(super) fn save_link(
     state.with_db(|db| {
         let mut transaction = db.transaction()?;
         // A new link needs a key share lock on the System row, so none can appear before the commit.
-        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
+        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id]).map_err(ApiError::read)?;
         let count = "SELECT 1 FROM system_github_repositories WHERE system_id = $1";
-        if transaction.query(count, &[&id])?.len() > 1 {
+        if transaction.query(count, &[&id]).map_err(ApiError::read)?.len() > 1 {
             return Err(more_than_one_link());
         }
         execute(&mut transaction, others)?;
