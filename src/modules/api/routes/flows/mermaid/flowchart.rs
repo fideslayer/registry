@@ -23,5 +23,5 @@ impl From<String> for MermaidFlowchart {
 }
 
 #[cfg(test)]
-#[path = "mermaid_flowchart_tests.rs"]
+#[path = "tests.rs"]
 mod tests;

@@ -52,5 +52,5 @@ fn invalid_flowchart() -> ApiError {
 }
 
 #[cfg(test)]
-#[path = "flowchart_tests.rs"]
+#[path = "tests.rs"]
 mod tests;

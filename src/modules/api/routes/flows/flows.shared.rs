@@ -29,7 +29,7 @@ pub(crate) mod content;
 /// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
 
-#[path = "flowchart.rs"]
+#[path = "flowchart/flowchart.rs"]
 pub(crate) mod flowchart;
 
 /// Browser-rendered small-screen instruction validation.
