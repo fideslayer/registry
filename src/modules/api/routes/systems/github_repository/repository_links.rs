@@ -22,6 +22,8 @@ fn active_links() -> SelectStatement {
         .expr(column("system_id").cast_as(Alias::new("text")))
         .expr(column("github_repository_id"))
         .expr(column("repository"))
+        .expr(column("pr_gate_enforcement"))
+        .expr(column("dismiss_stale_approvals"))
         .from(link.clone())
         .inner_join(
             systems.clone(),

@@ -8,6 +8,7 @@ use crate::modules::api::service::{
 
 /// Loads the linked System once and reads the verdict of the commit itself.
 /// Breaks with `NotLinked`, `EnforcementOff` or `Found`; continues with the System otherwise.
+/// That System has the gate values of the linked repository, so each later step uses them.
 pub(super) fn direct_verdict(
     state: &AppState,
     system_id: &str,
@@ -15,11 +16,12 @@ pub(super) fn direct_verdict(
     repository_id: &str,
     sha: &str,
 ) -> Result<ControlFlow<Lookup, System>, ApiError> {
-    if load_link_for_repository(state, system_id, repository_id)?.is_none() {
+    let Some(link) = load_link_for_repository(state, system_id, repository_id)? else {
         let repository = repository.to_string();
         return Ok(ControlFlow::Break(Lookup::NotLinked { repository }));
-    }
+    };
     let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;
+    let system = link.effective_system(system);
     if !system.pr_gate_enforcement {
         return Ok(ControlFlow::Break(Lookup::EnforcementOff));
     }

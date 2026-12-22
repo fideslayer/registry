@@ -1,8 +1,8 @@
 use sea_query::{Alias, Expr, ExprTrait, InsertStatement, OnConflict, Query};
 
-use super::{load_links, parsed_id, SystemGithubRepository};
+use super::{link_from_row, load_links, parsed_id, SystemGithubRepository};
 use crate::modules::api::{
-    query::execute,
+    query::{execute, query_optional},
     service::{ApiError, AppState},
 };
 
@@ -39,7 +39,7 @@ pub(crate) fn load_link(
     Ok(links.pop())
 }
 
-/// Builds the insert of one link. A new save of the same repository updates its name and keeps
+/// Builds the insert of one link and returns the row. A new save of the same repository updates its name and keeps
 /// `created_at`, the first link time.
 fn upsert_link(id: uuid::Uuid, repository_id: &str, repository: &str) -> InsertStatement {
     Query::insert()
@@ -56,6 +56,13 @@ fn upsert_link(id: uuid::Uuid, repository_id: &str, repository: &str) -> InsertS
                 .update_column(Alias::new("repository"))
                 .to_owned(),
         )
+        .returning(Query::returning().exprs([
+            Expr::col(Alias::new("system_id")).cast_as(Alias::new("text")),
+            Expr::col(Alias::new("github_repository_id")),
+            Expr::col(Alias::new("repository")),
+            Expr::col(Alias::new("pr_gate_enforcement")),
+            Expr::col(Alias::new("dismiss_stale_approvals")),
+        ]))
         .to_owned()
 }
 
@@ -67,12 +74,7 @@ pub(super) fn add_link(
     repository: &str,
 ) -> Result<SystemGithubRepository, ApiError> {
     let upsert = upsert_link(parsed_id(system_id)?, repository_id, repository);
-    state.with_db(|db| execute(db, upsert))?;
-    Ok(SystemGithubRepository {
-        system_id: system_id.into(),
-        repository_id: repository_id.into(),
-        repository: repository.into(),
-    })
+    state.with_db(|db| query_optional(db, upsert, link_from_row))?.ok_or(ApiError::NotFound)
 }
 
 /// Inserts the System link or replaces its only link, in one transaction.
@@ -99,13 +101,9 @@ pub(super) fn save_link(
             return Err(more_than_one_link());
         }
         execute(&mut transaction, others)?;
-        execute(&mut transaction, upsert)?;
+        let saved = query_optional(&mut transaction, upsert, link_from_row)?;
         transaction.commit()?;
-        Ok(SystemGithubRepository {
-            system_id: system_id.into(),
-            repository_id: repository_id.into(),
-            repository: repository.into(),
-        })
+        saved.ok_or(ApiError::NotFound)
     })
 }
 
