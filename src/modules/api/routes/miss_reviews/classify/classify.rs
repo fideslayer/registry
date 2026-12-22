@@ -43,5 +43,5 @@ pub(super) fn classify(kind: ChangeKind, facts: &Facts<'_>) -> Option<MissCause>
 }
 
 #[cfg(test)]
-#[path = "miss_reviews.classify_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
