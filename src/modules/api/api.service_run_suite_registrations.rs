@@ -19,20 +19,20 @@ pub(crate) mod run_suites_list_controller;
 #[path = "routes/run_suites/list/service.rs"]
 /// Provides internal `Run Suites_list_service` behavior.
 pub(crate) mod run_suites_list_service;
-#[path = "routes/run_suites/run_suites.start_environment.rs"]
+#[path = "routes/run_suites/start/environment.rs"]
 /// Provides System Environment Run Suite for grouped `RunSuite` runs.
 pub(crate) mod run_suites_start_environment;
-#[path = "routes/run_suites/run_suites.start.execution.rs"]
+#[path = "routes/run_suites/start/execution.rs"]
 /// Executes grouped `RunSuite` runs for selected Flows.
 pub(crate) mod run_suites_start_execution;
-#[path = "routes/run_suites/run_suites.start_response.rs"]
+#[path = "routes/run_suites/start/response.rs"]
 /// Projects grouped `RunSuite` trigger results into persisted and response records.
 pub(crate) mod run_suites_start_response;
 #[cfg(test)]
-#[path = "routes/run_suites/run_suites.start_openapi_tests.rs"]
+#[path = "routes/run_suites/start/openapi_tests.rs"]
 /// Verifies `OpenAPI` response contracts for `RunSuite`-start aliases.
 pub(crate) mod run_suites_start_openapi_tests;
-#[path = "routes/run_suites/run_suites.start.rs"]
+#[path = "routes/run_suites/start/start.rs"]
 /// Provides internal `Run Suites_start` behavior.
 pub(crate) mod run_suites_start;
 #[path = "routes/run_suites/synthesis/attached_runs.rs"]
