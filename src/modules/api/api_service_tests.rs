@@ -7,13 +7,13 @@ use api_test_database_support::test_database_url;
 pub(super) fn test_database() -> postgres::Client {
     api_test_database_support::test_database()
 }
-#[path = "api_test_fixtures.rs"]
+#[path = "test_harness/fixtures.rs"]
 mod api_test_fixtures;
 use api_test_fixtures::*;
 
 #[path = "api_artifacts_tests.rs"]
 mod artifacts_tests;
-#[path = "api_auth_test_support_tests.rs"]
+#[path = "test_harness/auth_support.rs"]
 mod auth_test_support;
 #[path = "api_environment_tests.rs"]
 mod environment_tests;

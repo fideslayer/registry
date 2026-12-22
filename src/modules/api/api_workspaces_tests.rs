@@ -7,5 +7,5 @@ mod workspace_proxy_authorization_tests;
 #[path = "workspace_proxy/registry_server.rs"]
 mod workspace_proxy_registry_server;
 
-#[path = "api_request_span_tests.rs"]
+#[path = "test_harness/request_span.rs"]
 mod request_span_tests;
