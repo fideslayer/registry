@@ -1,4 +1,4 @@
-#[path = "miss_reviews.apply.rs"]
+#[path = "apply/apply.rs"]
 /// Applies one improvement of a report.
 pub(crate) mod apply;
 #[path = "miss_reviews.build.rs"]
@@ -28,7 +28,7 @@ pub(crate) mod rerun;
 #[path = "rerun/types.rs"]
 /// Response of a rerun.
 pub(crate) mod rerun_types;
-#[path = "miss_reviews.store.rs"]
+#[path = "store/store.rs"]
 /// Stores miss reports.
 mod store;
 
@@ -39,7 +39,7 @@ pub(crate) use controller::{create_miss_review, get_miss_review, list_miss_revie
 mod service_tests;
 
 #[cfg(test)]
-#[path = "miss_reviews.apply_tests.rs"]
+#[path = "apply/tests.rs"]
 mod apply_tests;
 
 #[cfg(test)]

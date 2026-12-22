@@ -92,7 +92,7 @@ mod run_types;
 #[path = "routes/miss_reviews/classify/cause.rs"]
 /// Defines miss causes and the improvements a miss report offers.
 pub(crate) mod miss_cause;
-#[path = "routes/miss_reviews/miss_reviews.types.rs"]
+#[path = "routes/miss_reviews/store/types.rs"]
 /// Defines the miss report and its request.
 pub(crate) mod miss_types;
 #[path = "routes/miss_reviews/miss_reviews.service.rs"]
