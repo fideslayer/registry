@@ -32,22 +32,22 @@ pub(crate) mod mcp_request_dispatch;
 #[path = "routes/mcp/flow_catalog_hash.rs"]
 /// Provides Flow catalog hashing for stateless MCP capabilities.
 pub(crate) mod mcp_precondition_hash;
-#[path = "routes/mcp/mcp.read_tools.rs"]
+#[path = "routes/mcp/read/tools.rs"]
 /// Provides internal `mcp_read_tools` behavior.
 pub(crate) mod mcp_read_tools;
-#[path = "routes/mcp/mcp.read_authorization.rs"]
+#[path = "routes/mcp/read/authorization.rs"]
 /// Provides System-membership checks for MCP resource reads.
 pub(crate) mod mcp_read_authorization;
-#[path = "routes/mcp/mcp.read_evidence.rs"]
+#[path = "routes/mcp/read/evidence.rs"]
 /// Provides MCP evidence-read projections.
 pub(crate) mod mcp_read_evidence;
-#[path = "routes/mcp/mcp.read_flow_catalog.rs"]
+#[path = "routes/mcp/read/flow_catalog.rs"]
 /// Provides MCP Flow catalog reads.
 pub(crate) mod mcp_read_flow_catalog;
-#[path = "routes/mcp/mcp.read_flow_detail.rs"]
+#[path = "routes/mcp/read/flow_detail.rs"]
 /// Provides MCP Flow detail reads.
 pub(crate) mod mcp_read_flow_detail;
-#[path = "routes/mcp/mcp.read_runs.rs"]
+#[path = "routes/mcp/read/runs.rs"]
 /// Provides MCP Run and report reads.
 pub(crate) mod mcp_read_runs;
 #[path = "routes/mcp/mcp.controller.rs"]
