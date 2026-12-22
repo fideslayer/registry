@@ -21,7 +21,7 @@ pub(crate) mod evidence_rule;
 #[path = "run_lifecycle/runs.lifecycle.execution.rs"]
 mod runs_lifecycle_execution;
 /// Persists lifecycle mutations.
-#[path = "run_lifecycle/runs.lifecycle.persistence.rs"]
+#[path = "run_lifecycle_support/runs.lifecycle.persistence.rs"]
 mod runs_lifecycle_persistence;
 /// Provides local-agent result submission operations.
 #[path = "run_result_review/runs.lifecycle.result.rs"]

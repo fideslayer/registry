@@ -11,7 +11,7 @@ mod evidence_type_registrations;
 include!("service_registrations/workspace.rs");
 include!("service_registrations/github_app.rs");
 #[cfg(test)]
-#[path = "routes/runs/run_lifecycle/runs.lifecycle_openapi_tests.rs"]
+#[path = "routes/runs/run_lifecycle_tests/runs.lifecycle_openapi_tests.rs"]
 /// Verifies documented response statuses for lifecycle Run operations.
 mod runs_lifecycle_openapi_tests;
 #[cfg(test)]
