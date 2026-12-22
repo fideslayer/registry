@@ -2,11 +2,11 @@
 mod entity_version_openapi_actions;
 use crate::modules::api::routes::openapi::openapi_document;
 
-#[path = "flow_detail_openapi_operations.rs"]
+#[path = "openapi_flow/detail_operations.rs"]
 mod flow_detail_openapi_operations;
-#[path = "flow_openapi_mermaid_flowchart_contracts.rs"]
+#[path = "openapi_flow/mermaid_flowchart.rs"]
 mod flow_openapi_mermaid_flowchart_contracts;
-#[path = "flow_openapi_request_schema_constraints.rs"]
+#[path = "openapi_flow/request_schema.rs"]
 mod flow_openapi_request_schema_constraints;
 #[path = "mcp_openapi_response_contracts.rs"]
 mod mcp_openapi_response_contracts;
