@@ -16,7 +16,7 @@ mod resources;
 #[path = "import_environment/environments.rs"]
 /// Reconciles imported Environment records.
 mod environments;
-#[path = "workspaces.import.flows.rs"]
+#[path = "import_flows/flows.rs"]
 /// Materializes imported Flow records.
 mod flows;
 #[path = "import_system/system.rs"]

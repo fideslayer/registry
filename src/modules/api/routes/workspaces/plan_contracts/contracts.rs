@@ -1,25 +1,25 @@
-#[path = "plan_contracts/action.rs"]
+#[path = "action.rs"]
 /// Defines actions for import-plan resources.
 mod action;
-#[path = "plan_contracts/blocker.rs"]
+#[path = "blocker.rs"]
 /// Defines import-plan blockers.
 mod blocker;
-#[path = "plan_contracts/environment.rs"]
+#[path = "environment.rs"]
 /// Defines environment import-plan projections.
 mod environment;
-#[path = "plan_contracts/plan.rs"]
+#[path = "plan.rs"]
 /// Defines the import-plan projection.
 mod plan;
-#[path = "plan_contracts/resources.rs"]
+#[path = "resources.rs"]
 /// Defines System and Flow import-plan projections.
 mod resources;
-#[path = "plan_contracts/stored.rs"]
+#[path = "stored.rs"]
 /// Defines persisted import-plan state.
 mod stored;
-#[path = "plan_reporting/summary.rs"]
+#[path = "../plan_reporting/summary.rs"]
 /// Defines import-plan action totals.
 mod summary;
-#[path = "plan_reporting/warning.rs"]
+#[path = "../plan_reporting/warning.rs"]
 /// Defines non-blocking import-plan warnings.
 mod warning;
 
