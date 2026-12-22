@@ -1,28 +1,28 @@
-#[path = "api_error/body.rs"]
+#[path = "api_error/response/body.rs"]
 /// The JSON error body and the ids that tie it to the server logs.
 mod body;
-#[path = "api_error/code.rs"]
+#[path = "api_error/response/code.rs"]
 /// Stable error codes.
 mod code;
 #[path = "api_error/db_response.rs"]
 /// The plain database error text and the server-side log of the driver error.
 mod db_response;
-#[path = "api_error/mapping.rs"]
+#[path = "api_error/response/mapping.rs"]
 /// The one mapping from an error to its status, code, message and log line.
 mod mapping;
-#[path = "api_error/rejection.rs"]
+#[path = "api_error/response/rejection.rs"]
 /// Gives the same JSON body to rejections that never reach `ApiError`.
 mod rejection;
 #[cfg(test)]
-#[path = "api_error/tests.rs"]
+#[path = "api_error/tests/tests.rs"]
 mod tests;
-#[path = "api_error/respond.rs"]
+#[path = "api_error/response/respond.rs"]
 /// Turns an error into its response and log line.
 mod respond;
-#[path = "api_error/message.rs"]
+#[path = "api_error/response/message.rs"]
 /// The text a caller may read.
 mod message;
-#[path = "api_error/resource.rs"]
+#[path = "api_error/response/resource.rs"]
 /// The kinds of thing that can be missing.
 mod resource;
 #[path = "api_error/variants.rs"]

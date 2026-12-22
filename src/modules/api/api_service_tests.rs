@@ -1,7 +1,7 @@
 use super::service::*;
 use serde_json::Value;
 use std::path::PathBuf;
-#[path = "api_test_database_support.rs"]
+#[path = "test_database_wiring/database_support.rs"]
 mod api_test_database_support;
 use api_test_database_support::test_database_url;
 pub(super) fn test_database() -> postgres::Client {
@@ -17,7 +17,7 @@ mod artifacts_tests;
 mod auth_test_support;
 #[path = "environment_tests/tests.rs"]
 mod environment_tests;
-#[path = "api_error/router_tests.rs"]
+#[path = "api_error/tests/router_tests.rs"]
 mod error_router_tests;
 #[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
@@ -85,11 +85,11 @@ mod versioning_tests;
 mod workspace_detail_tests;
 #[path = "workspace_export/tests.rs"]
 mod workspace_export_tests;
-#[path = "api_workspace_import_tests.rs"]
+#[path = "workspace_tests/workspace_import_tests.rs"]
 mod workspace_import_tests;
 #[path = "workspace_proxy/test_support.rs"]
 mod workspace_proxy_test_support;
 #[path = "workspace_writes/tests.rs"]
 mod workspace_writes_tests;
-#[path = "api_workspaces_tests.rs"]
+#[path = "workspace_tests/workspaces_tests.rs"]
 mod workspaces_tests;

@@ -84,5 +84,5 @@ pub(crate) use authenticated_principal as authenticated_principal_for_test;
 pub(crate) use bearer_token as bearer_token_for_test;
 
 #[cfg(test)]
-#[path = "user_management_tests/verify_response.rs"]
+#[path = "../user_management_tests/verify_response.rs"]
 mod verify_response_tests;

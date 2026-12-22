@@ -107,4 +107,4 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
 )), modifiers(&CAPABILITIES))]
 pub(crate) struct TypedEndpointsOpenApi;
 
-include!("api.exports.rs");
+include!("../export_wiring/exports.rs");

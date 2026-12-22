@@ -1,8 +1,8 @@
 /// Internal query-builder mutation helpers.
-#[path = "query/mutations.rs"]
+#[path = "../query/mutations.rs"]
 mod mutations;
 /// Internal query-builder read helpers.
-#[path = "query/reads.rs"]
+#[path = "../query/reads.rs"]
 mod reads;
 
 pub(crate) use mutations::execute;

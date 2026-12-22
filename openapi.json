@@ -9621,6 +9621,17 @@
             ],
             "description": "The repository that is not linked."
           },
+          "resource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Resource",
+                "description": "The kind of thing that was not found."
+              }
+            ]
+          },
           "trace_id": {
             "type": "string",
             "description": "Id that finds this request in the server logs. Give it to support."
@@ -9638,6 +9649,9 @@
           "credential_scheme_unsupported",
           "credential_rejected",
           "sign_in_unavailable",
+          "link_invalid",
+          "signature_rejected",
+          "check_not_updated",
           "forbidden",
           "not_found",
           "repository_not_linked",
@@ -9653,6 +9667,26 @@
           "database_error",
           "upstream_error",
           "internal_error"
+        ]
+      },
+      "Resource": {
+        "type": "string",
+        "description": "The kind of thing that a `not_found` answer is about.",
+        "enum": [
+          "system",
+          "flow",
+          "run",
+          "report",
+          "plan",
+          "plan_area",
+          "miss_review",
+          "miss_action",
+          "repository_link",
+          "pull_request",
+          "workspace",
+          "token_profile",
+          "artifact",
+          "not_applicable_record"
         ]
       }
     },

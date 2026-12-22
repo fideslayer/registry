@@ -1,4 +1,22 @@
-# Ratchet: this is the largest folder today (src/modules/api/). Lower it as folders shrink, down to 7.
+# foldercheck config. The first rule that matches a file owns it.
+# Each rule counts the matching files directly inside each folder.
 rules:
+  # Repo root: the fixed set of top-level files the tool counts (.env.example is
+  # un-ignored in .gitignore, so it counts too). A new root file falls into the
+  # "**/*" bucket below; add its name here only if the root truly needs it.
+  - pattern: "{.env.example,CHANGELOG.md,Cargo.lock,Cargo.toml,Dockerfile,LICENSE.md,README.md,deny.toml,foldercheck.yml,linecheck.yml,openapi.json,package.json,rust-toolchain.toml}"
+    error: 13
+  # Checked-in database migrations: one file per version.
+  - pattern: "migrations/*"
+    error: 37
+  # Temporary: routes/runs/ is being split by the other session's #630 PRs (#793-#798).
+  # Lower to 7 when those PRs merge.
+  - pattern: "src/modules/api/routes/runs/*"
+    error: 33
+  # Temporary: blocked by open PR #689, which touches these files.
+  # Lower to 7 when #689 merges.
+  - pattern: "src/modules/api/routes/systems/github_repository/*"
+    error: 9
+  # Default limit for every other folder.
   - pattern: "**/*"
-    error: 162
+    error: 7
