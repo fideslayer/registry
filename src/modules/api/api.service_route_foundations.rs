@@ -27,7 +27,7 @@ pub(crate) mod flows_route_service;
 #[path = "routes/flows/update.controller.rs"]
 /// Provides internal `flows_update_controller` behavior.
 mod flows_update_controller;
-#[path = "routes/flows/update.request.rs"]
+#[path = "routes/flows/update_request/request.rs"]
 /// Provides internal `flows_update_request` behavior.
 mod flows_update_request;
 #[path = "routes/flows/update.service.rs"]

@@ -12,7 +12,7 @@ use crate::modules::api::service::flows_route_service::{
 #[path = "update.load.rs"]
 mod load;
 /// Request-field transformation supporting Flow update operations.
-#[path = "update.transform.rs"]
+#[path = "update_transform/transform.rs"]
 mod transform;
 /// Move of a Flow to another System.
 #[path = "update.move.rs"]

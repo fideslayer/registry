@@ -8,7 +8,7 @@ const MIN_LEN: usize = 1;
 const _: () = assert!(MIN_LEN == 1, "update the min_length literal in UpdateFlowRequest");
 
 #[cfg(test)]
-#[path = "update.request_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
 
 #[derive(Debug, Default, Deserialize, utoipa::ToSchema)]
