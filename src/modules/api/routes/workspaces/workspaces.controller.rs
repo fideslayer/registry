@@ -13,7 +13,7 @@ mod export;
 #[path = "workspaces.import.rs"]
 /// Provides internal `import` behavior.
 mod import;
-#[path = "workspaces.import.decision.rs"]
+#[path = "import_decision/decision.rs"]
 /// Provides internal `import_decision` behavior.
 mod import_decision;
 #[path = "workspaces.import.plan.rs"]

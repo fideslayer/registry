@@ -1,7 +1,7 @@
 #[path = "plan_builder/builder.rs"]
 /// Builds workspace-import plan projections.
 mod builder;
-#[path = "workspaces.import.plan.contracts.rs"]
+#[path = "plan_contracts/contracts.rs"]
 /// Defines workspace-import plan contracts.
 mod contracts;
 #[path = "plan_checks/document_conflicts.rs"]
