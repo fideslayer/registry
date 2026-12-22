@@ -1,4 +1,4 @@
-#[path = "update.transform_identity_tests.rs"]
+#[path = "update_transform/identity_tests.rs"]
 mod transform_identity;
-#[path = "update.transform_partial_update_tests.rs"]
+#[path = "update_transform/partial_update_tests.rs"]
 mod transform_partial_update;
