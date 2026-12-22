@@ -10,7 +10,7 @@ pub mod report;
 /// Module containing evidence report text helpers for the product API server.
 pub mod report_text;
 
-#[path = "evidence.trace.rs"]
+#[path = "trace/trace.rs"]
 /// Module containing evidence trace helpers for the product API server.
 pub mod trace;
 
