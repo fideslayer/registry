@@ -6,9 +6,9 @@ use crate::modules::api::{
     service::parse_cors_allowed_origins_for_test,
 };
 
-#[path = "cors_origin_policy_contract_tests.rs"]
+#[path = "cors_contracts/origin_policy.rs"]
 mod cors_origin_policy_contract_tests;
-#[path = "cors_trace_context_contract_tests.rs"]
+#[path = "cors_contracts/trace_context.rs"]
 mod cors_trace_context_contract_tests;
 #[path = "openapi_contracts/artifact_consistency.rs"]
 mod openapi_artifact_consistency_tests;

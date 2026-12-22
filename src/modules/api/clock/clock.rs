@@ -33,5 +33,5 @@ fn format_rfc3339(ts: jiff::Timestamp) -> String {
 }
 
 #[cfg(test)]
-#[path = "clock_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
