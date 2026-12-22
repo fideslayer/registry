@@ -21,7 +21,7 @@ pub(crate) async fn set_run_plan(
         return Err(ApiError::Conflict("this Run already has a result".to_string()));
     }
     let names = state.with_db(|db| {
-        let own = load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?;
+        let own = load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NO_RUN)?;
         let system = required_flow_system_id(&own)?.to_string();
         let mut names = HashMap::new();
         for id in request.areas.iter().filter_map(|area| area.flow_id.as_deref()) {

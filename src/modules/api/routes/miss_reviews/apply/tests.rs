@@ -46,7 +46,7 @@ async fn rerun_needs_a_flow_then_apply_add_flow_makes_it_start_one_run() {
     assert_eq!(apply(&state, SYSTEM_ID, &id, "add_flow").unwrap(), applied);
     let started = rerun(&state, SYSTEM_ID, &id).await.unwrap().started;
     assert_eq!((started.len(), started[0].pr_number), (1, 263));
-    assert!(matches!(apply(&state, SYSTEM_ID, &id, "nope"), Err(ApiError::NotFound)));
+    assert!(matches!(apply(&state, SYSTEM_ID, &id, "nope"), Err(ApiError::NotFound(_))));
 }
 
 #[tokio::test(flavor = "multi_thread")]

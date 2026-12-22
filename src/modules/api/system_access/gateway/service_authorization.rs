@@ -12,10 +12,11 @@ pub(crate) fn verified_gateway_principal(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<GatewayPrincipal, ApiError> {
-    let expected = state.settings.mcp_api_key.as_deref()
-        .filter(|key| !key.is_empty()).ok_or(ApiError::Unauthorized)?;
+    // A missing header is the caller's fault; a missing server setting is ours.
     let provided = headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok())
         .ok_or(ApiError::Unauthorized)?;
+    let expected = state.settings.mcp_api_key.as_deref()
+        .filter(|key| !key.is_empty()).ok_or(ApiError::SignInUnavailable)?;
     if !bool::from(provided.as_bytes().ct_eq(expected.as_bytes())) {
         return Err(ApiError::Unauthorized);
     }
@@ -23,7 +24,7 @@ pub(crate) fn verified_gateway_principal(
         .settings
         .mcp_gateway_context_secret
         .as_deref()
-        .ok_or(ApiError::Unauthorized)?;
+        .ok_or(ApiError::SignInUnavailable)?;
     verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix())
         .map_err(|_error| ApiError::Unauthorized)
 }
@@ -75,7 +76,8 @@ pub(super) async fn gateway_authorized_workspace_action(
         .send()
         .await?;
     if response.status() == axum::http::StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        // Only the service key was sent, so the key is wrong.
+        return Err(ApiError::ServiceKeyRejected);
     }
     Ok(response
         .error_for_status()?

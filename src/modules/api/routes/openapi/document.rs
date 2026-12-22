@@ -1,6 +1,9 @@
 use serde_json::{json, Value};
 use utoipa::OpenApi;
 
+/// Declares the error body on every operation.
+#[path = "document/errors.rs"]
+mod errors;
 /// Builds generic `OpenAPI` path items.
 #[path = "path_items.rs"]
 mod path_items;
@@ -28,5 +31,6 @@ pub fn openapi_document() -> Value {
         }
     });
     merge_typed_endpoint_openapi(&mut document, TypedEndpointsOpenApi::openapi());
+    errors::declare_error_body(&mut document);
     document
 }

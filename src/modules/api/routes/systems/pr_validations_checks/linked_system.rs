@@ -20,7 +20,7 @@ pub(super) fn direct_verdict(
         let repository = repository.to_string();
         return Ok(ControlFlow::Break(Lookup::NotLinked { repository }));
     };
-    let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;
+    let system = load_system(state, system_id)?.ok_or(ApiError::NO_SYSTEM)?;
     let system = link.effective_system(system);
     if !system.pr_gate_enforcement {
         return Ok(ControlFlow::Break(Lookup::EnforcementOff));

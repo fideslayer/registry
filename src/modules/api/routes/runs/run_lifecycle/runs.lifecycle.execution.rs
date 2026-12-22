@@ -27,7 +27,7 @@ pub(crate) async fn execute_run(
             "only a ready Run can be started".to_string(),
         ));
     }
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NO_RUN))?;
     stored.run.execution_target = Some(request.execution_target);
     if matches!(request.execution_target, RunExecutionTarget::Remote) {
         start_manager_run(state, &flow, &mut stored).await?;

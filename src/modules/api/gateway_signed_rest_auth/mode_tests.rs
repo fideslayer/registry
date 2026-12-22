@@ -25,7 +25,7 @@ async fn signed_rest_rejects_missing_wrong_key_and_malformed_bearer_without_down
                 approval_scope: None,
             }),
         ).await;
-        assert!(matches!(result, Err(ApiError::Unauthorized)), "{name}: {result:?}");
+        assert!(matches!(result, Err(ApiError::Unauthorized | ApiError::CredentialMissing | ApiError::CredentialScheme)), "{name}: {result:?}");
     }
     let count = state.with_db(|db| Ok(db.query_one(
         "SELECT count(*) FROM systems WHERE name = $1", &[&"RejectedAuthMode"],

@@ -9,6 +9,7 @@ use axum::{
 use serde_json::json;
 
 use super::{service, service::Lookup, PrValidation, PrValidationQuery};
+use crate::modules::api::service::{ErrorCode, ErrorResponse};
 use crate::modules::api::service::github_app_check_body::ENFORCEMENT_OFF_TITLE;
 use crate::modules::api::service::{github_app_auth::github_app_config, ApiError, AppState};
 
@@ -52,10 +53,23 @@ pub(crate) async fn get_pr_validation(
             return Ok(Json(validation).into_response());
         }
         Lookup::NotLinked { repository } => {
-            json!({"reason": "repository_not_linked", "repository": repository})
+            let mut body = ErrorResponse::new(
+                ErrorCode::RepositoryNotLinked,
+                "This repository is not linked to the System. Link it with POST /api/v1/systems/<system_id>/github-repositories, then retry.",
+            );
+            body.reason = Some(ErrorCode::RepositoryNotLinked);
+            body.repository = Some(repository);
+            body
         }
         Lookup::EnforcementOff => return Ok(Json(enforcement_off_body()).into_response()),
-        Lookup::NoRun => json!({"reason": "no_run"}),
+        Lookup::NoRun => {
+            let mut body = ErrorResponse::new(
+                ErrorCode::NoRun,
+                "No Run records this commit. Start a Run for it, then retry.",
+            );
+            body.reason = Some(ErrorCode::NoRun);
+            body
+        }
     };
     Ok((StatusCode::NOT_FOUND, Json(body)).into_response())
 }

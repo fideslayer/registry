@@ -1,3 +1,5 @@
+#[path = "private_values.rs"]
+mod private_values;
 use super::attribution_test_support::start;
 use axum::http::StatusCode;
 
@@ -45,7 +47,7 @@ async fn authenticated_route_rejects_unverified_and_credential_bearing_payloads(
         .await
         .expect("oversize response");
     assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
-    assert!(logs.0.lock().expect("logs").is_empty());
+    private_values::assert_no_private(&logs.0.lock().expect("logs"));
     for server in servers {
         server.abort();
     }

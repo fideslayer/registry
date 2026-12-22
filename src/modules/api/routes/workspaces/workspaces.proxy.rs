@@ -68,11 +68,11 @@ pub(crate) async fn proxy_workspace_request(
         None => request.send().await?,
     };
     match response.status() {
-        StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
+        StatusCode::UNAUTHORIZED => Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await),
         StatusCode::FORBIDDEN => Err(ApiError::Forbidden),
-        StatusCode::NOT_FOUND => Err(ApiError::NotFound),
-        StatusCode::CONFLICT => Err(ApiError::Conflict(response.text().await?)),
-        StatusCode::BAD_REQUEST => Err(ApiError::BadRequest(response.text().await?)),
+        StatusCode::NOT_FOUND => Err(ApiError::NO_WORKSPACE),
+        StatusCode::CONFLICT => Err(ApiError::Conflict(crate::modules::api::service::upstream_message(response).await?)),
+        StatusCode::BAD_REQUEST => Err(ApiError::BadRequest(crate::modules::api::service::upstream_message(response).await?)),
         _ => Ok(Json(response.error_for_status()?.json().await?)),
     }
 }

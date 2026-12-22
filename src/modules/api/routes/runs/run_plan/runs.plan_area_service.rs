@@ -42,7 +42,7 @@ pub(crate) async fn change_area(
     match change {
         AreaChange::Draft(request) => {
             let system = state.with_db(|db| {
-                let own = load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound)?;
+                let own = load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NO_RUN)?;
                 required_flow_system_id(&own).map(str::to_string)
             })?;
             let tags = serde_json::to_value(area.kind)?;

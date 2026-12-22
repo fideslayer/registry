@@ -16,12 +16,7 @@ pub(crate) async fn publish(
     repository_id: &str,
     system_id: &str,
 ) -> Result<(), ApiError> {
-    let unposted = || {
-        ApiError::Configuration(
-            "the record is saved, but the validation check was not updated; call again to retry"
-                .to_string(),
-        )
-    };
+    let unposted = || ApiError::CheckNotUpdated;
     let numeric_id = repository_id.parse::<u64>().ok().ok_or_else(unposted)?;
     let jwt = app_jwt(app).map_err(|error| {
         tracing::warn!(%error, "GitHub App token was not signed");

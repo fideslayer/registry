@@ -22,3 +22,12 @@ pub(crate) fn opt_arg_str(args: &Value, key: &str) -> Option<String> {
 pub(crate) fn api_error(error: &ApiError) -> McpError {
     mcp_error(-32099, &error.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_server_fault_keeps_its_detail() {
+        let error = super::ApiError::Configuration("cause-marker".to_string());
+        assert!(super::api_error(&error).message.contains("cause-marker"));
+    }
+}

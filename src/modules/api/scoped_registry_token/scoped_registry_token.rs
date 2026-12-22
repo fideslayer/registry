@@ -231,7 +231,7 @@ fn verify_disabled(token: &str) -> Result<Option<ScopedClaims>, ApiError> {
     match decode_header(token) {
         Ok(header) if header.alg == Algorithm::EdDSA => {
             tracing::warn!("scoped registry token presented but its settings are incomplete");
-            Err(ApiError::Unauthorized)
+            Err(ApiError::SignInUnavailable)
         }
         _ => Ok(None),
     }
@@ -274,6 +274,10 @@ async fn public_key_for_kid(
         return Ok(key);
     }
     if !may_attempt() {
+        // The last fetch failed, so the key may be right and only unknown to us.
+        if lock_cache().as_ref().is_some_and(|entry| entry.fetched_at != Some(entry.attempted_at)) {
+            return Err(ApiError::SignInUnavailable);
+        }
         return Err(ApiError::Unauthorized);
     }
     match fetch_keys(client, jwks_url).await {
@@ -309,7 +313,8 @@ async fn workspace_roles_for(
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        // Only the service key was sent, so the key is wrong.
+        return Err(ApiError::ServiceKeyRejected);
     }
     Ok(response
         .error_for_status()?
@@ -353,7 +358,7 @@ fn record_attempt(keys: Option<BTreeMap<String, String>>) {
 }
 
 /// Fetches the Ed25519 public keys from the JWKS endpoint. Upstream failures are logged here
-/// and reported to the caller as a generic `Unauthorized`, so no upstream text reaches a client.
+/// and reported to the caller as `SignInUnavailable`, so no upstream text reaches a client.
 async fn fetch_keys(
     client: &reqwest::Client,
     jwks_url: &str,
@@ -373,11 +378,11 @@ async fn fetch_keys(
     }
     .map_err(|error| {
         tracing::error!(error = %error, "scoped registry token JWKS fetch failed");
-        ApiError::Unauthorized
+        ApiError::SignInUnavailable
     })?;
     parse_ed25519_keys(&body).map_err(|error| {
         tracing::error!(error = %error, "scoped registry token JWKS is not valid JSON");
-        ApiError::Unauthorized
+        ApiError::SignInUnavailable
     })
 }
 
@@ -438,3 +443,7 @@ pub(crate) async fn process_state_guard() -> tokio::sync::MutexGuard<'static, ()
 #[cfg(test)]
 #[path = "scoped_registry_token_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "jwks_fault_tests.rs"]
+mod jwks_fault_tests;

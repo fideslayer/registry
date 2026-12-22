@@ -20,15 +20,19 @@ pub(crate) type RequestTraceLayer = TraceLayer<
     fn(&Request<Body>) -> Span,
     DefaultOnRequest,
     fn(&Response<Body>, Duration, &Span),
+    tower_http::trace::DefaultOnBodyChunk,
+    tower_http::trace::DefaultOnEos,
+    (),
 >;
 
-/// Builds the HTTP trace layer; failures keep the default ERROR log.
+/// Builds the HTTP trace layer. It logs no failure: the API error mapping logs each 5xx once.
 pub(crate) fn trace_layer() -> RequestTraceLayer {
     let make_span: fn(&Request<Body>) -> Span = request_span::<Body>;
     let on_response: fn(&Response<Body>, Duration, &Span) = record_response::<Body>;
     TraceLayer::new_for_http()
         .make_span_with(make_span)
         .on_response(on_response)
+        .on_failure(())
 }
 
 /// Builds an inbound server span from the caller's W3C trace context.

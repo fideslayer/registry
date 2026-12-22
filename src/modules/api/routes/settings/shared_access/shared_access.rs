@@ -60,7 +60,7 @@ pub(crate) async fn caller_can_write_shared(
     let user_management = &state.settings.user_management;
     let principal = match authenticated_principal(headers, &state.client, user_management).await {
         Ok(principal) => principal,
-        Err(ApiError::Unauthorized) => return Ok(false),
+        Err(ApiError::Unauthorized | ApiError::CredentialMissing | ApiError::CredentialScheme | ApiError::SignInUnavailable) => return Ok(false),
         Err(error) => return Err(error),
     };
     if !is_workspace_owner(&principal.workspace_roles, workspace_id) {

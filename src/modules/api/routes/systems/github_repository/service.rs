@@ -20,7 +20,7 @@ pub(super) async fn get_link(
 ) -> Result<SystemGithubRepository, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
-    storage::load_link(state, &system_id)?.ok_or(ApiError::NotFound)
+    storage::load_link(state, &system_id)?.ok_or(ApiError::NO_REPOSITORY_LINK)
 }
 
 /// Replaces the GitHub repository link of an authorized System.
@@ -49,7 +49,7 @@ pub(super) async fn unlink(
     if storage::delete_only_link(state, &system_id)? {
         Ok(())
     } else {
-        Err(ApiError::NotFound)
+        Err(ApiError::NO_REPOSITORY_LINK)
     }
 }
 
@@ -108,7 +108,7 @@ pub(super) async fn add(
     let updated: Vec<&str> = named.iter().filter(|(_, is_named)| *is_named).map(|(name, _)| *name).collect();
     let before = load_link_for_repository(state, &system_id, repository_id)?;
     let saved = storage::add_link(state, &link, &updated)?;
-    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    let system = load_system(state, &system_id)?.ok_or(ApiError::NO_SYSTEM)?;
     republish_link_after_change(state, &system, before.as_ref(), &saved);
     Ok(saved)
 }
@@ -125,6 +125,6 @@ pub(super) async fn remove(
     if storage::delete_repository_link(state, &system_id, repository_id)? {
         Ok(())
     } else {
-        Err(ApiError::NotFound)
+        Err(ApiError::NO_REPOSITORY_LINK)
     }
 }

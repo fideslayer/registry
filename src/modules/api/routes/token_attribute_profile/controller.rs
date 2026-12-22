@@ -68,11 +68,11 @@ async fn proxy_token_profile(
         None => request.send().await?,
     };
     match response.status() {
-        StatusCode::UNAUTHORIZED => Err(ApiError::Unauthorized),
+        StatusCode::UNAUTHORIZED => Err(crate::modules::api::service::refused_credential(&state.client, &state.settings.user_management.auth_service_url, &state.settings.user_management.auth_service_api_key).await),
         StatusCode::FORBIDDEN => Err(ApiError::Forbidden),
-        StatusCode::NOT_FOUND => Err(ApiError::NotFound),
+        StatusCode::NOT_FOUND => Err(ApiError::NO_TOKEN_PROFILE),
         StatusCode::CONFLICT | StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => {
-            Err(ApiError::BadRequest(response.text().await?))
+            Err(ApiError::BadRequest(crate::modules::api::service::upstream_message(response).await?))
         }
         _ => Ok(Json(response.error_for_status()?.json().await?)),
     }

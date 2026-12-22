@@ -61,6 +61,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(health::router())
         .merge(mcp::router())
         .merge(openapi::router())
+        .layer(axum::middleware::map_response(
+            crate::modules::api::service::error_body,
+        ))
         .layer(cors)
         .layer(crate::telemetry::trace_layer())
         .with_state(state)

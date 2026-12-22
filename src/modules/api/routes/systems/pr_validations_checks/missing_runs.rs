@@ -80,8 +80,8 @@ pub(crate) async fn start_missing_runs(
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
     let repository_id = query.repository_id.as_deref();
     let (link, validation) =
-        linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NotFound)?;
-    let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
+        linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NO_REPOSITORY_LINK)?;
+    let pull_request = validation.pull_request.ok_or(ApiError::NO_PULL_REQUEST)?;
     let mut started = Vec::new();
     for row in validation.coverage {
         let (Some(flow_id), CoverageStatus::NotChecked, None) =

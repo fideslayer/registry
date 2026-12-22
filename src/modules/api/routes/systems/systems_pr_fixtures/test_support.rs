@@ -1,6 +1,8 @@
 use super::pr_validations_auth_mock::auth_routes;
 #[path = "user_auth_mock.rs"]
 mod user_auth_mock;
+#[path = "verdict_contract.rs"]
+mod verdict_contract;
 use super::*;
 use reqwest::StatusCode;
 use serde_json::Value;
@@ -25,10 +27,8 @@ pub(super) async fn get(
         .await
         .unwrap();
     let status = response.status();
-    (
-        status,
-        response.json::<Value>().await.unwrap_or(Value::Null),
-    )
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
+    (status, verdict_contract::strip(body))
 }
 
 /// Starts Auth Service and Registry on loopback and seeds two Systems in one workspace.

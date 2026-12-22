@@ -10,7 +10,7 @@ use super::runs_lifecycle_service::evidence_rule::{refusal, rule_covering};
 
 /// Stop a run locally without calling the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
-    let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NO_RUN))?;
     stored.run.status = RunStatus::Stopped;
     stored.run.finished_at.get_or_insert_with(now_iso);
     state.with_db(|db| save_run(db, &stored))?;
@@ -27,7 +27,7 @@ pub(crate) fn review_run_state(
     crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
         state, run_id, decision, ReviewerKind::Agent,
     )?;
-    let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NO_RUN))?;
     stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);
     state.with_db(|db| save_run(db, &stored))?;
@@ -58,7 +58,7 @@ fn submit_locked(
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
     db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
-    let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+    let mut stored = load_run(db, run_id)?.ok_or(ApiError::NO_RUN)?;
     let required = load_requirements(db, &stored.run.flow_id)?;
     check_requirements(&request.steps, &required)?;
     let passed = request.steps.iter().any(|step| step.status == StepStatus::Passed);
@@ -81,7 +81,7 @@ pub(crate) fn update_run_locked(
     db.batch_execute("BEGIN")?;
     let outcome = (|| {
         db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
-        let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+        let mut stored = load_run(db, run_id)?.ok_or(ApiError::NO_RUN)?;
         apply_update(&mut stored.run, request);
         save_run(db, &stored)?;
         Ok(stored.run)

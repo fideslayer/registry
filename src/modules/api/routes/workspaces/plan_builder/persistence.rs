@@ -47,7 +47,7 @@ pub(crate) fn load_plan(
     plan_id: &str,
     workspace_id: &str,
 ) -> Result<StoredWorkspaceImportPlan, ApiError> {
-    let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NotFound)?;
+    let plan_id = uuid::Uuid::parse_str(plan_id).map_err(|_parse_error| ApiError::NO_PLAN)?;
     state.with_db(move |db| {
         let row = crate::modules::api::query::query_optional(
             db,
@@ -69,7 +69,7 @@ pub(crate) fn load_plan(
                 ))
             },
         )?
-        .ok_or(ApiError::NotFound)?;
+        .ok_or(ApiError::NO_PLAN)?;
         Ok(StoredWorkspaceImportPlan {
             document: serde_json::from_str(&row.0)?,
             fingerprint: row.1,

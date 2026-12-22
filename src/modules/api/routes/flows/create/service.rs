@@ -29,7 +29,7 @@ pub(crate) async fn create_flow(
     let flow = flow_for_create_request(request, system_id, Uuid::new_v4().to_string(), now_iso())?;
     validate_report_ids(
         &flow.report_ids,
-        flow.system_id.as_deref().ok_or(ApiError::NotFound)?,
+        flow.system_id.as_deref().ok_or(ApiError::NO_SYSTEM)?,
         &reports,
     )?;
 

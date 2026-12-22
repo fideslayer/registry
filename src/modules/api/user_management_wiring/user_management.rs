@@ -35,12 +35,13 @@ pub(crate) fn bearer_token(headers: &HeaderMap) -> Result<&str, ApiError> {
         .get(header::AUTHORIZATION)
         .and_then(|header_value| header_value.to_str().ok())
         .map(str::trim)
-        .ok_or(ApiError::Unauthorized)?;
+        .filter(|header_value| *header_value != "Bearer")
+        .ok_or(ApiError::CredentialMissing)?;
     value
         .strip_prefix("Bearer ")
         .map(str::trim)
         .filter(|token| !token.is_empty())
-        .ok_or(ApiError::Unauthorized)
+        .ok_or(ApiError::CredentialScheme)
 }
 
 /// Delegates bearer-token validation to Auth Service and returns its trusted principal.
@@ -68,7 +69,7 @@ pub(crate) async fn authenticated_principal(
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        return Err(super::refused_credential(client, &settings.auth_service_url, &settings.auth_service_api_key).await);
     }
     response
         .error_for_status()?

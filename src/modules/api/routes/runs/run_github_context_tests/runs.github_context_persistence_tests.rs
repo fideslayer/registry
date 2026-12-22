@@ -116,5 +116,5 @@ async fn a_run_with_an_environment_of_another_system_is_not_stored() {
         ..flow
     };
     let missing = create_stored_run_for_flow(&state, &deleted, create(SYSTEM_ID)).await;
-    assert!(matches!(missing, Err(ApiError::NotFound)));
+    assert!(matches!(missing, Err(ApiError::NotFound(_))));
 }

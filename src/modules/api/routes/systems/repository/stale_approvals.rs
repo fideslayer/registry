@@ -9,7 +9,7 @@ use crate::modules::api::{
 };
 
 /// Returns the ids of the Systems that keep a PR approval after a new commit.
-#[tracing::instrument(err, skip(state))]
+#[tracing::instrument(skip(state))]
 pub(crate) fn system_ids_keeping_approvals(state: &AppState) -> Result<HashSet<String>, ApiError> {
     let select = Query::select()
         .expr(system_id_as_text())
@@ -24,7 +24,7 @@ pub(crate) fn system_ids_keeping_approvals(state: &AppState) -> Result<HashSet<S
 }
 
 /// Sets whether a new commit dismisses the PR approval of one System.
-#[tracing::instrument(err, skip(state))]
+#[tracing::instrument(skip(state))]
 pub(crate) fn set_dismiss_stale_approvals(
     state: &AppState,
     system_id: &str,
@@ -42,7 +42,7 @@ pub(crate) fn set_dismiss_stale_approvals(
                 .to_owned(),
         )?;
         if updated == 0 {
-            return Err(ApiError::NotFound);
+            return Err(ApiError::NO_SYSTEM);
         }
         Ok(())
     })

@@ -26,7 +26,7 @@ async fn system_members_api_requires_owner_for_member_management() {
     )
     .await
     .expect_err("missing principal denied");
-    assert!(matches!(unauthorized, ApiError::Unauthorized));
+    assert!(matches!(unauthorized, ApiError::CredentialMissing));
 
     let owner_headers = auth_test_support::auth_headers("owner-token");
     let owner = upsert_system_member(

@@ -14,8 +14,8 @@ pub(super) async fn load_authorized_run(
     run_id: &str,
     action: SystemAction,
 ) -> Result<StoredRun, ApiError> {
-    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
+    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NO_RUN))?;
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NO_RUN))?;
     require_system_action(state, headers, required_flow_system_id(&flow)?, action).await?;
     Ok(stored)
 }
@@ -27,8 +27,8 @@ pub(super) async fn load_authorized_run_with_origin(
     run_id: &str,
     action: SystemAction,
 ) -> Result<(StoredRun, WriteOrigin, String), ApiError> {
-    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
-    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NotFound))?;
+    let stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NO_RUN))?;
+    let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id)?.ok_or(ApiError::NO_RUN))?;
     let (origin, subject) =
         require_system_action_origin(state, headers, required_flow_system_id(&flow)?, action).await?;
     Ok((stored, origin, subject))

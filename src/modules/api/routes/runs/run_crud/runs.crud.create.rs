@@ -12,7 +12,7 @@ pub(crate) async fn create_run(
     headers: &HeaderMap,
     request: CreateRunRequest,
 ) -> Result<(Run, WriteOrigin), ApiError> {
-    let flow = state.with_db(|db| load_flow(db, &request.flow_id)?.ok_or(ApiError::NotFound))?;
+    let flow = state.with_db(|db| load_flow(db, &request.flow_id)?.ok_or(ApiError::NO_FLOW))?;
     let system_id = required_flow_system_id(&flow)?;
     let (origin, subject) =
         require_system_action_origin(state, headers, system_id, SystemAction::TriggerRun).await?;

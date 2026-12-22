@@ -60,7 +60,7 @@ pub(crate) async fn update_system(
         scope,
         request.pr_gate_enforcement,
     )?
-    .ok_or(ApiError::NotFound)?;
+    .ok_or(ApiError::NO_SYSTEM)?;
     if let Some(before) = before {
         pr_republish::republish_after_change(state, &system_id, &before, &updated);
     }
