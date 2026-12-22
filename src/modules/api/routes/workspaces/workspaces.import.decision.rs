@@ -8,10 +8,10 @@ use axum::{
     Json,
 };
 
-#[path = "workspaces.import.decision.approval.rs"]
+#[path = "import_decision/approval.rs"]
 /// Applies approved workspace-import plans.
 mod approval;
-#[path = "workspaces.import.decision.contracts.rs"]
+#[path = "import_decision/contracts.rs"]
 /// Defines request and response contracts for import-plan decisions.
 mod contracts;
 
