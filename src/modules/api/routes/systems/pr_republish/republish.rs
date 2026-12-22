@@ -37,23 +37,27 @@ pub(crate) fn republish_after_change(
     in_background(async move { pulls::republish(&state, &system_id, app).await });
 }
 
-/// True when two versions of one link give its repository different gate values.
+/// True when two versions of one link give its repository different gate values. A new link counts,
+/// because the open pull requests can have a check of the System that had the link before.
 pub(crate) fn link_gate_changed(
     system: &System,
-    before: &SystemGithubRepository,
+    before: Option<&SystemGithubRepository>,
     after: &SystemGithubRepository,
 ) -> bool {
-    gate_changed(
-        &before.effective_system(system.clone()),
-        &after.effective_system(system.clone()),
-    )
+    before.is_none_or(|link| {
+        gate_changed(
+            &link.effective_system(system.clone()),
+            &after.effective_system(system.clone()),
+        )
+    })
 }
 
-/// Starts the republish of one repository when the gate values of its link changed.
+/// Starts the republish of one repository when its link is new or gives other gate values. While
+/// another System links the same repository, the publisher posts no check, as for a webhook.
 pub(crate) fn republish_link_after_change(
     state: &Arc<AppState>,
     system: &System,
-    before: &SystemGithubRepository,
+    before: Option<&SystemGithubRepository>,
     after: &SystemGithubRepository,
 ) {
     if !link_gate_changed(system, before, after) {
