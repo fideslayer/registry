@@ -13,22 +13,22 @@ mod evidence_artifacts;
 #[path = "routes/evidence/evidence.artifact.contracts.rs"]
 /// Provides durable evidence-artifact contracts.
 mod evidence_artifact_contracts;
-#[path = "routes/evidence/evidence.langsmith.rs"]
+#[path = "routes/evidence/langsmith/langsmith.rs"]
 /// Provides evidence `LangSmith` integration behavior.
 mod evidence_langsmith;
-#[path = "routes/evidence/evidence.progress.rs"]
+#[path = "routes/evidence/progress/progress.rs"]
 /// Provides Run-progress behavior.
 mod evidence_progress;
-#[path = "routes/evidence/evidence.progress.item.rs"]
+#[path = "routes/evidence/progress/item.rs"]
 /// Builds completed and pending Run-progress items.
 mod evidence_progress_item;
-#[path = "routes/evidence/evidence.progress.presentation.rs"]
+#[path = "routes/evidence/progress/presentation.rs"]
 /// Provides Run-progress presentation behavior.
 mod evidence_progress_presentation;
-#[path = "routes/evidence/evidence.progress.proofs.rs"]
+#[path = "routes/evidence/progress/proofs.rs"]
 /// Provides Run-progress proof derivation behavior.
 mod evidence_progress_proofs;
-#[path = "routes/evidence/evidence.progress.states.rs"]
+#[path = "routes/evidence/progress/states.rs"]
 /// Provides Run-progress completion-state projection behavior.
 mod evidence_progress_states;
 #[path = "routes/evidence/evidence.report.rs"]
