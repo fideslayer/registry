@@ -2,13 +2,13 @@ use super::*;
 use axum::{extract::Path, Json};
 use std::sync::Arc;
 
-#[path = "workspace_export_authorization_server.rs"]
+#[path = "authorization_server.rs"]
 mod authorization_server;
-#[path = "workspace_export_response_contract.rs"]
+#[path = "response_contract.rs"]
 mod response_contract;
 
-include!("api_workspace_export_test_support.rs");
-include!("api_workspace_export_assertions_tests.rs");
+include!("test_support.rs");
+include!("assertions.rs");
 #[tokio::test(flavor = "multi_thread")]
 async fn workspace_export_authorizes_workspace_and_nests_owned_flows_and_environments() {
     let (auth_address, auth_server) =

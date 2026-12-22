@@ -1,5 +1,5 @@
 use super::*;
-include!("../api_workspace_export_test_support.rs");
+include!("../workspace_export/test_support.rs");
 
 async fn server(router: Router) -> (String, tokio::task::JoinHandle<()>) {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("listener");
