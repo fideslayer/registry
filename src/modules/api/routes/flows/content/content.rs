@@ -9,10 +9,10 @@ use super::{
 use crate::modules::api::service::{ApiError, Flow};
 
 #[cfg(test)]
-#[path = "flows.content_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
 
-#[path = "flows.content_types.rs"]
+#[path = "types.rs"]
 mod types;
 pub(crate) use types::{FlowContentInput, FlowIdentity, RequiredFlowContent};
 
