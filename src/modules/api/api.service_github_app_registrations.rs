@@ -10,10 +10,10 @@ pub(crate) mod github_app_check_key;
 #[path = "routes/routes.github_app_check_lock.rs"]
 /// Serializes check posts per repository id and head sha.
 pub(crate) mod github_app_check_lock;
-#[path = "routes/routes.github_app_check_span.rs"]
+#[path = "routes/check_span/span.rs"]
 /// Creates and records the span of a Run check publish.
 pub(crate) mod github_app_check_span;
-#[path = "routes/routes.github_app_check_text.rs"]
+#[path = "routes/check_text/text.rs"]
 /// Words the check output for people and for agents.
 pub(crate) mod github_app_check_text;
 #[path = "routes/routes.github_app_checks.rs"]
