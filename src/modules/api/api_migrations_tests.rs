@@ -14,7 +14,7 @@ mod migration_flow_instructions;
 mod migration_legacy_initial_schema;
 #[path = "migration_schema/system_delete.rs"]
 mod migration_system_delete;
-include!("system_name_uniqueness_tests.rs");
+include!("system_data/name_uniqueness.rs");
 #[path = "system_uuid_migration_tests.rs"]
 /// Verifies conversion of legacy System references to native UUIDs.
 mod system_uuid_migration;

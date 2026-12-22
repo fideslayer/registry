@@ -58,5 +58,5 @@ mod migrations_tests;
 mod service_tests;
 
 #[cfg(test)]
-#[path = "api_system_relations_tests.rs"]
+#[path = "system_data/relations.rs"]
 mod system_relations_tests;
