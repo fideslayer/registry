@@ -56,7 +56,7 @@ pub(crate) mod mcp_route;
 #[path = "routes/mcp/mcp.service.rs"]
 /// Provides internal `mcp_service` behavior.
 pub(crate) mod mcp_service;
-#[path = "routes/mcp/mcp.tool_catalog.rs"]
+#[path = "routes/mcp/tool/catalog.rs"]
 /// Defines MCP tool availability by authorization category.
 pub(crate) mod mcp_tool_catalog;
 #[path = "routes/mcp/mcp.tool_contracts.rs"]

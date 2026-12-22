@@ -4,7 +4,7 @@ mod request;
 #[path = "mcp.response.rs"]
 /// Defines outgoing MCP JSON-RPC response and error contracts.
 mod response;
-#[path = "mcp.tool.rs"]
+#[path = "tool/tool.rs"]
 /// Defines product-facing MCP tool descriptors.
 mod tool;
 
