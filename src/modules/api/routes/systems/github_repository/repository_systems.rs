@@ -72,6 +72,6 @@ async fn list(
             });
         }
     }
-    systems.sort_by(|a, b| a.system_id.cmp(&b.system_id));
+    systems.sort_by(|left, right| left.system_id.cmp(&right.system_id));
     Ok(RepositorySystems { systems })
 }
