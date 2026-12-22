@@ -3,16 +3,16 @@ use super::{
     EvidenceArtifactStatus, EvidenceArtifactSummary, StoredRun, Value,
 };
 
-#[path = "evidence.artifact_references.rs"]
+#[path = "references.rs"]
 /// Builds durable artifact references from stored run evidence.
 mod artifact_references;
-#[path = "evidence.artifact_virtual.rs"]
+#[path = "virtual.rs"]
 /// Builds references for virtual and conditionally missing evidence artifacts.
 mod artifact_virtual;
-#[path = "evidence.artifact_classification.rs"]
+#[path = "classification.rs"]
 /// Classifies artifact evidence requirements and review purpose.
 mod artifact_classification;
-#[path = "evidence.artifact_status.rs"]
+#[path = "status.rs"]
 /// Evaluates evidence artifact readiness for a run.
 mod artifact_status;
 
