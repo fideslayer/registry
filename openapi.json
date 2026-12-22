@@ -95,6 +95,47 @@
         ]
       }
     },
+    "/api/v1/client-telemetry": {
+      "post": {
+        "tags": [
+          "client_telemetry"
+        ],
+        "summary": "Relays a bounded batch of browser spans of an authenticated user.",
+        "operationId": "ingest_client_telemetry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetryBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Batch accepted"
+          },
+          "400": {
+            "description": "Invalid batch or cookie-bearing request"
+          },
+          "401": {
+            "description": "Bearer authentication failed"
+          },
+          "413": {
+            "description": "Batch body exceeds 16 KiB"
+          },
+          "429": {
+            "description": "Rate limit reached"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/v1/flows": {
       "get": {
         "tags": [
@@ -4072,6 +4113,66 @@
           "unknown"
         ]
       },
+      "ClientSpan": {
+        "type": "object",
+        "description": "One finished browser span.",
+        "required": [
+          "traceId",
+          "spanId",
+          "name",
+          "startTimeUnixMs",
+          "durationMs"
+        ],
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SpanAttributes",
+            "description": "Fixed attributes."
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Duration, at most 3600000.",
+            "minimum": 0
+          },
+          "error": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SpanError",
+                "description": "Present on a failed span."
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "A span name from the fixed list."
+          },
+          "parentSpanId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parent span id inside the same trace."
+          },
+          "spanId": {
+            "type": "string",
+            "description": "Span id: 16 hex characters, not zero."
+          },
+          "startTimeUnixMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Start time; a value more than 1 hour old or 5 minutes ahead becomes the receive time.",
+            "minimum": 0
+          },
+          "traceId": {
+            "type": "string",
+            "description": "Browser trace id: 32 hex characters, not zero."
+          }
+        },
+        "additionalProperties": false
+      },
       "ComparisonEvidenceLink": {
         "type": "object",
         "description": "Evidence link used by the comparison panel.",
@@ -6830,6 +6931,124 @@
           }
         }
       },
+      "SpanAttributes": {
+        "type": "object",
+        "description": "The only attributes a browser span may carry.",
+        "properties": {
+          "content_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Content count.",
+            "minimum": 0
+          },
+          "duration_ms": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Client-measured duration.",
+            "minimum": 0
+          },
+          "expected_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Expected count.",
+            "minimum": 0
+          },
+          "http.request.method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE` or `OPTIONS`."
+          },
+          "http.response.status_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "100 to 599.",
+            "minimum": 0
+          },
+          "http.route": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A web page template or a Registry API path template."
+          },
+          "message_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Message count.",
+            "minimum": 0
+          },
+          "previousThreadId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Earlier agent thread id."
+          },
+          "previous_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Previous count.",
+            "minimum": 0
+          },
+          "runId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Agent run id."
+          },
+          "threadId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Agent thread id."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SpanError": {
+        "type": "object",
+        "description": "Fixed classification of a failure; no message or stack is accepted.",
+        "required": [
+          "code",
+          "type"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "`unhandled_exception`, `unhandled_rejection`, `render_error`, `http_error`,\n`network_error`, `timeout`, `aborted`, `agent_runtime_load_failed`,\n`agent_run_failed`, `auth_token_failed` or `unknown`."
+          },
+          "type": {
+            "type": "string",
+            "description": "`Error`, `TypeError`, `RangeError`, `ReferenceError`, `SyntaxError`, `URIError`,\n`EvalError`, `AggregateError`, `AbortError`, `TimeoutError`, `NetworkError`,\n`ChunkLoadError` or `Unknown`."
+          }
+        },
+        "additionalProperties": false
+      },
       "StartRunSuiteRequest": {
         "type": "object",
         "description": "Request body for the unified manual run trigger endpoint.",
@@ -7219,6 +7438,23 @@
           "type": "string"
         },
         "description": "Validated, deduplicated collection of user-assigned labels for finding and grouping resources.\n\nConstruction trims whitespace, drops blank entries, rejects at most 20 raw entries and\ntags longer than 64 Unicode scalars, and deduplicates case-insensitively while retaining\nthe first display spelling and input order."
+      },
+      "TelemetryBatch": {
+        "type": "object",
+        "description": "One batch of browser spans. Unknown fields are refused everywhere.",
+        "required": [
+          "spans"
+        ],
+        "properties": {
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSpan"
+            },
+            "description": "1 to 32 spans."
+          }
+        },
+        "additionalProperties": false
       },
       "TokenPurpose": {
         "type": "string",

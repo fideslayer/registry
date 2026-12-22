@@ -1,6 +1,7 @@
 use crate::modules::api::routes::openapi::openapi_document;
 
 const REQUIRED_BODY_OPERATIONS: &[(&str, &str)] = &[
+    ("POST", "/api/v1/client-telemetry"),
     ("POST", "/api/v1/flows"),
     ("POST", "/api/v1/reports"),
     ("POST", "/api/v1/runs"),
