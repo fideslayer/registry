@@ -19,7 +19,7 @@ mod flows_list_controller;
 #[path = "routes/flows/list/service.rs"]
 /// Provides Flow-list service behavior.
 mod flows_list_service;
-#[path = "routes/flows/mermaid_flowchart.rs"]
+#[path = "routes/flows/mermaid/flowchart.rs"]
 /// Provides the shared Mermaid authoring schema.
 pub(crate) mod mermaid_flowchart;
 #[path = "routes/reports/reports.validation.rs"]
