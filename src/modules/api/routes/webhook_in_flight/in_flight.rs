@@ -62,5 +62,5 @@ fn acquire_from(
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_webhook_in_flight_tests.rs"]
+#[path = "in_flight_tests.rs"]
 mod tests;

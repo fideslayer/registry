@@ -49,5 +49,5 @@ pub(crate) fn fallback_target(value: serde_json::Value) -> Result<Delivery, Stri
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_webhook_fallback_tests.rs"]
+#[path = "fallback_tests.rs"]
 mod tests;
