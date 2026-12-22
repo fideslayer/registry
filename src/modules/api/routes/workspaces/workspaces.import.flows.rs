@@ -1,21 +1,21 @@
 #[cfg(test)]
-#[path = "workspaces.import.flows_tests.rs"]
+#[path = "import_flows/tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "workspaces.import.flows_parity_tests.rs"]
+#[path = "import_flows/parity.rs"]
 mod parity_tests;
 
 #[cfg(test)]
-#[path = "workspaces.import.flows_rejection_parity_tests.rs"]
+#[path = "import_flows/rejection_parity.rs"]
 mod rejection_parity_tests;
 
 #[cfg(test)]
-#[path = "workspaces.import.flows_blank_instructions_parity_tests.rs"]
+#[path = "import_flows/blank_instructions_parity.rs"]
 mod blank_instructions_parity_tests;
 
 #[cfg(test)]
-#[path = "workspaces.import.flows_export_roundtrip_tests.rs"]
+#[path = "import_flows/export_roundtrip.rs"]
 mod export_roundtrip_tests;
 
 use super::super::super::export::WorkspaceExportFlow;
