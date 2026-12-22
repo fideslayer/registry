@@ -23,7 +23,7 @@ mod evidence_tests;
 mod gateway_signed_rest_auth_tests;
 #[path = "api_mcp_tests.rs"]
 mod mcp_tests;
-#[path = "api_parallel_tests.rs"]
+#[path = "parallel_tests/tests.rs"]
 mod parallel_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
