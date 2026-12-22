@@ -13,7 +13,7 @@ mod systems;
 #[path = "workspaces.import.resources.rs"]
 /// Persists imported Flow and Environment records.
 mod resources;
-#[path = "workspaces.import.environments.rs"]
+#[path = "import_environment/environments.rs"]
 /// Reconciles imported Environment records.
 mod environments;
 #[path = "workspaces.import.flows.rs"]
@@ -22,7 +22,7 @@ mod flows;
 #[path = "workspaces.import.system.rs"]
 /// Materializes imported System records.
 mod system;
-#[path = "workspaces.import.environment.rs"]
+#[path = "import_environment/environment.rs"]
 /// Materializes imported Environment records.
 mod environment;
 
