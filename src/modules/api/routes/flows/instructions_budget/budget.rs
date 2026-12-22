@@ -7,11 +7,11 @@ use tokio::{sync::Semaphore, time::timeout};
 use crate::modules::api::service::ApiError;
 
 /// Document building and trusted-result parsing.
-#[path = "instructions_budget_document.rs"]
+#[path = "document.rs"]
 mod document;
 
 /// Isolated Chromium run that reads the visible row count back.
-#[path = "instructions_budget_render.rs"]
+#[path = "render.rs"]
 mod render;
 use render::render_rows;
 
@@ -70,5 +70,5 @@ fn unavailable() -> ApiError {
 }
 
 #[cfg(test)]
-#[path = "instructions_budget_tests.rs"]
+#[path = "tests.rs"]
 mod tests;

@@ -3,7 +3,7 @@
 use crate::modules::api::service::ApiError;
 
 /// Embedded reference-font styles.
-#[path = "instructions_budget_fonts.rs"]
+#[path = "fonts.rs"]
 mod fonts;
 
 /// Produces a text-only document matching the web source preview layout.
