@@ -72,5 +72,5 @@ pub(crate) fn green_not_applicable_body(head_sha: &str, reason: &str, link: Opti
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_check_text_tests.rs"]
+#[path = "text_tests.rs"]
 mod tests;

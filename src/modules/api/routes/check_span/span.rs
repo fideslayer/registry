@@ -82,9 +82,9 @@ pub(crate) fn record_failure(span: &Span, kind: FailureKind, error: &str) {
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_check_span_tests.rs"]
+#[path = "span_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "routes.github_app_check_span_log_tests.rs"]
+#[path = "span_log_tests.rs"]
 mod log_tests;
