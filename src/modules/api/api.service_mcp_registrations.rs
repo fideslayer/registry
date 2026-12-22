@@ -29,7 +29,7 @@ pub(crate) mod mcp_precondition;
 #[path = "routes/mcp/dispatch/dispatch.rs"]
 /// Routes MCP JSON-RPC methods and tool calls.
 pub(crate) mod mcp_request_dispatch;
-#[path = "routes/mcp/flow_catalog_hash.rs"]
+#[path = "routes/mcp/flow_discovery/hash.rs"]
 /// Provides Flow catalog hashing for stateless MCP capabilities.
 pub(crate) mod mcp_precondition_hash;
 #[path = "routes/mcp/read/tools.rs"]
@@ -65,9 +65,9 @@ mod mcp_tool_contracts;
 #[path = "routes/mcp/tools/submit_result.rs"]
 /// Handles the `submit_run_result` MCP tool.
 pub(crate) mod mcp_submit_result;
-#[path = "routes/mcp/mcp.tools.rs"]
+#[path = "routes/mcp/tools/tools.rs"]
 /// Provides internal `mcp_tools_impl` behavior.
 pub(crate) mod mcp_tools_impl;
-#[path = "routes/mcp/mcp.types.rs"]
+#[path = "routes/mcp/dispatch/types.rs"]
 /// Provides internal `mcp_types` behavior.
 pub(crate) mod mcp_types;
