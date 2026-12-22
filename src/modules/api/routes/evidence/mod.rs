@@ -2,11 +2,11 @@
 /// Module containing evidence controller behavior for the product API server.
 pub mod controller;
 
-#[path = "evidence.report.rs"]
+#[path = "report/report.rs"]
 /// Module containing evidence artifact report helpers for the product API server.
 pub mod report;
 
-#[path = "evidence.report_text.rs"]
+#[path = "report_text/report_text.rs"]
 /// Module containing evidence report text helpers for the product API server.
 pub mod report_text;
 
