@@ -53,7 +53,7 @@ mod runs_tests;
 mod runs_visibility_tests;
 #[path = "scoped_registry_token/scoped_token_list_tests.rs"]
 mod scoped_token_list_tests;
-#[path = "api_settings_tests.rs"]
+#[path = "settings_tests/tests.rs"]
 mod settings_tests;
 #[path = "system_delete/access_tests.rs"]
 mod system_delete_access_tests;
