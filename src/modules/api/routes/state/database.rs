@@ -6,7 +6,7 @@ use postgres::Client;
 use crate::modules::api::service::ApiError;
 
 /// Opens new `PostgreSQL` connections.
-#[path = "routes.state.database_connect.rs"]
+#[path = "database_connect.rs"]
 mod database_connect;
 pub(crate) use database_connect::connect;
 

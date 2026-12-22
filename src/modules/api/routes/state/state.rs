@@ -9,10 +9,10 @@ use crate::modules::api::{
 };
 
 /// Locks the database connection for synchronous setup and test code.
-#[path = "routes.state.lock.rs"]
+#[path = "lock.rs"]
 mod lock;
 /// Sets the GitHub App webhook secret on application state.
-#[path = "routes.state.webhook.rs"]
+#[path = "webhook.rs"]
 mod webhook;
 
 /// App state data used by the product API server.
