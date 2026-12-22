@@ -54,15 +54,21 @@ pub(super) async fn user_lookup(
         let repository = String::new();
         return Ok(Lookup::NotLinked { repository });
     }
-    let (mut found, mut unknown) = (Vec::new(), Vec::new());
+    let (mut found, mut unknown, mut off) = (Vec::new(), Vec::new(), 0);
     for link in &links {
         let (name, id) = (&link.repository, &link.repository_id);
         match commit_verdict(state, system_id, name, id, sha, None, None)? {
-            // Enforcement is a value of the System, so each linked repository has this answer.
-            Lookup::EnforcementOff => return Ok(Lookup::EnforcementOff),
+            // This answer does not prove that the repository has the commit.
+            Lookup::EnforcementOff => {
+                off += 1;
+                unknown.push(link);
+            }
             Lookup::NoRun => unknown.push(link),
             verdict => found.push(verdict),
         }
+    }
+    if off == links.len() {
+        return Ok(Lookup::EnforcementOff);
     }
     // A repository without a record can still have an open pull request with this head. Without a
     // proven pull request no "not applicable" record matches, so GitHub is asked.

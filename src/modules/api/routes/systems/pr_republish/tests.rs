@@ -16,6 +16,8 @@ use crate::modules::api::service_tests::pr_validations_test_support::{fixture, l
 
 #[path = "publish_tests.rs"]
 mod publish_tests;
+#[path = "../pr_validations_verdict/repository_gate_tests.rs"]
+mod repository_gate_tests;
 #[path = "../pr_validations_verdict/several_repositories_tests.rs"]
 mod several_repositories_tests;
 
@@ -26,6 +28,8 @@ fn linked(repository: &str) -> SystemGithubRepository {
         system_id: SYSTEM_ID.to_string(),
         repository_id: "42".to_string(),
         repository: repository.to_string(),
+        pr_gate_enforcement: None,
+        approval_scope: None,
     }
 }
 

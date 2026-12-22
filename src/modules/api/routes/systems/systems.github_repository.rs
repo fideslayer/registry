@@ -1,6 +1,9 @@
 //! Links a Registry System to its GitHub repositories. Customers never paste a token here.
 
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{
+    systems_route::{ApprovalScope, System},
+    ApiError,
+};
 
 #[path = "github_repository/collection_controller.rs"]
 /// HTTP handlers for the GitHub repositories of a System.
@@ -35,6 +38,21 @@ pub(crate) struct SystemGithubRepository {
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
+    /// PR gate enforcement of this repository. `null` uses the value of the System.
+    pub(crate) pr_gate_enforcement: Option<bool>,
+    /// Approval scope of this repository. `null` uses the value of the System.
+    pub(crate) approval_scope: Option<ApprovalScope>,
+}
+
+impl SystemGithubRepository {
+    /// Gives the System with the gate values that count for this repository.
+    pub(crate) fn effective_system(&self, mut system: System) -> System {
+        system.pr_gate_enforcement = self
+            .pr_gate_enforcement
+            .unwrap_or(system.pr_gate_enforcement);
+        system.approval_scope = self.approval_scope.unwrap_or(system.approval_scope);
+        system
+    }
 }
 
 /// Maps a link row whose System identifier is already text.
@@ -43,6 +61,10 @@ fn link_from_row(row: &postgres::Row) -> Result<SystemGithubRepository, postgres
         system_id: row.try_get(0)?,
         repository_id: row.try_get(1)?,
         repository: row.try_get(2)?,
+        pr_gate_enforcement: row.try_get(3)?,
+        approval_scope: row
+            .try_get::<_, Option<bool>>(4)?
+            .map(ApprovalScope::from_dismisses_stale_approvals),
     })
 }
 

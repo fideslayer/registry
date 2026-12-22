@@ -7113,6 +7113,24 @@
           "repository"
         ],
         "properties": {
+          "approval_scope": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ApprovalScope",
+                "description": "Approval scope of this repository. `null` uses the value of the System."
+              }
+            ]
+          },
+          "pr_gate_enforcement": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "PR gate enforcement of this repository. `null` uses the value of the System."
+          },
           "repository": {
             "type": "string",
             "description": "GitHub full repository name in `owner/name` form."
