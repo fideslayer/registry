@@ -8,7 +8,7 @@ use tracing::info_span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::{ApiError, SERVER_ERROR_MESSAGE};
+use super::{ApiError, SERVER_ERROR_MESSAGE, TOKEN_CHECK_MESSAGE};
 
 /// Returns the status and the JSON body of an API error response.
 pub(super) fn error_body(error: ApiError) -> (u16, Value) {
@@ -56,6 +56,29 @@ fn every_error_body_carries_a_trace_code() {
         assert_eq!(trace_id.len(), 32, "{trace_id}");
         assert!(trace_id.chars().all(|digit| digit.is_ascii_hexdigit()), "{trace_id}");
     }
+}
+
+#[test]
+fn refusals_say_what_was_refused_and_what_to_do_next() {
+    let cases = [
+        (ApiError::Unauthorized, 401, "Sign in again"),
+        (ApiError::Forbidden, 403, "Ask a workspace owner"),
+        (ApiError::NotFound, 404, "Check the id"),
+    ];
+    for (error, status, next_step) in cases {
+        let (code, body) = error_body(error);
+        assert_eq!(code, status);
+        let text = body["error"].as_str().expect("text");
+        assert!(text.contains(next_step), "{text}");
+    }
+}
+
+#[test]
+fn a_token_check_failure_answers_503_with_the_token_message() {
+    let (status, body) = error_body(ApiError::TokenCheck);
+    assert_eq!(status, 503);
+    assert_eq!(body["error"], TOKEN_CHECK_MESSAGE);
+    assert!(body["error"].as_str().expect("text").contains("could not check the token"));
 }
 
 #[test]
