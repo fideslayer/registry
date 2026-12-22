@@ -31,10 +31,10 @@ mod evidence_progress_proofs;
 #[path = "routes/evidence/progress/states.rs"]
 /// Provides Run-progress completion-state projection behavior.
 mod evidence_progress_states;
-#[path = "routes/evidence/evidence.report.rs"]
+#[path = "routes/evidence/report/report.rs"]
 /// Provides evidence report behavior.
 mod evidence_report;
-#[path = "routes/evidence/evidence.report_text.rs"]
+#[path = "routes/evidence/report_text/report_text.rs"]
 /// Provides evidence report text behavior.
 mod evidence_report_text;
 #[path = "routes/evidence/evidence.controller.rs"]

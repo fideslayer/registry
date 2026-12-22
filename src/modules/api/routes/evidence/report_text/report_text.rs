@@ -1,11 +1,11 @@
 /// Report text composition.
-#[path = "evidence.report_text.composition.rs"]
+#[path = "composition.rs"]
 mod composition;
 /// Runtime failure text rendering.
-#[path = "evidence.report_text.failure.rs"]
+#[path = "failure.rs"]
 mod failure;
 /// Container snapshot text rendering.
-#[path = "evidence.report_text.snapshot.rs"]
+#[path = "snapshot.rs"]
 mod snapshot;
 
 pub(crate) use composition::describe_report;

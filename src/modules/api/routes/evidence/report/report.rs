@@ -1,13 +1,13 @@
 use super::{ArtifactRequirementLevel, EvidenceArtifactStatus, EvidenceArtifactSummary, Value};
 
 /// Artifact snapshot extraction for evidence reports.
-#[path = "evidence.report.snapshot.rs"]
+#[path = "snapshot.rs"]
 mod snapshot;
 /// Individual artifact-summary projection for evidence reports.
-#[path = "evidence.report.item.rs"]
+#[path = "item.rs"]
 mod item;
 /// Standard artifact-summary projection for evidence reports.
-#[path = "evidence.report.summary.rs"]
+#[path = "summary.rs"]
 mod summary;
 
 pub(crate) use snapshot::extract_artifacts;
