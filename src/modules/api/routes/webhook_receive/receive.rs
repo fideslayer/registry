@@ -75,5 +75,5 @@ fn answer(
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_webhook_receive_tests.rs"]
+#[path = "receive_tests.rs"]
 mod tests;
