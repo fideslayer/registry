@@ -7,10 +7,10 @@ mod contracts;
 #[path = "workspaces.import.plan.document_conflicts.rs"]
 /// Rejects ambiguous document identities.
 mod document_conflicts;
-#[path = "workspaces.import.plan.environment_projection.rs"]
+#[path = "plan_projections/environment.rs"]
 /// Projects imported Environments into import-plan actions and blockers.
 mod environment_projection;
-#[path = "workspaces.import.plan.flow_projection.rs"]
+#[path = "plan_projections/flow.rs"]
 /// Projects destination Flow identities and portable content.
 mod flow_projection;
 #[path = "workspaces.import.plan.identity.rs"]
@@ -22,7 +22,7 @@ mod persistence;
 #[path = "workspaces.import.plan.route.rs"]
 /// Handles workspace-import plan requests.
 mod route;
-#[path = "workspaces.import.plan.system_projection.rs"]
+#[path = "plan_projections/system.rs"]
 /// Projects imported Systems into an import plan.
 mod system_projection;
 #[path = "workspaces.import.plan.transition.rs"]
