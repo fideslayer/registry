@@ -11,7 +11,7 @@ use uuid::Uuid;
 include!("foundation_route_registrations.rs");
 include!("../service_registrations/evidence_routes.rs");
 include!("../service_registrations/report_and_flow.rs");
-include!("../typed_endpoints_openapi.rs");
+include!("../openapi_resources/typed_endpoints.rs");
 #[path = "../routes/entity_versions/controller.rs"]
 /// Provides explicit entity-version API actions.
 mod entity_versions_controller;

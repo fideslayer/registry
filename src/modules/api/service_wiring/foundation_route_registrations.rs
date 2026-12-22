@@ -16,7 +16,7 @@ mod comparison_helpers;
 #[path = "../routes/evidence/comparison/types.rs"]
 /// Provides typed comparison contracts.
 mod comparison_types;
-#[path = "../api.database_thread.rs"]
+#[path = "../persistence_boundary/database_thread.rs"]
 /// Provides database-thread lifecycle behavior.
 mod database_thread;
 #[path = "../routes/environments/environment.key.rs"]

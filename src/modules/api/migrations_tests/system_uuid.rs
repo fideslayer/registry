@@ -1,6 +1,6 @@
 use super::{scalar_string, test_database};
 
-#[path = "../system_uuid_migration_projections.rs"]
+#[path = "projections.rs"]
 /// Verifies migrated UUID references remain consistent across projections.
 mod projections;
 
