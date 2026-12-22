@@ -31,5 +31,5 @@ pub(crate) fn check_signature(
 }
 
 #[cfg(test)]
-#[path = "routes.github_app_webhook_signature_tests.rs"]
+#[path = "signature_tests.rs"]
 mod tests;

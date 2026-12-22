@@ -43,7 +43,7 @@ pub(crate) mod github_app_token;
 #[path = "routes/routes.github_app_webhook.rs"]
 /// Receives GitHub pull request webhooks and answers the delivery.
 pub(crate) mod github_app_webhook;
-#[path = "routes/routes.github_app_webhook_commit.rs"]
+#[path = "routes/webhook/commit.rs"]
 /// Reads the typed commit target of a pull request webhook event.
 pub(crate) mod github_app_webhook_commit;
 #[path = "routes/routes.github_app_webhook_delivery.rs"]
@@ -55,16 +55,16 @@ pub(crate) mod github_app_webhook_fallback;
 #[path = "routes/routes.github_app_webhook_in_flight.rs"]
 /// Limits webhook checks in flight and counts the ones dropped.
 pub(crate) mod github_app_webhook_in_flight;
-#[path = "routes/routes.github_app_webhook_publish.rs"]
+#[path = "routes/webhook/publish.rs"]
 /// Posts the webhook check in the background under the publish lock.
 pub(crate) mod github_app_webhook_publish;
 #[path = "routes/routes.github_app_webhook_receive.rs"]
 /// Answers one webhook delivery after its signature is checked.
 pub(crate) mod github_app_webhook_receive;
-#[path = "routes/routes.github_app_webhook_signature.rs"]
+#[path = "routes/webhook/signature.rs"]
 /// Verifies the GitHub webhook signature over the raw body.
 pub(crate) mod github_app_webhook_signature;
-#[path = "routes/routes.github_app_webhook_target.rs"]
+#[path = "routes/webhook/target.rs"]
 /// Decides the check for one pull request commit from the linked System.
 pub(crate) mod github_app_webhook_target;
 #[path = "routes/routes.github_app_check_for_commit.rs"]
