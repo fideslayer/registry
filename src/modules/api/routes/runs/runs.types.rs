@@ -8,7 +8,7 @@ pub use execution_target::RunExecutionTarget;
 #[path = "run_result_review/runs.review.rs"]
 /// Defines review and trigger states for Run contracts.
 mod review;
-#[path = "runs.result_step.rs"]
+#[path = "run_result_summary/runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
 pub use result_step::{AgentSummarySpan, RunStepResult, RunUsage, StepStatus};
@@ -102,7 +102,7 @@ pub struct Run {
 
 pub(crate) use super::stored_types::StoredRun;
 
-#[path = "runs.agent_result_decoding.rs"]
+#[path = "run_result_summary/runs.agent_result_decoding.rs"]
 /// Isolates legacy agent-result decoding from run data contracts.
 mod agent_result_decoding;
 
