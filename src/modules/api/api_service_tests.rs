@@ -17,11 +17,11 @@ mod artifacts_tests;
 mod auth_test_support;
 #[path = "environment_tests/tests.rs"]
 mod environment_tests;
-#[path = "api_evidence_tests.rs"]
+#[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
 #[path = "api_gateway_signed_rest_auth_tests.rs"]
 mod gateway_signed_rest_auth_tests;
-#[path = "api_mcp_tests.rs"]
+#[path = "mcp_tests/tests.rs"]
 mod mcp_tests;
 #[path = "parallel_tests/tests.rs"]
 mod parallel_tests;
