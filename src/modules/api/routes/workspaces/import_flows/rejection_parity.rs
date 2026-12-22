@@ -51,11 +51,8 @@ fn invalid_mermaid_flowchart_rejected_identically_across_create_update_and_impor
     let update_result = flow_for_update_request(
         other_flow_for_update(),
         &UpdateFlowRequest {
-            name: None,
-            instructions: None,
             mermaid_flowchart: Some(invalid_mermaid.to_string().into()),
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     );
     assert!(matches!(update_result, Err(ApiError::BadRequest(_))));

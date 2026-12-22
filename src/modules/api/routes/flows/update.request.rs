@@ -11,7 +11,7 @@ const _: () = assert!(MIN_LEN == 1, "update the min_length literal in UpdateFlow
 #[path = "update.request_tests.rs"]
 mod tests;
 
-#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Default, Deserialize, utoipa::ToSchema)]
 /// Partial update request for one persisted Flow.
 pub(crate) struct UpdateFlowRequest {
     /// Optional replacement human-readable Flow name.
