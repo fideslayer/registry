@@ -19,13 +19,21 @@ fn drop_created_databases() {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
     );
-    drop(std::panic::catch_unwind(|| {
+    let outcome = std::panic::catch_unwind(|| {
         for (admin_url, name) in created {
             if let Err(reason) = drop_database(&admin_url, &name) {
                 eprintln!("test database {name} was not dropped and leaks: {reason}");
             }
         }
-    }));
+    });
+    if let Err(panic) = outcome {
+        let reason = panic
+            .downcast_ref::<&str>()
+            .copied()
+            .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
+            .unwrap_or("non-string panic payload");
+        eprintln!("test database cleanup panicked, remaining databases leak: {reason}");
+    }
 }
 
 /// Connects with a timeout and drops one database. `WITH (FORCE)` needs PostgreSQL 13 or newer:
