@@ -7,6 +7,7 @@ pub(super) fn github_route(
     request: &Request,
     head: Option<&str>,
     expires_at: &str,
+    installation_token: &str,
     [token, pull]: [StatusCode; 2],
 ) -> (StatusCode, Json<Value>) {
     let path = request.uri().path();
@@ -16,13 +17,13 @@ pub(super) fn github_route(
     if path == "/app/installations/9/access_tokens" {
         return (
             token,
-            Json(json!({"token": "installation-token", "expires_at": expires_at})),
+            Json(json!({"token": installation_token, "expires_at": expires_at})),
         );
     }
     let authorized = request
         .headers()
         .get("authorization")
-        .is_some_and(|value| value == "Bearer installation-token");
+        .is_some_and(|value| value == format!("Bearer {installation_token}").as_str());
     // The open pull request list, one PR number 7 at the given head.
     if path.ends_with("/pulls") {
         return match head {

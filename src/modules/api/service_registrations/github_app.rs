@@ -40,6 +40,9 @@ pub(crate) mod github_app_pull_head;
 #[path = "../routes/github_app_client/token.rs"]
 /// Mints GitHub App installation tokens scoped to one repository.
 pub(crate) mod github_app_token;
+#[path = "../routes/github_app_client/token_cache.rs"]
+/// Holds the GitHub App installation tokens until shortly before they expire.
+pub(crate) mod github_app_token_cache;
 #[path = "../routes/routes.github_app_webhook.rs"]
 /// Receives GitHub pull request webhooks and answers the delivery.
 pub(crate) mod github_app_webhook;

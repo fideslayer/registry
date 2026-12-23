@@ -5,8 +5,8 @@ use tracing::field::Empty;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     github_app_error::GithubError,
-    github_app_http::{app_jwt, send_json},
-    github_app_token::installation_token,
+    github_app_http::app_jwt,
+    github_app_token::{installation_token, send_with_token},
     AppState,
 };
 
@@ -68,7 +68,7 @@ async fn fetch_pulls(
     let jwt = app_jwt(app)?;
     let token = installation_token(
         &state.client,
-        &app.api_url,
+        app,
         &jwt,
         repository,
         repository_id,
@@ -80,7 +80,7 @@ async fn fetch_pulls(
         "{}/repos/{repository}/commits/{sha}/pulls?per_page=100",
         app.api_url
     );
-    pulls_answer(send_json(state.client.get(url).bearer_auth(token)).await)
+    pulls_answer(send_with_token(&token, state.client.get(url)).await)
 }
 
 /// GitHub answers 422 when the repository does not have the commit. That is a normal answer: no

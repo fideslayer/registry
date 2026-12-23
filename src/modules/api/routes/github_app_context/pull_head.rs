@@ -3,8 +3,8 @@ use tracing::field::Empty;
 
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_head_failure::{record, HeadFailure};
-use super::github_app_http::{app_jwt, send_json};
-use super::github_app_token::installation_token;
+use super::github_app_http::app_jwt;
+use super::github_app_token::{installation_token, send_with_token};
 
 /// Returns the head commit of a pull request, read through the GitHub App.
 /// `None` when the App is off or any GitHub call fails, so no approval carries over.
@@ -54,7 +54,7 @@ async fn fetch_head(
     let jwt = app_jwt(app)?;
     let token = installation_token(
         client,
-        &app.api_url,
+        app,
         &jwt,
         repository,
         repository_id,
@@ -62,13 +62,12 @@ async fn fetch_head(
     )
     .await
     .map_err(HeadFailure::token)?;
-    let pull = send_json(
-        client
-            .get(format!(
-                "{}/repos/{repository}/pulls/{pr_number}",
-                app.api_url
-            ))
-            .bearer_auth(token),
+    let pull = send_with_token(
+        &token,
+        client.get(format!(
+            "{}/repos/{repository}/pulls/{pr_number}",
+            app.api_url
+        )),
     )
     .await
     .map_err(HeadFailure::pull)?;

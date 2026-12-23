@@ -1,48 +1,35 @@
-use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
-
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
 use serde_json::{json, Value};
 
+use super::github_app_auth::GithubAppConfig;
 use super::github_app_error::GithubError;
 use super::github_app_http::send_json;
+use super::github_app_token_cache::{cache_key, cached_token, evict, store};
 
-/// (`api_url`, `repository_id`, permissions JSON) to (token, `expires_at`).
-type TokenCache = HashMap<(String, u64, String), (String, Timestamp)>;
-
-/// Process-wide installation token cache.
-static TOKENS: OnceLock<Mutex<TokenCache>> = OnceLock::new();
-/// A cached token is reused only while more than this time is left before it expires.
-const SAFETY_MARGIN: SignedDuration = SignedDuration::from_mins(5);
-
-/// Locks the token cache; a poisoned lock still yields the map.
-fn tokens() -> MutexGuard<'static, TokenCache> {
-    TOKENS
-        .get_or_init(Mutex::default)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-}
+/// Serializes token mints, so concurrent misses share one mint. Mints are rare (about one per key
+/// per hour), so one lock for every key costs little.
+static MINTS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Exchanges the App JWT for an installation token scoped to one repository and permissions.
-/// The token is cached until shortly before its `expires_at`.
-// shortcut: a token revoked before expiry keeps failing until it expires; evict on 401 if that happens.
+/// The token is cached until shortly before its `expires_at`, per App id and API URL.
 pub(crate) async fn installation_token(
     client: &reqwest::Client,
-    api_url: &str,
+    app: &GithubAppConfig,
     jwt: &str,
     repository: &str,
     repository_id: u64,
     permissions: Value,
 ) -> Result<String, GithubError> {
-    let key = (api_url.to_string(), repository_id, permissions.to_string());
-    let now = Timestamp::now();
-    let cached = tokens()
-        .get(&key)
-        .filter(|(_, expires_at)| expires_at.duration_since(now) > SAFETY_MARGIN)
-        .map(|(token, _)| token.clone());
-    if let Some(token) = cached {
+    let key = cache_key(app, repository_id, &permissions);
+    if let Some(token) = cached_token(&key) {
         return Ok(token);
     }
+    // A miss waits for any mint in progress, then reuses the token that mint cached.
+    let _mint = MINTS.lock().await;
+    if let Some(token) = cached_token(&key) {
+        return Ok(token);
+    }
+    let api_url = &app.api_url;
     let installation = send_json(
         client
             .get(format!("{api_url}/repos/{repository}/installation"))
@@ -71,9 +58,21 @@ pub(crate) async fn installation_token(
         .as_str()
         .and_then(|value| value.parse::<Timestamp>().ok())
     {
-        let mut cache = tokens();
-        cache.retain(|_, (_, expiry)| *expiry > now);
-        cache.insert(key, (token.clone(), expires_at));
+        store(key, token.clone(), expires_at);
     }
     Ok(token)
+}
+
+/// Sends a GitHub REST request with an installation token. A 401 means GitHub no longer accepts
+/// the token (it was revoked, or the App was reinstalled or re-permissioned), so the token is
+/// evicted and the next call mints a new one.
+pub(crate) async fn send_with_token(
+    token: &str,
+    request: reqwest::RequestBuilder,
+) -> Result<Value, GithubError> {
+    let answer = send_json(request.bearer_auth(token)).await;
+    if matches!(&answer, Err(error) if error.status == Some(401)) {
+        evict(token);
+    }
+    answer
 }

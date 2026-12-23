@@ -33,7 +33,7 @@ async fn publish_locked(
     let jwt = app_jwt(app).map_err(|error| (FailureKind::Sign, error))?;
     post_check_body(
         &state.client,
-        &app.api_url,
+        app,
         &jwt,
         &repository,
         repository_id,
