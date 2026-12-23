@@ -67,6 +67,9 @@ jobs:
           scripts/check-migration-versions-test.sh
           scripts/check-migration-versions.sh
 
+      - name: setup script tests
+        run: scripts/setup-test.sh
+
       - name: cargo fmt
         run: cargo fmt -- --check
 
@@ -96,11 +99,11 @@ jobs:
       - name: linecheck
         continue-on-error: true
         run: |
-          if command -v linecheck >/dev/null 2>&1; then
-            linecheck .
-          else
-            echo "linecheck is not installed; continuing without it" >&2
+          if ! command -v linecheck >/dev/null 2>&1; then
+            echo "::error::linecheck is not installed, so the line limit was not checked" >&2
+            exit 1
           fi
+          linecheck .
 
       - name: Save cargo cache
         if: github.event_name != 'pull_request'

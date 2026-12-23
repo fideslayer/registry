@@ -7,9 +7,15 @@ cd "$(dirname "$0")/.."
 scripts/setup-tools.sh >&2
 scripts/setup-postgres.sh
 
-for browser in google-chrome chromium chromium-browser; do
-  if command -v "$browser" >/dev/null 2>&1; then
-    echo "FLOW_BUDGET_CHROMIUM=$(command -v "$browser")"
+browser=
+for name in google-chrome chromium chromium-browser; do
+  if command -v "$name" >/dev/null 2>&1; then
+    browser=$(command -v "$name")
     break
   fi
 done
+if [ -z "$browser" ]; then
+  echo "no Chromium-compatible browser on PATH (tried google-chrome, chromium, chromium-browser); the flow layout tests need one" >&2
+  exit 1
+fi
+echo "FLOW_BUDGET_CHROMIUM=$browser"

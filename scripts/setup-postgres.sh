@@ -11,8 +11,17 @@ if ! docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null | grep -q true; 
     -c max_connections=1000 -c fsync=off >&2
 fi
 port=$(docker port "$name" 5432/tcp | head -n1 | sed 's/.*://')
+ready=
 for _ in $(seq 1 60); do
-  docker exec "$name" pg_isready -U postgres >/dev/null 2>&1 && break
+  if docker exec "$name" pg_isready -U postgres >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
   sleep 1
 done
+if [ -z "$ready" ]; then
+  echo "PostgreSQL in container $name did not become ready within 60 seconds" >&2
+  docker logs "$name" >&2 2>&1 || true
+  exit 1
+fi
 echo "TEST_DATABASE_URL=postgres://postgres@127.0.0.1:$port/postgres"

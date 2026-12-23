@@ -22,7 +22,19 @@ docker network create "$id" >/dev/null
 trap 'docker rm -f "$id-pg" >/dev/null 2>&1 || true; docker network rm "$id" >/dev/null 2>&1 || true' EXIT
 docker run -d --rm --name "$id-pg" --network "$id" --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine -c max_connections=1000 -c fsync=off >/dev/null
-for _ in $(seq 1 60); do docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+ready=
+for _ in $(seq 1 60); do
+  if docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ -z "$ready" ]; then
+  echo "PostgreSQL container $id-pg did not become ready within 60 seconds" >&2
+  docker logs "$id-pg" >&2 2>&1 || true
+  exit 1
+fi
 docker run --rm --network "$id" -v "$root":/work -w /work \
   -v "${GATE_TARGET_VOLUME:-registry-gate-target}":/work/target -v "${GATE_CARGO_VOLUME:-registry-gate-cargo}":/usr/local/cargo/registry \
   -e TEST_DATABASE_URL="postgres://postgres@$id-pg:5432/postgres" \
