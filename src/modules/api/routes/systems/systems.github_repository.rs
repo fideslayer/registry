@@ -21,6 +21,11 @@ mod storage;
 
 pub(crate) use collection_controller::*;
 pub(crate) use controller::*;
+#[path = "github_repository/repository_systems/handler.rs"]
+/// Lists the Systems that a viewer can see for one GitHub repository.
+mod repository_systems;
+
+pub(crate) use repository_systems::*;
 #[path = "github_repository/repository_links.rs"]
 /// Reads the links between Systems and GitHub repositories.
 mod repository_links;
@@ -80,6 +85,16 @@ pub(crate) fn valid_repository_id(value: &str) -> bool {
         && value.len() <= 20
         && !value.starts_with('0')
         && value.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Refuses a repository id that GitHub does not use.
+pub(crate) fn check_repository_id(value: &str) -> Result<(), ApiError> {
+    if valid_repository_id(value) {
+        return Ok(());
+    }
+    Err(ApiError::BadRequest(
+        "repository_id must be a GitHub numeric id without leading zeros".to_string(),
+    ))
 }
 
 /// Accepts `owner/name` where owner is alphanumeric or hyphen and name uses GitHub's characters.

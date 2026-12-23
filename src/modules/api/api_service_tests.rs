@@ -37,6 +37,10 @@ pub(crate) mod pr_validations_test_support;
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]
 mod pr_validations_verdict_tests;
+#[path = "routes/systems/github_repository/repository_systems/test_support.rs"]
+mod repository_systems_test_support;
+#[path = "routes/systems/github_repository/repository_systems/tests.rs"]
+mod repository_systems_tests;
 #[path = "routes/runs/run_github_context_tests/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/run_github_context_tests/runs.github_context_tests.rs"]
