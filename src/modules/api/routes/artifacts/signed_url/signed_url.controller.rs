@@ -106,6 +106,7 @@ pub(crate) async fn signed_artifact(
     if !verify(&key, &workspace_id, &artifact, expires_at, &query.sig, now_secs()) {
         return Err(ApiError::SignedLinkRefused);
     }
+    safe_relative_artifact_path(&artifact)?;
     let file = workspace_artifact_file(&state, &workspace_id, &artifact)?;
     artifact_response(&file).await
 }
