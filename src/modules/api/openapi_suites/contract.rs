@@ -1,0 +1,35 @@
+use crate::modules::api::{
+    routes::{
+        openapi::{documented_rest_operations, openapi_document},
+        router::allowed_request_headers,
+    },
+    service::parse_cors_allowed_origins_for_test,
+};
+
+#[path = "../cors_contracts/origin_policy.rs"]
+mod cors_origin_policy_contract_tests;
+#[path = "../cors_contracts/trace_context.rs"]
+mod cors_trace_context_contract_tests;
+#[path = "../openapi_contracts/artifact_consistency.rs"]
+mod openapi_artifact_consistency_tests;
+#[path = "../openapi_flow/composition_documentation.rs"]
+mod openapi_flow_composition_documentation_tests;
+#[path = "../openapi_flow/discovery_contract.rs"]
+mod openapi_flow_discovery_contract_tests;
+#[path = "../openapi_flow/run_operation_contract.rs"]
+mod openapi_flow_run_operation_contract_tests;
+#[path = "../openapi_flow/schema_contract.rs"]
+mod openapi_flow_schema_contract_tests;
+#[path = "../openapi_contracts/mounted_rest_operations.rs"]
+mod openapi_mounted_rest_operations_contract_tests;
+
+#[test]
+fn openapi_document_declares_capabilities_and_package_version() {
+    let document = openapi_document();
+
+    assert_eq!(
+        document["x-capabilities"],
+        serde_json::json!(["scoped-token"])
+    );
+    assert_eq!(document["info"]["version"], env!("CARGO_PKG_VERSION"));
+}
