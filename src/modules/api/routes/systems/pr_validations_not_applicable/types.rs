@@ -11,6 +11,7 @@ const MAX_REASON_CHARS: usize = 500;
 /// Body of a not-applicable record.
 pub(crate) struct NotApplicableRequest {
     /// GitHub numeric repository identifier. Required when the System links more than one repository.
+    #[schema(pattern = "^[1-9][0-9]{0,19}$")]
     pub(crate) repository_id: Option<String>,
     /// Pull request number in that repository.
     pub(crate) pr_number: u64,

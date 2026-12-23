@@ -14,19 +14,19 @@ use crate::modules::api::service::{
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, link, SYSTEM_ID};
 
-#[path = "../pr_validations_verdict/above_limit/support.rs"]
+#[path = "verdict/above_limit/support.rs"]
 mod above_limit_support;
-#[path = "../pr_validations_verdict/above_limit/tests.rs"]
+#[path = "verdict/above_limit/tests.rs"]
 mod above_limit_tests;
-#[path = "../pr_validations_verdict/github_limit_tests.rs"]
+#[path = "verdict/github_limit_tests.rs"]
 mod github_limit_tests;
 #[path = "link_publish_tests.rs"]
 mod link_publish_tests;
 #[path = "publish_tests.rs"]
 mod publish_tests;
-#[path = "../pr_validations_verdict/repository_gate_tests.rs"]
+#[path = "verdict/repository_gate_tests.rs"]
 mod repository_gate_tests;
-#[path = "../pr_validations_verdict/several_repositories_tests.rs"]
+#[path = "verdict/several_repositories_tests.rs"]
 mod several_repositories_tests;
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";

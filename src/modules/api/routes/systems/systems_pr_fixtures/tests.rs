@@ -65,6 +65,18 @@ async fn reports_repository_linked_under_a_different_id() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn user_lookup_names_the_unlinked_repository_id() {
+    let (_state, base) = fixture().await;
+    let query = format!("?sha={SHA}&repository_id=999");
+    let (status, body) = get(&base, SYSTEM_ID, "allowed", &query).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(
+        body,
+        json!({"reason": "repository_not_linked", "repository": "999"})
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn commit_verdict_reports_unlinked_repository_without_auth() {
     use crate::modules::api::service::systems_service::pr_validations::service::{
         commit_verdict, Lookup,
@@ -73,7 +85,7 @@ async fn commit_verdict_reports_unlinked_repository_without_auth() {
     let lookup = commit_verdict(&state, SYSTEM_ID, "owner/name", "123", SHA, None, None).unwrap();
     assert!(matches!(
         lookup,
-        Lookup::NotLinked { repository } if repository == "owner/name"
+        Lookup::NotLinked { repository } if repository.as_deref() == Some("owner/name")
     ));
 }
 

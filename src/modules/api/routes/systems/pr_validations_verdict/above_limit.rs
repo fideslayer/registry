@@ -71,6 +71,9 @@ pub(super) fn above_limit_lookup(
             None,
         ),
         [] | [_] => Err(too_many_repositories()),
-        _ => Err(ambiguous_commit()),
+        _ => {
+            let names: Vec<&str> = recorded.iter().map(|link| link.repository.as_str()).collect();
+            Err(ambiguous_commit(&names))
+        }
     }
 }
