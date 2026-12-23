@@ -39,7 +39,7 @@ mod cors;
 #[path = "router_setup/product_api.rs"]
 mod product_api;
 /// `RunSuite` route composition.
-#[path = "run_suites/router.rs"]
+#[path = "../run_suites/run_suites.router.rs"]
 mod run_suites;
 /// Settings route composition.
 #[path = "settings/router.rs"]

@@ -83,10 +83,10 @@ mod user_management;
 #[path = "../user_management_wiring/user_management_settings.rs"]
 /// Provides internal `user_management_settings` behavior.
 mod user_management_settings;
-#[path = "../routes/run_suites/run_suites.requirements.rs"]
+#[path = "../run_suites/requirements/run_suites.requirements.service.rs"]
 /// Provides internal `Run Suites_requirements` behavior.
 mod run_suites_requirements;
-#[path = "../routes/run_suites/run_suites.shared.rs"]
+#[path = "../run_suites/shared/run_suites.shared.service.rs"]
 /// Provides internal `Run Suites_shared` behavior.
 pub(crate) mod run_suites_shared;
 #[path = "../service_registrations/run_suite.rs"]

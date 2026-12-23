@@ -11,7 +11,7 @@ pub(crate) use super::run_suites_start_environment::validate_selected_environmen
 use super::run_suites_start_response::{run_suite_for_request, stored_runs_from_runs};
 use super::run_suites_start_execution::{load_requested_flows, start_runs};
 
-#[path = "flow_ids.rs"]
+#[path = "run_suites.start.flow_ids.service.rs"]
 /// Decodes requested Flow identifiers for a grouped `RunSuite` run.
 mod flow_ids;
 
@@ -73,5 +73,5 @@ fn validate_environment_ref(
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
+#[path = "tests/run_suites.start.tests.rs"]
 mod tests;
