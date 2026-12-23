@@ -42,6 +42,12 @@ pub(crate) struct NotApplicableRecord {
 /// Checks the request fields and returns the trimmed reason.
 pub(super) fn checked_request(request: &NotApplicableRequest) -> Result<String, ApiError> {
     let reason = request.reason.trim().to_string();
+    if let Some(repository_id) = request.repository_id.as_deref() {
+        if repository_id.is_empty() || !repository_id.bytes().all(|byte| byte.is_ascii_digit()) {
+            let message = "repository_id must be a numeric GitHub repository id";
+            return Err(ApiError::BadRequest(message.to_string()));
+        }
+    }
     if reason.is_empty() || reason.chars().count() > MAX_REASON_CHARS {
         let message = format!("reason must be 1 to {MAX_REASON_CHARS} characters");
         return Err(ApiError::BadRequest(message));

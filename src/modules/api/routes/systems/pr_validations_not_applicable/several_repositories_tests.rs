@@ -69,6 +69,16 @@ async fn the_same_pull_request_number_in_the_other_repository_has_no_record() {
 }
 
 #[tokio::test]
+async fn an_empty_or_non_numeric_repository_id_is_a_bad_request() {
+    let (state, base) = two_repositories().await;
+    for repository_id in ["", "12a"] {
+        let (status, body) = record(&base, Some(repository_id)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    }
+    assert_eq!(stored(&state, SHA), Vec::<String>::new());
+}
+
+#[tokio::test]
 async fn a_system_without_a_repository_says_so() {
     let (_state, base) = fixture().await;
     set_switch(&base, true).await;

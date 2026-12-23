@@ -64,13 +64,16 @@ pub(crate) async fn record_not_applicable(
         let message = "not-applicable validation is off for this workspace; a workspace owner must turn it on";
         return Err(ApiError::Conflict(message.to_string()));
     }
-    let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?.ok_or_else(|| {
-        let reason = match request.repository_id {
-            Some(_) => "the GitHub repository is not linked to the System",
-            None => "the System has no linked GitHub repository",
-        };
-        ApiError::Conflict(reason.to_string())
-    })?;
+    let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?
+        .ok_or_else(|| {
+            let reason = request.repository_id.as_deref().map_or_else(
+                || "the System has no linked GitHub repository".to_string(),
+                |repository_id| {
+                    format!("the GitHub repository {repository_id} is not linked to the System")
+                },
+            );
+            ApiError::Conflict(reason)
+        })?;
     let mut record = NotApplicableRecord {
         repository: link.repository.clone(),
         pr_number: request.pr_number,
