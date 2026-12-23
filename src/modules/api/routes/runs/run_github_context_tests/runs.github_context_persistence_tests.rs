@@ -118,3 +118,31 @@ async fn a_run_with_an_environment_of_another_system_is_not_stored() {
     let missing = create_stored_run_for_flow(&state, &deleted, create(SYSTEM_ID)).await;
     assert!(matches!(missing, Err(ApiError::NotFound)));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_flow_with_a_padded_system_id_keeps_its_environment_run() {
+    let (state, _base) = fixture().await;
+    let flow = Flow {
+        system_id: Some(format!(" {SYSTEM_ID} ")),
+        id: "padded-flow".to_string(),
+        name: "Checkout".to_string(),
+        instructions: "Verify checkout".to_string(),
+        mermaid_flowchart: "flowchart TD\nStart --> Complete".to_string(),
+        report_ids: Vec::new(),
+        tags: crate::modules::api::tags::Tags::default(),
+        created_at: now_iso(),
+    };
+    state
+        .with_db(|db| save_flow(db, &flow))
+        .expect("flow saved");
+    let environment = EnvironmentRef::parse(SYSTEM_ID, "staging").expect("environment");
+    let options = CreateRunOptions {
+        environment: Some(environment),
+        github: None,
+    };
+    let stored = create_stored_run_for_flow(&state, &flow, options).await;
+    assert!(
+        stored.is_ok(),
+        "a padded stored System id must not refuse the Run"
+    );
+}
