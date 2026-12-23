@@ -1,6 +1,6 @@
 //! A carried-over "not applicable" record reads the same in the check, the gate and the web view.
 use super::super::pr_validations_test_support::{fixture, link, SHA, SYSTEM_ID};
-use super::github_mock::github_app;
+use super::github_mock::{github_app, github_app_failing};
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     github_app_webhook_delivery::PullTarget,
@@ -9,7 +9,7 @@ use crate::modules::api::service::{
     systems_service::pr_validations::not_applicable_view::{read_reason, NotApplicableViewQuery},
     ApiError, AppState,
 };
-use axum::http::{header::AUTHORIZATION, HeaderMap};
+use axum::http::{header::AUTHORIZATION, HeaderMap, StatusCode};
 use std::sync::Arc;
 
 const NEW_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
@@ -107,5 +107,15 @@ async fn view_says_that_github_failed_and_not_that_no_record_exists() {
     assert!(matches!(
         view(&state, NEW_SHA, Some(app)).await,
         Err(ApiError::GithubRead)
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn view_finds_nothing_when_the_app_may_not_read_pull_requests() {
+    let state = setup(false).await;
+    let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
+    assert!(matches!(
+        view(&state, NEW_SHA, Some(app)).await,
+        Err(ApiError::NotFound)
     ));
 }

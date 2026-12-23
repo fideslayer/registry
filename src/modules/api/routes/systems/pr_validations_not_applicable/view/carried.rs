@@ -34,8 +34,9 @@ pub(super) async fn carried_reason(
         let (name, id) = (&link.repository, &link.repository_id);
         let head = match traced_head(&state.client, app, name, id, query.pr_number).await {
             Ok(head) => head,
-            // The App is not on the repository, or the pull request is gone.
-            Err(failure) if failure.class == "not_found" => continue,
+            // The App is not on the repository, lacks the permission, or the pull request is
+            // gone. A retry does not help, and the gate carries nothing over either.
+            Err(failure) if failure.class != "github_error" => continue,
             // The record may well exist, so "not found" would be a wrong answer.
             Err(_) => return Err(ApiError::GithubRead),
         };
