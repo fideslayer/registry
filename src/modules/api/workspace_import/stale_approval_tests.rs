@@ -39,6 +39,7 @@ async fn workspace_import_sets_and_clears_stale_approval_choice() {
             auth_test_support::auth_headers("caller-token"),
             Json(WorkspaceImport {
                 version: semver::Version::new(2, 0, 0),
+                shared_environments: std::collections::BTreeMap::default(),
                 systems: vec![WorkspaceExportSystem {
                     name: "Stale approval checkout".to_string(),
                     pr_gate_approval: PrGateApproval::default(),

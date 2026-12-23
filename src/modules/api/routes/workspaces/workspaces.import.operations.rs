@@ -4,6 +4,9 @@ mod apply;
 #[path = "import_apply/preparation.rs"]
 /// Prepares import resources without persistence.
 mod preparation;
+#[path = "import_apply/shared_environments.rs"]
+/// Upserts imported shared Environments per Workspace.
+mod shared_environments;
 #[path = "import_apply/validation.rs"]
 /// Validates portable import documents.
 mod validation;

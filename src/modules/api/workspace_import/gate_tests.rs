@@ -34,6 +34,7 @@ async fn workspace_import_rejects_human_review_until_reviewer_identity() {
         auth_test_support::auth_headers("caller-token"),
         Json(WorkspaceImport {
             version: semver::Version::new(2, 0, 0),
+            shared_environments: std::collections::BTreeMap::default(),
             systems: vec![WorkspaceExportSystem {
                 name: "Gated".to_string(),
                 pr_gate_approval: PrGateApproval::HumanReview,

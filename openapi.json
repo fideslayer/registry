@@ -7985,6 +7985,16 @@
             },
             "description": "Holds the `systems` value."
           },
+          "shared_environments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkspaceExportEnvironment"
+            },
+            "description": "Shared Environments by key, stored under the importing Workspace. Omitted when none.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "version": {
             "type": "string",
             "format": "semver",

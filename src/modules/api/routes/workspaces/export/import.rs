@@ -1,7 +1,9 @@
 use semver::Version;
 use serde::{Deserialize, Serialize};
 
-use super::WorkspaceExportSystem;
+use std::collections::BTreeMap;
+
+use super::{WorkspaceExportEnvironment, WorkspaceExportSystem};
 
 /// Typed request body accepted by the Registry-owned workspace import endpoint.
 #[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema)]
@@ -11,6 +13,9 @@ pub(crate) struct WorkspaceImport {
     pub(crate) version: Version,
     /// Holds the `systems` value.
     pub(crate) systems: Vec<WorkspaceExportSystem>,
+    /// Shared Environments by key, stored under the importing Workspace. Omitted when none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) shared_environments: BTreeMap<String, WorkspaceExportEnvironment>,
 }
 
 /// Server-owned resources created or reused by a workspace import.
