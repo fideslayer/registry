@@ -2840,6 +2840,9 @@
           },
           "404": {
             "description": "No not-applicable record passes this commit"
+          },
+          "503": {
+            "description": "GitHub could not be read to confirm the pull request head"
           }
         }
       },

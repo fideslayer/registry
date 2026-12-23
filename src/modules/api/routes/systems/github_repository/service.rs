@@ -37,7 +37,7 @@ pub(super) async fn lookup(
     }
     let link = load_workspace_link_by_name(state, &system_id, repository)?
         .ok_or(ApiError::RepositoryNotAvailable)?;
-    let repository_id = link.repository_id.parse::<u64>().map_err(|_| {
+    let repository_id = link.repository_id.parse::<u64>().map_err(|_parse_error| {
         ApiError::GithubUnavailable("stored repository id is not numeric".to_string())
     })?;
     lookup_linked_repository(&state.client, app, repository, repository_id).await
