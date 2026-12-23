@@ -27,5 +27,8 @@ async fn two_repositories_with_the_pull_request_are_ambiguous() {
     let state = many_repositories().await;
     keep_approvals(&state, "'9001', '9002'");
     let (answer, _) = read_counted(&state).await;
-    assert!(answer.contains("more than one linked repository"), "{answer}");
+    assert!(
+        answer.contains("more than one linked repository"),
+        "{answer}"
+    );
 }
