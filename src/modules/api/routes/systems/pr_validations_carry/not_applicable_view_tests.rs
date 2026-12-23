@@ -7,7 +7,7 @@ use crate::modules::api::service::{
     github_app_webhook_target::check_body_for,
     systems_repository::set_dismiss_stale_approvals,
     systems_service::pr_validations::not_applicable_view::{read_reason, NotApplicableViewQuery},
-    AppState,
+    ApiError, AppState,
 };
 use axum::http::{header::AUTHORIZATION, HeaderMap};
 use std::sync::Arc;
@@ -36,7 +36,11 @@ async fn setup(dismiss_stale_approvals: bool) -> Arc<AppState> {
 }
 
 /// Reads the web view reason of one commit of PR 7 as a signed-in user.
-async fn view(state: &AppState, sha: &str, app: Option<&GithubAppConfig>) -> Option<String> {
+async fn view(
+    state: &AppState,
+    sha: &str,
+    app: Option<&GithubAppConfig>,
+) -> Result<String, ApiError> {
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer allowed".parse().unwrap());
     let query = NotApplicableViewQuery {
@@ -45,7 +49,7 @@ async fn view(state: &AppState, sha: &str, app: Option<&GithubAppConfig>) -> Opt
         sha: sha.to_string(),
     };
     let found = read_reason(state, SYSTEM_ID, &query, &headers, app).await;
-    found.ok().map(|view| view.reason)
+    found.map(|view| view.reason)
 }
 
 /// Returns the conclusion of the check that the webhook posts for a new push to PR 7.
@@ -67,18 +71,22 @@ async fn check_and_view_both_carry_the_record_to_the_new_head() {
     let state = setup(false).await;
     let app = github_app(Some(NEW_SHA)).await;
     assert_eq!(pushed_check(&state), "success");
-    assert_eq!(
-        view(&state, NEW_SHA, Some(app)).await.as_deref(),
-        Some("docs only")
-    );
+    let reason = view(&state, NEW_SHA, Some(app)).await.expect("reason");
+    assert_eq!(reason, "docs only");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn view_does_not_carry_to_a_commit_that_is_not_the_pull_head() {
     let state = setup(false).await;
     let app = github_app(Some(SHA)).await;
-    assert_eq!(view(&state, NEW_SHA, Some(app)).await, None);
-    assert_eq!(view(&state, NEW_SHA, None).await, None);
+    assert!(matches!(
+        view(&state, NEW_SHA, Some(app)).await,
+        Err(ApiError::NotFound)
+    ));
+    assert!(matches!(
+        view(&state, NEW_SHA, None).await,
+        Err(ApiError::NotFound)
+    ));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -86,5 +94,18 @@ async fn check_and_view_both_drop_the_record_when_stale_approvals_are_dismissed(
     let state = setup(true).await;
     let app = github_app(Some(NEW_SHA)).await;
     assert_ne!(pushed_check(&state), "success");
-    assert_eq!(view(&state, NEW_SHA, Some(app)).await, None);
+    assert!(matches!(
+        view(&state, NEW_SHA, Some(app)).await,
+        Err(ApiError::NotFound)
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn view_says_that_github_failed_and_not_that_no_record_exists() {
+    let state = setup(false).await;
+    let app = github_app(None).await;
+    assert!(matches!(
+        view(&state, NEW_SHA, Some(app)).await,
+        Err(ApiError::GithubRead)
+    ));
 }

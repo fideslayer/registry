@@ -32,7 +32,8 @@ mod carried;
     responses(
         (status = 200, description = "Recorded reason", body = NotApplicableView),
         (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has a record that counts for this pull request commit and `repository_id` is missing"),
-        (status = 404, description = "No not-applicable record passes this commit")
+        (status = 404, description = "No not-applicable record passes this commit"),
+        (status = 503, description = "GitHub could not be read to confirm the pull request head")
     )
 )]
 #[tracing::instrument(err(level = "info"), skip(state, headers))]

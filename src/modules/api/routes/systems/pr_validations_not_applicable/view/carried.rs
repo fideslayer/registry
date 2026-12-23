@@ -2,7 +2,7 @@
 use super::super::service::{candidate_links, commit_verdict, Lookup};
 use super::NotApplicableViewQuery;
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, github_app_pull_head::pull_request_head,
+    github_app_auth::GithubAppConfig, github_app_pull_head::traced_head,
     systems_route::System, ApiError, AppState,
 };
 
@@ -19,6 +19,10 @@ pub(super) async fn carried_reason(
     let Ok(pr_number) = i64::try_from(query.pr_number) else {
         return Err(ApiError::NotFound);
     };
+    // Without the App nothing carries over, the same as in the gate.
+    let Some(app) = app else {
+        return Err(ApiError::NotFound);
+    };
     let recorded = repositories_with_record(state, &system.id, pr_number)?;
     let mut reasons = Vec::new();
     for link in candidate_links(state, &system.id, query.repository_id.as_deref())? {
@@ -28,9 +32,16 @@ pub(super) async fn carried_reason(
             continue;
         }
         let (name, id) = (&link.repository, &link.repository_id);
-        let head = pull_request_head(&state.client, app, name, id, query.pr_number).await;
+        let head = match traced_head(&state.client, app, name, id, query.pr_number).await {
+            Ok(head) => head,
+            // The App is not on the repository, or the pull request is gone.
+            Err(failure) if failure.class == "not_found" => continue,
+            // The record may well exist, so "not found" would be a wrong answer.
+            Err(_) => return Err(ApiError::GithubRead),
+        };
         let number = Some(query.pr_number);
-        let verdict = commit_verdict(state, &system.id, name, id, sha, number, head.as_deref())?;
+        let verdict = commit_verdict(state, &system.id, name, id, sha, number, Some(&head))
+            .map_err(stored_data)?;
         if let Lookup::NotApplicable(reason) = verdict {
             reasons.push(reason);
         }
@@ -39,6 +50,14 @@ pub(super) async fn carried_reason(
         return Err(ApiError::AmbiguousRecords);
     }
     reasons.pop().ok_or(ApiError::NotFound)
+}
+
+/// A decode failure here comes from a stored row, never from the request.
+fn stored_data(error: ApiError) -> ApiError {
+    match error {
+        ApiError::Serde(cause) => ApiError::StoredData(cause),
+        other => other,
+    }
 }
 
 /// Lists the ids of the repositories that have a record of any commit of the pull request.
