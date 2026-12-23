@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    can_view_system, load_runs_with_flows, run_belongs_to_viewable_system, ApiError, AppState,
+    can_view_system, require_list_caller, load_runs_with_flows, run_belongs_to_viewable_system, ApiError, AppState,
     Flow, Run,
 };
 use crate::modules::api::service::runs_status::refresh_running_run;
@@ -19,7 +19,7 @@ pub(crate) async fn list_visible_runs(
     system_id: Option<&str>,
     flow_id: Option<&str>,
 ) -> Result<Vec<Run>, ApiError> {
-    crate::modules::api::service::reject_invalid_scoped_token(headers, &state.client).await?;
+    require_list_caller(state, headers).await?;
     if let Err(err) = refresh_running_run(state).await {
         eprintln!("failed to refresh running run: {err}");
     }
