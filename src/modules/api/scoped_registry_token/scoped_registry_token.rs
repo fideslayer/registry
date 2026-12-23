@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::HeaderMap;
 use jsonwebtoken::{decode, decode_header, Algorithm, DecodingKey, Validation};
 use serde::Deserialize;
 
@@ -27,6 +27,8 @@ struct KeyCache {
     attempted_at: Instant,
     /// Base64url Ed25519 public keys by `kid`.
     keys: BTreeMap<String, String>,
+    /// Whether the last fetch attempt failed, so an unknown `kid` means an outage, not a bad token.
+    failed: bool,
 }
 
 /// Process-wide JWKS cache, refreshed when a token names an unknown `kid`.
@@ -274,7 +276,11 @@ async fn public_key_for_kid(
         return Ok(key);
     }
     if !may_attempt() {
-        return Err(ApiError::Unauthorized);
+        return Err(if last_attempt_failed() {
+            ApiError::TokenCheck
+        } else {
+            ApiError::Unauthorized
+        });
     }
     match fetch_keys(client, jwks_url).await {
         Ok(keys) => {
@@ -307,15 +313,17 @@ async fn workspace_roles_for(
         .timeout(UPSTREAM_TIMEOUT)
         .json(&serde_json::json!({ "user_id": user_id }))
         .send()
-        .await?;
-    if response.status() == StatusCode::UNAUTHORIZED {
-        return Err(ApiError::Unauthorized);
+        .await
+        .map_err(upstream_failed)?;
+    let status = response.status();
+    if !status.is_success() {
+        return Err(upstream_failed(format!("Auth Service answered {status}")));
     }
-    Ok(response
-        .error_for_status()?
+    response
         .json::<WorkspaceRolesResponse>()
-        .await?
-        .workspace_roles)
+        .await
+        .map(|body| body.workspace_roles)
+        .map_err(upstream_failed)
 }
 
 /// Returns the cached key for `kid` while the last successful fetch is within `KEY_TTL`.
@@ -338,6 +346,7 @@ fn may_attempt() -> bool {
 /// Records a fetch attempt. Keys are replaced on success and kept, with the old success time, on failure.
 fn record_attempt(keys: Option<BTreeMap<String, String>>) {
     let now = Instant::now();
+    let failed = keys.is_none();
     let mut cache = lock_cache();
     let previous = cache.take();
     let (fetched_at, keys) = match (keys, previous) {
@@ -349,11 +358,17 @@ fn record_attempt(keys: Option<BTreeMap<String, String>>) {
         fetched_at,
         attempted_at: now,
         keys,
+        failed,
     });
 }
 
+/// Reports whether the last JWKS fetch attempt failed.
+fn last_attempt_failed() -> bool {
+    lock_cache().as_ref().is_some_and(|entry| entry.failed)
+}
+
 /// Fetches the Ed25519 public keys from the JWKS endpoint. Upstream failures are logged here
-/// and reported to the caller as a generic `Unauthorized`, so no upstream text reaches a client.
+/// and reported as `TokenCheck`, so no upstream text reaches a client.
 async fn fetch_keys(
     client: &reqwest::Client,
     jwks_url: &str,
@@ -373,12 +388,18 @@ async fn fetch_keys(
     }
     .map_err(|error| {
         tracing::error!(error = %error, "scoped registry token JWKS fetch failed");
-        ApiError::Unauthorized
+        ApiError::TokenCheck
     })?;
     parse_ed25519_keys(&body).map_err(|error| {
         tracing::error!(error = %error, "scoped registry token JWKS is not valid JSON");
-        ApiError::Unauthorized
+        ApiError::TokenCheck
     })
+}
+
+/// Logs an Auth Service or JWKS failure and returns the error that tells the client the token could not be checked.
+fn upstream_failed(error: impl std::fmt::Display) -> ApiError {
+    tracing::error!(error = %error, "scoped registry token check failed upstream");
+    ApiError::TokenCheck
 }
 
 /// Returns the Ed25519 keys of a JWKS body, skipping every entry that is not a readable OKP/Ed25519 key.
