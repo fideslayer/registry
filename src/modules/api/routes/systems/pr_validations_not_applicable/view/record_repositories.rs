@@ -35,16 +35,11 @@ pub(super) fn commit_reason(
     sha: &str,
 ) -> Result<String, ApiError> {
     let links = candidate_links(state, &system.id, query.repository_id.as_deref())?;
-    // A number that does not fit in i64 cannot match a record.
-    let Ok(pr_number) = i64::try_from(query.pr_number) else {
-        return Err(ApiError::NotFound);
-    };
-    let repository_ids: Vec<String> = links.iter().map(|link| link.repository_id.clone()).collect();
-    let with_record =
-        not_applicable_repositories(state, &system.id, &repository_ids, Some(pr_number), sha)?;
+    let mut seen = HashSet::new();
     let mut reasons = Vec::new();
     for link in links {
-        if !with_record.contains(&link.repository_id) {
+        // Each repository is read once, so a repeated link cannot count one record twice.
+        if !seen.insert(link.repository_id.clone()) {
             continue;
         }
         reasons.extend(not_applicable_for(

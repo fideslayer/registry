@@ -112,10 +112,10 @@ impl ApiError {
     }
 }
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        let trace_id = trace_code();
-        let status = match &self {
+impl ApiError {
+    /// The HTTP status of the response for this error.
+    pub(crate) const fn status_code(&self) -> StatusCode {
+        match self {
             Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
@@ -131,7 +131,14 @@ impl IntoResponse for ApiError {
             | Self::DbRead(_)
             | Self::Migration(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
-        };
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let trace_id = trace_code();
+        let status = self.status_code();
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),

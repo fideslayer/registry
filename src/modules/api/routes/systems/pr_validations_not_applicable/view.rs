@@ -51,23 +51,37 @@ pub(crate) struct NotApplicableView {
         (status = 404, description = "No not-applicable record passes this commit")
     )
 )]
-#[tracing::instrument(err(level = "info"), skip(state, headers))]
+#[tracing::instrument(skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<NotApplicableViewQuery>,
     headers: HeaderMap,
 ) -> Result<Json<NotApplicableView>, ApiError> {
-    let system_id = normalized_system_id(&system_id)?;
-    require_system_action(&state, &headers, &system_id, SystemAction::ViewSystem).await?;
+    let result = read_reason(&state, &headers, &system_id, &query).await;
+    if let Err(error) = &result {
+        log_refusal(error);
+    }
+    result
+}
+
+/// Checks the caller and the request, then reads the reason of the commit.
+async fn read_reason(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    query: &NotApplicableViewQuery,
+) -> Result<Json<NotApplicableView>, ApiError> {
+    let system_id = normalized_system_id(system_id)?;
+    require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
     let sha = query.sha.trim().to_string();
     if !valid_head_sha(&sha) {
         return Err(ApiError::BadRequest(
             "sha must be 40 lowercase hexadecimal characters".to_string(),
         ));
     }
-    let system = load_system(&state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let reason = commit_reason(&state, &system, &query, &sha)?;
+    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
+    let reason = commit_reason(state, &system, query, &sha)?;
     Ok(Json(NotApplicableView {
         pr_number: query.pr_number,
         head_sha: sha,
@@ -75,9 +89,21 @@ pub(crate) async fn get_not_applicable(
     }))
 }
 
+/// Logs a refused read at INFO. A server failure is logged at ERROR when its response is built,
+/// so it is not logged again here.
+fn log_refusal(error: &ApiError) {
+    if !error.status_code().is_server_error() {
+        tracing::info!(cause = %error, "not-applicable read refused");
+    }
+}
+
 #[cfg(test)]
 #[path = "view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "view_log_tests.rs"]
+mod view_log_tests;
 
 #[cfg(test)]
 #[path = "several_repositories_tests.rs"]
