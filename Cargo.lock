@@ -438,7 +438,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.3",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1068,9 +1068,9 @@ dependencies = [
 
 [[package]]
 name = "indexmap"
-version = "2.14.0"
+version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown",
@@ -1362,9 +1362,13 @@ version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1b7057d80d29d6167731877f62ce1799e539fdcf287efaf47a43f0dfd218b1af"
 dependencies = [
+ "indexmap",
  "merman-core-preprocess",
  "merman-markup",
  "merman-model",
+ "rustc-hash",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]
@@ -1411,6 +1415,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "79d1f4379a09ef20cd98d029fc5c86974020d5c7b6203de79e7ca52109a1e891"
 dependencies = [
  "htmlize",
+ "indexmap",
+ "rustc-hash",
  "serde",
  "serde_json",
  "thiserror",
