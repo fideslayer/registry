@@ -2,6 +2,10 @@ name: Changesets
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
 # A repeated push supersedes the queued run on the single runner.
 concurrency:
   group: changesets-${{ github.event_name }}-${{ github.ref }}
@@ -26,8 +30,10 @@ jobs:
           base="refs/remotes/origin/$GITHUB_BASE_REF"
           git fetch --no-tags origin "+refs/heads/$GITHUB_BASE_REF:$base"
           changed=$(git diff --name-only "$base...HEAD")
+          # Only added or modified changeset files count: a deleted one is not a change note.
+          changed_added=$(git diff --name-only --diff-filter=AMR "$base...HEAD")
           src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
-          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
+          changeset_changes=$(printf '%s\n' "$changed_added" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
           if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
             echo '::error::Source files changed but no .changeset/*.md file was added. Add a short markdown file under .changeset/ that names the package and the bump, as .changeset/README.md describes (an empty front matter file marks a change with no release note).'
             exit 1
