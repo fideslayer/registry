@@ -35,6 +35,6 @@ jobs:
           src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
           changeset_changes=$(printf '%s\n' "$changed_added" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
           if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
-            echo '::error::Source files changed but no .changeset/*.md file was added. Add a short markdown file under .changeset/ that names the package and the bump, as .changeset/README.md describes (an empty front matter file marks a change with no release note).'
+            echo '::error::Source files changed but no .changeset/*.md file was added. Add a markdown file under .changeset/ whose front matter names the package and the bump, for example "registry": patch. Use empty front matter (--- then ---) for a change with no release note.'
             exit 1
           fi
