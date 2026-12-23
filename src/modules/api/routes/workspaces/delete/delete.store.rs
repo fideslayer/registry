@@ -32,8 +32,7 @@ pub(crate) fn delete_workspace_rows(db: &mut Client, workspace_id: &str) -> Resu
         format!("DELETE FROM run_plans WHERE run_id IN ({RUNS})"),
         format!(
             "DELETE FROM run_suites WHERE data::jsonb #>> '{{environment,system_id}}' IN ({SYSTEMS_TEXT}) \
-             OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(data::jsonb -> 'flow_ids') AS suite_flow(id) \
-             WHERE suite_flow.id IN ({FLOWS}))"
+             OR (data::jsonb -> 'flow_ids') ?| ARRAY({FLOWS})"
         ),
         format!("DELETE FROM run_artifacts WHERE run_id IN ({RUNS})"),
         format!("DELETE FROM runs WHERE id IN ({RUNS})"),
