@@ -20,7 +20,7 @@ pub(crate) fn connect(database_url: &str) -> Result<Client, ApiError> {
     };
     #[expect(
         deprecated,
-        reason = "rustls 0.23.48 deprecates the ring provider because ring has no post-quantum key exchange; this build selects ring on purpose, and moving to a post-quantum provider such as aws-lc-rs is a build choice not yet made"
+        reason = "rustls 0.23.48 deprecates ring because it has no post-quantum key exchange; ring is selected on purpose until a post-quantum provider is chosen"
     )]
     let config = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
