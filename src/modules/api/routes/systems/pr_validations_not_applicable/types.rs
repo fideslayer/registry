@@ -2,7 +2,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::head_sha::valid_head_sha;
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{
+    systems_service::system_github_repository::check_repository_id, ApiError,
+};
 
 /// Longest reason that a record keeps, in characters.
 const MAX_REASON_CHARS: usize = 500;
@@ -43,10 +45,7 @@ pub(crate) struct NotApplicableRecord {
 pub(super) fn checked_request(request: &NotApplicableRequest) -> Result<String, ApiError> {
     let reason = request.reason.trim().to_string();
     if let Some(repository_id) = request.repository_id.as_deref() {
-        if repository_id.is_empty() || !repository_id.bytes().all(|byte| byte.is_ascii_digit()) {
-            let message = "repository_id must be a numeric GitHub repository id";
-            return Err(ApiError::BadRequest(message.to_string()));
-        }
+        check_repository_id(repository_id)?;
     }
     if reason.is_empty() || reason.chars().count() > MAX_REASON_CHARS {
         let message = format!("reason must be 1 to {MAX_REASON_CHARS} characters");

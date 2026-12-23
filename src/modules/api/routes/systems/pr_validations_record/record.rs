@@ -34,7 +34,7 @@ use crate::modules::api::service::{
     request_body = NotApplicableRequest,
     responses(
         (status = 200, description = "Recorded. `check_updated` tells whether the validation check is green.", body = NotApplicableRecord),
-        (status = 400, description = "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"),
+        (status = 400, description = "Invalid pull request number, commit, reason, or `repository_id`, or `repository_id` is required for several linked repositories"),
         (status = 401, description = "Bearer token rejected"),
         (status = 403, description = "No edit access to the System"),
         (status = 404, description = "System not found"),
