@@ -1,7 +1,7 @@
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use reqwest::header::{HeaderMap, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
@@ -23,17 +23,24 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
+/// Per-request limit. No limit here for the check-run post: it can arrive after a timeout. GitHub cuts at 10 s.
+const GITHUB_TIMEOUT: Duration = Duration::from_secs(15);
+
 /// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
 pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, GithubError> {
     let mut trace_headers = HeaderMap::new();
     // Deliberate: the W3C traceparent holds only random trace and span ids, no user data.
     crate::telemetry::inject_current_context(&mut trace_headers);
-    let response = request
+    let (client, request) = request
         .headers(trace_headers)
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
-        .send()
-        .await?;
+        .build_split();
+    let mut request = request?;
+    if !request.url().path().ends_with("/check-runs") {
+        *request.timeout_mut() = Some(GITHUB_TIMEOUT);
+    }
+    let response = client.execute(request).await?;
     Ok(response.error_for_status()?.json().await?)
 }
 
