@@ -1,12 +1,57 @@
 //! Runs the isolated Chromium process and reads its trusted row count back.
 
-use std::{process::Stdio, time::Duration};
+use std::{
+    ffi::{OsStr, OsString},
+    path::{Path, PathBuf},
+    process::Stdio,
+    time::Duration,
+};
 
 use tokio::{process::Command, time::timeout};
 
 use super::document::{document, parse_rows};
 use super::{renderer_error, unavailable};
 use crate::modules::api::service::ApiError;
+
+/// The Docker image's browser wrapper, installed by the production and gate images.
+const DOCKER_WRAPPER: &str = "/usr/local/bin/flow-budget-browser";
+/// Chromium-compatible browser names, in the order scripts/setup.sh looks for them on PATH.
+const PATH_BROWSERS: [&str; 3] = ["google-chrome", "chromium", "chromium-browser"];
+/// Google Chrome's default install location on macOS, where it is not on PATH.
+const MACOS_CHROME: &str = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+
+/// Picks the browser: the configured path, then the Docker wrapper, then PATH, then macOS Chrome.
+pub(super) fn browser_path(
+    configured: Option<OsString>,
+    path: Option<&OsStr>,
+    is_file: impl Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    if let Some(configured) = configured.filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(configured));
+    }
+    let wrapper = PathBuf::from(DOCKER_WRAPPER);
+    if is_file(&wrapper) {
+        return Some(wrapper);
+    }
+    let dirs: Vec<PathBuf> = path.into_iter().flat_map(std::env::split_paths).collect();
+    let on_path = PATH_BROWSERS
+        .iter()
+        .flat_map(|name| dirs.iter().map(move |dir| dir.join(name)))
+        .find(|candidate| is_file(candidate));
+    on_path.or_else(|| {
+        let mac = PathBuf::from(MACOS_CHROME);
+        is_file(&mac).then_some(mac)
+    })
+}
+
+/// Resolves the browser from the environment; `None` means no browser is installed.
+fn browser_executable() -> Option<PathBuf> {
+    browser_path(
+        std::env::var_os("FLOW_BUDGET_CHROMIUM"),
+        std::env::var_os("PATH").as_deref(),
+        Path::is_file,
+    )
+}
 
 /// Browser startup and layout deadline; total validation can take twenty-five seconds.
 /// `FLOW_BUDGET_RENDER_TIMEOUT_SECS` overrides the default of 120 s under test and 15 s otherwise.
@@ -25,10 +70,12 @@ pub(super) fn render_timeout_from(value: Option<&str>) -> Duration {
 
 /// Runs a fresh browser profile with inert escaped source and no external resources.
 pub(super) async fn render_rows(instructions: &str) -> Result<usize, ApiError> {
+    let Some(executable) = browser_executable() else {
+        tracing::error!("no Chromium-compatible browser found; set FLOW_BUDGET_CHROMIUM");
+        return Err(unavailable());
+    };
     let profile = std::env::temp_dir().join(format!("flow-layout-{}", uuid::Uuid::new_v4()));
     // The isolated browser creates this fresh profile with its own effective uid.
-    let executable = std::env::var("FLOW_BUDGET_CHROMIUM")
-        .unwrap_or_else(|_| "/usr/local/bin/flow-budget-browser".to_string());
     let html = document(instructions)?;
     let source = profile.with_extension("html");
     tokio::fs::write(&source, html).await?;

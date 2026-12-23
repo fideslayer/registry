@@ -1,7 +1,11 @@
-use std::time::Duration;
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use super::document::{document, parse_rows};
-use super::render::render_timeout_from;
+use super::render::{browser_path, render_timeout_from};
 
 #[test]
 fn render_timeout_reads_seconds_and_falls_back_to_default() {
@@ -9,6 +13,40 @@ fn render_timeout_reads_seconds_and_falls_back_to_default() {
     for invalid in [None, Some(""), Some("0"), Some("soon")] {
         assert_eq!(render_timeout_from(invalid), Duration::from_secs(120));
     }
+}
+
+/// A filesystem stand-in: only the listed paths exist as files.
+fn existing(files: &[&str]) -> impl Fn(&Path) -> bool {
+    let owned: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
+    move |path| owned.iter().any(|file| file == path)
+}
+
+#[test]
+fn browser_prefers_configured_then_docker_wrapper_then_path_then_macos_chrome() {
+    let mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    let wrapper = "/usr/local/bin/flow-budget-browser";
+    let chromium = "/usr/bin/chromium";
+    let path = Some(std::ffi::OsStr::new("/opt/bin:/usr/bin"));
+    let pick = |configured: Option<&str>, files: &[&str]| {
+        browser_path(configured.map(OsString::from), path, existing(files))
+    };
+    let found = pick(Some("/opt/custom/chrome"), &[wrapper, chromium, mac]);
+    assert_eq!(found, Some(PathBuf::from("/opt/custom/chrome")));
+    let found = pick(None, &[wrapper, chromium, mac]);
+    assert_eq!(found, Some(PathBuf::from(wrapper)));
+    let found = pick(None, &[chromium, mac]);
+    assert_eq!(found, Some(PathBuf::from(chromium)));
+    let found = pick(None, &[mac]);
+    assert_eq!(found, Some(PathBuf::from(mac)));
+    assert_eq!(pick(None, &[]), None);
+}
+
+#[test]
+fn empty_configured_browser_falls_through_to_discovery() {
+    let path = Some(std::ffi::OsStr::new("/usr/bin"));
+    let chrome = existing(&["/usr/bin/google-chrome"]);
+    let found = browser_path(Some(OsString::new()), path, chrome);
+    assert_eq!(found, Some(PathBuf::from("/usr/bin/google-chrome")));
 }
 
 #[test]
