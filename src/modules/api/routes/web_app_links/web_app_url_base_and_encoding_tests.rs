@@ -1,6 +1,6 @@
 use super::{
-    enforcement_off_page_url, home_page_url, no_run_page_url, not_applicable_page_url, run_page_url,
-    verdict_page_url, web_app_base,
+    enforcement_off_page_url, home_page_url, no_run_page_url, not_applicable_page_url,
+    run_page_url, verdict_page_url, web_app_base,
 };
 
 #[test]
@@ -16,7 +16,10 @@ fn page_links_encode_system_and_run_ids() {
     );
     assert_eq!(
         enforcement_off_page_url(base, "s#1", "acme/web", 7, "abc"),
-        Some("https://app.example.com/systems/s%231/enforcement-off?repository=acme/web&pr=7&sha=abc".to_string())
+        Some(
+            "https://app.example.com/systems/s%231/enforcement-off".to_string()
+                + "?repository=acme/web&pr=7&sha=abc"
+        )
     );
     assert_eq!(
         no_run_page_url(base, "s/1", "acme/web", None, "abc"),
