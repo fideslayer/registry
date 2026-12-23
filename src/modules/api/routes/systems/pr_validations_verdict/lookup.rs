@@ -40,6 +40,13 @@ pub(crate) fn ambiguous_commit() -> ApiError {
     )
 }
 
+/// Refuses a lookup above the search limit that no record of the links can decide.
+pub(crate) fn too_many_repositories() -> ApiError {
+    ApiError::BadRequest(
+        "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
+    )
+}
+
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
 const MAX_ASKED_REPOSITORIES: usize = 5;
 

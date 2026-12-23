@@ -6,7 +6,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 use super::super::super::record_repositories::not_applicable_repositories;
 use super::super::super::storage::run_flow_of_system;
 use super::super::Lookup;
-use super::{ambiguous_commit, commit_verdict};
+use super::{ambiguous_commit, commit_verdict, too_many_repositories};
 use crate::modules::api::{
     query::query_map,
     service::{
@@ -36,13 +36,6 @@ fn run_repositories(
     let repositories =
         state.with_db(|db| query_map(db, select, |row| row.try_get::<_, String>(0)))?;
     Ok(repositories.into_iter().collect())
-}
-
-/// Refuses a lookup that no record of the links can decide.
-fn too_many_repositories() -> ApiError {
-    ApiError::BadRequest(
-        "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
-    )
 }
 
 /// Reads the verdict above the search limit from records only. A link counts when it has a Run of the
