@@ -8,7 +8,7 @@ use axum::{
 };
 use serde_json::{json, Value};
 
-use super::super::github_key::TEST_APP_KEY;
+use super::super::github_key::test_app_key;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, systems_service::pr_republish::pulls::republish,
 };
@@ -61,7 +61,7 @@ async fn calls_at_return(open: usize, refused: usize) -> (String, Vec<String>) {
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let app = Box::leak(Box::new(GithubAppConfig {
         app_id: "1".to_string(),
-        private_key: TEST_APP_KEY.to_string(),
+        private_key: test_app_key().to_string(),
         api_url: format!("http://{address}"),
     }));
     assert!(republish(&state, SYSTEM_ID, app).await.is_ok());

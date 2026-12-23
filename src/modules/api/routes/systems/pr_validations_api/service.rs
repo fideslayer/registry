@@ -71,13 +71,15 @@ pub(crate) async fn lookup_commit(
         return Ok(Lookup::NotApplicable(reason));
     }
     // The GitHub App is asked only when no Run records the requested commit.
+    // Only a pull_request event carries an approval over: its ref names the pull request.
+    let carry_pr = pr_number.filter(|_| identity.event_name == "pull_request");
     let scope = system.approval_scope;
-    let pr_head = carry_over::confirmed_head(state, app, &identity, pr_number, scope).await?;
+    let pr_head = carry_over::confirmed_head(state, app, &identity, carry_pr, scope).await?;
     let earlier = carry_over::earlier_approval(
         state,
         &system_id,
         repo_id,
-        pr_number,
+        carry_pr,
         sha,
         pr_head.as_deref(),
         &system,

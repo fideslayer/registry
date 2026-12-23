@@ -29,13 +29,19 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
 }
 
 /// Logs a Done run that passes review but waits for a person under `human_review`.
-pub(super) fn log_held(system_id: &str, run: &Run, approval: PrGateApproval) {
+/// `commit_sha` is the commit the Run validated. It can be an earlier commit than the one requested.
+pub(super) fn log_held(system_id: &str, commit_sha: &str, run: &Run, approval: PrGateApproval) {
     if matches!(approval, PrGateApproval::HumanReview)
         && run.status == RunStatus::Done
         && matches!(run.review_decision, Some(ReviewDecision::Pass | ReviewDecision::Exception))
         && !matches!(run.reviewer_kind, Some(ReviewerKind::Human))
     {
-        tracing::info!(%system_id, run_id = %run.id, "PR gate held: human review required");
+        tracing::info!(
+            %system_id,
+            run_id = %run.id,
+            run_commit_sha = commit_sha,
+            "PR gate held: human review required for the Run's commit"
+        );
     }
 }
 

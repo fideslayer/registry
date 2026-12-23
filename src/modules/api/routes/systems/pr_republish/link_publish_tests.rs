@@ -6,7 +6,7 @@ use axum::{body::to_bytes, extract::Request, Json, Router};
 use reqwest::Method;
 use serde_json::{json, Value};
 
-use super::super::github_key::TEST_APP_KEY;
+use super::super::github_key::test_app_key;
 use crate::modules::api::service_tests::pr_validations_test_support::{
     fixture_with_web_app_url, OTHER_SYSTEM_ID, SHA, SYSTEM_ID,
 };
@@ -38,7 +38,7 @@ async fn start() -> (Posted, String) {
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     // The App settings are read once per process, and nextest runs each test in its own process.
     std::env::set_var("GITHUB_APP_ID", "1");
-    std::env::set_var("GITHUB_APP_PRIVATE_KEY", TEST_APP_KEY);
+    std::env::set_var("GITHUB_APP_PRIVATE_KEY", test_app_key());
     std::env::set_var("GITHUB_API_URL", format!("http://{address}"));
     let (_state, base) = fixture_with_web_app_url(Some("https://app.example.com"), None).await;
     (posted, base)
