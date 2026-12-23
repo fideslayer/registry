@@ -1,4 +1,6 @@
-use super::Limits;
+use sha2::{Digest, Sha256};
+
+use super::{Limits, MAX_KEYS};
 
 #[test]
 fn a_key_gets_30_requests_a_minute() {
@@ -26,9 +28,8 @@ fn the_day_stops_at_100000_records_and_reports_the_first_drop() {
 #[test]
 fn a_full_table_evicts_a_key_instead_of_refusing_a_new_caller() {
     let limits = Limits::default();
-    for index in 0..10_000u32 {
-        let mut key = [0; 32];
-        key[..4].copy_from_slice(&index.to_be_bytes());
+    for index in 0..MAX_KEYS {
+        let key: [u8; 32] = Sha256::digest(index.to_string()).into();
         assert!(limits.allow(key, 60));
     }
     assert!(limits.allow([0xff; 32], 60));
