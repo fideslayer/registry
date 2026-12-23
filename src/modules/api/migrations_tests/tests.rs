@@ -20,6 +20,7 @@ include!("../system_data/name_uniqueness.rs");
 mod system_uuid_migration;
 include!("../action_origin/tests/tests.rs");
 include!("../action_origin/tests/actor_names_tests.rs");
+include!("../action_origin/tests/actor_loader_tests.rs");
 include!("../action_origin/store_tests.rs");
 include!("../action_origin/tests/run_actor_tests.rs");
 include!("../action_origin/tests/upsert_tests.rs");
