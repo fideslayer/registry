@@ -95,3 +95,5 @@ mod workspace_proxy_test_support;
 mod workspace_writes_tests;
 #[path = "workspace_tests/workspaces_tests.rs"]
 mod workspaces_tests;
+#[path = "system_access/viewable_systems_tests.rs"]
+mod viewable_systems_tests;

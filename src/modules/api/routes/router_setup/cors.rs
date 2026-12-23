@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::http::{header, HeaderValue, Method};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
@@ -11,6 +13,8 @@ pub(super) fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
         .allow_origin(AllowOrigin::list(origins))
         .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
         .allow_headers(allowed_request_headers())
+        // Without this the browser repeats the preflight every few seconds.
+        .max_age(Duration::from_secs(7200))
 }
 
 /// Returns the browser request headers allowed by the protected API CORS policy.

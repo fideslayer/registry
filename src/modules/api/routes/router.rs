@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use axum::Router;
+use tower_http::compression::CompressionLayer;
 
 use crate::modules::api::service::AppState;
 
@@ -61,6 +62,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(health::router())
         .merge(mcp::router())
         .merge(openapi::router())
+        .layer(CompressionLayer::new())
         .layer(cors)
         .layer(crate::telemetry::trace_layer())
         .with_state(state)
