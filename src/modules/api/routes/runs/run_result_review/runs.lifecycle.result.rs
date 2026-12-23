@@ -6,7 +6,7 @@ use super::{
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run;
-use crate::modules::api::service::submit_run_result_state;
+use crate::modules::api::service::{submit_run_result_state, AgentSummarySpan};
 
 /// Records the one-time result that a local agent submits for its Run.
 pub(crate) async fn submit_run_result(
@@ -72,13 +72,15 @@ pub(crate) fn apply_run_result(
     }
     if let Some(spans) = &request.agent_summary_spans {
         let step_keys: Vec<&str> = request.steps.iter().map(|step| step.key.as_str()).collect();
-        if spans.is_empty() || !spans.iter().all(|span| span.is_valid(&step_keys)) {
+        if !AgentSummarySpan::list_is_valid(spans, &step_keys, &run.flow_id) {
             return Err(ApiError::BadRequest(
-                "agent_summary_spans needs non-empty text, valid ranges and known step keys"
+                "agent_summary_spans is over a limit or has blank text, an unknown step key, another flow or an invalid range"
                     .to_string(),
             ));
         }
-        run.agent_summary = Some(spans.iter().map(|span| span.text.as_str()).collect());
+        if !spans.is_empty() {
+            run.agent_summary = Some(spans.iter().map(|span| span.text.as_str()).collect());
+        }
     }
     run.agent_summary_spans = request.agent_summary_spans;
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);
