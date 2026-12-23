@@ -6,7 +6,7 @@ pub(crate) fn load_switch(db: &mut postgres::Client, workspace_id: &str) -> Resu
     let row = db.query_opt(
         "SELECT allow_not_applicable_validation FROM workspace_validation_settings WHERE workspace_id = $1",
         &[&workspace_id],
-    )?;
+    ).map_err(ApiError::read)?;
     Ok(row.is_some_and(|row| row.get(0)))
 }
 

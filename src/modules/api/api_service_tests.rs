@@ -1,7 +1,7 @@
 use super::service::*;
 use serde_json::Value;
 use std::path::PathBuf;
-#[path = "api_test_database_support.rs"]
+#[path = "test_database_wiring/database_support.rs"]
 mod api_test_database_support;
 use api_test_database_support::test_database_url;
 pub(super) fn test_database() -> postgres::Client {
@@ -17,11 +17,11 @@ mod artifacts_tests;
 mod auth_test_support;
 #[path = "environment_tests/tests.rs"]
 mod environment_tests;
-#[path = "api_evidence_tests.rs"]
+#[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
 #[path = "api_gateway_signed_rest_auth_tests.rs"]
 mod gateway_signed_rest_auth_tests;
-#[path = "api_mcp_tests.rs"]
+#[path = "mcp_tests/tests.rs"]
 mod mcp_tests;
 #[path = "parallel_tests/tests.rs"]
 mod parallel_tests;
@@ -37,9 +37,13 @@ pub(crate) mod pr_validations_test_support;
 mod pr_validations_tests;
 #[path = "routes/systems/systems.pr_validations_verdict_tests.rs"]
 mod pr_validations_verdict_tests;
-#[path = "routes/runs/runs.github_context_persistence_tests.rs"]
+#[path = "routes/systems/github_repository/repository_systems/test_support.rs"]
+mod repository_systems_test_support;
+#[path = "routes/systems/github_repository/repository_systems/tests.rs"]
+mod repository_systems_tests;
+#[path = "routes/runs/run_github_context_tests/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
-#[path = "routes/runs/runs.github_context_tests.rs"]
+#[path = "routes/runs/run_github_context_tests/runs.github_context_tests.rs"]
 mod run_github_context_tests;
 #[path = "run_suites_api/domain.rs"]
 mod run_suites_domain_tests;
@@ -77,17 +81,19 @@ mod systems_tests;
 mod token_attribute_profile_tests;
 #[path = "user_management_tests/tests.rs"]
 mod user_management_tests;
-#[path = "api_versioning_tests.rs"]
+#[path = "openapi_suites/versioning.rs"]
 mod versioning_tests;
+#[path = "system_access/viewable_systems_tests.rs"]
+mod viewable_systems_tests;
 #[path = "workspace_detail/tests.rs"]
 mod workspace_detail_tests;
 #[path = "workspace_export/tests.rs"]
 mod workspace_export_tests;
-#[path = "api_workspace_import_tests.rs"]
+#[path = "workspace_tests/workspace_import_tests.rs"]
 mod workspace_import_tests;
 #[path = "workspace_proxy/test_support.rs"]
 mod workspace_proxy_test_support;
 #[path = "workspace_writes/tests.rs"]
 mod workspace_writes_tests;
-#[path = "api_workspaces_tests.rs"]
+#[path = "workspace_tests/workspaces_tests.rs"]
 mod workspaces_tests;

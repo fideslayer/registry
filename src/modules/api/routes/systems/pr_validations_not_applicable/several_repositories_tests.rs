@@ -43,7 +43,8 @@ async fn an_ambiguous_request_is_refused_and_stores_nothing() {
     let (status, body) = record(&base, None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(body.to_string().contains("repository_id is required"), "{body}");
-    assert_eq!(read(&base, None).await.0, StatusCode::BAD_REQUEST);
+    // No repository has a record, so the answer matches one linked repository without one: not found.
+    assert_eq!(read(&base, None).await.0, StatusCode::NOT_FOUND);
     assert_eq!(stored(&state, SHA), Vec::<String>::new());
 }
 

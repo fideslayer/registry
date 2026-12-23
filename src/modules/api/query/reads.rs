@@ -20,11 +20,12 @@ where
     F: FnMut(&Row) -> Result<T, postgres::Error>,
 {
     let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
-    db.query(&sql, &values.as_params())?
+    db.query(&sql, &values.as_params())
+        .map_err(ApiError::read)?
         .iter()
         .map(map)
         .collect::<Result<Vec<_>, _>>()
-        .map_err(ApiError::from)
+        .map_err(ApiError::read)
 }
 
 /// Executes a query-builder statement and returns its first row, if present.
@@ -38,8 +39,9 @@ where
     F: FnOnce(&Row) -> Result<T, postgres::Error>,
 {
     let (sql, values) = statement.build_postgres(PostgresQueryBuilder);
-    db.query_opt(&sql, &values.as_params())?
+    db.query_opt(&sql, &values.as_params())
+        .map_err(ApiError::read)?
         .map(|row| map(&row))
         .transpose()
-        .map_err(ApiError::from)
+        .map_err(ApiError::read)
 }
