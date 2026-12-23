@@ -70,3 +70,17 @@ async fn a_real_run_deletes_only_the_workspaces_auth_service_lost() {
         "a second run finds nothing"
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn many_workspaces_are_asked_about_in_chunks_of_200() {
+    let stack = harness().await;
+    for index in 0..450 {
+        stack.add(&format!("ws-live-{index:03}"));
+    }
+    let (status, report) = stack.call(Some(KEY), None).await;
+    assert_eq!(
+        (status, report["checked"].as_u64()),
+        (StatusCode::OK, Some(450))
+    );
+    assert_eq!(stack.auth_calls.load(Ordering::SeqCst), 3);
+}

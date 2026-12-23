@@ -52,13 +52,32 @@ pub(crate) async fn clean_orphaned_workspaces(
         .filter(|id| id != PROTECTED_WORKSPACE_ID)
         .collect();
     let orphaned = missing_in_auth_service(&state, &ids).await?;
-    let mut deleted = Vec::new();
+    let mut deleted: Vec<(String, u64)> = Vec::new();
     for id in orphaned.iter().filter(|_| !dry_run).filter(|id| *id != PROTECTED_WORKSPACE_ID) {
-        let rows = state.with_db(|db| delete_workspace_rows(db, id))?;
-        tracing::info!(workspace_id = %id, rows, "deleted Registry data of a Workspace that Auth Service no longer has");
-        deleted.push((id.clone(), rows));
+        match state.with_db(|db| delete_workspace_rows(db, id)) {
+            Ok(rows) => {
+                tracing::info!(workspace_id = %id, rows, "deleted Registry data of a Workspace that Auth Service no longer has");
+                deleted.push((id.clone(), rows));
+            }
+            Err(error) => {
+                tracing::error!(workspace_id = %id, %error, "cleanup stopped: a Workspace delete failed");
+                return Err(ApiError::CleanupStopped(stopped_message(&deleted, id)));
+            }
+        }
     }
+    tracing::info!(dry_run, checked = ids.len(), orphaned = orphaned.len(), deleted = deleted.len(), "orphaned Workspace cleanup finished");
     Ok(Json(CleanupReport { dry_run, checked: ids.len(), orphaned, deleted }))
+}
+
+/// Says what a stopped cleanup did: each Workspace is deleted in its own transaction, so the failed
+/// one is unchanged and a new run continues with it.
+fn stopped_message(deleted: &[(String, u64)], failed: &str) -> String {
+    let done: Vec<&str> = deleted.iter().map(|(id, _)| id.as_str()).collect();
+    format!(
+        "deleting Workspace {failed} failed, and it is unchanged. Already deleted: [{}]. \
+         Run the cleanup again: a retry is safe and continues with the rest.",
+        done.join(", ")
+    )
 }
 
 /// Refuses the call unless it carries the configured service key.
@@ -67,6 +86,6 @@ fn require_service_key(state: &AppState, headers: &HeaderMap) -> Result<(), ApiE
     let provided = headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok());
     match (expected, provided) {
         (Some(expected), Some(provided)) if bool::from(provided.as_bytes().ct_eq(expected.as_bytes())) => Ok(()),
-        _ => Err(ApiError::Unauthorized),
+        _ => Err(ApiError::ServiceKeyRequired),
     }
 }

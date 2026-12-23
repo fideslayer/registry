@@ -67,6 +67,15 @@ pub enum ApiError {
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
+    #[error("unauthorized: a valid service key is needed in the x-mcp-api-key header.")]
+    /// An operator route was called without the configured service key.
+    ServiceKeyRequired,
+    #[error("bad gateway: {0}")]
+    /// Auth Service could not be reached or gave a bad answer; the message names it.
+    AuthServiceFailed(String),
+    #[error("cleanup stopped: {0}")]
+    /// An operator cleanup stopped midway; the message says what was done and what failed.
+    CleanupStopped(String),
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
@@ -191,7 +200,8 @@ impl IntoResponse for ApiError {
         let trace_id = trace_code();
         let status = match &self {
             Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
-            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::Unauthorized | Self::ServiceKeyRequired => StatusCode::UNAUTHORIZED,
+            Self::AuthServiceFailed(_) => StatusCode::BAD_GATEWAY,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
@@ -199,6 +209,7 @@ impl IntoResponse for ApiError {
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
+            | Self::CleanupStopped(_)
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
@@ -210,6 +221,10 @@ impl IntoResponse for ApiError {
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
+            Self::AuthServiceFailed(_) | Self::CleanupStopped(_) => {
+                tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
+                self.to_string()
+            }
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match &self {

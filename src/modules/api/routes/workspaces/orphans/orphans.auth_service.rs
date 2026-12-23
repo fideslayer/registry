@@ -41,22 +41,17 @@ pub(super) async fn missing_in_auth_service(
 ) -> Result<Vec<String>, ApiError> {
     let mut existing = HashSet::new();
     for chunk in ids.chunks(CHUNK) {
-        let mut trace_headers = HeaderMap::new();
-        crate::telemetry::inject_current_context(&mut trace_headers);
-        let answer = state
-            .client
-            .post(format!(
-                "{}/v1/service/workspaces/existence",
-                state.settings.user_management.auth_service_url
-            ))
-            .header("X-Auth-Service-Key", &state.settings.user_management.auth_service_api_key)
-            .headers(trace_headers)
-            .json(&ExistenceRequest { workspace_ids: chunk })
-            .send()
-            .await?
-            .error_for_status()?
-            .json::<ExistenceResponse>()
-            .await?;
+        let answer = match ask(state, chunk).await {
+            Ok(answer) => answer,
+            Err(error) => {
+                tracing::error!(cause = %error.without_url(), "Auth Service existence call failed");
+                return Err(ApiError::AuthServiceFailed(
+                    "Auth Service could not be reached or answered with an error. \
+                     Nothing was deleted. Check Auth Service, then run the cleanup again."
+                        .to_string(),
+                ));
+            }
+        };
         let answered: HashSet<&str> =
             answer.workspaces.iter().map(|entry| entry.workspace_id.as_str()).collect();
         if let Some(unanswered) = chunk.iter().find(|id| !answered.contains(id.as_str())) {
@@ -67,4 +62,24 @@ pub(super) async fn missing_in_auth_service(
         existing.extend(answer.workspaces.into_iter().filter(|entry| entry.exists).map(|entry| entry.workspace_id));
     }
     Ok(ids.iter().filter(|id| !existing.contains(*id)).cloned().collect())
+}
+
+/// Sends one chunk of ids to Auth Service and reads its answer.
+async fn ask(state: &AppState, chunk: &[String]) -> Result<ExistenceResponse, reqwest::Error> {
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
+    state
+        .client
+        .post(format!(
+            "{}/v1/service/workspaces/existence",
+            state.settings.user_management.auth_service_url
+        ))
+        .header("X-Auth-Service-Key", &state.settings.user_management.auth_service_api_key)
+        .headers(trace_headers)
+        .json(&ExistenceRequest { workspace_ids: chunk })
+        .send()
+        .await?
+        .error_for_status()?
+        .json::<ExistenceResponse>()
+        .await
 }
