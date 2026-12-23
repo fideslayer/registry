@@ -5,7 +5,10 @@
 # target folder live in named volumes, so a warm run only compiles what changed.
 # Set CARGO_BUILD_JOBS (default 2) to use more cores on a host with more memory. GATE_TARGET_VOLUME and
 # GATE_CARGO_VOLUME name other Docker volumes for the build output and the cargo registry.
-# CARGO_INCREMENTAL=0 keeps incremental data out of the shared target volume.
+# CARGO_INCREMENTAL=0 keeps incremental data out of the shared target volume. It is set because
+# incremental data grew to 11 GB and filled the Docker disk on one host. The flag does not shrink a
+# volume that already holds such data: remove it with `docker volume rm registry-gate-target` (when
+# no gate run is using it) to reclaim the space; the next run then rebuilds the target folder.
 set -eu
 export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH
 root=$(cd "$(dirname "$0")/../.." && pwd)
