@@ -52,3 +52,39 @@ async fn failed_gate_update_rolls_back_the_rename() {
     server.abort();
     drop_state(state);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gate_update_returns_the_system_as_it_was_before_and_after() {
+    let (auth_address, server) =
+        spawn_auth_mock(service_action_route("gw-user-6", "workspace-main", true)).await;
+    let state = state_for(auth_address, "update-system-before-after");
+    let system_id = "00000000-0000-0000-0000-00000000000d";
+    save_system_for_test(
+        &state,
+        &System {
+            id: system_id.to_string(),
+            name: "Before".to_string(),
+            workspace_id: "workspace-main".to_string(),
+            pr_gate_approval: PrGateApproval::default(),
+            approval_scope: ApprovalScope::default(),
+            pr_gate_enforcement: true,
+        },
+    )
+    .expect("seed system");
+    let (before, after) = systems_repository::update_system_name_and_gate(
+        &state,
+        system_id,
+        "After",
+        None,
+        None,
+        Some(false),
+    )
+    .expect("update")
+    .expect("system exists");
+    assert_eq!(before.name, "Before");
+    assert!(before.pr_gate_enforcement);
+    assert_eq!(after.name, "After");
+    assert!(!after.pr_gate_enforcement);
+    server.abort();
+    drop_state(state);
+}

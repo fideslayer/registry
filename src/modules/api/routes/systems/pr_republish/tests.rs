@@ -7,7 +7,7 @@ use crate::modules::api::service::{
     systems_service::{
         pr_republish::{
             gate_changed, link_gate_changed,
-            pulls::{open_pull_targets, republish, MAX_PULLS},
+            pulls::{open_pull_targets, republish, PAGE_SIZE},
         },
         system_github_repository::SystemGithubRepository,
     },
@@ -79,14 +79,14 @@ fn open_pulls_map_to_targets_and_skip_entries_without_a_head() {
 }
 
 #[test]
-fn open_pulls_stop_at_the_cap() {
-    let entries = (1..=MAX_PULLS + 50)
+fn open_pulls_keep_every_entry_of_a_page() {
+    let entries = (1..=PAGE_SIZE + 50)
         .map(|number| json!({"number": number, "head": {"sha": SHA}}))
         .collect();
     let pulls = Value::Array(entries);
     assert_eq!(
         open_pull_targets(&linked("owner/name"), &pulls).len(),
-        MAX_PULLS
+        PAGE_SIZE + 50
     );
 }
 

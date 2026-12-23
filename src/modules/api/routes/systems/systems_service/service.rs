@@ -51,8 +51,7 @@ pub(crate) async fn update_system(
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
     let name = required_system_name(&request.name)?;
     let scope = request.validated_approval_scope()?;
-    let before = load_system(state, &system_id)?;
-    let updated = update_system_name_and_gate(
+    let (before, updated) = update_system_name_and_gate(
         state,
         &system_id,
         &name,
@@ -61,9 +60,7 @@ pub(crate) async fn update_system(
         request.pr_gate_enforcement,
     )?
     .ok_or(ApiError::NotFound)?;
-    if let Some(before) = before {
-        pr_republish::republish_after_change(state, &system_id, &before, &updated);
-    }
+    pr_republish::republish_after_change(state, &system_id, &before, &updated);
     Ok(updated)
 }
 
