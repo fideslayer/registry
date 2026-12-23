@@ -1876,7 +1876,7 @@
             }
           },
           "403": {
-            "description": "No access to this System",
+            "description": "No access to this System, or no System has this identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -1957,7 +1957,7 @@
             }
           },
           "403": {
-            "description": "No access to this System",
+            "description": "No access to this System, or no System has this identifier",
             "content": {
               "application/json": {
                 "schema": {
@@ -1998,6 +1998,16 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "400": {
+            "description": "Invalid repository identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Bearer token missing or rejected",
             "content": {
@@ -2009,7 +2019,7 @@
             }
           },
           "403": {
-            "description": "No access to this System",
+            "description": "No access to this System, or no System has this identifier",
             "content": {
               "application/json": {
                 "schema": {

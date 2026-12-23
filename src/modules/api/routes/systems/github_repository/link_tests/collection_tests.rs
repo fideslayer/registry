@@ -52,6 +52,13 @@ async fn the_collection_requires_permission_and_a_valid_identity() {
     put(&leading_zero, "allowed", valid, StatusCode::BAD_REQUEST).await;
     let extra_segment = json!({"repository": "owner/a/b"});
     put(&url, "allowed", extra_segment, StatusCode::BAD_REQUEST).await;
+    bare(
+        Method::DELETE,
+        &leading_zero,
+        "allowed",
+        StatusCode::BAD_REQUEST,
+    )
+    .await;
     assert_eq!(listed(&base).await, Vec::<String>::new());
 }
 
