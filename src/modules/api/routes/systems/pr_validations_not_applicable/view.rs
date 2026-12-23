@@ -18,7 +18,7 @@ use crate::modules::api::service::{
 #[into_params(parameter_in = Query)]
 /// Query string that names the pull request commit.
 pub(crate) struct NotApplicableViewQuery {
-    /// GitHub numeric repository identifier. Send it when you know it; without it the one linked repository that has the record is used.
+    /// GitHub numeric repository identifier. Required when more than one linked repository has a record for this pull request commit.
     pub(crate) repository_id: Option<String>,
     /// Pull request number.
     pub(crate) pr_number: u64,

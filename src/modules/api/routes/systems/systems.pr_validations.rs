@@ -60,7 +60,7 @@ mod status;
 #[path = "pr_validations_state/storage.rs"]
 /// Run lookup for one repository identity and commit.
 mod storage;
-#[path = "pr_validations_verdict/record_repositories.rs"]
+#[path = "pr_validations_not_applicable/view/record_repositories.rs"]
 /// Repositories and the reason of one commit that "not applicable" records name.
 mod record_repositories;
 

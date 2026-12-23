@@ -3,7 +3,7 @@ use std::collections::HashSet;
 
 use super::not_applicable_read::not_applicable_for;
 use super::not_applicable_view::NotApplicableViewQuery;
-use super::service::{ambiguous_commit, candidate_links};
+use super::service::candidate_links;
 use crate::modules::api::service::{systems_route::System, ApiError, AppState};
 
 /// Lists the ids, among `repository_ids`, of the repositories that hold a "not applicable" record
@@ -55,7 +55,9 @@ pub(super) fn commit_reason(
         )?);
     }
     if reasons.len() > 1 {
-        return Err(ambiguous_commit());
+        return Err(ApiError::BadRequest(
+            "more than one linked repository has a not-applicable record for this commit; repository_id is required".into(),
+        ));
     }
     reasons.pop().ok_or(ApiError::NotFound)
 }
