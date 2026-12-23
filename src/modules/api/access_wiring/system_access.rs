@@ -16,6 +16,9 @@
 /// Applies system-level action policies.
 #[path = "../system_access/system_action_policy.rs"]
 mod system_action_policy;
+/// Decides System visibility for list routes.
+#[path = "../system_access/viewable_systems.rs"]
+mod viewable_systems;
 /// Calls Auth Service for system authorization decisions.
 #[path = "../system_access/authorization/client.rs"]
 mod authorization_client;
@@ -43,6 +46,7 @@ mod run_system_scope;
 
 pub(crate) use run_system_scope::{load_runs_with_flows, run_belongs_to_viewable_system};
 pub(crate) use system_action_policy::{can_view_system, require_system_action, require_system_action_origin};
+pub(crate) use viewable_systems::viewable_system_ids;
 pub(crate) use system_identifiers::{normalized_system_id, parsed_system_id, required_flow_system_id};
 pub(crate) use gateway_service_authorization::verified_gateway_principal;
 pub(crate) use workspace_membership::{require_scoped_workspace_action, require_workspace_membership};
