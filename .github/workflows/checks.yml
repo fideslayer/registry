@@ -67,6 +67,9 @@ jobs:
           scripts/check-migration-versions-test.sh
           scripts/check-migration-versions.sh
 
+      - name: docker gate script
+        run: scripts/gate/docker-gate-test.sh
+
       - name: cargo fmt
         run: cargo fmt -- --check
 
