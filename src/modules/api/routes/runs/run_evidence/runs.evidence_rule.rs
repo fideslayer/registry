@@ -18,7 +18,7 @@ pub(crate) fn rule_covering(
     let rows = db.query(
         "SELECT area_kind FROM system_rules WHERE system_id = $1 AND rule_kind = 'evidence_rule'",
         &[&system_id],
-    )?;
+    ).map_err(ApiError::read)?;
     Ok(rows
         .iter()
         .map(|row| row.get::<_, String>(0))
