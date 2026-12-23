@@ -17,6 +17,10 @@ use crate::modules::api::service::{
     ApiError, AppState,
 };
 
+#[path = "above_limit.rs"]
+mod above_limit;
+use above_limit::above_limit_lookup;
+
 /// Lists the linked repositories that a request can mean: the named one, or every one.
 pub(crate) fn candidate_links(
     state: &AppState,
@@ -76,11 +80,9 @@ pub(super) async fn user_lookup(
     if found.len() > 1 {
         return Err(ambiguous_commit());
     }
-    // A shorter search cannot prove that only one repository has the commit, so it asks none.
+    // Above the search limit, only records decide. GitHub is not asked.
     if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
-        return Err(ApiError::BadRequest(
-            "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
-        ));
+        return above_limit_lookup(state, system_id, sha, &links);
     }
     // A repository without a record can still have an open pull request with this head. Without a
     // proven pull request no "not applicable" record matches, so GitHub is asked.

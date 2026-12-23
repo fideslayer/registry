@@ -2691,7 +2691,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean.\nA GitHub Actions token names its own repository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2750,7 +2750,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean.\nA GitHub Actions token names its own repository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"
