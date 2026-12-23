@@ -119,3 +119,13 @@ async fn view_finds_nothing_when_the_app_may_not_read_pull_requests() {
         Err(ApiError::NotFound)
     ));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn view_does_not_ask_github_when_stale_approvals_are_dismissed() {
+    let state = setup(true).await;
+    let app = github_app(None).await;
+    assert!(matches!(
+        view(&state, NEW_SHA, Some(app)).await,
+        Err(ApiError::NotFound)
+    ));
+}

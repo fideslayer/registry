@@ -28,7 +28,9 @@ pub(super) async fn carried_reason(
     for link in candidate_links(state, &system.id, query.repository_id.as_deref())? {
         // Only a repository with a record of this pull request can carry one, so GitHub
         // is asked about no other repository.
-        if !recorded.contains(&link.repository_id) {
+        // Like the gate, GitHub is not asked when the repository dismisses stale approvals.
+        let scope = link.effective_system(system.clone()).approval_scope;
+        if !recorded.contains(&link.repository_id) || scope.dismisses_stale_approvals() {
             continue;
         }
         let (name, id) = (&link.repository, &link.repository_id);
