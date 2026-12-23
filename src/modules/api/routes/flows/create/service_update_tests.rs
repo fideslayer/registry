@@ -25,8 +25,7 @@ fn flow_for_update_request_replaces_the_normalized_flowchart() {
             name: Some("Checkout purchase".to_string()),
             instructions: Some("Verify a customer can complete a purchase".to_string()),
             mermaid_flowchart: Some("flowchart LR\nStart --> Complete".to_string().into()),
-            report_ids: None,
-            tags: None,
+            ..Default::default()
         },
     )
     .expect("valid update request");

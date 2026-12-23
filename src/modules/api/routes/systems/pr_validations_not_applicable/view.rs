@@ -8,12 +8,9 @@ use axum::{
 };
 
 use super::head_sha::valid_head_sha;
-use super::not_applicable_read::not_applicable_for;
+use super::record_repositories::commit_reason;
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction,
-    systems_service::{
-        load_system, system_github_repository::load_link,
-    },
+    flows_route_service::access_policy::SystemAction, systems_service::load_system,
     normalized_system_id, require_system_action, ApiError, AppState,
 };
 
@@ -21,6 +18,8 @@ use crate::modules::api::service::{
 #[into_params(parameter_in = Query)]
 /// Query string that names the pull request commit.
 pub(crate) struct NotApplicableViewQuery {
+    /// GitHub numeric repository identifier. Required when more than one linked repository has a record for this pull request commit.
+    pub(crate) repository_id: Option<String>,
     /// Pull request number.
     pub(crate) pr_number: u64,
     /// Pull request head commit: 40 lowercase hexadecimal characters.
@@ -38,7 +37,7 @@ pub(crate) struct NotApplicableView {
     pub(crate) reason: String,
 }
 
-/// Reads the "not applicable" reason for one commit of the System's linked repository.
+/// Reads the "not applicable" reason for one commit of a repository linked to the System.
 #[utoipa::path(
     get,
     path = "/api/v1/systems/{system_id}/pr-validations/not-applicable",
@@ -48,11 +47,11 @@ pub(crate) struct NotApplicableView {
     ),
     responses(
         (status = 200, description = "Recorded reason", body = NotApplicableView),
-        (status = 400, description = "Invalid System identifier or commit"),
+        (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has a record that counts for this pull request commit and `repository_id` is missing"),
         (status = 404, description = "No not-applicable record passes this commit")
     )
 )]
-#[tracing::instrument(err, skip(state, headers))]
+#[tracing::instrument(err(level = "info"), skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
@@ -68,9 +67,7 @@ pub(crate) async fn get_not_applicable(
         ));
     }
     let system = load_system(&state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let link = load_link(&state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let reason = not_applicable_for(&state, &system, &link.repository_id, Some(query.pr_number), &sha)?
-        .ok_or(ApiError::NotFound)?;
+    let reason = commit_reason(&state, &system, &query, &sha)?;
     Ok(Json(NotApplicableView {
         pr_number: query.pr_number,
         head_sha: sha,
@@ -81,3 +78,11 @@ pub(crate) async fn get_not_applicable(
 #[cfg(test)]
 #[path = "view_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "several_repositories_tests.rs"]
+mod several_repositories_tests;
+
+#[cfg(test)]
+#[path = "many_repositories_tests.rs"]
+mod many_repositories_tests;

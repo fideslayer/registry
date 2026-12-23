@@ -4,25 +4,25 @@ pub(crate) mod controller;
 #[path = "system_members.service.rs"]
 /// Provides internal `service` behavior.
 mod service;
-#[path = "system_members.membership_policy.rs"]
+#[path = "membership/policy.rs"]
 /// Provides System-member ownership and authorization decisions.
 mod membership_policy;
-#[path = "system_members.principal.rs"]
+#[path = "membership/principal.rs"]
 /// Resolves authenticated principals for System-member operations.
 mod principal;
-#[path = "system_members.storage.rs"]
+#[path = "membership/storage.rs"]
 /// Provides System-member persistence façades.
 mod storage;
-#[path = "system_members.member_authorization.rs"]
+#[path = "members/authorization.rs"]
 /// Provides persisted membership authorization decisions.
 mod member_authorization;
-#[path = "system_members.member_counts.rs"]
+#[path = "members/counts.rs"]
 /// Provides persisted membership count queries.
 mod member_counts;
-#[path = "system_members.member_mutations.rs"]
+#[path = "members/mutations.rs"]
 /// Provides persisted membership mutations.
 mod member_mutations;
-#[path = "system_members.member_query.rs"]
+#[path = "members/query.rs"]
 /// Provides System-member query projections.
 mod member_query;
 #[path = "system_members.types.rs"]

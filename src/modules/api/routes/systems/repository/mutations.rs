@@ -5,7 +5,7 @@ use super::systems_repository_gate_approval::gate_value;
 use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
-    service::{ApiError, AppState},
+    service::{parsed_system_id, ApiError, AppState},
 };
 
 /// Persists a new Registry System after its Auth Service relationship exists.
@@ -75,8 +75,3 @@ pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<b
     })
 }
 
-/// Parses a System identifier used by persistence mutations.
-fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
-    uuid::Uuid::parse_str(value)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
-}

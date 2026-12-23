@@ -28,9 +28,12 @@ pub(super) fn properties() -> Value {
         "usage": {
             "type": "object",
             "properties": {
-                "tool_calls": { "type": "integer", "minimum": 0 },
-                "tokens": { "type": "integer", "minimum": 0 }
-            }
+                "tool_calls": { "type": ["integer", "null"], "minimum": 0 },
+                "tokens": { "type": ["integer", "null"], "minimum": 0 },
+                "tokens_in": { "type": ["integer", "null"], "minimum": 0 },
+                "tokens_out": { "type": ["integer", "null"], "minimum": 0 }
+            },
+            "additionalProperties": false
         }
     })
 }

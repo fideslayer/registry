@@ -16,6 +16,15 @@ const REPOSITORY: &str = "owner/name";
 
 /// Starts a fake GitHub. The installation call answers `installation`; the repository read answers `repo`.
 async fn fake_github(installation: StatusCode, repo: StatusCode) -> &'static GithubAppConfig {
+    fake_github_with_token(installation, StatusCode::CREATED, repo).await
+}
+
+/// Like `fake_github`, but the access-token call answers `token`.
+async fn fake_github_with_token(
+    installation: StatusCode,
+    token: StatusCode,
+    repo: StatusCode,
+) -> &'static GithubAppConfig {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();
     let router = Router::new().fallback(move |request: Request| async move {
@@ -24,10 +33,7 @@ async fn fake_github(installation: StatusCode, repo: StatusCode) -> &'static Git
             return (installation, Json(json!({"id": 9})));
         }
         if path == "/app/installations/9/access_tokens" {
-            return (
-                StatusCode::CREATED,
-                Json(json!({"token": "installation-token"})),
-            );
+            return (token, Json(json!({"token": "installation-token"})));
         }
         let authorized = request
             .headers()
@@ -88,6 +94,20 @@ fn status_of(error: ApiError) -> StatusCode {
 #[tokio::test]
 async fn uninstalled_repository_answers_404() {
     let app = fake_github(StatusCode::NOT_FOUND, StatusCode::OK).await;
+    let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
+        .await
+        .unwrap_err();
+    assert_eq!(status_of(error), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn token_refusal_for_unreadable_repository_answers_404() {
+    let app = fake_github_with_token(
+        StatusCode::OK,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        StatusCode::OK,
+    )
+    .await;
     let error = lookup_repository(&reqwest::Client::new(), Some(app), REPOSITORY)
         .await
         .unwrap_err();

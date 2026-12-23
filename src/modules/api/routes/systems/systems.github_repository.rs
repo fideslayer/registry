@@ -1,7 +1,14 @@
-//! Links a Registry System to one GitHub repository. Customers never paste a token here.
+//! Links a Registry System to its GitHub repositories. Customers never paste a token here.
 
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{
+    parsed_system_id,
+    systems_route::{ApprovalScope, System},
+    ApiError,
+};
 
+#[path = "github_repository/collection_controller.rs"]
+/// HTTP handlers for the GitHub repositories of a System.
+mod collection_controller;
 #[path = "github_repository/controller.rs"]
 /// HTTP handlers for the System GitHub repository link.
 mod controller;
@@ -18,21 +25,25 @@ mod app_lookup;
 /// HTTP handler for the repository lookup.
 mod lookup_controller;
 
-pub(crate) use controller::{
-    __path_get_system_github_repository, __path_link_system_github_repository,
-    __path_unlink_system_github_repository, get_system_github_repository,
-    link_system_github_repository, unlink_system_github_repository,
-};
+pub(crate) use collection_controller::*;
+pub(crate) use controller::*;
 pub(crate) use lookup_controller::{
     __path_lookup_system_github_repository, lookup_system_github_repository,
 };
+#[path = "github_repository/repository_systems/handler.rs"]
+/// Lists the Systems that a viewer can see for one GitHub repository.
+mod repository_systems;
+
+pub(crate) use repository_systems::*;
 #[path = "github_repository/repository_links.rs"]
-/// Finds the Systems linked to one GitHub repository id.
+/// Reads the links between Systems and GitHub repositories.
 mod repository_links;
 
 pub(crate) use app_lookup::{lookup_repository, GithubRepositoryLookup};
-pub(crate) use repository_links::load_links_by_repository_id;
-pub(crate) use storage::{delete_link, load_link};
+pub(crate) use repository_links::{
+    load_link_for_repository, load_links, load_links_by_repository_id, load_requested_link,
+};
+pub(crate) use storage::delete_link;
 
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
 /// GitHub repository linked to one Registry System.
@@ -43,15 +54,21 @@ pub(crate) struct SystemGithubRepository {
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
+    /// PR gate enforcement of this repository. `null` uses the value of the System.
+    pub(crate) pr_gate_enforcement: Option<bool>,
+    /// Approval scope of this repository. `null` uses the value of the System.
+    pub(crate) approval_scope: Option<ApprovalScope>,
 }
 
-#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
-/// Request body that links a System to a GitHub repository.
-pub(crate) struct LinkSystemGithubRepositoryRequest {
-    /// GitHub numeric repository identifier as a string, for example `"123456"`.
-    pub(crate) repository_id: String,
-    /// GitHub full repository name in `owner/name` form.
-    pub(crate) repository: String,
+impl SystemGithubRepository {
+    /// Gives the System with the gate values that count for this repository.
+    pub(crate) fn effective_system(&self, mut system: System) -> System {
+        system.pr_gate_enforcement = self
+            .pr_gate_enforcement
+            .unwrap_or(system.pr_gate_enforcement);
+        system.approval_scope = self.approval_scope.unwrap_or(system.approval_scope);
+        system
+    }
 }
 
 /// Maps a link row whose System identifier is already text.
@@ -60,13 +77,16 @@ fn link_from_row(row: &postgres::Row) -> Result<SystemGithubRepository, postgres
         system_id: row.try_get(0)?,
         repository_id: row.try_get(1)?,
         repository: row.try_get(2)?,
+        pr_gate_enforcement: row.try_get(3)?,
+        approval_scope: row
+            .try_get::<_, Option<bool>>(4)?
+            .map(ApprovalScope::from_dismisses_stale_approvals),
     })
 }
 
 /// Parses a canonical System UUID for database predicates.
 fn parsed_id(value: &str) -> Result<uuid::Uuid, ApiError> {
-    uuid::Uuid::parse_str(value)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
+    parsed_system_id(value)
 }
 
 /// Accepts a positive decimal GitHub repository id without leading zeros.
@@ -75,6 +95,16 @@ pub(crate) fn valid_repository_id(value: &str) -> bool {
         && value.len() <= 20
         && !value.starts_with('0')
         && value.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Refuses a repository id that GitHub does not use.
+pub(crate) fn check_repository_id(value: &str) -> Result<(), ApiError> {
+    if valid_repository_id(value) {
+        return Ok(());
+    }
+    Err(ApiError::BadRequest(
+        "repository_id must be a GitHub numeric id without leading zeros".to_string(),
+    ))
 }
 
 /// Accepts `owner/name` where owner is alphanumeric or hyphen and name uses GitHub's characters.

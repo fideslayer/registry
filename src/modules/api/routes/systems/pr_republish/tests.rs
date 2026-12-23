@@ -6,13 +6,28 @@ use crate::modules::api::service::{
     systems_repository::load_system,
     systems_service::{
         pr_republish::{
-            gate_changed,
+            gate_changed, link_gate_changed,
             pulls::{open_pull_targets, republish, MAX_PULLS},
         },
         system_github_repository::SystemGithubRepository,
     },
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, link, SYSTEM_ID};
+
+#[path = "../pr_validations_verdict/above_limit/support.rs"]
+mod above_limit_support;
+#[path = "../pr_validations_verdict/above_limit/tests.rs"]
+mod above_limit_tests;
+#[path = "../pr_validations_verdict/github_limit_tests.rs"]
+mod github_limit_tests;
+#[path = "link_publish_tests.rs"]
+mod link_publish_tests;
+#[path = "publish_tests.rs"]
+mod publish_tests;
+#[path = "../pr_validations_verdict/repository_gate_tests.rs"]
+mod repository_gate_tests;
+#[path = "../pr_validations_verdict/several_repositories_tests.rs"]
+mod several_repositories_tests;
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -21,6 +36,8 @@ fn linked(repository: &str) -> SystemGithubRepository {
         system_id: SYSTEM_ID.to_string(),
         repository_id: "42".to_string(),
         repository: repository.to_string(),
+        pr_gate_enforcement: None,
+        approval_scope: None,
     }
 }
 
@@ -34,6 +51,21 @@ async fn enforcement_change_counts_and_same_values_do_not() {
     assert!(!gate_changed(&before, &after));
     after.pr_gate_enforcement = !before.pr_gate_enforcement;
     assert!(gate_changed(&before, &after));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_change_counts_only_when_the_repository_gets_other_values() {
+    let (state, _base) = fixture().await;
+    let system = load_system(&state, SYSTEM_ID)
+        .expect("load")
+        .expect("system");
+    let before = linked("owner/name");
+    let mut after = linked("owner/renamed");
+    after.pr_gate_enforcement = Some(system.pr_gate_enforcement);
+    after.approval_scope = Some(system.approval_scope);
+    assert!(!link_gate_changed(&system, Some(&before), &after));
+    after.pr_gate_enforcement = Some(!system.pr_gate_enforcement);
+    assert!(link_gate_changed(&system, Some(&before), &after));
 }
 
 #[test]

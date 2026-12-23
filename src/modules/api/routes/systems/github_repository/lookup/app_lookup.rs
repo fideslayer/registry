@@ -46,7 +46,7 @@ pub(crate) async fn lookup_repository(
             .json(&json!({"repositories": [name], "permissions": {"metadata": "read"}})),
     )
     .await
-    .map_err(|error| lookup_error(&error))?;
+    .map_err(|error| token_error(&error))?;
     let token = access["token"]
         .as_str()
         .ok_or_else(|| github_unavailable("access token response has no token"))?;
@@ -76,6 +76,16 @@ fn lookup_error(error: &GithubError) -> ApiError {
         ApiError::RepositoryNotAvailable
     } else {
         github_unavailable("GitHub did not answer the lookup")
+    }
+}
+
+/// GitHub answers 422 to a token request that names a repository the installation cannot read, so
+/// that case is the same answer as a missing repository.
+fn token_error(error: &GithubError) -> ApiError {
+    if error.status == Some(422) {
+        ApiError::RepositoryNotAvailable
+    } else {
+        lookup_error(error)
     }
 }
 
