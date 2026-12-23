@@ -24,6 +24,7 @@ async fn enforcement_off_approves_without_a_run_and_on_restores_the_gate() {
     assert_eq!(status.as_u16(), 200);
     assert_eq!(body["status"], "approved");
     assert_eq!(body["enforcement"], "off");
+    assert_eq!(body["repository"], "owner/name");
     assert_eq!(body["title"], "FidesLayer: enforcement off");
     assert!(body["run_id"].is_null());
 

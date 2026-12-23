@@ -2700,7 +2700,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.",
+            "description": "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null, `enforcement` is `off`, and `repository` names the linked repository whose gate is off (null when several linked repositories have it off).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2710,10 +2710,13 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"
+            "description": "Invalid System identifier or commit, or `repository_id` is missing: more than one linked repository has the commit, or more than five linked repositories have no record of it and no single Run decides"
           },
           "401": {
             "description": "GitHub Actions token rejected"
+          },
+          "502": {
+            "description": "GitHub did not answer the pull request lookup for this commit. Try again shortly."
           },
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."

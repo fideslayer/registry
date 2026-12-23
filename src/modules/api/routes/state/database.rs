@@ -44,7 +44,8 @@ impl DatabaseConnection {
         let idle = last_use.elapsed() >= PING_AFTER_IDLE;
         if self.is_closed() || (idle && self.is_valid(Duration::from_secs(5)).is_err()) {
             eprintln!("database connection closed after {:?}; reconnecting", last_use.elapsed());
-            *self = Self::new(connect(database_url)?);
+            let client = connect(database_url).map_err(|error| ApiError::DbConnect(error.to_string()))?;
+            *self = Self::new(client);
         }
         self.1 = Some(Instant::now());
         Ok(())

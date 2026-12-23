@@ -75,6 +75,7 @@ pub(super) async fn gateway_authorized_workspace_action(
         .send()
         .await?;
     if response.status() == axum::http::StatusCode::UNAUTHORIZED {
+        tracing::warn!("Auth Service refused the service key for a workspace action check");
         return Err(ApiError::Unauthorized);
     }
     Ok(response

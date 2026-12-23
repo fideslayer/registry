@@ -2,7 +2,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, State},
     http::HeaderMap,
     Json,
 };
@@ -13,7 +13,7 @@ use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
     systems_service::pr_validations::service::{ambiguous_commit, candidate_links, commit_verdict},
-    systems_service::system_github_repository::SystemGithubRepository, ApiError, AppState,
+    systems_service::system_github_repository::SystemGithubRepository, ApiError, ApiQuery, AppState,
     CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
 };
 
@@ -70,13 +70,15 @@ fn linked_verdict(
 pub(crate) async fn start_missing_runs(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
-    Query(query): Query<PrValidationQuery>,
+    ApiQuery(query): ApiQuery<PrValidationQuery>,
     headers: HeaderMap,
 ) -> Result<Json<StartedRuns>, ApiError> {
     let system_id = normalized_system_id(&system_id)?;
-    let sha = query.sha.as_deref().filter(|sha| valid_head_sha(sha)).ok_or_else(|| {
-        ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
-    })?;
+    let sha = query
+        .sha
+        .as_deref()
+        .filter(|sha| valid_head_sha(sha))
+        .ok_or(ApiError::InvalidHeadSha)?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
     let repository_id = query.repository_id.as_deref();
     let (link, validation) =

@@ -1,10 +1,11 @@
 use axum::{
-    http::StatusCode,
+    extract::{FromRequestParts, Query},
+    http::{request::Parts, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
 use opentelemetry::trace::{TraceContextExt, TraceId};
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
 use thiserror::Error;
 use tracing::Span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
@@ -31,6 +32,15 @@ pub enum ApiError {
     #[error("bad request: more than one linked repository has a not-applicable record for this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
+    #[error("bad request: more than one linked repository has this commit; repository_id is required")]
+    /// The commit is in more than one linked repository, so no single verdict is right.
+    AmbiguousCommit,
+    #[error("bad request: the System links to too many GitHub repositories to search for this commit; repository_id is required")]
+    /// Above the GitHub search limit, no Run or record decides the commit alone.
+    TooManyRepositories,
+    #[error("bad request: sha must be 40 lowercase hexadecimal characters")]
+    /// A commit that is not a full lowercase hexadecimal SHA.
+    InvalidHeadSha,
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
@@ -71,8 +81,17 @@ pub enum ApiError {
     /// Migration state for this API enum.
     Migration(String),
     #[error(transparent)]
-    /// Serde state for this API enum.
+    /// Serde state for this API enum. Used for request payloads, so a parse failure is a caller error.
     Serde(#[from] serde_json::Error),
+    #[error("stored data could not be read: {0}")]
+    /// A row the server wrote cannot be read back. That is a server failure, not a caller error.
+    StoredData(serde_json::Error),
+    #[error("database connection failed: {0}")]
+    /// The server could not open its database connection, so the read or write did not run.
+    DbConnect(String),
+    #[error("GitHub request failed: {0}")]
+    /// A GitHub call the server needed failed, so the answer cannot be given.
+    Upstream(String),
     #[error(transparent)]
     /// Http state for this API enum.
     Http(#[from] reqwest::Error),
@@ -81,6 +100,10 @@ pub enum ApiError {
 /// The text a client gets for a server failure that is not a database failure. It names no URL, path or config key.
 const SERVER_ERROR_MESSAGE: &str =
     "The server could not finish your request. Try again later, or contact support.";
+
+/// The text a client gets when the server cannot open its database connection.
+const DB_CONNECT_MESSAGE: &str =
+    "The server could not reach its database. Try again shortly, or contact support.";
 
 /// The text a client gets when Auth Service or its JWKS cannot check a token.
 const TOKEN_CHECK_MESSAGE: &str =
@@ -116,7 +139,12 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
-            Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
+            Self::BadRequest(_)
+            | Self::AmbiguousRecords
+            | Self::AmbiguousCommit
+            | Self::TooManyRepositories
+            | Self::InvalidHeadSha
+            | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
@@ -130,7 +158,10 @@ impl IntoResponse for ApiError {
             | Self::Db(_)
             | Self::DbRead(_)
             | Self::Migration(_)
+            | Self::StoredData(_)
+            | Self::DbConnect(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::Upstream(_) => StatusCode::BAD_GATEWAY,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
@@ -139,6 +170,7 @@ impl IntoResponse for ApiError {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE,
+                    Self::DbConnect(_) => DB_CONNECT_MESSAGE,
                     _ => SERVER_ERROR_MESSAGE,
                 }
                 .to_string()
@@ -146,5 +178,23 @@ impl IntoResponse for ApiError {
             _ => self.to_string(),
         };
         (status, Json(ErrorResponse { error, trace_id })).into_response()
+    }
+}
+
+/// Query string extractor whose rejection is an `ApiError`, so a bad query gets the shared error body.
+pub(crate) struct ApiQuery<T>(pub(crate) T);
+
+impl<T, S> FromRequestParts<S> for ApiQuery<T>
+where
+    T: DeserializeOwned,
+    S: Send + Sync,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        match Query::<T>::from_request_parts(parts, state).await {
+            Ok(Query(value)) => Ok(Self(value)),
+            Err(rejection) => Err(ApiError::BadRequest(rejection.body_text())),
+        }
     }
 }

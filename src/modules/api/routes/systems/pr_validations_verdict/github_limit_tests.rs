@@ -5,7 +5,7 @@ use crate::modules::api::service::{
         service::{lookup_commit, Lookup},
         PrValidationQuery,
     },
-    ApiError, AppState,
+    AppState,
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, SHA, SYSTEM_ID};
 use axum::http::{header::AUTHORIZATION, HeaderMap};
@@ -30,7 +30,6 @@ async fn read(state: &AppState, repository_id: Option<&str>) -> (String, usize) 
     let answer = match lookup_commit(state, &headers, SYSTEM_ID, &query, Some(app)).await {
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(_) => "other".to_string(),
-        Err(ApiError::BadRequest(message)) => message,
         Err(error) => error.to_string(),
     };
     let requests = seen.lock().unwrap().len();

@@ -74,7 +74,9 @@ pub(super) async fn verdict(state: &AppState) -> String {
     assert_eq!(seen.lock().unwrap().len(), 0);
     match found {
         Ok(Lookup::Found(validation)) => validation.run_id,
-        Ok(Lookup::EnforcementOff) => "off".to_string(),
+        Ok(Lookup::EnforcementOff(repository)) => {
+            format!("off {}", repository.unwrap_or_default())
+        }
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(Lookup::NotApplicable(reason)) => reason,
         Ok(_) => "other".to_string(),

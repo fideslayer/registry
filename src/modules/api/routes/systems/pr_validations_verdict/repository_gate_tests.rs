@@ -71,7 +71,7 @@ fn verdict(state: &AppState, repository_id: &str, sha: &str) -> String {
 fn named(found: Result<Lookup, ApiError>) -> String {
     match found {
         Ok(Lookup::Found(validation)) => validation.run_id,
-        Ok(Lookup::EnforcementOff) => "off".to_string(),
+        Ok(Lookup::EnforcementOff(_)) => "off".to_string(),
         Ok(Lookup::NotApplicable(reason)) => reason,
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(Lookup::NotLinked { repository }) => format!("not_linked {repository}"),

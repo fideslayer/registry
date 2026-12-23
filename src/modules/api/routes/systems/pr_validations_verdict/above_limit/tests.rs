@@ -12,10 +12,10 @@ async fn one_run_in_a_gate_on_repository_gives_its_verdict() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn one_run_in_a_gate_off_repository_answers_enforcement_off() {
+async fn one_run_in_a_gate_off_repository_answers_enforcement_off_and_names_it() {
     let state = many_repositories().await;
     passing_run(&state, "run-off", "9005", SYSTEM_ID);
-    assert_eq!(verdict(&state).await, "off");
+    assert_eq!(verdict(&state).await, "off owner/repository-5");
 }
 
 #[tokio::test(flavor = "multi_thread")]

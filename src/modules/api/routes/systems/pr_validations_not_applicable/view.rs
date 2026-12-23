@@ -2,7 +2,7 @@
 use std::sync::Arc;
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, State},
     http::HeaderMap,
     Json,
 };
@@ -11,7 +11,7 @@ use super::head_sha::valid_head_sha;
 use super::record_repositories::commit_reason;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, systems_service::load_system,
-    normalized_system_id, require_system_action, ApiError, AppState,
+    normalized_system_id, require_system_action, ApiError, ApiQuery, AppState,
 };
 
 #[derive(Debug, serde::Deserialize, utoipa::IntoParams)]
@@ -55,16 +55,14 @@ pub(crate) struct NotApplicableView {
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
-    Query(query): Query<NotApplicableViewQuery>,
+    ApiQuery(query): ApiQuery<NotApplicableViewQuery>,
     headers: HeaderMap,
 ) -> Result<Json<NotApplicableView>, ApiError> {
     let system_id = normalized_system_id(&system_id)?;
     require_system_action(&state, &headers, &system_id, SystemAction::ViewSystem).await?;
     let sha = query.sha.trim().to_string();
     if !valid_head_sha(&sha) {
-        return Err(ApiError::BadRequest(
-            "sha must be 40 lowercase hexadecimal characters".to_string(),
-        ));
+        return Err(ApiError::InvalidHeadSha);
     }
     let system = load_system(&state, &system_id)?.ok_or(ApiError::NotFound)?;
     let reason = commit_reason(&state, &system, &query, &sha)?;

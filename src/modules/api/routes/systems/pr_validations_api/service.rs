@@ -29,8 +29,9 @@ pub(crate) enum Lookup {
         /// GitHub full repository name from the verified token.
         repository: String,
     },
-    /// The System turned enforcement off: the gate approves without a Run.
-    EnforcementOff,
+    /// The System turned enforcement off: the gate approves without a Run. The field names the
+    /// linked repository whose gate is off; `None` when several linked repositories all have it off.
+    EnforcementOff(Option<String>),
     /// No Run of the System records the commit, but a recorded "not applicable" decision does.
     NotApplicable(String),
     /// No Run of the System records the commit.
@@ -48,9 +49,7 @@ pub(crate) async fn lookup_commit(
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let sha = query.sha.as_deref();
-    let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
-        ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
-    })?;
+    let sha = sha.filter(|value| valid_head_sha(value)).ok_or(ApiError::InvalidHeadSha)?;
     let identity = match auth::verify(state, headers).await {
         Ok(identity) => identity,
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
