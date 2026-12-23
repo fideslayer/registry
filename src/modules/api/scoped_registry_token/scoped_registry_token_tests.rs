@@ -10,8 +10,8 @@ use serde_json::{json, Value};
 
 use super::{
     cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
-    process_state_guard, record_attempt, subject_in_workspace, token_workspace, verify_claims,
-    verify_token, ApiError, ScopedClaims, ScopedTokenConfig, TokenWorkspace,
+    process_state_guard, public_key_for_kid, record_attempt, subject_in_workspace, token_workspace,
+    verify_claims, verify_token, ApiError, ScopedClaims, ScopedTokenConfig, TokenWorkspace,
 };
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
@@ -257,4 +257,53 @@ fn scoped_token_write_is_recorded_with_its_own_credential_type() {
     assert_eq!(origin.channel, "api");
     assert_eq!(origin.credential_type, "scoped_token");
     assert_eq!(origin.actor, "unverified");
+}
+
+/// Serves one HTTP response with `body` on a local port and returns the JWKS URL.
+fn serve_jwks(body: &'static str) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let url = format!("http://{}/jwks", listener.local_addr().expect("address"));
+    std::thread::spawn(move || {
+        if let Ok((mut socket, _)) = listener.accept() {
+            let mut request = [0; 4096];
+            std::io::Read::read(&mut socket, &mut request).expect("read request");
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            std::io::Write::write_all(&mut socket, response.as_bytes()).expect("write response");
+        }
+    });
+    url
+}
+
+#[tokio::test]
+async fn jwks_outage_answers_token_check_not_unauthorized() {
+    let _guard = process_state_guard().await;
+    let client = reqwest::Client::new();
+    // Nothing listens on port 1, so the fetch fails.
+    let url = "http://127.0.0.1:1/jwks";
+    let first = public_key_for_kid(&client, url, KID).await;
+    assert!(matches!(first, Err(ApiError::TokenCheck)));
+    let second = public_key_for_kid(&client, url, KID).await;
+    assert!(
+        matches!(second, Err(ApiError::TokenCheck)),
+        "an outage stays a 5xx while the retry waits"
+    );
+}
+
+#[tokio::test]
+async fn bad_jwks_body_answers_token_check() {
+    let _guard = process_state_guard().await;
+    let client = reqwest::Client::new();
+    let result = public_key_for_kid(&client, &serve_jwks("<html>"), KID).await;
+    assert!(matches!(result, Err(ApiError::TokenCheck)));
+}
+
+#[tokio::test]
+async fn jwks_without_the_kid_still_answers_unauthorized() {
+    let _guard = process_state_guard().await;
+    let client = reqwest::Client::new();
+    let result = public_key_for_kid(&client, &serve_jwks(r#"{"keys":[]}"#), KID).await;
+    assert!(matches!(result, Err(ApiError::Unauthorized)));
 }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    load_link_for_repository, load_links, storage, PutSystemGithubRepositoryRequest, valid_repository_id, valid_repository_name, LinkSystemGithubRepositoryRequest,
+    check_repository_id, load_link_for_repository, load_links, storage, PutSystemGithubRepositoryRequest, valid_repository_name, LinkSystemGithubRepositoryRequest,
     SystemGithubRepository,
 };
 use crate::modules::api::service::{
@@ -55,11 +55,7 @@ pub(super) async fn unlink(
 
 /// Refuses a repository id or name that GitHub does not use.
 fn check_identity(repository_id: &str, repository: &str) -> Result<(), ApiError> {
-    if !valid_repository_id(repository_id) {
-        return Err(ApiError::BadRequest(
-            "repository_id must be a GitHub numeric id without leading zeros".to_string(),
-        ));
-    }
+    check_repository_id(repository_id)?;
     if !valid_repository_name(repository) {
         return Err(ApiError::BadRequest(
             "repository must be a GitHub full name in owner/name form".to_string(),

@@ -17,10 +17,11 @@ pub(super) fn save(state: &AppState, report: &MissReport) -> Result<(), ApiError
 /// Loads one report of a System.
 pub(super) fn load(state: &AppState, system_id: &str, id: &str) -> Result<MissReport, ApiError> {
     let rows = state.with_db(|db| {
-        Ok(db.query(
+        db.query(
             "SELECT data FROM miss_reports WHERE system_id = $1 AND id = $2",
             &[&system_id, &id],
-        )?)
+        )
+        .map_err(ApiError::read)
     })?;
     let row = rows.first().ok_or(ApiError::NotFound)?;
     Ok(serde_json::from_str(&row.get::<_, String>(0))?)
@@ -29,10 +30,11 @@ pub(super) fn load(state: &AppState, system_id: &str, id: &str) -> Result<MissRe
 /// Lists the reports of a System, newest first.
 pub(super) fn list(state: &AppState, system_id: &str) -> Result<Vec<MissReport>, ApiError> {
     let rows = state.with_db(|db| {
-        Ok(db.query(
+        db.query(
             "SELECT data FROM miss_reports WHERE system_id = $1 ORDER BY created_at DESC, id DESC",
             &[&system_id],
-        )?)
+        )
+        .map_err(ApiError::read)
     })?;
     rows.iter()
         .map(|row| Ok(serde_json::from_str(&row.get::<_, String>(0))?))

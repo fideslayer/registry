@@ -4,7 +4,7 @@ use super::systems_repository_projection::{system_from_row, system_select};
 use super::super::systems_route::System;
 use crate::modules::api::{
     query::query_optional,
-    service::{ApiError, AppState},
+    service::{parsed_system_id, ApiError, AppState},
 };
 
 /// Loads a persisted Registry System by its opaque identifier.
@@ -39,8 +39,3 @@ pub(crate) fn load_system_by_workspace_and_name(
     })
 }
 
-/// Parses a persisted System identifier for database predicates.
-fn parsed_system_id(value: &str) -> Result<uuid::Uuid, ApiError> {
-    uuid::Uuid::parse_str(value)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))
-}

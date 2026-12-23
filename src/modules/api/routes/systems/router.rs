@@ -17,7 +17,7 @@ use crate::modules::api::service::{
     },
     systems_service::system_github_repository::{
         delete_system_github_repository, get_system_github_repository,
-        link_system_github_repository, list_system_github_repositories,
+        link_system_github_repository, list_repository_systems, list_system_github_repositories,
         put_system_github_repository, unlink_system_github_repository,
     },
     update_system, upsert_system_member, AppState,
@@ -44,6 +44,10 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
         .route(
             "/systems/{system_id}/github-repositories/{repository_id}",
             put(put_system_github_repository).delete(delete_system_github_repository),
+        )
+        .route(
+            "/github-repositories/{repository_id}/systems",
+            get(list_repository_systems),
         )
         .route(
             "/systems/{system_id}/pr-validations",

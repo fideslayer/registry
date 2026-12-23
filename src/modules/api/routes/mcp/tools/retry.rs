@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use super::{mcp_error, AppState, GatewayPrincipal, McpError};
 use super::super::mcp_arguments::{api_error, arg_str};
+use crate::modules::api::service::ApiError;
 
 /// Starts a retry run for the same flow and GitHub context through MCP.
 pub(super) async fn retry_run_tool(
@@ -21,7 +22,7 @@ pub(super) async fn retry_run_tool(
             let row = db.query_one(
                 "SELECT github_repository_id, github_repository, github_pr_number, github_head_sha, github_pr_title FROM runs WHERE id = $1",
                 &[&run_id],
-            )?;
+            ).map_err(ApiError::read)?;
             Ok((row.get::<_, Option<String>>(0), row.get::<_, Option<String>>(1), row.get::<_, Option<i64>>(2), row.get::<_, Option<String>>(3), row.get::<_, Option<String>>(4)))
         })
         .map_err(|error| api_error(&error))?;
