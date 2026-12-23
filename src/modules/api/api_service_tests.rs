@@ -19,7 +19,7 @@ mod auth_test_support;
 mod environment_tests;
 #[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
-#[path = "api_gateway_signed_rest_auth_tests.rs"]
+#[path = "api_test_entries/api_gateway_signed_rest_auth_tests.rs"]
 mod gateway_signed_rest_auth_tests;
 #[path = "mcp_tests/tests.rs"]
 mod mcp_tests;
@@ -47,7 +47,7 @@ mod run_github_context_persistence_tests;
 mod run_github_context_tests;
 #[path = "run_suites_api/domain.rs"]
 mod run_suites_domain_tests;
-#[path = "api_run_suites_tests.rs"]
+#[path = "api_test_entries/api_run_suites_tests.rs"]
 mod run_suites_tests;
 #[path = "runs_list_service/tests.rs"]
 mod runs_list_service_tests;

@@ -6,7 +6,7 @@ mod adapter_status_tests;
 #[path = "manager_merge.rs"]
 /// Verifies manager-status evidence projections.
 mod manager_merge_tests;
-#[path = "../api_evidence_report_tests.rs"]
+#[path = "../api_test_entries/api_evidence_report_tests.rs"]
 /// Verifies evidence report projections.
 mod report_tests;
 #[path = "trace.rs"]
