@@ -128,6 +128,7 @@ pub(super) async fn remove(
 ) -> Result<(), ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
+    let repository_id = repository_id.trim();
     check_repository_id(repository_id)?;
     if storage::delete_repository_link(state, &system_id, repository_id)? {
         Ok(())
