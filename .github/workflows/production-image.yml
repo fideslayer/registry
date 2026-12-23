@@ -45,6 +45,17 @@ jobs:
     # Covers a queued wait for the production deploy.
     timeout-minutes: 90
     steps:
+      # The cleanup step below runs with if: always(), which does not run when
+      # the runner crashes. So each run first removes what earlier runs left:
+      # their credential folders and the gha-creds file that the auth action
+      # writes into the workspace. A runner runs one job at a time, so no other
+      # live run uses them.
+      - name: Remove credentials left by earlier runs
+        run: |
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 -name 'creds-*' \
+            ! -name "creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -exec rm -rf {} +
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -name 'gha-creds-*.json' -exec rm -f {} +
+
       # Self-hosted runners can keep files between runs: keep the Docker and
       # gcloud credentials of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
@@ -214,7 +225,10 @@ jobs:
             -f "target_url=$RUN_URL" >/dev/null
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
-      # remove the builder container.
+      # remove the builder container. The auth action writes gha-creds-*.json
+      # into the workspace; its own post step removes it too, this is a backstop.
       - name: Remove the credentials of this run
         if: always()
-        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+        run: |
+          rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+          rm -f "$GITHUB_WORKSPACE"/gha-creds-*.json
