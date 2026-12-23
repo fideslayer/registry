@@ -6,7 +6,7 @@ use crate::modules::api::service::ApiError;
 
 /// Starts a retry run for the same flow and GitHub context through MCP.
 pub(super) async fn retry_run_tool(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     args: &Value,
     principal: Option<&GatewayPrincipal>,
 ) -> Result<Value, McpError> {

@@ -1,11 +1,11 @@
 
-fn submit_state(name: &str, mutating: bool, api_key: Option<&str>) -> AppState {
+fn submit_state(name: &str, mutating: bool, api_key: Option<&str>) -> std::sync::Arc<AppState> {
     let root = std::env::temp_dir().join(format!("fideslayer-mcp-{name}-{}", std::process::id()));
     let mut settings = mcp_test_settings(root.join("artifacts"));
     settings.mcp_mutating_tools_enabled = mutating;
     settings.mcp_require_auth = false;
     settings.mcp_api_key = api_key.map(str::to_string);
-    AppState::new(settings).expect("app state created")
+    std::sync::Arc::new(AppState::new(settings).expect("app state created"))
 }
 
 #[test]

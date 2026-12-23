@@ -42,7 +42,7 @@ pub(crate) async fn rerun_miss_review(
 
 /// Starts the Runs and lists them.
 pub(super) async fn rerun(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     system_id: &str,
     miss_id: &str,
 ) -> Result<RerunResponse, ApiError> {

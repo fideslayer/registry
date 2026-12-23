@@ -47,3 +47,16 @@ pub(super) fn github_context(
         _ => None,
     })
 }
+
+/// Word for a Run with no result yet: `planning` until a plan is saved, then `running`.
+pub(crate) fn run_progress(
+    db: &mut postgres::Client,
+    run_id: &str,
+) -> Result<Option<&'static str>, ApiError> {
+    if load_run(db, run_id)?.is_none_or(|stored| stored.run.steps.is_some()) {
+        return Ok(None);
+    }
+    let select = "SELECT EXISTS (SELECT 1 FROM run_plans WHERE run_id = $1)";
+    let planned: bool = db.query_one(select, &[&run_id])?.get(0);
+    Ok(Some(if planned { "running" } else { "planning" }))
+}

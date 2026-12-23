@@ -30,6 +30,8 @@ pub(crate) struct PendingCheck {
     pub(crate) approval: PrGateApproval,
     /// `FidesLayer` run page link, when `WEB_APP_URL` is set.
     pub(crate) run_url: Option<String>,
+    /// `planning` or `running` while the Run has no result.
+    pub(crate) progress: Option<&'static str>,
 }
 
 /// Builds the JSON body of `POST /repos/{owner}/{repo}/check-runs`.
@@ -48,7 +50,7 @@ pub(crate) fn check_run_body(check: &PendingCheck) -> Value {
         "status": status,
         "external_id": check.run_id,
         "output": {
-            "title": format!("FidesLayer: {label}"),
+            "title": format!("FidesLayer: {}", check.progress.filter(|_| status == "in_progress").unwrap_or(label)),
             "summary": summary,
         },
     });

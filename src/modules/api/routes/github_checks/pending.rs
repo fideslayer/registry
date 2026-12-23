@@ -1,6 +1,6 @@
 use super::github_app_check_body::PendingCheck;
 use super::github_app_checks::linked_target;
-use super::routes_github_app_run_context::github_context;
+use super::routes_github_app_run_context::{github_context, run_progress};
 use super::routes_web_app_url::verdict_page_link;
 use crate::modules::api::service::{
     systems_service::load_system,
@@ -45,7 +45,9 @@ pub(crate) fn pending_check(
                 pr_number,
                 &head_sha,
             );
+            let progress = state.with_db(|db| run_progress(db, &validation.run_id))?;
             Ok(Some(PendingCheck {
+                progress,
                 repository,
                 repository_id,
                 head_sha,

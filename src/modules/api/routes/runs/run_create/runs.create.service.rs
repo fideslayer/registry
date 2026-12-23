@@ -7,7 +7,6 @@ use super::{
 #[path = "runs.create.environment.rs"]
 mod create_environment;
 use crate::modules::api::service::{ApiError, RunGithubContext};
-
 #[path = "runs.create.github_context.rs"]
 /// Persists GitHub pull request context on a created Run.
 mod github_context;
@@ -38,7 +37,7 @@ pub(crate) struct CreateRunOptions {
 
 /// Creates and persists a Ready flow Run before any manager startup.
 pub(crate) async fn create_stored_run_for_flow(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     flow: &Flow,
     options: CreateRunOptions,
 ) -> Result<StoredRun, ApiError> {
@@ -48,6 +47,7 @@ pub(crate) async fn create_stored_run_for_flow(
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
     state.with_db(|db| save_run_atomically(db, &stored, github.as_ref().zip(pr_number)))?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &stored.run.id);
     Ok(stored)
 }
 

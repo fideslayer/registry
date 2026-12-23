@@ -22,7 +22,7 @@ pub(super) fn load_requested_flows(
 
 /// Creates ready Runs for every selected Flow.
 pub(super) async fn start_runs(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     flows: &[Flow],
     environment: &EnvironmentRef,
 ) -> Result<Vec<Run>, ApiError> {
