@@ -30,8 +30,7 @@ pub(crate) async fn list_workspace_memberships(
 /// Owner-only. Adds a Workspace member; the body is `{"email", "role"}` or `{"user_id", "role"}`.
 /// With `email`, the member is a pending invite until that address signs in and verifies it.
 ///
-/// An invite is `pending` until it is claimed or expires. It expires 7 days after it is created.
-/// An expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.
+/// An invite is `pending` until it is claimed.
 /// With `user_id`, the user must already exist. `role` is `owner` or `member`.
 #[utoipa::path(
     post,

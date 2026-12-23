@@ -3445,7 +3445,7 @@
           "workspaces_route"
         ],
         "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.",
-        "description": "An invite is `pending` until it is claimed or expires. It expires 7 days after it is created.\nAn expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "description": "An invite is `pending` until it is claimed.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
