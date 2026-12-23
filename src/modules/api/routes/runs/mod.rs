@@ -14,7 +14,7 @@ pub mod lifecycle_service;
 /// Module containing run request DTOs for the product API server.
 pub mod service;
 
-#[path = "runs.startup.service.rs"]
+#[path = "run_startup/runs.startup.service.rs"]
 /// Module containing run startup payload helpers for the product API server.
 pub mod startup_service;
 

@@ -5,7 +5,7 @@ use super::systems_repository_mutations::rename_system;
 use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::query_optional,
-    service::{ApiError, AppState},
+    service::{parsed_system_id, ApiError, AppState},
 };
 
 /// Returns the stored text value of a PR gate rule.
@@ -25,8 +25,7 @@ pub(crate) fn update_system_name_and_gate(
     scope: Option<ApprovalScope>,
     enforcement: Option<bool>,
 ) -> Result<Option<System>, ApiError> {
-    let system_id = uuid::Uuid::parse_str(system_id)
-        .map_err(|error| ApiError::BadRequest(format!("invalid system ID: {error}")))?;
+    let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         // A transaction dropped before commit rolls back, on error and on panic.
         let mut transaction = db.transaction()?;

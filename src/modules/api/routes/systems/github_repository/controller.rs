@@ -7,7 +7,7 @@ use axum::{
 };
 
 use super::{service, SystemGithubRepository};
-use crate::modules::api::service::{ApiError, AppState};
+use crate::modules::api::service::{ApiError, AppState, ErrorResponse};
 
 #[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
 /// Request body that links a System to a GitHub repository.
@@ -25,8 +25,10 @@ pub(crate) struct LinkSystemGithubRepositoryRequest {
     params(("system_id" = String, Path, description = "Persisted System identifier")),
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
-        (status = 404, description = "No GitHub repository is linked"),
-        (status = 409, description = "The System links to more than one GitHub repository")
+        (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
+        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 404, description = "No GitHub repository is linked", body = ErrorResponse),
+        (status = 409, description = "The System links to more than one GitHub repository", body = ErrorResponse)
     )
 )]
 pub(crate) async fn get_system_github_repository(
@@ -45,8 +47,10 @@ pub(crate) async fn get_system_github_repository(
     request_body = LinkSystemGithubRepositoryRequest,
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
-        (status = 400, description = "Invalid repository identity"),
-        (status = 409, description = "The System links to more than one GitHub repository")
+        (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
+        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 400, description = "Invalid repository identity", body = ErrorResponse),
+        (status = 409, description = "The System links to more than one GitHub repository", body = ErrorResponse)
     )
 )]
 pub(crate) async fn link_system_github_repository(
@@ -67,8 +71,10 @@ pub(crate) async fn link_system_github_repository(
     params(("system_id" = String, Path, description = "Persisted System identifier")),
     responses(
         (status = 204, description = "GitHub repository link removed"),
-        (status = 404, description = "No GitHub repository is linked"),
-        (status = 409, description = "The System links to more than one GitHub repository")
+        (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
+        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 404, description = "No GitHub repository is linked", body = ErrorResponse),
+        (status = 409, description = "The System links to more than one GitHub repository", body = ErrorResponse)
     )
 )]
 pub(crate) async fn unlink_system_github_repository(
