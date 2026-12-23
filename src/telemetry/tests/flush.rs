@@ -31,7 +31,7 @@ fn failed_and_hanging_flushes_are_logged_within_the_limit() {
                 (
                     "logs",
                     Box::new(|| {
-                        thread::sleep(Duration::from_secs(60));
+                        thread::sleep(Duration::from_secs(2));
                         Ok(())
                     }),
                 ),

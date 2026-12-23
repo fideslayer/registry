@@ -63,6 +63,19 @@ mod sigterm {
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
+        // Kills the server if it does not start or exit within the limit, so the test cannot hang.
+        let (done, finished) = mpsc::channel::<()>();
+        let server_pid = server.id().to_string();
+        thread::spawn(move || {
+            if finished.recv_timeout(Duration::from_secs(60))
+                == Err(mpsc::RecvTimeoutError::Timeout)
+            {
+                Command::new("kill")
+                    .args(["-KILL", &server_pid])
+                    .status()
+                    .unwrap();
+            }
+        });
         let mut lines = BufReader::new(server.stdout.take().unwrap()).lines();
         assert!(lines.any(|line| line.unwrap().contains("Registry API listening")));
 
@@ -74,6 +87,7 @@ mod sigterm {
             .success());
         let output: Vec<String> = lines.map(Result::unwrap).collect();
         let status = server.wait().unwrap();
+        drop(done);
 
         admin
             .batch_execute(&format!("DROP DATABASE {name} WITH (FORCE)"))

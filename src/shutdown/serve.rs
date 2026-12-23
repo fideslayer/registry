@@ -1,8 +1,7 @@
 use std::{
-    future::{pending, poll_fn, Future, IntoFuture as _},
+    future::{pending, Future, IntoFuture as _},
     io,
     pin::pin,
-    task::Poll,
     time::Duration,
 };
 
@@ -18,6 +17,10 @@ pub const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 /// # Errors
 ///
 /// Returns an error when the server fails, or when the drain limit drops in-flight requests.
+#[expect(
+    clippy::integer_division_remainder_used,
+    reason = "tokio::select! expands to a modulo for its random start index; biased keeps the poll order"
+)]
 pub async fn serve<S>(
     listener: TcpListener,
     app: Router,
@@ -42,11 +45,10 @@ where
             pending::<()>().await;
         }
     });
-    poll_fn(|context| {
-        if let Poll::Ready(result) = server.as_mut().poll(context) {
-            return Poll::Ready(result.inspect_err(|error| error!(%error, "server failed")));
-        }
-        deadline.as_mut().poll(context).map(|()| {
+    tokio::select! {
+        biased;
+        result = &mut server => result.inspect_err(|error| error!(%error, "server failed")),
+        () = &mut deadline => {
             warn!(
                 drain_timeout_ms = drain.as_millis(),
                 "graceful shutdown timed out; dropping in-flight requests"
@@ -55,7 +57,6 @@ where
                 io::ErrorKind::TimedOut,
                 "graceful shutdown timed out; in-flight requests were dropped",
             ))
-        })
-    })
-    .await
+        }
+    }
 }
