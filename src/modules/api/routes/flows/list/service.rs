@@ -1,6 +1,6 @@
 use axum::http::HeaderMap;
 
-use super::{can_view_system, require_list_caller, load_flows, ApiError, AppState, Flow};
+use super::{load_flows, require_list_caller, viewable_system_ids, ApiError, AppState, Flow};
 
 /// Lists only the flows that the request principal can view.
 pub(crate) async fn list_visible_flows(
@@ -9,16 +9,12 @@ pub(crate) async fn list_visible_flows(
 ) -> Result<Vec<Flow>, ApiError> {
     require_list_caller(state, headers).await?;
     let flows = state.with_db(load_flows)?;
-    let mut visible = Vec::new();
-    for flow in flows {
-        let Some(system_id) = flow.system_id.as_deref() else {
-            continue;
-        };
-        if can_view_system(state, headers, system_id).await? {
-            visible.push(flow);
-        }
-    }
-    Ok(visible)
+    let system_ids = flows.iter().filter_map(|flow| flow.system_id.as_deref());
+    let viewable = viewable_system_ids(state, headers, system_ids).await?;
+    Ok(flows
+        .into_iter()
+        .filter(|flow| flow.system_id.as_deref().is_some_and(|id| viewable.contains(id)))
+        .collect())
 }
 
 #[cfg(test)]
