@@ -32,9 +32,14 @@ pub(super) async fn create_run_for_flow_tool(
     if let Some(context) = &github {
         let system_id = required_flow_system_id(&flow).map_err(|error| api_error(&error))?;
         let linked = load_link_for_repository(state, system_id, &context.repository_id)
-            .map_err(|error| api_error(&error))?;
-        if linked.is_none() {
-            return Err(mcp_error(-32602, "github repository is not linked to the flow System"));
+            .map_err(|error| api_error(&error))?
+            .ok_or_else(|| mcp_error(-32602, "github repository is not linked to the flow System"))?;
+        // GitHub names are case-insensitive, so the name is compared the same way.
+        if !linked.repository.eq_ignore_ascii_case(&context.repository) {
+            return Err(mcp_error(
+                -32602,
+                "github.repository does not match the repository linked to the flow System",
+            ));
         }
     }
     let environment = opt_arg_str(args, "environment_key")
