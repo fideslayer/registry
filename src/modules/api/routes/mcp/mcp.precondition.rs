@@ -3,19 +3,19 @@ use serde::{Deserialize, Serialize};
 use super::mcp_context::verify_gateway_context;
 use super::mcp_precondition_hash::flow_catalog_hash;
 
-#[path = "mcp.precondition.capability_tokens.rs"]
+#[path = "capability/tokens.rs"]
 /// Encodes and verifies stateless MCP capability tokens.
 mod capability_tokens;
-#[path = "mcp.precondition.catalog.rs"]
+#[path = "flow_discovery/catalog.rs"]
 /// Checks selected Flow membership in the authorized catalog.
 mod catalog;
-#[path = "mcp.precondition.discovery.rs"]
+#[path = "flow_discovery/discovery.rs"]
 /// Provides MCP Flow discovery capability behavior.
 mod discovery;
-#[path = "mcp.precondition.gateway_context.rs"]
+#[path = "precondition/gateway_context.rs"]
 /// Verifies trusted gateway request context for MCP authoring.
 mod gateway_context;
-#[path = "mcp.precondition.request.rs"]
+#[path = "request/request.rs"]
 /// Defines the validated request contract for MCP Flow authoring.
 mod request;
 #[path = "precondition/validate_slash_references.rs"]
@@ -42,7 +42,7 @@ pub(crate) struct McpFlowSelection {
     pub(crate) name: String,
 }
 
-#[path = "mcp.precondition.create_flow_operation.rs"]
+#[path = "precondition/create_flow_operation.rs"]
 /// Owns the validated MCP Flow creation route operation.
 mod create_flow_operation;
 pub(crate) use create_flow_operation::{
@@ -50,5 +50,5 @@ pub(crate) use create_flow_operation::{
 };
 
 #[cfg(test)]
-#[path = "mcp.precondition.tests.rs"]
+#[path = "precondition/tests.rs"]
 mod tests;

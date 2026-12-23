@@ -1,5 +1,5 @@
 use super::*;
-include!("../api_workspace_export_test_support.rs");
+include!("../workspace_export/test_support.rs");
 
 fn request() -> WorkspaceImport {
     serde_json::from_value(serde_json::json!({
