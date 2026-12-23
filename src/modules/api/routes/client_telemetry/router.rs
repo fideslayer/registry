@@ -38,19 +38,19 @@ mod auth_mock;
 #[path = "tests/failures.rs"]
 mod failure_tests;
 #[cfg(test)]
-#[path = "tests/fixtures.rs"]
+#[path = "tests/helpers/fixtures.rs"]
 mod fixtures;
 #[cfg(test)]
 #[path = "tests/forwarding.rs"]
 mod forwarding_tests;
 #[cfg(test)]
-#[path = "tests/harness.rs"]
+#[path = "tests/helpers/harness.rs"]
 mod harness;
 #[cfg(test)]
 #[path = "tests/schema.rs"]
 mod schema_tests;
 #[cfg(test)]
-#[path = "tests/support.rs"]
+#[path = "tests/helpers/support.rs"]
 mod support;
 #[cfg(test)]
 #[path = "tests/trace_binding.rs"]

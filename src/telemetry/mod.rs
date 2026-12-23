@@ -5,8 +5,10 @@ mod context;
 /// Owns the telemetry providers and flushes them on shutdown.
 pub mod guard;
 /// Builds OTLP log export bridged from `tracing` events.
+#[path = "export/logs.rs"]
 mod logs;
 /// Builds OTLP metric export, such as the dropped webhook check counter.
+#[path = "export/metrics.rs"]
 mod metrics;
 /// Configures optional OTLP export and provider lifecycle.
 pub mod otlp;

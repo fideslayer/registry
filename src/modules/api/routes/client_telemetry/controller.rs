@@ -1,4 +1,4 @@
-#[path = "contracts.rs"]
+#[path = "contract/contracts.rs"]
 /// Provides the strict request schema.
 pub(crate) mod contracts;
 #[path = "forward.rs"]

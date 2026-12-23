@@ -5,10 +5,10 @@ use opentelemetry::{
 use opentelemetry_sdk::trace::{SpanData, SpanEvents, SpanLinks};
 use sha2::{Digest, Sha256};
 
-#[path = "error_record.rs"]
+#[path = "record/error_record.rs"]
 /// Records a failed span in stdout and as an OTLP log.
 mod error_record;
-#[path = "span_fields.rs"]
+#[path = "record/span_fields.rs"]
 /// Builds the times and attributes of a forwarded span.
 mod span_fields;
 
