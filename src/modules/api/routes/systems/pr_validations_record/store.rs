@@ -4,7 +4,7 @@ use crate::modules::api::service::{
     ApiError,
 };
 
-#[path = "../pr_validations_not_applicable/publish.rs"]
+#[path = "../pr_validations_not_applicable/rules/publish.rs"]
 /// Sets the `validation` check of a commit to green.
 mod not_applicable_publish;
 pub(super) use not_applicable_publish::publish;
@@ -41,7 +41,7 @@ pub(super) fn store(
 
 
 #[cfg(test)]
-#[path = "../pr_validations_not_applicable/rules_tests.rs"]
+#[path = "../pr_validations_not_applicable/rules/tests.rs"]
 mod rules_tests;
 
 #[cfg(test)]

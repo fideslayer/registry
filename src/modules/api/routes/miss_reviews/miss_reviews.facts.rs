@@ -26,8 +26,8 @@ pub(super) fn load(state: &AppState, system_id: &str) -> Result<(Vec<GoRun>, Vec
              WHERE r.deleted_at IS NULL AND f.data::jsonb ->> 'system_id' = $1 \
              ORDER BY r.created_at DESC, r.id DESC",
             &[&system_id],
-        )?;
-        let plans_exist = db.query_one("SELECT to_regclass('run_plans') IS NOT NULL", &[])?;
+        ).map_err(ApiError::read)?;
+        let plans_exist = db.query_one("SELECT to_regclass('run_plans') IS NOT NULL", &[]).map_err(ApiError::read)?;
         let mut runs = Vec::new();
         for row in rows {
             let stored: StoredRun = serde_json::from_str(&row.get::<_, String>(0))?;
@@ -63,7 +63,7 @@ pub(super) fn load(state: &AppState, system_id: &str) -> Result<(Vec<GoRun>, Vec
 
 /// Reads the plan the plan PR stores in `run_plans`.
 fn plan_of(db: &mut postgres::Client, run_id: &str) -> Result<Option<RunPlan>, ApiError> {
-    let rows = db.query("SELECT plan FROM run_plans WHERE run_id = $1", &[&run_id])?;
+    let rows = db.query("SELECT plan FROM run_plans WHERE run_id = $1", &[&run_id]).map_err(ApiError::read)?;
     rows.first()
         .map(|row| Ok(serde_json::from_str(&row.get::<_, String>(0))?))
         .transpose()

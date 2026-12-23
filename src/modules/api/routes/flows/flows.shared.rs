@@ -21,19 +21,19 @@ pub(crate) fn normalized_flow_name(name: &str) -> Result<String, ApiError> {
     Ok(trimmed.to_string())
 }
 
-#[path = "flows.content.rs"]
+#[path = "content/content.rs"]
 /// Provides the shared Flow content constructor/application layer.
 pub(crate) mod content;
 
-#[path = "flows.access.rs"]
+#[path = "access/access.rs"]
 /// Provides internal `access_policy` behavior.
 pub(crate) mod access_policy;
 
-#[path = "flowchart.rs"]
+#[path = "flowchart/flowchart.rs"]
 pub(crate) mod flowchart;
 
 /// Browser-rendered small-screen instruction validation.
-#[path = "instructions_budget.rs"]
+#[path = "instructions_budget/budget.rs"]
 pub(crate) mod instructions_budget;
 
 /// Rejects report links that are unavailable or owned by a different System.

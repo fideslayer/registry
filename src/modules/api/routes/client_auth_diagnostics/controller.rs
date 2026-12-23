@@ -46,7 +46,7 @@ pub(crate) async fn ingest_client_auth_diagnostic(
 }
 
 #[cfg(test)]
-#[path = "controller_tests.rs"]
+#[path = "tests/controller.rs"]
 mod tests;
 
 /// Logs only allowlisted client fields and optional server-verified internal identity.
@@ -63,5 +63,5 @@ fn record_diagnostic(diagnostic: &ClientAuthDiagnostic, user_id: Option<&str>) {
 }
 
 #[cfg(test)]
-#[path = "correlation_tests.rs"]
+#[path = "tests/correlation.rs"]
 mod correlation_tests;

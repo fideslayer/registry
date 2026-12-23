@@ -403,10 +403,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "type": "null"
+                    "$ref": "#/components/schemas/CreateRunForFlowRequest"
                   },
                   {
-                    "$ref": "#/components/schemas/CreateRunForFlowRequest"
+                    "type": "null"
                   }
                 ]
               }
@@ -494,6 +494,58 @@
           },
           "404": {
             "description": "Flow not found"
+          }
+        }
+      }
+    },
+    "/api/v1/github-repositories/{repository_id}/systems": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Lists the Systems linked to one GitHub repository that the caller can view.",
+        "operationId": "list_repository_systems",
+        "parameters": [
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Viewable Systems linked to this GitHub repository; empty when none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositorySystems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1804,7 +1856,34 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier"
+            "description": "Invalid System identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1858,7 +1937,34 @@
             }
           },
           "400": {
-            "description": "Invalid repository identity or approval scope"
+            "description": "Invalid repository identity or approval scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -1892,8 +1998,35 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "This GitHub repository is not linked"
+            "description": "This GitHub repository is not linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1927,11 +2060,45 @@
               }
             }
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No GitHub repository is linked"
+            "description": "No GitHub repository is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -1974,10 +2141,44 @@
             }
           },
           "400": {
-            "description": "Invalid repository identity"
+            "description": "Invalid repository identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2002,11 +2203,45 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No GitHub repository is linked"
+            "description": "No GitHub repository is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2456,7 +2691,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2515,7 +2750,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when more than one linked repository has the\ncommit, or when more than five linked repositories have no record of it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2562,7 +2797,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when the System links more than one repository.",
+            "description": "GitHub numeric repository identifier. Required when more than one linked repository has a record for this pull request commit.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2601,10 +2836,13 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit, or `repository_id` is missing for a System with more than one linked repository"
+            "description": "Invalid System identifier or commit, or more than one linked repository has a record that counts for this pull request commit and `repository_id` is missing"
           },
           "404": {
             "description": "No not-applicable record passes this commit"
+          },
+          "503": {
+            "description": "GitHub could not be read to confirm the pull request head"
           }
         }
       },
@@ -4046,11 +4284,11 @@
           "tokenPurpose": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/TokenPurpose",
                 "description": "Client-reported token purpose; absent for older clients."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -4388,22 +4626,22 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
+              },
+              {
+                "type": "null"
               }
             ]
           },
           "github": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunGithubContext",
                 "description": "Optional GitHub pull request context recorded on the Run for PR validation."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -4419,11 +4657,11 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Optional deployment Environment identity for the application under test.\nIt is distinct from the agent execution layer selected when this Ready Run\nis executed."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -4477,11 +4715,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope. Omit for `head_commit`."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -4656,6 +4894,24 @@
               "type": "string"
             },
             "description": "Plain-language notices, such as shared entries that were not saved."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Body of every failed API response: a message for the client and a trace code for support.",
+        "required": [
+          "error",
+          "trace_id"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Plain-language message that says what failed and what to do next."
+          },
+          "trace_id": {
+            "type": "string",
+            "description": "Trace code of this error, which a support request can quote to find the server log."
           }
         }
       },
@@ -5170,10 +5426,10 @@
           "mermaid_flowchart": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/MermaidFlowchart"
               },
               {
-                "$ref": "#/components/schemas/MermaidFlowchart"
+                "type": "null"
               }
             ]
           },
@@ -5609,11 +5865,11 @@
           "proposed_flow": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ProposedFlow",
                 "description": "Flow drafted for this area, if any."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5726,11 +5982,11 @@
           "pull_request": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PullRequest",
                 "description": "Pull request of the Run that produced the verdict. Null when that Run has none,\nfor example a manual Run, or when a recorded \"not applicable\" decision passes the commit."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5829,11 +6085,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope of this repository. An absent field keeps the stored value. `null` returns to\nthe value of the System."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5917,6 +6173,40 @@
           "updated_at": {
             "type": "string",
             "description": "Last update timestamp."
+          }
+        }
+      },
+      "RepositorySystem": {
+        "type": "object",
+        "description": "One System that links to a GitHub repository.",
+        "required": [
+          "system_id",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Registry System name."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "Registry System identifier."
+          }
+        }
+      },
+      "RepositorySystems": {
+        "type": "object",
+        "description": "Systems that link to one GitHub repository and that the caller can view.",
+        "required": [
+          "systems"
+        ],
+        "properties": {
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositorySystem"
+            },
+            "description": "Visible Systems; empty when no visible System links to the repository."
           }
         }
       },
@@ -6044,11 +6334,11 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Explicit System-scoped deployment Environment for the application under\ntest. This identifies target context only; it never selects the agent\nruntime, container, or execution location."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6062,11 +6352,11 @@
           "execution_target": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunExecutionTarget",
                 "description": "Explicit agent execution layer selected only after the target environment\nhas been chosen. This controls where the agent runs, not what deployment\nor prompt context it tests."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6099,11 +6389,11 @@
           "review_decision": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewDecision",
                 "description": "Review decision value for this API data type."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6124,11 +6414,11 @@
           "reviewer_kind": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewerKind",
                 "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6153,11 +6443,11 @@
           "usage": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunUsage",
                 "description": "Usage the local agent self-reported with its result; absent when not reported."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -6250,11 +6540,11 @@
           "baseline_run": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ComparisonRunSummary",
                 "description": "Baseline run summary, when available."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6473,11 +6763,11 @@
               "plan": {
                 "oneOf": [
                   {
-                    "type": "null"
-                  },
-                  {
                     "$ref": "#/components/schemas/RunPlan",
                     "description": "The saved plan of the Run; omitted until the agent saves one."
+                  },
+                  {
+                    "type": "null"
                   }
                 ]
               }
@@ -6598,11 +6888,11 @@
           "synthesis": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunSuiteSynthesis",
                 "description": "Suite-level report synthesis prepared from each Flow Run report."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6763,6 +7053,24 @@
             ],
             "format": "int64",
             "description": "Tokens the agent used during the Run.",
+            "minimum": 0
+          },
+          "tokens_in": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Input tokens the agent sent during the Run.",
+            "minimum": 0
+          },
+          "tokens_out": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Output tokens the agent received during the Run.",
             "minimum": 0
           },
           "tool_calls": {
@@ -6961,11 +7269,11 @@
           "usage": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunUsage",
                 "description": "Optional usage the local agent self-reports for this Run."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -7134,11 +7442,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope of this repository. `null` uses the value of the System."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7307,10 +7615,10 @@
           "mermaid_flowchart": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/MermaidFlowchart"
               },
               {
-                "$ref": "#/components/schemas/MermaidFlowchart"
+                "type": "null"
               }
             ]
           },
@@ -7342,11 +7650,11 @@
           "tags": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/Tags",
                 "description": "Optional replacement user-assigned Flow labels."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -7383,11 +7691,11 @@
           "review_decision": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewDecision",
                 "description": "Optional review decision to record."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7410,11 +7718,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope. Omit to keep the current scope."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7425,11 +7733,11 @@
           "pr_gate_approval": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PrGateApproval",
                 "description": "PR gate rule. Omit to keep the current rule."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7723,11 +8031,11 @@
           "result": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/WorkspaceImportResult",
                 "description": "Holds the `result` value."
+              },
+              {
+                "type": "null"
               }
             ]
           },
