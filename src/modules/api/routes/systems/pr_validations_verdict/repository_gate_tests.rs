@@ -177,6 +177,11 @@ async fn the_order_of_the_links_does_not_change_the_verdict() {
         assert_eq!(user_verdict(&state, None, false).await, "run-on");
         let url = format!("{base}/systems/{SYSTEM_ID}/pr-validations/missing-runs?sha={SHA}");
         let request = reqwest::Client::new().post(url).bearer_auth("allowed");
-        assert_eq!(request.send().await.unwrap().status().as_u16(), 200);
+        let response = request.send().await.unwrap();
+        assert_eq!(response.status().as_u16(), 200);
+        // The commit has a Run for the only planned Flow, so no Run is started.
+        let body: serde_json::Value =
+            serde_json::from_str(&response.text().await.unwrap()).unwrap();
+        assert_eq!(body["started"], serde_json::json!([]));
     }
 }

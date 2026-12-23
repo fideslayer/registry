@@ -110,7 +110,8 @@ pub(super) fn save_link(
     let upsert = upsert_link(id, &link, &["repository"]);
     state.with_db(|db| {
         let mut transaction = db.transaction()?;
-        // A new link needs a key share lock on the System row, so none can appear before the commit.
+        // A new link needs a key share lock on the System row, so none can appear before the
+        // commit.
         transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
         let count = "SELECT 1 FROM system_github_repositories WHERE system_id = $1";
         if transaction.query(count, &[&id])?.len() > 1 {
