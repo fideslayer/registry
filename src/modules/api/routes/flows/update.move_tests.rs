@@ -85,7 +85,7 @@ async fn a_move_needs_permission_on_an_active_target_in_the_same_workspace() {
     let (state, _base) = fixture().await;
     seed_flow(&state, "flow-1", SYSTEM_ID);
     let denied = move_to(&state, "source-only", OTHER_SYSTEM_ID).await;
-    assert_eq!(denied, "forbidden");
+    assert_eq!(denied, ApiError::Forbidden.to_string());
     let elsewhere = format!("UPDATE systems SET workspace_id = 'workspace-two' WHERE id = '{OTHER_SYSTEM_ID}'");
     sql(&state, &elsewhere);
     let refused = move_to(&state, "allowed", OTHER_SYSTEM_ID).await;
@@ -93,7 +93,7 @@ async fn a_move_needs_permission_on_an_active_target_in_the_same_workspace() {
     let delete = format!("UPDATE systems SET workspace_id = 'workspace-main', deleted_at = 'now' WHERE id = '{OTHER_SYSTEM_ID}'");
     sql(&state, &delete);
     let deleted = move_to(&state, "allowed", OTHER_SYSTEM_ID).await;
-    assert_eq!(deleted, "forbidden");
+    assert_eq!(deleted, ApiError::Forbidden.to_string());
     assert_eq!(owner(&state), SYSTEM_ID);
 }
 

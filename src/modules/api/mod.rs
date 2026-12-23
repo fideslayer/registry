@@ -2,11 +2,11 @@
 /// Module containing service behavior for the product API server.
 pub mod service;
 
-#[path = "api.migrations.rs"]
+#[path = "persistence_boundary/migrations.rs"]
 /// Module containing checked-in database migration behavior.
 pub mod migrations;
 
-#[path = "api.query.rs"]
+#[path = "persistence_boundary/query.rs"]
 /// Module containing the application query-builder boundary.
 pub mod query;
 
@@ -14,7 +14,7 @@ pub mod query;
 /// Provides the current time as Unix seconds and RFC 3339 text.
 pub(crate) mod clock;
 
-#[path = "action_origin.rs"]
+#[path = "access_wiring/action_origin.rs"]
 /// Records and reads how each Run, Run review and Report write arrived.
 pub(crate) mod action_origin;
 
@@ -50,7 +50,7 @@ pub(crate) mod tags;
 pub mod routes;
 
 #[cfg(test)]
-#[path = "api_migrations_tests.rs"]
+#[path = "migrations_tests/tests.rs"]
 mod migrations_tests;
 
 #[cfg(test)]

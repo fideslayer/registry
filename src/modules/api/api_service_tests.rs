@@ -1,29 +1,29 @@
 use super::service::*;
 use serde_json::Value;
 use std::path::PathBuf;
-#[path = "api_test_database_support.rs"]
+#[path = "test_database_wiring/database_support.rs"]
 mod api_test_database_support;
 use api_test_database_support::test_database_url;
 pub(super) fn test_database() -> postgres::Client {
     api_test_database_support::test_database()
 }
-#[path = "api_test_fixtures.rs"]
+#[path = "test_harness/fixtures.rs"]
 mod api_test_fixtures;
 use api_test_fixtures::*;
 
-#[path = "api_artifacts_tests.rs"]
+#[path = "artifact_tests/tests.rs"]
 mod artifacts_tests;
-#[path = "api_auth_test_support_tests.rs"]
+#[path = "test_harness/auth_support.rs"]
 mod auth_test_support;
-#[path = "api_environment_tests.rs"]
+#[path = "environment_tests/tests.rs"]
 mod environment_tests;
-#[path = "api_evidence_tests.rs"]
+#[path = "evidence_tests/tests.rs"]
 mod evidence_tests;
 #[path = "api_gateway_signed_rest_auth_tests.rs"]
 mod gateway_signed_rest_auth_tests;
-#[path = "api_mcp_tests.rs"]
+#[path = "mcp_tests/tests.rs"]
 mod mcp_tests;
-#[path = "api_parallel_tests.rs"]
+#[path = "parallel_tests/tests.rs"]
 mod parallel_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
@@ -41,23 +41,23 @@ mod pr_validations_verdict_tests;
 mod repository_systems_test_support;
 #[path = "routes/systems/github_repository/repository_systems_tests.rs"]
 mod repository_systems_tests;
-#[path = "routes/runs/runs.github_context_persistence_tests.rs"]
+#[path = "routes/runs/run_github_context_tests/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
-#[path = "routes/runs/runs.github_context_tests.rs"]
+#[path = "routes/runs/run_github_context_tests/runs.github_context_tests.rs"]
 mod run_github_context_tests;
-#[path = "api_run_suites_domain_tests.rs"]
+#[path = "run_suites_api/domain.rs"]
 mod run_suites_domain_tests;
 #[path = "api_run_suites_tests.rs"]
 mod run_suites_tests;
 #[path = "runs_list_service/tests.rs"]
 mod runs_list_service_tests;
-#[path = "api_runs_tests.rs"]
+#[path = "runs_tests/tests.rs"]
 mod runs_tests;
 #[path = "runs_visibility/tests.rs"]
 mod runs_visibility_tests;
 #[path = "scoped_registry_token/scoped_token_list_tests.rs"]
 mod scoped_token_list_tests;
-#[path = "api_settings_tests.rs"]
+#[path = "settings_tests/tests.rs"]
 mod settings_tests;
 #[path = "system_delete/access_tests.rs"]
 mod system_delete_access_tests;
@@ -71,27 +71,27 @@ mod system_delete_tests;
 mod system_github_repository_test_support;
 #[path = "routes/systems/github_repository/tests.rs"]
 mod system_github_repository_tests;
-#[path = "api_system_members_tests.rs"]
+#[path = "systems_api_tests/members.rs"]
 mod system_members_tests;
-#[path = "api_systems_service_tests.rs"]
+#[path = "systems_api_tests/service.rs"]
 mod systems_service_tests;
-#[path = "api_systems_tests.rs"]
+#[path = "systems_api_tests/tests.rs"]
 mod systems_tests;
-#[path = "api_token_attribute_profile_tests.rs"]
+#[path = "token_attribute_profile/tests.rs"]
 mod token_attribute_profile_tests;
 #[path = "user_management_tests/tests.rs"]
 mod user_management_tests;
-#[path = "api_versioning_tests.rs"]
+#[path = "openapi_suites/versioning.rs"]
 mod versioning_tests;
-#[path = "api_workspace_detail_tests.rs"]
+#[path = "workspace_detail/tests.rs"]
 mod workspace_detail_tests;
 #[path = "workspace_export/tests.rs"]
 mod workspace_export_tests;
-#[path = "api_workspace_import_tests.rs"]
+#[path = "workspace_tests/workspace_import_tests.rs"]
 mod workspace_import_tests;
 #[path = "workspace_proxy/test_support.rs"]
 mod workspace_proxy_test_support;
 #[path = "workspace_writes/tests.rs"]
 mod workspace_writes_tests;
-#[path = "api_workspaces_tests.rs"]
+#[path = "workspace_tests/workspaces_tests.rs"]
 mod workspaces_tests;
