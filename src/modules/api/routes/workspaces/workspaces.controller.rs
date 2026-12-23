@@ -29,10 +29,20 @@ pub(crate) use import::apply_workspace_import as apply_import_for_test;
 #[path = "workspace_crud/memberships.rs"]
 /// Provides Workspace membership route behavior.
 mod memberships;
+#[path = "orphans/orphans.auth_service.rs"]
+/// Asks Auth Service which Workspace ids still exist.
+mod orphans_auth_service;
+#[path = "orphans/orphans.route.rs"]
+/// Provides the operator route that removes the data of Workspaces Auth Service lost.
+mod orphans;
+#[path = "orphans/orphans.store.rs"]
+/// Provides the Workspace ids that Registry tables hold.
+mod orphans_store;
 #[path = "workspace_crud/reads.rs"]
 /// Provides Workspace read route behavior.
 mod reads;
 
+pub(crate) use orphans::clean_orphaned_workspaces;
 pub(crate) use delete::{__path_delete_workspace_data, delete_workspace_data};
 pub(crate) use export::{__path_export_workspace, export_workspace};
 #[cfg(test)]

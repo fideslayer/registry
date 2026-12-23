@@ -11,7 +11,7 @@ pub(crate) use super::run_suites_types::{
     RunSuiteSynthesis,
 };
 pub(crate) use super::workspaces_route::{
-    create_workspace_membership, decide_workspace_import, delete_workspace_data, delete_workspace_membership,
+    clean_orphaned_workspaces, create_workspace_membership, decide_workspace_import, delete_workspace_data, delete_workspace_membership,
     export_workspace, get_workspace, import_workspace, list_workspace_memberships, list_workspaces,
     plan_workspace_import, update_workspace_membership,
 };

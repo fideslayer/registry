@@ -25,6 +25,10 @@ mod gateway_signed_rest_auth_tests;
 mod mcp_tests;
 #[path = "parallel_tests/tests.rs"]
 mod parallel_tests;
+#[path = "routes/workspaces/orphans/orphans.support.rs"]
+mod orphans_support;
+#[path = "routes/workspaces/orphans/orphans.tests.rs"]
+mod orphans_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
 #[path = "pr_validations_support/seed.rs"]
