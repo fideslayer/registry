@@ -16,8 +16,8 @@ fn page_links_use_the_web_routes_and_need_a_base() {
             "4b326d5"
         ),
         Some(
-            "https://app.example.com/systems/sys-1/runs/run-1/verdict".to_string()
-                + "?repository=acme/web&pr=803&sha=4b326d5"
+            "https://app.example.com/systems/sys-1/runs/run-1/verdict?repository=acme/web&pr=803&sha=4b326d5"
+                .to_string()
         )
     );
     assert_eq!(
@@ -40,8 +40,8 @@ fn page_links_use_the_web_routes_and_need_a_base() {
             "4b326d5"
         ),
         Some(
-            "https://app.example.com/systems/sys-1/not-applicable".to_string()
-                + "?repository=acme/web&pr=7&sha=4b326d5"
+            "https://app.example.com/systems/sys-1/not-applicable?repository=acme/web&pr=7&sha=4b326d5"
+                .to_string()
         )
     );
     assert_eq!(
@@ -53,8 +53,8 @@ fn page_links_use_the_web_routes_and_need_a_base() {
             "4b326d5"
         ),
         Some(
-            "https://app.example.com/systems/sys-1/enforcement-off".to_string()
-                + "?repository=acme/web&pr=803&sha=4b326d5"
+            "https://app.example.com/systems/sys-1/enforcement-off?repository=acme/web&pr=803&sha=4b326d5"
+                .to_string()
         )
     );
     assert_eq!(

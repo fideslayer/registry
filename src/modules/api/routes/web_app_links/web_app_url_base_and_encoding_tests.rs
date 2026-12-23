@@ -17,8 +17,8 @@ fn page_links_encode_system_and_run_ids() {
     assert_eq!(
         enforcement_off_page_url(base, "s#1", "acme/web", 7, "abc"),
         Some(
-            "https://app.example.com/systems/s%231/enforcement-off".to_string()
-                + "?repository=acme/web&pr=7&sha=abc"
+            "https://app.example.com/systems/s%231/enforcement-off?repository=acme/web&pr=7&sha=abc"
+                .to_string()
         )
     );
     assert_eq!(
