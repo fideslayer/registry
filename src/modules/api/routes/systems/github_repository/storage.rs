@@ -124,11 +124,33 @@ pub(super) fn save_link(
 }
 
 /// Deletes the only link of a System and reports whether one existed. Refuses more than one link.
+/// The read and the delete run in one transaction under the System row lock that `save_link` takes,
+/// so a concurrent PUT cannot change the link between them.
 pub(super) fn delete_only_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
-    let Some(link) = load_link(state, system_id)? else {
-        return Ok(false);
-    };
-    delete_repository_link(state, system_id, &link.repository_id)
+    let id = parsed_id(system_id)?;
+    state.with_db(|db| {
+        let mut transaction = db.transaction()?;
+        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
+        let linked = "SELECT l.github_repository_id FROM system_github_repositories l \
+            JOIN systems s ON s.id = l.system_id \
+            WHERE l.system_id = $1 AND s.deleted_at IS NULL";
+        let rows = transaction.query(linked, &[&id])?;
+        if rows.len() > 1 {
+            return Err(more_than_one_link());
+        }
+        let Some(row) = rows.first() else {
+            return Ok(false);
+        };
+        let repository_id: String = row.try_get(0)?;
+        let delete = Query::delete()
+            .from_table(Alias::new(TABLE))
+            .and_where(Expr::col(Alias::new("system_id")).eq(id))
+            .and_where(Expr::col(Alias::new("github_repository_id")).eq(repository_id))
+            .to_owned();
+        let deleted = execute(&mut transaction, delete)? > 0;
+        transaction.commit()?;
+        Ok(deleted)
+    })
 }
 
 /// Deletes the link to one GitHub repository and reports whether it existed. Other links stay.
