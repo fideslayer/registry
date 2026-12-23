@@ -6,7 +6,7 @@ use crate::modules::api::service::{
     systems_repository::load_system,
     systems_service::{
         pr_republish::{
-            gate_changed, link_gate_changed,
+            gate_changed, link_needs_republish,
             pulls::{open_pull_targets, republish, MAX_PULLS},
         },
         system_github_repository::SystemGithubRepository,
@@ -63,9 +63,19 @@ async fn a_link_change_counts_only_when_the_repository_gets_other_values() {
     let mut after = linked("owner/renamed");
     after.pr_gate_enforcement = Some(system.pr_gate_enforcement);
     after.approval_scope = Some(system.approval_scope);
-    assert!(!link_gate_changed(&system, Some(&before), &after));
+    assert!(!link_needs_republish(&system, Some(&before), &after));
     after.pr_gate_enforcement = Some(!system.pr_gate_enforcement);
-    assert!(link_gate_changed(&system, Some(&before), &after));
+    assert!(link_needs_republish(&system, Some(&before), &after));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_link_always_needs_a_republish() {
+    let (state, _base) = fixture().await;
+    let system = load_system(&state, SYSTEM_ID)
+        .expect("load")
+        .expect("system");
+    let after = linked("owner/name");
+    assert!(link_needs_republish(&system, None, &after));
 }
 
 #[test]

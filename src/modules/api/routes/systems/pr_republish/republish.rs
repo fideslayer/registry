@@ -37,9 +37,10 @@ pub(crate) fn republish_after_change(
     in_background(async move { pulls::republish(&state, &system_id, app).await });
 }
 
-/// True when two versions of one link give its repository different gate values. A new link counts,
-/// because the open pull requests can have a check of the System that had the link before.
-pub(crate) fn link_gate_changed(
+/// True when a link is new, or when two versions of one link give its repository different gate
+/// values. A new link counts, because the open pull requests can have a check of the System that
+/// had the link before.
+pub(crate) fn link_needs_republish(
     system: &System,
     before: Option<&SystemGithubRepository>,
     after: &SystemGithubRepository,
@@ -60,7 +61,7 @@ pub(crate) fn republish_link_after_change(
     before: Option<&SystemGithubRepository>,
     after: &SystemGithubRepository,
 ) {
-    if !link_gate_changed(system, before, after) {
+    if !link_needs_republish(system, before, after) {
         return;
     }
     let Some(app) = github_app_config() else {
