@@ -83,6 +83,8 @@ mod token_attribute_profile_tests;
 mod user_management_tests;
 #[path = "openapi_suites/versioning.rs"]
 mod versioning_tests;
+#[path = "system_access/viewable_systems_limit_tests.rs"]
+mod viewable_systems_limit_tests;
 #[path = "system_access/viewable_systems_tests.rs"]
 mod viewable_systems_tests;
 #[path = "workspace_detail/tests.rs"]
