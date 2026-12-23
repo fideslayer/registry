@@ -8,9 +8,9 @@ pub(crate) use create::create_run;
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
 use crate::modules::api::action_origin_store::record_origin;
 use super::{
-    create_stored_run_for_flow, load_flow, normalized_system_id, now_iso,
-    require_system_action_origin, required_flow_system_id, save_run, ApiError, AppState, CreateRunOptions,
-    update_run_locked, CreateRunRequest, Run, UpdateRunRequest,
+    create_stored_run_for_flow, load_flow, normalized_system_id,
+    require_system_action_origin, required_flow_system_id, ApiError, AppState, CreateRunOptions,
+    soft_delete_run_locked, update_run_locked, CreateRunRequest, Run, UpdateRunRequest,
 };
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_crud_authorized_access::load_authorized_run;
@@ -43,7 +43,7 @@ pub(crate) async fn update_run(
     run_id: &str,
     request: UpdateRunRequest,
 ) -> Result<Run, ApiError> {
-    let (_, origin, _) = crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run_with_origin(
+    let (stored, origin, _) = crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run_with_origin(
         state,
         headers,
         run_id,
@@ -54,25 +54,19 @@ pub(crate) async fn update_run(
         use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::{require_review, reviewer_of};
         require_review(state, run_id, decision, reviewer_of(&origin))?;
     }
-    state.with_db(|db| update_run_locked(db, run_id, request))
+    state.with_db(|db| update_run_locked(db, run_id, &stored.run.flow_id, request))
 }
 
 /// Soft-deletes a Run after authorization and retains the row for audit and artifact retention.
+///
+/// The earlier read only authorizes the Flow. The status check and the write run under the
+/// Run row lock in `soft_delete_run_locked`.
 pub(crate) async fn delete_run(
     state: &AppState,
     headers: &HeaderMap,
     run_id: &str,
 ) -> Result<Run, ApiError> {
-    let mut stored = load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
-    if matches!(
-        stored.run.status,
-        super::RunStatus::Initializing | super::RunStatus::Running
-    ) {
-        return Err(ApiError::BadRequest(
-            "stop a running Run before soft-deleting it".to_string(),
-        ));
-    }
-    stored.run.deleted_at = Some(now_iso());
-    state.with_db(|db| save_run(db, &stored))?;
-    Ok(stored.run)
+    let stored =
+        load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
+    state.with_db(|db| soft_delete_run_locked(db, run_id, &stored.run.flow_id))
 }

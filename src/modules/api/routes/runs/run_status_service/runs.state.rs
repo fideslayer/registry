@@ -1,7 +1,7 @@
 use super::{
     apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
-    ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, SubmitRunResultRequest,
-    UpdateRunRequest,
+    ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, StoredRun,
+    SubmitRunResultRequest, UpdateRunRequest,
 };
 use super::runs_crud_service::apply_update;
 use super::evidence_requirements_store::load_requirements;
@@ -72,17 +72,58 @@ fn submit_locked(
     Ok(stored.run)
 }
 
+/// Locks the Run row and reloads it, refusing a row that no longer belongs to the Flow
+/// whose System the caller authorized before taking the lock.
+fn lock_run_for_flow(
+    db: &mut postgres::Client,
+    run_id: &str,
+    flow_id: &str,
+) -> Result<StoredRun, ApiError> {
+    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
+    let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+    if stored.run.flow_id != flow_id {
+        return Err(ApiError::NotFound);
+    }
+    Ok(stored)
+}
+
 /// Applies a review update under a row lock so a concurrent submit result is not reverted.
+///
+/// `flow_id` is the Flow the caller authorized; the lock is taken first and the row is
+/// re-read under it, so the authorization applies to the row that is written.
 pub(crate) fn update_run_locked(
     db: &mut postgres::Client,
     run_id: &str,
+    flow_id: &str,
     request: UpdateRunRequest,
 ) -> Result<Run, ApiError> {
     db.batch_execute("BEGIN")?;
     let outcome = (|| {
-        db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
-        let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
+        let mut stored = lock_run_for_flow(db, run_id, flow_id)?;
         apply_update(&mut stored.run, request);
+        save_run(db, &stored)?;
+        Ok(stored.run)
+    })();
+    db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+    outcome
+}
+
+/// Soft-deletes a Run under a row lock. The status check and the write both use the locked
+/// row, so a Run that starts running after an earlier read is still refused.
+pub(crate) fn soft_delete_run_locked(
+    db: &mut postgres::Client,
+    run_id: &str,
+    flow_id: &str,
+) -> Result<Run, ApiError> {
+    db.batch_execute("BEGIN")?;
+    let outcome = (|| {
+        let mut stored = lock_run_for_flow(db, run_id, flow_id)?;
+        if matches!(stored.run.status, RunStatus::Initializing | RunStatus::Running) {
+            return Err(ApiError::BadRequest(
+                "stop a running Run before soft-deleting it".to_string(),
+            ));
+        }
+        stored.run.deleted_at = Some(now_iso());
         save_run(db, &stored)?;
         Ok(stored.run)
     })();
