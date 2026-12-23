@@ -7,7 +7,8 @@ use super::service::ApiError;
 /// Defines the `ACTION_ORIGINS` internal constant.
 pub(super) const ACTION_ORIGINS: &str = "action_origins";
 
-/// Reads the stored origin of one record, if one was recorded.
+/// Reads the stored origin of one record, if one was recorded. Names are never read back: the returned
+/// origin always has default names, so the origin API cannot expose stored display text.
 pub(crate) fn load_origin(
     db: &mut postgres::Client,
     record: RecordType,
