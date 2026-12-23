@@ -1,4 +1,4 @@
-use std::{fs, sync::Mutex};
+use std::{fs, sync::Mutex, time::Duration};
 use postgres::Client;
 use reqwest::Client as HttpClient;
 
@@ -14,6 +14,21 @@ mod lock;
 /// Sets the GitHub App webhook secret on application state.
 #[path = "webhook.rs"]
 mod webhook;
+/// Tests the shared HTTP client timeout against a server that never answers.
+#[cfg(test)]
+#[path = "client_tests.rs"]
+mod client_tests;
+
+/// Longest time the shared HTTP client waits for one outgoing call (GitHub App calls included).
+const SHARED_HTTP_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Builds the shared HTTP client with a total timeout, so a hung call fails and is logged.
+fn shared_http_client(timeout: Duration) -> Result<HttpClient, ApiError> {
+    HttpClient::builder()
+        .timeout(timeout)
+        .build()
+        .map_err(|error| ApiError::Configuration(format!("HTTP client: {error}")))
+}
 
 /// App state data used by the product API server.
 pub struct AppState {
@@ -52,7 +67,7 @@ impl AppState {
         Ok(Self {
             db: Mutex::new(DatabaseConnection::new(db)),
             settings,
-            client: HttpClient::new(),
+            client: shared_http_client(SHARED_HTTP_TIMEOUT)?,
             webhook_secret: None,
         })
     }
