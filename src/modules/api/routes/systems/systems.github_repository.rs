@@ -87,6 +87,16 @@ pub(crate) fn valid_repository_id(value: &str) -> bool {
         && value.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// Refuses a repository id that GitHub does not use.
+pub(crate) fn check_repository_id(value: &str) -> Result<(), ApiError> {
+    if valid_repository_id(value) {
+        return Ok(());
+    }
+    Err(ApiError::BadRequest(
+        "repository_id must be a GitHub numeric id without leading zeros".to_string(),
+    ))
+}
+
 /// Accepts `owner/name` where owner is alphanumeric or hyphen and name uses GitHub's characters.
 pub(crate) fn valid_repository_name(value: &str) -> bool {
     let Some((owner, name)) = value.split_once('/') else {

@@ -7,10 +7,10 @@ use axum::{
     Json,
 };
 
-use super::{load_links_by_repository_id, valid_repository_id};
+use super::{check_repository_id, load_links_by_repository_id};
 use crate::modules::api::service::{
     can_view_system, systems_service::load_system, user_management::authenticated_principal,
-    ApiError, AppState,
+    ApiError, AppState, ErrorResponse,
 };
 
 #[derive(Debug, serde::Serialize, utoipa::ToSchema)]
@@ -36,8 +36,8 @@ pub(crate) struct RepositorySystems {
     params(("repository_id" = String, Path, description = "GitHub numeric repository identifier, for example `123456`")),
     responses(
         (status = 200, description = "Viewable Systems linked to this GitHub repository; empty when none", body = RepositorySystems),
-        (status = 400, description = "Invalid repository identifier"),
-        (status = 401, description = "Unauthenticated")
+        (status = 400, description = "Invalid repository identifier", body = ErrorResponse),
+        (status = 401, description = "Unauthenticated", body = ErrorResponse)
     )
 )]
 pub(crate) async fn list_repository_systems(
@@ -54,11 +54,7 @@ async fn list(
     headers: &HeaderMap,
     repository_id: &str,
 ) -> Result<RepositorySystems, ApiError> {
-    if !valid_repository_id(repository_id) {
-        return Err(ApiError::BadRequest(
-            "repository_id must be a GitHub numeric id without leading zeros".to_string(),
-        ));
-    }
+    check_repository_id(repository_id)?;
     authenticated_principal(headers, &state.client, &state.settings.user_management).await?;
     let mut systems = Vec::new();
     for link in load_links_by_repository_id(state, repository_id)? {
