@@ -25,7 +25,7 @@ pub(super) fn save_run_atomically(
 /// Refuses an Environment of a System that does not own the Flow.
 fn lock_flow(db: &mut postgres::Client, stored: &StoredRun) -> Result<(), ApiError> {
     let select = "SELECT data::jsonb ->> 'system_id' FROM flows WHERE id = $1 FOR SHARE";
-    let row = db.query_opt(select, &[&stored.run.flow_id]).map_err(ApiError::read)?;
+    let row = db.query_opt(select, &[&stored.run.flow_id])?;
     let owner: Option<String> = row.ok_or(ApiError::NotFound)?.get(0);
     let environment = stored.run.environment.as_ref();
     let scope = environment.and_then(EnvironmentRef::scoped_system_id);

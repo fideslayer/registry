@@ -20,7 +20,7 @@ pub(crate) fn upload_locked(
     run_id: &str,
     request: UploadRunArtifactRequest,
 ) -> Result<UploadedRunArtifact, ApiError> {
-    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id]).map_err(ApiError::read)?;
+    db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
     let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     ensure_open_local_agent_run(&stored.run)?;
     let upload = validate_run_artifact(request)?;
