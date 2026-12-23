@@ -31,7 +31,7 @@ pub enum ApiError {
     #[error("bad request: more than one linked repository has a not-applicable record for this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
-    #[error("unauthorized:the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
+    #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
