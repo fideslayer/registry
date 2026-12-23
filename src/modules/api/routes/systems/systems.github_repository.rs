@@ -21,7 +21,7 @@ mod storage;
 
 pub(crate) use collection_controller::*;
 pub(crate) use controller::*;
-#[path = "github_repository/repository_systems.rs"]
+#[path = "github_repository/repository_systems/handler.rs"]
 /// Lists the Systems that a viewer can see for one GitHub repository.
 mod repository_systems;
 
