@@ -11,7 +11,8 @@ type ContentCheck = fn(StatusCode, Version, &HeaderMap, &Extensions) -> bool;
 ///
 /// Artifact downloads keep their length and byte ranges, so video seeking still works.
 pub(super) fn json_compression_layer() -> CompressionLayer<And<SizeAbove, ContentCheck>> {
-    CompressionLayer::new().compress_when(SizeAbove::default().and(is_json as ContentCheck))
+    let json: ContentCheck = is_json;
+    CompressionLayer::new().compress_when(SizeAbove::default().and(json))
 }
 
 /// Returns whether the response body is JSON.
