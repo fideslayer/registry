@@ -13,6 +13,9 @@ pub(super) struct GithubActionIdentity {
     /// Git ref of the run, such as `refs/pull/7/merge` for a pull request event.
     #[serde(rename = "ref", default)]
     pub(super) git_ref: String,
+    /// GitHub event that started the run, such as `pull_request`.
+    #[serde(default)]
+    pub(super) event_name: String,
 }
 
 /// Asks Auth Service to verify the caller's GitHub Actions token.

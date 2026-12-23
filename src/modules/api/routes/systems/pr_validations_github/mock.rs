@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use axum::{extract::Request, http::StatusCode, Router};
 
-use super::github_key::TEST_APP_KEY;
+use super::github_key::test_app_key;
 use super::github_routes::github_route;
 use crate::modules::api::service::github_app_auth::GithubAppConfig;
 
@@ -68,7 +68,7 @@ async fn serve(
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let app = Box::leak(Box::new(GithubAppConfig {
         app_id: "1".to_string(),
-        private_key: TEST_APP_KEY.to_string(),
+        private_key: test_app_key().to_string(),
         api_url: format!("http://{address}"),
     }));
     (app, seen)

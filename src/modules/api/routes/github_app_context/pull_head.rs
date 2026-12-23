@@ -16,7 +16,14 @@ pub(crate) async fn pull_request_head(
     pr_number: u64,
 ) -> Option<String> {
     // The App check comes before the span, so an App that is off exports no empty span.
-    traced_head(client, app?, repository, repository_id, pr_number).await
+    let Some(app) = app else {
+        tracing::info!(
+            %repository,
+            "PR head not confirmed: GitHub App is not configured, so no approval carries over"
+        );
+        return None;
+    };
+    traced_head(client, app, repository, repository_id, pr_number).await
 }
 
 /// Reads the head inside the `pull_request_head` span and records a failure on it.

@@ -68,3 +68,15 @@ async fn missing_github_app_does_not_carry_approval() {
     let (state, _base) = setup().await;
     assert!(matches!(verdict(&state, None).await, Lookup::NoRun));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn run_not_started_by_pull_request_event_does_not_carry_approval() {
+    let (state, _base) = setup().await;
+    let app = github_app(Some(NEW_SHA)).await;
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, "Bearer gha-push-ref".parse().unwrap());
+    let found = lookup(&state, &headers, SYSTEM_ID, Some(NEW_SHA), Some(app))
+        .await
+        .expect("lookup");
+    assert!(matches!(found, Lookup::NoRun));
+}

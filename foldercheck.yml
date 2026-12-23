@@ -8,7 +8,7 @@ rules:
     error: 13
   # Checked-in database migrations: one file per version.
   - pattern: "migrations/*"
-    error: 37
+    error: 38
   # Default limit for every other folder.
   - pattern: "**/*"
     error: 7

@@ -133,3 +133,5 @@ opentelemetry_sdk = { version = "0.33", features = ["testing"] }
 tower = { version = "0.5", features = ["util"] }
 temp-env = { version = "0.3", features = ["async_closure"] }
 ring = "0.17"
+aws-lc-rs = "1.18"
+pem = "4"
