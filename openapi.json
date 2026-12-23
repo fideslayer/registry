@@ -2797,7 +2797,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Required when the System links more than one repository.",
+            "description": "GitHub numeric repository identifier. Send it when you know it; without it the one linked repository that has the record is used.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2836,7 +2836,7 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier or commit, or `repository_id` is missing for a System with more than one linked repository"
+            "description": "Invalid System identifier or commit, or more than one linked repository has a record that counts for this pull request commit and `repository_id` is missing"
           },
           "404": {
             "description": "No not-applicable record passes this commit"
