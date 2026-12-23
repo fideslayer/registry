@@ -47,6 +47,20 @@ pub(super) fn attribute(span: &SpanData, key: &str) -> Option<Value> {
         .map(|kv| kv.value.clone())
 }
 
+/// The `pr_number` attribute of the first event whose message contains `text`.
+pub(super) fn event_pr_number(span: &SpanData, text: &str) -> Option<Value> {
+    span.events
+        .iter()
+        .find(|event| event.name.contains(text))
+        .and_then(|event| {
+            event
+                .attributes
+                .iter()
+                .find(|kv| kv.key.as_str() == "pr_number")
+                .map(|kv| kv.value.clone())
+        })
+}
+
 /// Whether the span has an event at `level` whose message contains `text`.
 pub(super) fn has_event(span: &SpanData, level: &str, text: &str) -> bool {
     span.events.iter().any(|event| {

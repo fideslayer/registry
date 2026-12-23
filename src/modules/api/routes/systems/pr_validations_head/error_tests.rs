@@ -4,7 +4,7 @@ use opentelemetry::trace::Status;
 use opentelemetry::Value;
 
 use super::github_mock::github_app_failing;
-use super::head_span_capture::{attribute, has_event, traced_lookup};
+use super::head_span_capture::{attribute, event_pr_number, has_event, traced_lookup};
 
 #[tokio::test]
 async fn missing_pull_requests_permission_is_an_error() {
@@ -22,6 +22,10 @@ async fn missing_pull_requests_permission_is_an_error() {
         "{:?}",
         span.events
     );
+    assert_eq!(
+        event_pr_number(&span, "`pull_requests: read`"),
+        Some(Value::I64(7))
+    );
 }
 
 #[tokio::test]
@@ -36,6 +40,7 @@ async fn missing_pull_request_is_not_found() {
     );
     assert_eq!(span.status, Status::Unset, "a 404 is not a span error");
     assert!(has_event(&span, "WARN", "not found"), "{:?}", span.events);
+    assert_eq!(event_pr_number(&span, "not found"), Some(Value::I64(7)));
 }
 
 #[tokio::test]
