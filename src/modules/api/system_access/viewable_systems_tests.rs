@@ -9,8 +9,8 @@ use serde_json::{json, Value};
 use super::super::service::{
     save_system_for_test, viewable_system_ids, AppState, Settings, UserManagementSettings,
 };
-use super::{ApprovalScope, PrGateApproval, System};
 use super::test_database_url;
+use super::{ApprovalScope, PrGateApproval, System};
 
 include!("../token_attribute_profile/test_settings.rs");
 
@@ -28,12 +28,17 @@ async fn repeated_systems_are_decided_once_each() {
             async move { Json(json!({"allow": body["resource"]["resource_id"] == VIEWABLE})) }
         }),
     );
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
     let auth = listener.local_addr().expect("address");
     tokio::spawn(async move { axum::serve(listener, routes).await.expect("serve") });
     let artifacts = std::env::temp_dir().join("viewable-systems");
-    let state = AppState::new(token_profile_test_settings(artifacts, format!("http://{auth}")))
-        .expect("state");
+    let state = AppState::new(token_profile_test_settings(
+        artifacts,
+        format!("http://{auth}"),
+    ))
+    .expect("state");
     for id in [VIEWABLE, HIDDEN] {
         let system = System {
             id: id.into(),
@@ -49,7 +54,9 @@ async fn repeated_systems_are_decided_once_each() {
     headers.insert("authorization", "Bearer user".parse().expect("header"));
 
     let ids = [VIEWABLE, HIDDEN, VIEWABLE, VIEWABLE, HIDDEN];
-    let viewable = viewable_system_ids(&state, &headers, ids).await.expect("decisions");
+    let viewable = viewable_system_ids(&state, &headers, ids)
+        .await
+        .expect("decisions");
 
     assert_eq!(viewable.into_iter().collect::<Vec<_>>(), [VIEWABLE]);
     assert_eq!(calls.load(Ordering::SeqCst), 2);
