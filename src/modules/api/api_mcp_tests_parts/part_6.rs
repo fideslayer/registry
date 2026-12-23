@@ -25,3 +25,14 @@ fn submit_run_result_tool_accepts_null_usage_and_stores_none() {
     assert_eq!(stored.run.usage, None);
     assert!(stored.run.steps.is_some());
 }
+
+#[test]
+fn submit_run_result_tool_schema_allows_null_usage() {
+    let mut settings = mcp_test_settings(std::env::temp_dir().join("fideslayer-mcp-schema-null-usage"));
+    settings.mcp_mutating_tools_enabled = true;
+    let tool = mcp_tools(&settings)
+        .into_iter()
+        .find(|tool| tool.name == "submit_run_result")
+        .expect("submit_run_result tool");
+    assert_eq!(tool.input_schema["properties"]["usage"]["type"], serde_json::json!(["object", "null"]));
+}
