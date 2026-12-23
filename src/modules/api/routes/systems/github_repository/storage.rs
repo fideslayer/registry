@@ -1,6 +1,9 @@
 use sea_query::{Alias, Expr, ExprTrait, InsertStatement, OnConflict, Query};
 
-use super::{link_from_row, load_links, parsed_id, SystemGithubRepository};
+use super::{
+    link_from_row, load_links, parsed_id, repository_links::link_for_repository_query,
+    SystemGithubRepository,
+};
 use crate::modules::api::{
     query::{execute, query_optional},
     service::{systems_route::ApprovalScope, ApiError, AppState},
@@ -19,6 +22,7 @@ const COLUMNS: [&str; 6] = [
 ];
 /// Columns that identify one link.
 const KEY: [&str; 2] = ["system_id", "github_repository_id"];
+
 /// Refuses a request that needs exactly one link of a System that has more.
 fn more_than_one_link() -> ApiError {
     ApiError::Conflict(
@@ -73,16 +77,25 @@ fn upsert_link(id: uuid::Uuid, link: &SystemGithubRepository, updated: &[&str]) 
 }
 
 /// Adds one link of a System, or updates only the `updated` columns of that link. Other links stay.
-/// One statement writes the name and the gate values, so no reader sees a link without its values.
+/// Returns the link as it was before, if it existed, with the saved link. The read and the write run
+/// in one transaction under the lock of the System row, so no other request can change the link
+/// between them. The write is one statement, so no reader sees a link without its values.
 pub(super) fn add_link(
     state: &AppState,
     link: &SystemGithubRepository,
     updated: &[&str],
-) -> Result<SystemGithubRepository, ApiError> {
-    let upsert = upsert_link(parsed_id(&link.system_id)?, link, updated);
-    state
-        .with_db(|db| query_optional(db, upsert, link_from_row))?
-        .ok_or(ApiError::NotFound)
+) -> Result<(Option<SystemGithubRepository>, SystemGithubRepository), ApiError> {
+    let id = parsed_id(&link.system_id)?;
+    let before = link_for_repository_query(&link.system_id, &link.repository_id)?;
+    let upsert = upsert_link(id, link, updated);
+    state.with_db(|db| {
+        let mut transaction = db.transaction()?;
+        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
+        let previous = query_optional(&mut transaction, before, link_from_row)?;
+        let saved = query_optional(&mut transaction, upsert, link_from_row)?;
+        transaction.commit()?;
+        Ok((previous, saved.ok_or(ApiError::NotFound)?))
+    })
 }
 
 /// Inserts the System link or replaces its only link, in one transaction.
