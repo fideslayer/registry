@@ -1,6 +1,7 @@
 use axum::{
     body::Body,
     http::{Request, StatusCode},
+    response::Response,
     routing::get,
     Router,
 };
@@ -13,6 +14,37 @@ use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
 
 use crate::telemetry::trace_layer;
+
+#[expect(clippy::panic, reason = "the panic is what this route exists to test")]
+async fn panic_handler() -> StatusCode {
+    std::panic::panic_any("handler panic")
+}
+
+/// The routes the span tests send requests to: plain statuses, a panic, a broken body, and
+/// nested and merged routes, with the same nest and merge shape as `build_router`.
+fn test_router() -> Router {
+    Router::new()
+        .route("/ok", get(|| async { StatusCode::OK }))
+        .route("/missing", get(|| async { StatusCode::NOT_FOUND }))
+        .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
+        .route("/panic", get(panic_handler))
+        .route(
+            "/broken-body",
+            get(|| async {
+                let chunks = futures_util::stream::iter(vec![
+                    Ok::<&'static [u8], std::io::Error>(b"partial"),
+                    Err(std::io::Error::other("body stream failed")),
+                ]);
+                Response::new(Body::from_stream(chunks))
+            }),
+        )
+        .nest(
+            "/api/v1",
+            Router::new().route("/nested", get(|| async { StatusCode::OK })),
+        )
+        .merge(Router::new().route("/merged", get(|| async { StatusCode::OK })))
+        .layer(trace_layer())
+}
 
 /// Sends one request through the Registry trace layer and returns its exported span.
 pub(super) async fn exported_request_span(path: &str) -> SpanData {
@@ -29,16 +61,11 @@ pub(super) async fn exported_request_span_with(builder: axum::http::request::Bui
         .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("registry-test")));
     // Thread-scoped: the current-thread test runtime polls the request on this thread.
     let _guard = tracing::subscriber::set_default(subscriber);
-    let router = Router::new()
-        .route("/ok", get(|| async { StatusCode::OK }))
-        .route("/missing", get(|| async { StatusCode::NOT_FOUND }))
-        .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
-        .layer(trace_layer());
     let request = builder.body(Body::empty()).expect("request");
-    let response = router.oneshot(request).await.expect("response");
-    axum::body::to_bytes(response.into_body(), usize::MAX)
-        .await
-        .expect("response body");
+    let response = test_router().oneshot(request).await.expect("response");
+    // The request span ends when the body finishes. A body-stream error is expected only by
+    // `body_stream_error_exports_an_error_span`, so this read does not assert on its outcome.
+    let _drained = axum::body::to_bytes(response.into_body(), usize::MAX).await;
     provider.force_flush().expect("flush spans");
     exporter
         .get_finished_spans()
@@ -68,5 +95,33 @@ async fn server_error_exports_an_error_span_with_the_status_code() {
     assert_eq!(
         attribute_value(&span, "http.route"),
         Some(Value::from("/fail"))
+    );
+}
+
+#[tokio::test]
+async fn handler_panic_exports_an_error_span_with_the_500_status() {
+    let span = exported_request_span("/panic").await;
+    assert_eq!(span.status, Status::error(""));
+    assert_eq!(status_code(&span), Some(Value::I64(500)));
+}
+
+#[tokio::test]
+async fn body_stream_error_exports_an_error_span() {
+    let span = exported_request_span("/broken-body").await;
+    assert_eq!(span.status, Status::error(""));
+    assert_eq!(status_code(&span), Some(Value::I64(200)));
+}
+
+#[tokio::test]
+async fn nested_and_merged_routes_record_their_matched_path() {
+    let nested = exported_request_span("/api/v1/nested").await;
+    assert_eq!(
+        attribute_value(&nested, "http.route"),
+        Some(Value::from("/api/v1/nested"))
+    );
+    let merged = exported_request_span("/merged").await;
+    assert_eq!(
+        attribute_value(&merged, "http.route"),
+        Some(Value::from("/merged"))
     );
 }

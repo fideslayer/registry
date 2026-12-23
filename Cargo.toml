@@ -118,7 +118,8 @@ sha2 = "0.11.0"
 subtle = "2.6.1"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "fs", "process", "sync"] }
-tower-http = { version = "0.7", features = ["trace", "cors", "set-header", "compression-gzip"] }
+tower-http = { version = "0.7", features = ["trace", "cors", "set-header", "compression-gzip", "catch-panic"] }
+tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
 tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
@@ -130,6 +131,5 @@ merman-core = { version = "0.13.1", features = ["diagram-flowchart"] }
 [dev-dependencies]
 libc = "0.2"
 opentelemetry_sdk = { version = "0.33", features = ["testing"] }
-tower = { version = "0.5", features = ["util"] }
 temp-env = { version = "0.3", features = ["async_closure"] }
 ring = "0.17"
