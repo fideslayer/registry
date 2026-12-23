@@ -498,6 +498,58 @@
         }
       }
     },
+    "/api/v1/github-repositories/{repository_id}/systems": {
+      "get": {
+        "tags": [
+          "systems_service::system_github_repository"
+        ],
+        "summary": "Lists the Systems linked to one GitHub repository that the caller can view.",
+        "operationId": "list_repository_systems",
+        "parameters": [
+          {
+            "name": "repository_id",
+            "in": "path",
+            "description": "GitHub numeric repository identifier, for example `123456`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Viewable Systems linked to this GitHub repository; empty when none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepositorySystems"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid repository identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports": {
       "get": {
         "tags": [
@@ -1804,7 +1856,34 @@
             }
           },
           "400": {
-            "description": "Invalid System identifier"
+            "description": "Invalid System identifier",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1858,7 +1937,34 @@
             }
           },
           "400": {
-            "description": "Invalid repository identity or approval scope"
+            "description": "Invalid repository identity or approval scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -1892,8 +1998,35 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "This GitHub repository is not linked"
+            "description": "This GitHub repository is not linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1927,11 +2060,45 @@
               }
             }
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No GitHub repository is linked"
+            "description": "No GitHub repository is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -1974,10 +2141,44 @@
             }
           },
           "400": {
-            "description": "Invalid repository identity"
+            "description": "Invalid repository identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2002,11 +2203,45 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "401": {
+            "description": "Bearer token missing or rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No access to this System",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "No GitHub repository is linked"
+            "description": "No GitHub repository is linked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
-            "description": "The System links to more than one GitHub repository"
+            "description": "The System links to more than one GitHub repository",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4659,6 +4894,24 @@
           }
         }
       },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Body of every failed API response: a message for the client and a trace code for support.",
+        "required": [
+          "error",
+          "trace_id"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Plain-language message that says what failed and what to do next."
+          },
+          "trace_id": {
+            "type": "string",
+            "description": "Trace code of this error, which a support request can quote to find the server log."
+          }
+        }
+      },
       "Evidence": {
         "allOf": [
           {
@@ -5917,6 +6170,40 @@
           "updated_at": {
             "type": "string",
             "description": "Last update timestamp."
+          }
+        }
+      },
+      "RepositorySystem": {
+        "type": "object",
+        "description": "One System that links to a GitHub repository.",
+        "required": [
+          "system_id",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Registry System name."
+          },
+          "system_id": {
+            "type": "string",
+            "description": "Registry System identifier."
+          }
+        }
+      },
+      "RepositorySystems": {
+        "type": "object",
+        "description": "Systems that link to one GitHub repository and that the caller can view.",
+        "required": [
+          "systems"
+        ],
+        "properties": {
+          "systems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepositorySystem"
+            },
+            "description": "Visible Systems; empty when no visible System links to the repository."
           }
         }
       },

@@ -24,7 +24,7 @@ pub(super) fn not_applicable_for(
             "SELECT reason FROM pr_not_applicable_records \
              WHERE repository_id = $1 AND pr_number = $2 AND head_sha = $3 AND system_id = $4",
             &[&repository_id, &pr_number, &sha, &system.id],
-        )?;
+        ).map_err(ApiError::read)?;
         Ok(row.map(|row| row.get::<_, String>(0)))
     })
 }
@@ -56,7 +56,7 @@ pub(super) fn earlier_not_applicable(
              WHERE repository_id = $1 AND pr_number = $2 AND head_sha <> $3 AND system_id = $4 \
              ORDER BY recorded_at DESC LIMIT 1",
             &[&repository_id, &pr_number, &sha, &system.id],
-        )?;
+        ).map_err(ApiError::read)?;
         let Some(row) = row else {
             return Ok(None);
         };
@@ -66,7 +66,7 @@ pub(super) fn earlier_not_applicable(
              AND deleted_at IS NULL AND created_at > $3 AND EXISTS (SELECT 1 FROM flows \
              WHERE flows.id = runs.flow_id AND flows.data::jsonb ->> 'system_id' = $4) LIMIT 1",
             &[&repository_id, &pr_number, &recorded_at, &system.id],
-        )?;
+        ).map_err(ApiError::read)?;
         Ok(blocked.is_none().then_some(reason))
     })
 }

@@ -86,9 +86,9 @@ async fn run_suites_list_filters_by_run_id() {
     assert_eq!(ids("").await.len(), 2);
 }
 
-#[path = "api_flow_delete_references_tests.rs"]
+#[path = "run_suites_api/flow_delete_references.rs"]
 mod flow_delete_references_tests;
 #[path = "routes/flows/evidence_requirements/tests.rs"]
 mod flow_evidence_requirements_tests;
-#[path = "routes/runs/runs.plan_service_tests.rs"]
+#[path = "routes/runs/run_plan_tests/runs.plan_service_tests.rs"]
 mod run_plan_service_tests;
