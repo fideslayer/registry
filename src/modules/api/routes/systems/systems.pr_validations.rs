@@ -81,8 +81,9 @@ pub(crate) use verdict_body::PrValidation;
 pub(crate) struct PrValidationQuery {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) sha: Option<String>,
-    /// GitHub numeric repository identifier. Required when more than one linked repository has the
-    /// commit, or when more than five linked repositories have no record of it. A GitHub Actions
-    /// token names its own repository, so this value is then ignored.
+    /// GitHub numeric repository identifier. Send it when you know it. Without it the registry
+    /// searches the linked repositories, and answers 400 when it cannot tell which one you mean:
+    /// more than one has the commit, or more than five have no record of it and no single Run
+    /// decides. A GitHub Actions token names its own repository, so this value is then ignored.
     pub(crate) repository_id: Option<String>,
 }
