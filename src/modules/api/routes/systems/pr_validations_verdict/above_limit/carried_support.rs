@@ -11,7 +11,7 @@ use crate::modules::api::service::{
 use crate::modules::api::service_tests::pr_validations_test_support::{SHA, SYSTEM_ID};
 use axum::http::{header::AUTHORIZATION, HeaderMap};
 
-pub(super) const EARLIER: &str = "0123456789abcdef0123456789abcdef01234567";
+pub(super) const EARLIER: &str = "1111111111111111111111111111111111111111";
 
 /// Runs one statement on the database.
 pub(super) fn sql(state: &AppState, statement: &str) {
