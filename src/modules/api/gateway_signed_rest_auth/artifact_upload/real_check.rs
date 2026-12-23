@@ -29,7 +29,10 @@ async fn uploaded_png_is_listed_in_evidence_and_served_from_its_url() {
     assert_eq!(slot["status"], "ready");
     assert_eq!(slot["url"], url.as_str());
 
-    let (status, served) = send_request(&app, axum::http::Request::builder().uri(&url).body(Body::empty()).expect("request built")).await;
+    let anonymous = axum::http::Request::builder().uri(&url).body(Body::empty()).expect("request built");
+    let (status, _) = send_request(&app, anonymous).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, served) = send_request(&app, gateway_request("GET", &url, "upload-read", Body::empty())).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(served, UPLOAD_PNG);
 

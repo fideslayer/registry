@@ -1,4 +1,6 @@
+use super::artifact_auth_support::{get_artifact, start_auth_mock};
 use super::*;
+use crate::modules::api::service_tests::auth_test_support::auth_headers;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
@@ -8,12 +10,23 @@ async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
     std::fs::create_dir_all(runtime_artifact.parent().expect("artifact parent"))
         .expect("artifact parent created");
     std::fs::write(&runtime_artifact, b"png").expect("artifact fixture written");
-    let state = tokio::task::block_in_place(|| AppState::new(test_settings(api_artifacts)))
-        .expect("app state created");
+    let auth = start_auth_mock().await;
+    let mut settings = test_settings(api_artifacts);
+    settings.user_management = auth.settings();
+    let state = tokio::task::block_in_place(|| AppState::new(settings)).expect("app state created");
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(manager_artifact_snapshot(
         runtime_artifact.to_string_lossy().as_ref(),
     ));
+    let system = System {
+        id: "00000000-0000-0000-0000-000000000001".to_string(),
+        name: "Alpha".to_string(),
+        workspace_id: "ws-1".to_string(),
+        pr_gate_approval: PrGateApproval::default(),
+        approval_scope: ApprovalScope::default(),
+        pr_gate_enforcement: true,
+    };
+    save_system_for_test(&state, &system).expect("system saved");
     state
         .with_db(|db| {
             save_flow_for_test(db, &flow_for_test())?;
@@ -22,9 +35,10 @@ async fn artifact_route_serves_recorded_runtime_path_when_api_root_misses() {
         .expect("run saved");
 
     let state = std::sync::Arc::new(state);
-    let response = artifact(
-        axum::extract::State(std::sync::Arc::clone(&state)),
-        axum::extract::Path("fideslayer-run-1/screenshots/home-dashboard.png".to_string()),
+    let response = get_artifact(
+        &state,
+        "fideslayer-run-1/screenshots/home-dashboard.png",
+        auth_headers("member-ws-1"),
     )
     .await
     .expect("artifact served");

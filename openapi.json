@@ -3665,7 +3665,7 @@
         "tags": [
           "artifacts_route"
         ],
-        "summary": "Reads one artifact from the configured root or a recorded runtime location.",
+        "summary": "Reads one artifact recorded by a run of a system in the caller's workspace.",
         "operationId": "artifact",
         "parameters": [
           {
@@ -3682,8 +3682,11 @@
           "200": {
             "description": "Artifact bytes"
           },
+          "401": {
+            "description": "No valid sign-in"
+          },
           "404": {
-            "description": "Artifact not found"
+            "description": "Artifact not found in a workspace the caller can view"
           }
         }
       }

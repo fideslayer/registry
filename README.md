@@ -7,7 +7,7 @@ not part of the agent runtime itself:
 - run records
 - human review decisions
 - persisted manager snapshots for evidence review
-- local artifact reads under `/artifacts/*`
+- signed-in, workspace-scoped artifact reads under `/artifacts/*`
 
 The runtime execution boundary stays in the [runtime-manager repository](https://github.com/fideslayer/runtime-manager); this service calls that manager over HTTP when a run starts, stops, or refreshes status.
 
