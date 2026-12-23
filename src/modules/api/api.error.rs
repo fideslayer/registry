@@ -28,13 +28,16 @@ pub enum ApiError {
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
-    #[error("unauthorized")]
+    #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
-    #[error("forbidden")]
+    #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
-    #[error("not found")]
+    #[error("forbidden: the signed link is invalid or expired. Ask for a new link.")]
+    /// A signed artifact link that is bad, expired or malformed, so a new link is the fix.
+    SignedLinkRefused,
+    #[error("not found: the item does not exist, was deleted or is not visible to you. Check the id, then retry.")]
     /// Not found state for this API enum.
     NotFound,
     #[error("conflict: {0}")]
@@ -55,6 +58,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Db state for this API enum.
     Db(#[from] postgres::Error),
+    #[error("could not check the token")]
+    /// Auth Service or JWKS failed, so the token could not be checked.
+    TokenCheck,
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -72,6 +78,10 @@ pub enum ApiError {
 /// The text a client gets for a server failure that is not a database failure. It names no URL, path or config key.
 const SERVER_ERROR_MESSAGE: &str =
     "The server could not finish your request. Try again later, or contact support.";
+
+/// The text a client gets when Auth Service or its JWKS cannot check a token.
+const TOKEN_CHECK_MESSAGE: &str =
+    "The server could not check the token. Try again shortly, or contact support.";
 
 #[derive(Debug, Serialize)]
 /// Error response data used by the product API server.
@@ -105,11 +115,12 @@ impl IntoResponse for ApiError {
         let status = match &self {
             Self::BadRequest(_) | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
-            Self::Forbidden => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
+            Self::TokenCheck => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -123,7 +134,11 @@ impl IntoResponse for ApiError {
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
-                SERVER_ERROR_MESSAGE.to_string()
+                match self {
+                    Self::TokenCheck => TOKEN_CHECK_MESSAGE,
+                    _ => SERVER_ERROR_MESSAGE,
+                }
+                .to_string()
             }
             _ => self.to_string(),
         };
