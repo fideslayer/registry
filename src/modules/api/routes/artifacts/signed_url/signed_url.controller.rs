@@ -100,11 +100,11 @@ pub(crate) async fn signed_artifact(
     Query(query): Query<SignatureQuery>,
 ) -> Result<Response, ApiError> {
     let Ok(expires_at) = query.exp.parse::<u64>() else {
-        return Err(ApiError::Forbidden);
+        return Err(ApiError::SignedLinkRefused);
     };
     let key = signing_key().ok_or(ApiError::Forbidden)?;
     if !verify(&key, &workspace_id, &artifact, expires_at, &query.sig, now_secs()) {
-        return Err(ApiError::Forbidden);
+        return Err(ApiError::SignedLinkRefused);
     }
     let file = workspace_artifact_file(&state, &workspace_id, &artifact)?;
     artifact_response(&file).await

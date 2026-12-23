@@ -24,7 +24,7 @@ mod archival_controller;
 #[path = "run_plan/runs.plan_area.controller.rs"]
 /// Drafts, accepts and waives the Flow of one plan area.
 mod plan_area_controller;
-#[path = "runs.plan.controller.rs"]
+#[path = "run_plan_entry/runs.plan.controller.rs"]
 /// Saves the plan of a Run.
 mod plan_controller;
 #[path = "run_result_review/runs.lifecycle.result.controller.rs"]
