@@ -55,9 +55,7 @@ pub(super) fn commit_reason(
         )?);
     }
     if reasons.len() > 1 {
-        return Err(ApiError::BadRequest(
-            "more than one linked repository has a not-applicable record for this commit; repository_id is required".into(),
-        ));
+        return Err(ApiError::AmbiguousRecords);
     }
     reasons.pop().ok_or(ApiError::NotFound)
 }

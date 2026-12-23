@@ -28,7 +28,10 @@ pub enum ApiError {
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
-    #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
+    #[error("bad request: more than one linked repository has a not-applicable record for this commit; repository_id is required")]
+    /// The commit has not-applicable records in more than one linked repository.
+    AmbiguousRecords,
+    #[error("unauthorized:the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
@@ -113,7 +116,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
-            Self::BadRequest(_) | Self::Serde(_) => StatusCode::BAD_REQUEST,
+            Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
