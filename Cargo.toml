@@ -125,7 +125,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
 utoipa = "5.5.0"
-merman-core = "0.8.0-alpha.5"
+merman-core = "0.13.1"
 
 [dev-dependencies]
 libc = "0.2"
