@@ -63,6 +63,7 @@ fn refusals_say_what_was_refused_and_what_to_do_next() {
     let cases = [
         (ApiError::Unauthorized, 401, "Sign in again"),
         (ApiError::Forbidden, 403, "Ask a workspace owner"),
+        (ApiError::SignedLinkRefused, 403, "Ask for a new link"),
         (ApiError::NotFound, 404, "Check the id"),
     ];
     for (error, status, next_step) in cases {

@@ -34,6 +34,9 @@ pub enum ApiError {
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
+    #[error("forbidden: the signed link is invalid or expired. Ask for a new link.")]
+    /// A signed artifact link that is bad, expired or malformed, so a new link is the fix.
+    SignedLinkRefused,
     #[error("not found: the item does not exist, was deleted or is not visible to you. Check the id, then retry.")]
     /// Not found state for this API enum.
     NotFound,
@@ -112,7 +115,7 @@ impl IntoResponse for ApiError {
         let status = match &self {
             Self::BadRequest(_) | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
-            Self::Forbidden => StatusCode::FORBIDDEN,
+            Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
