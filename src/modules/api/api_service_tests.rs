@@ -23,12 +23,16 @@ mod evidence_tests;
 mod gateway_signed_rest_auth_tests;
 #[path = "mcp_tests/tests.rs"]
 mod mcp_tests;
-#[path = "parallel_tests/tests.rs"]
-mod parallel_tests;
+#[path = "routes/workspaces/orphans/orphans.calls.rs"]
+mod orphans_calls;
+#[path = "routes/workspaces/orphans/orphans.fail_closed_tests.rs"]
+mod orphans_fail_closed_tests;
 #[path = "routes/workspaces/orphans/orphans.support.rs"]
 mod orphans_support;
 #[path = "routes/workspaces/orphans/orphans.tests.rs"]
 mod orphans_tests;
+#[path = "parallel_tests/tests.rs"]
+mod parallel_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
 #[path = "pr_validations_support/seed.rs"]
