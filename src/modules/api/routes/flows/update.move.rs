@@ -8,13 +8,14 @@ use crate::modules::api::service::{
     systems_service::load_system,
 };
 
-/// Finds an unfinished Run of the Flow with an Environment of the System.
+/// Finds an unfinished Run of the Flow with an Environment of the System. A Blocked Run is
+/// finished: it is terminal, as in the run progress, and no path sets it back to Ready.
 const UNFINISHED_RUN: &str = "SELECT id FROM runs WHERE flow_id = $1 AND deleted_at IS NULL \
      AND data::jsonb ->> 'status' IN ('ready', 'initializing', 'running') \
      AND data::jsonb #>> '{environment,system_id}' = $2 ORDER BY created_at LIMIT 1";
-/// Finds another Flow of the System with the same name.
+/// Finds another Flow of the System with the same name, ignoring case.
 const SAME_NAME: &str = "SELECT id FROM flows WHERE id <> $1 \
-     AND data::jsonb ->> 'system_id' = $2 AND BTRIM(data::jsonb ->> 'name') = $3 LIMIT 1";
+     AND data::jsonb ->> 'system_id' = $2 AND LOWER(BTRIM(data::jsonb ->> 'name')) = LOWER($3) LIMIT 1";
 /// Finds an evidence rule of the first System that covers one of the tags and that the second System lacks.
 const LOST_RULE: &str = "SELECT area_kind FROM system_rules AS source \
      WHERE system_id = $1 AND rule_kind = 'evidence_rule' AND area_kind = ANY($3) \

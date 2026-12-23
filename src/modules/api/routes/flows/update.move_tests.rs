@@ -109,6 +109,8 @@ async fn a_conflict_names_its_cause_and_moves_nothing() {
     let same_rule = rule(OTHER_SYSTEM_ID);
     let causes = [
         ("run run-open is not finished", "UPDATE runs SET deleted_at = 'now' WHERE id = 'run-open'"),
+        ("a flow named 'Checkout' (flow-same)", "UPDATE flows SET data = jsonb_set(data::jsonb, '{name}', '\"  CHECKOUT \"')::text WHERE id = 'flow-same'"),
+        // The same name in another case still conflicts.
         ("a flow named 'Checkout' (flow-same)", "DELETE FROM flows WHERE id = 'flow-same'"),
         ("the evidence rule 'email'", same_rule.as_str()),
     ];
@@ -139,7 +141,7 @@ async fn a_run_that_starts_during_a_move_does_not_keep_the_old_environment() {
             .unwrap();
         locked.send(()).unwrap();
         thread::sleep(Duration::from_millis(300));
-        let moved = format!("UPDATE flows SET data = jsonb_set(data::jsonb, '{{system_id}}', '\"{OTHER_SYSTEM_ID}\"')::text; COMMIT");
+        let moved = format!("UPDATE flows SET data = jsonb_set(data::jsonb, '{{system_id}}', '\"{OTHER_SYSTEM_ID}\"')::text WHERE id = 'flow-1'; COMMIT");
         other.batch_execute(&moved).unwrap();
     });
     wait.recv().unwrap();
@@ -150,6 +152,20 @@ async fn a_run_that_starts_during_a_move_does_not_keep_the_old_environment() {
     let refused = create_stored_run_for_flow(&state, &flow, options).await;
     mover.join().unwrap();
     assert!(matches!(refused, Err(ApiError::Conflict(_))));
+    let runs: i64 = state
+        .with_db(|db| Ok(db.query_one("SELECT COUNT(*) FROM runs WHERE flow_id = 'flow-1'", &[])?.get(0)))
+        .expect("count");
+    assert_eq!(runs, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_blocked_run_is_finished_and_does_not_stop_a_move() {
+    let (state, _base) = fixture().await;
+    seed_flow(&state, "flow-1", SYSTEM_ID);
+    let run = json!({"id": "run-blocked", "flow_id": "flow-1", "status": "blocked", "created_at": "2026-12-01T00:00:00Z", "environment": {"system_id": SYSTEM_ID, "key": "staging"}});
+    sql(&state, &format!("INSERT INTO runs (id, flow_id, data, created_at) VALUES ('run-blocked', 'flow-1', '{run}', '2026-12-01')"));
+    assert_eq!(move_to(&state, "allowed", OTHER_SYSTEM_ID).await, "moved");
+    assert_eq!(owner(&state), OTHER_SYSTEM_ID);
 }
 
 #[tokio::test(flavor = "multi_thread")]
