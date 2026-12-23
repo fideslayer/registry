@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use axum::response::IntoResponse;
+use axum::{extract::FromRequestParts, response::IntoResponse};
 use opentelemetry::trace::{TraceContextExt, TracerProvider as _};
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use serde_json::Value;
@@ -8,7 +8,7 @@ use tracing::info_span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::{ApiError, SERVER_ERROR_MESSAGE, TOKEN_CHECK_MESSAGE};
+use super::{ApiError, ApiQuery, SERVER_ERROR_MESSAGE, TOKEN_CHECK_MESSAGE};
 
 /// Returns the status and the JSON body of an API error response.
 pub(super) fn error_body(error: ApiError) -> (u16, Value) {
@@ -136,4 +136,68 @@ fn a_client_error_is_not_logged_as_a_failure() {
     });
     assert_eq!(status, 400);
     assert!(!logs.text().contains("request failed"));
+}
+
+#[test]
+fn a_stored_row_that_cannot_be_read_is_a_logged_server_failure() {
+    let parse = serde_json::from_str::<Value>("{").expect_err("invalid json");
+    let (status, body) = error_body(ApiError::StoredData(parse));
+    assert_eq!(status, 500);
+    assert_eq!(body["error"], SERVER_ERROR_MESSAGE);
+}
+
+#[test]
+fn a_lost_database_connection_names_the_database_and_no_driver_text() {
+    let (status, body) = error_body(ApiError::DbConnect("connection refused".to_string()));
+    assert_eq!(status, 500);
+    let text = body["error"].as_str().expect("text");
+    assert!(text.contains("could not reach its database"), "{text}");
+    assert!(!text.contains("connection refused"), "{text}");
+}
+
+#[test]
+fn a_failed_github_call_is_a_bad_gateway_with_no_github_text() {
+    let (status, body) = error_body(ApiError::Upstream("secret-detail from GitHub".to_string()));
+    assert_eq!(status, 502);
+    assert_eq!(body["error"], SERVER_ERROR_MESSAGE);
+}
+
+#[test]
+fn typed_lookup_refusals_are_caller_errors_with_their_own_text() {
+    let cases = [
+        (ApiError::AmbiguousCommit, "repository_id is required"),
+        (ApiError::TooManyRepositories, "repository_id is required"),
+        (ApiError::InvalidHeadSha, "40 lowercase hexadecimal characters"),
+    ];
+    for (error, text) in cases {
+        let (status, body) = error_body(error);
+        assert_eq!(status, 400);
+        assert!(body["error"].as_str().expect("text").contains(text), "{body}");
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct RequiredSha {
+    #[serde(rename = "sha")]
+    _sha: String,
+}
+
+#[test]
+fn a_bad_query_string_gets_the_shared_error_body() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .expect("runtime");
+    let (mut parts, ()) = axum::http::Request::builder()
+        .uri("/verdict")
+        .body(())
+        .expect("request")
+        .into_parts();
+    let rejection = runtime
+        .block_on(ApiQuery::<RequiredSha>::from_request_parts(&mut parts, &()))
+        .err()
+        .expect("a missing sha is refused");
+    let (status, body) = error_body(rejection);
+    assert_eq!(status, 400);
+    assert!(body["error"].as_str().expect("text").starts_with("bad request"));
+    assert_eq!(body["trace_id"].as_str().expect("trace code").len(), 32);
 }

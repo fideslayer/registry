@@ -38,9 +38,11 @@ fn run_repositories(
     Ok(repositories.into_iter().collect())
 }
 
-/// Reads the verdict above the search limit from records only. A link counts when it has a Run of the
-/// commit, or a "not applicable" record while the workspace switch is on. One counted link with a Run
-/// gives its verdict. Any other count cannot decide without GitHub.
+/// Reads the verdict above the search limit from records only. Every linked repository must be checked,
+/// and GitHub is not asked, so a link with its gate on must have a record of the commit: a Run, or a
+/// "not applicable" record while the workspace switch is on. A link with its gate off is answered by
+/// its gate. When any gate-on link has no record, the answer fails closed. Otherwise exactly one
+/// link with a record gives its verdict when that record is a Run. Any other count cannot decide.
 pub(super) fn above_limit_lookup(
     state: &AppState,
     system_id: &str,
@@ -56,10 +58,16 @@ pub(super) fn above_limit_lookup(
     } else {
         HashSet::new()
     };
-    let recorded: Vec<&SystemGithubRepository> = links
-        .iter()
-        .filter(|link| runs.contains(&link.repository_id) || noted.contains(&link.repository_id))
-        .collect();
+    let mut recorded: Vec<&SystemGithubRepository> = Vec::new();
+    for link in links {
+        let has_record = runs.contains(&link.repository_id) || noted.contains(&link.repository_id);
+        if has_record {
+            recorded.push(link);
+        } else if link.effective_system(system.clone()).pr_gate_enforcement {
+            // A gate-on repository without a record could hold the commit's pull request unchecked.
+            return Err(too_many_repositories());
+        }
+    }
     match recorded.as_slice() {
         [only] if runs.contains(&only.repository_id) => commit_verdict(
             state,

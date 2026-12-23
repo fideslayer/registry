@@ -19,10 +19,10 @@ fn sql(state: &AppState, statement: &str) {
         .expect("statement");
 }
 
-/// Links 21 repositories 9001 to 9021. The gate stays on in 9001 to 9004 and is off in the others.
+/// Links 21 repositories 9001 to 9021. The gate stays on in 9001 only and is off in the others.
 pub(super) async fn many_repositories() -> Arc<AppState> {
     let (state, _base) = fixture().await;
-    sql(&state, &format!("INSERT INTO system_github_repositories (system_id, github_repository_id, repository, created_at) SELECT '{SYSTEM_ID}', (9000 + n)::text, 'owner/repository-' || n, 'now' FROM generate_series(1, 21) AS n; UPDATE system_github_repositories SET pr_gate_enforcement = FALSE WHERE github_repository_id::bigint > 9004"));
+    sql(&state, &format!("INSERT INTO system_github_repositories (system_id, github_repository_id, repository, created_at) SELECT '{SYSTEM_ID}', (9000 + n)::text, 'owner/repository-' || n, 'now' FROM generate_series(1, 21) AS n; UPDATE system_github_repositories SET pr_gate_enforcement = FALSE WHERE github_repository_id::bigint > 9001"));
     state
 }
 
@@ -74,7 +74,9 @@ pub(super) async fn verdict(state: &AppState) -> String {
     assert_eq!(seen.lock().unwrap().len(), 0);
     match found {
         Ok(Lookup::Found(validation)) => validation.run_id,
-        Ok(Lookup::EnforcementOff) => "off".to_string(),
+        Ok(Lookup::EnforcementOff(repository)) => {
+            format!("off {}", repository.unwrap_or_default())
+        }
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(Lookup::NotApplicable(reason)) => reason,
         Ok(_) => "other".to_string(),

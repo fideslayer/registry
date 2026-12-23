@@ -25,7 +25,7 @@ pub(super) fn lookup_check_body(
         .ok_or(ApiError::NotFound)?
         .pr_gate_approval;
     let body = match lookup {
-        Lookup::EnforcementOff => enforcement_off_check_body(
+        Lookup::EnforcementOff(_) => enforcement_off_check_body(
             &target.head_sha,
             enforcement_off_page_link(
                 state,

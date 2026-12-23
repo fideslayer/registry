@@ -23,7 +23,8 @@ pub(super) fn direct_verdict(
     let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;
     let system = link.effective_system(system);
     if !system.pr_gate_enforcement {
-        return Ok(ControlFlow::Break(Lookup::EnforcementOff));
+        let repository = Some(repository.to_string());
+        return Ok(ControlFlow::Break(Lookup::EnforcementOff(repository)));
     }
     let approval = system.pr_gate_approval;
     let found = verdict_for_commit(state, system_id, repository_id, sha, approval)?;

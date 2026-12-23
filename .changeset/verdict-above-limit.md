@@ -2,5 +2,4 @@
 "registry": patch
 ---
 
-A verdict request without `repository_id` now works for a System with many linked repositories when exactly one of them has a record of the commit and that record is a Run.
-No other repository is asked. The answer names the repository of that Run, except when its gate is off: then the answer is "approved, enforcement off" with no repository. This narrows the 400 that the earlier note about five linked repositories describes.
+A verdict request without `repository_id` for a System with many linked repositories no longer approves on one Run alone. Above the search limit, a linked repository with its gate on must have a record of the commit (a Run, or a "not applicable" record while the switch is on); otherwise the answer is 400 and asks for `repository_id`, so no other linked repository goes unchecked. Only when exactly one linked repository has a record of the commit and that record is a Run does its verdict count, and no other repository is asked.

@@ -34,17 +34,13 @@ pub(crate) fn candidate_links(
 }
 
 /// Refuses a commit that more than one linked repository has, so no caller gets the wrong verdict.
-pub(crate) fn ambiguous_commit() -> ApiError {
-    ApiError::BadRequest(
-        "more than one linked repository has this commit; repository_id is required".into(),
-    )
+pub(crate) const fn ambiguous_commit() -> ApiError {
+    ApiError::AmbiguousCommit
 }
 
 /// Refuses a lookup above the search limit that no record of the links can decide.
-pub(crate) fn too_many_repositories() -> ApiError {
-    ApiError::BadRequest(
-        "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
-    )
+pub(crate) const fn too_many_repositories() -> ApiError {
+    ApiError::TooManyRepositories
 }
 
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
@@ -73,7 +69,7 @@ pub(super) async fn user_lookup(
         let (name, id) = (&link.repository, &link.repository_id);
         match commit_verdict(state, system_id, name, id, sha, None, None)? {
             // This answer does not prove that the repository has the commit.
-            Lookup::EnforcementOff => {
+            Lookup::EnforcementOff(_) => {
                 off += 1;
                 unknown.push(link);
             }
@@ -82,7 +78,8 @@ pub(super) async fn user_lookup(
         }
     }
     if off == links.len() {
-        return Ok(Lookup::EnforcementOff);
+        let repository = (links.len() == 1).then(|| links[0].repository.clone());
+        return Ok(Lookup::EnforcementOff(repository));
     }
     if found.len() > 1 {
         return Err(ambiguous_commit());
@@ -95,7 +92,7 @@ pub(super) async fn user_lookup(
     // proven pull request no "not applicable" record matches, so GitHub is asked.
     for link in unknown {
         let (name, id) = (&link.repository, &link.repository_id);
-        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await;
+        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await?;
         if pull.is_some() {
             found.push(commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?);
         }

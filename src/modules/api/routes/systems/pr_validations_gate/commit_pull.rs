@@ -7,22 +7,24 @@ use crate::modules::api::service::{
     github_app_error::GithubError,
     github_app_http::{app_jwt, send_json},
     github_app_token::installation_token,
-    AppState,
+    ApiError, AppState,
 };
 
 /// Returns the number of the one open pull request whose head is `sha`, as the GitHub App reports it.
-/// `None` when the App is off, any GitHub call fails, or no single open pull request has that head,
-/// so no approval carries over. A user caller has no token that proves a pull request, so this
-/// stands in for the number that a GitHub Actions token proves.
+/// `Ok(None)` when the App is off or no single open pull request has that head, so no approval
+/// carries over. `Err` when a GitHub call fails: a failed call is not an answer that no pull request
+/// exists. A user caller has no token that proves a pull request, so this stands in for the number
+/// that a GitHub Actions token proves.
 pub(super) async fn open_pull_with_head(
     state: &AppState,
     app: Option<&GithubAppConfig>,
     repository: &str,
     repository_id: &str,
     sha: &str,
-) -> Option<u64> {
+) -> Result<Option<u64>, ApiError> {
     // The App check comes before the span, so an App that is off exports no empty span.
-    traced_pulls(state, app?, repository, repository_id, sha).await
+    let Some(app) = app else { return Ok(None) };
+    traced_pulls(state, app, repository, repository_id, sha).await
 }
 
 /// Reads the pull requests inside the `open_pull_with_head` span and records a failure on it.
@@ -37,9 +39,9 @@ async fn traced_pulls(
     repository: &str,
     repository_id: &str,
     sha: &str,
-) -> Option<u64> {
+) -> Result<Option<u64>, ApiError> {
     match fetch_pulls(state, app, repository, repository_id, sha).await {
-        Ok(pulls) => single_open_pull_with_head(&pulls, sha),
+        Ok(pulls) => Ok(single_open_pull_with_head(&pulls, sha)),
         Err(error) => {
             let span = tracing::Span::current();
             span.record("error.type", "github_error");
@@ -48,10 +50,10 @@ async fn traced_pulls(
             tracing::error!(
                 repository,
                 sha,
-                error,
-                "pull request lookup by commit failed; the approval does not carry over"
+                error = %error,
+                "pull request lookup by commit failed; the verdict lookup stops"
             );
-            None
+            Err(error)
         }
     }
 }
@@ -63,9 +65,10 @@ async fn fetch_pulls(
     repository: &str,
     repository_id: &str,
     sha: &str,
-) -> Result<Value, String> {
-    let repository_id: u64 = repository_id.parse().map_err(|error| format!("{error}"))?;
-    let jwt = app_jwt(app)?;
+) -> Result<Value, ApiError> {
+    let upstream = |error: &dyn std::fmt::Display| ApiError::Upstream(error.to_string());
+    let repository_id: u64 = repository_id.parse().map_err(|error| upstream(&error))?;
+    let jwt = app_jwt(app).map_err(|error| upstream(&error))?;
     let token = installation_token(
         &state.client,
         &app.api_url,
@@ -75,7 +78,7 @@ async fn fetch_pulls(
         json!({"pull_requests": "read"}),
     )
     .await
-    .map_err(|error| error.to_string())?;
+    .map_err(|error| upstream(&error))?;
     let url = format!(
         "{}/repos/{repository}/commits/{sha}/pulls?per_page=100",
         app.api_url
@@ -85,10 +88,10 @@ async fn fetch_pulls(
 
 /// GitHub answers 422 when the repository does not have the commit. That is a normal answer: no
 /// pull request. Every other failure stays an error.
-fn pulls_answer(answer: Result<Value, GithubError>) -> Result<Value, String> {
+fn pulls_answer(answer: Result<Value, GithubError>) -> Result<Value, ApiError> {
     match answer {
         Err(error) if error.status == Some(422) => Ok(json!([])),
-        Err(error) => Err(error.message),
+        Err(error) => Err(ApiError::Upstream(error.message)),
         Ok(pulls) => Ok(pulls),
     }
 }
@@ -139,9 +142,10 @@ mod tests {
                 message: "failed".to_string(),
             })
         };
-        assert_eq!(pulls_answer(answer(Some(422))), Ok(json!([])));
+        assert_eq!(pulls_answer(answer(Some(422))).ok(), Some(json!([])));
         for status in [Some(403), Some(404), Some(500), None] {
-            assert_eq!(pulls_answer(answer(status)), Err("failed".to_string()));
+            let error = pulls_answer(answer(status)).expect_err("a failed call is an error");
+            assert!(matches!(&error, ApiError::Upstream(text) if text.as_str() == "failed"), "{error}");
         }
     }
 }

@@ -46,6 +46,7 @@ pub(super) async fn verify(
     let status = response.status();
     // Any Auth Service 4xx means the token was refused: a caller error, not a 500.
     if status.is_client_error() {
+        tracing::warn!(%status, "Auth Service refused the GitHub Actions token");
         return Err(ApiError::Unauthorized);
     }
     if !status.is_success() {
