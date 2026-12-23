@@ -2126,7 +2126,7 @@ name = "registry"
 version = "0.1.5"
 dependencies = [
  "axum",
- "base64 0.22.1",
+ "base64 0.23.1",
  "capabilities-manifest",
  "futures-util",
  "hex",
