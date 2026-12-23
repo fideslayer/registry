@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use axum::Router;
-use tower_http::compression::CompressionLayer;
 
 use crate::modules::api::service::AppState;
 
@@ -30,6 +29,9 @@ mod reports;
 #[path = "runs/router.rs"]
 mod runs;
 
+/// Response compression policy.
+#[path = "router_setup/compression.rs"]
+mod compression;
 /// Browser CORS policy construction.
 #[path = "router_setup/cors.rs"]
 mod cors;
@@ -62,7 +64,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(health::router())
         .merge(mcp::router())
         .merge(openapi::router())
-        .layer(CompressionLayer::new())
+        .layer(compression::json_compression_layer())
         .layer(cors)
         .layer(crate::telemetry::trace_layer())
         .with_state(state)
