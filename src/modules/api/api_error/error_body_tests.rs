@@ -137,3 +137,13 @@ fn a_client_error_is_not_logged_as_a_failure() {
     assert_eq!(status, 400);
     assert!(!logs.text().contains("request failed"));
 }
+
+#[test]
+fn a_stored_row_that_does_not_decode_answers_500_without_the_decode_text() {
+    let decode_error = serde_json::from_str::<u8>("not a number").expect_err("decode error");
+    let (status, body) = error_body(ApiError::StoredData(decode_error));
+    assert_eq!(status, 500);
+    let text = body["error"].as_str().expect("text");
+    assert_eq!(text, SERVER_ERROR_MESSAGE);
+    assert!(!text.contains("expected"), "{text}");
+}

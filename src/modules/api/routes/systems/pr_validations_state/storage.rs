@@ -23,7 +23,7 @@ pub(super) fn runs_for_commit(
     state
         .with_db(|db| query_map(db, select, |row| row.try_get::<_, String>(0)))?
         .into_iter()
-        .map(|data| serde_json::from_str::<StoredRun>(&data).map_err(ApiError::from))
+        .map(|data| serde_json::from_str::<StoredRun>(&data).map_err(ApiError::StoredData))
         .collect()
 }
 

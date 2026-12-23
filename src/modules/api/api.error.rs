@@ -73,6 +73,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Serde state for this API enum.
     Serde(#[from] serde_json::Error),
+    #[error("stored data could not be decoded: {0}")]
+    /// A stored row does not decode. The client is not at fault, so the answer is a server error.
+    StoredData(serde_json::Error),
     #[error(transparent)]
     /// Http state for this API enum.
     Http(#[from] reqwest::Error),
@@ -130,7 +133,8 @@ impl IntoResponse for ApiError {
             | Self::Db(_)
             | Self::DbRead(_)
             | Self::Migration(_)
-            | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            | Self::Http(_)
+            | Self::StoredData(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),

@@ -26,7 +26,7 @@ where
 {
     query_map(db, statement, |row| row.try_get::<_, String>(0))?
         .into_iter()
-        .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
+        .map(|value| serde_json::from_str(&value).map_err(ApiError::StoredData))
         .collect()
 }
 
@@ -37,7 +37,7 @@ where
     Q: PostgresBinder,
 {
     query_optional(db, statement, |row| row.try_get::<_, String>(0))?
-        .map(|value| serde_json::from_str(&value).map_err(ApiError::from))
+        .map(|value| serde_json::from_str(&value).map_err(ApiError::StoredData))
         .transpose()
 }
 
