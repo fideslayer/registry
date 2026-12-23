@@ -28,7 +28,6 @@ pub(super) fn verdict_for_commit(
             continue;
         }
         let verdict = status::verdict(&stored.run, approval);
-        status::log_held(system_id, &stored.run, approval);
         checked.push((stored.run.clone(), verdict));
         // Strictly worse only: on a tie the newest Run keeps the answer.
         if worst
@@ -44,6 +43,12 @@ pub(super) fn verdict_for_commit(
                 coverage_complete: None,
                 run_id: stored.run.id,
             });
+        }
+    }
+    // Log the hold once, for the Run that decided this lookup, not for every Run it checked.
+    if let Some(decided) = worst.as_ref() {
+        if let Some((run, _)) = checked.iter().find(|(run, _)| run.id == decided.run_id) {
+            status::log_held(system_id, run, approval);
         }
     }
     apply_coverage(state, &checked, &mut worst)?;
