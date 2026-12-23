@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
 use super::github_app_error::GithubError;
-use super::github_app_token::installation_token;
+use super::github_app_token::{installation_token, send_with_token};
 
 /// Signs the short-lived App JWT with RS256. It is valid for nine minutes.
 pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
@@ -40,13 +40,13 @@ pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value,
 /// Creates the check run with an installation token that can write checks to the linked repository.
 pub(crate) async fn post_check_run(
     client: &reqwest::Client,
-    api_url: &str,
+    app: &GithubAppConfig,
     jwt: &str,
     check: &PendingCheck,
 ) -> Result<(), String> {
     post_check_body(
         client,
-        api_url,
+        app,
         jwt,
         &check.repository,
         check.repository_id,
@@ -58,7 +58,7 @@ pub(crate) async fn post_check_run(
 /// Creates a check run from a ready body, with a token scoped to the linked repository.
 pub(crate) async fn post_check_body(
     client: &reqwest::Client,
-    api_url: &str,
+    app: &GithubAppConfig,
     jwt: &str,
     repository: &str,
     repository_id: u64,
@@ -66,17 +66,17 @@ pub(crate) async fn post_check_body(
 ) -> Result<(), String> {
     let token = installation_token(
         client,
-        api_url,
+        app,
         jwt,
         repository,
         repository_id,
         json!({"checks": "write"}),
     )
     .await?;
-    send_json(
+    send_with_token(
+        &token,
         client
-            .post(format!("{api_url}/repos/{repository}/check-runs"))
-            .bearer_auth(token)
+            .post(format!("{}/repos/{repository}/check-runs", app.api_url))
             .json(body),
     )
     .await?;

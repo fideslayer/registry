@@ -37,7 +37,7 @@ pub(crate) async fn publish(
     let body = green_not_applicable_body(&record.head_sha, &record.reason, link.as_deref());
     post_check_body(
         &state.client,
-        &app.api_url,
+        app,
         &jwt,
         &record.repository,
         numeric_id,

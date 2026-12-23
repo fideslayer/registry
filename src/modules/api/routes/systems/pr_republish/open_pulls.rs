@@ -4,8 +4,8 @@ use serde_json::{json, Value};
 use super::super::super::system_github_repository::SystemGithubRepository;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
-    github_app_http::{app_jwt, send_json},
-    github_app_token::installation_token,
+    github_app_http::app_jwt,
+    github_app_token::{installation_token, send_with_token},
     github_app_webhook_delivery::PullTarget,
     AppState,
 };
@@ -45,7 +45,7 @@ pub(super) async fn fetch_open_pulls(
     let jwt = app_jwt(app)?;
     let token = installation_token(
         &state.client,
-        &app.api_url,
+        app,
         &jwt,
         &link.repository,
         repository_id,
@@ -57,7 +57,7 @@ pub(super) async fn fetch_open_pulls(
         "{}/repos/{}/pulls?state=open&per_page={MAX_PULLS}",
         app.api_url, link.repository
     );
-    let pulls = send_json(state.client.get(url).bearer_auth(token))
+    let pulls = send_with_token(&token, state.client.get(url))
         .await
         .map_err(|error| error.to_string())?;
     Ok(open_pull_targets(link, &pulls))

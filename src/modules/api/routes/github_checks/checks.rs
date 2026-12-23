@@ -41,7 +41,7 @@ async fn publish_locked(
         return Ok(());
     };
     let jwt = app_jwt(app).map_err(|error| (FailureKind::Sign, error))?;
-    post_check_run(&state.client, &app.api_url, &jwt, &check)
+    post_check_run(&state.client, app, &jwt, &check)
         .await
         .map_err(|error| (FailureKind::Post, error))
 }
