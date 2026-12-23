@@ -3,18 +3,23 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_link_for_repository, load_links, lookup_repository, storage,
-    valid_repository_name, GithubRepositoryLookup, LinkSystemGithubRepositoryRequest,
-    PutSystemGithubRepositoryRequest, SystemGithubRepository,
+    check_repository_id, load_link_for_repository, load_links, load_workspace_link_by_name,
+    lookup_linked_repository, storage, valid_repository_name, GithubRepositoryLookup,
+    LinkSystemGithubRepositoryRequest, PutSystemGithubRepositoryRequest, SystemGithubRepository,
 };
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction, github_app_auth::GithubAppConfig,
+    flows_route_service::access_policy::SystemAction,
+    github_app_auth::GithubAppConfig,
     normalized_system_id, require_system_action,
-    systems_route::ApprovalScope, systems_service::{load_system, pr_republish::republish_link_after_change},
+    systems_route::ApprovalScope,
+    systems_service::{load_system, pr_republish::republish_link_after_change},
     ApiError, AppState,
 };
 
 /// Reads a repository's numeric id and full name through the App for an authorized System.
+/// Tenant gate: only a repository that a System of the caller's own workspace links is looked up.
+/// Any other repository, including one that another tenant links, gets the shared not-found answer
+/// and no GitHub call is made for it, so no other tenant's repository is confirmed.
 pub(super) async fn lookup(
     state: &AppState,
     headers: &HeaderMap,
@@ -30,7 +35,12 @@ pub(super) async fn lookup(
             "repository must be a GitHub full name in owner/name form".to_string(),
         ));
     }
-    lookup_repository(&state.client, app, repository).await
+    let link = load_workspace_link_by_name(state, &system_id, repository)?
+        .ok_or(ApiError::RepositoryNotAvailable)?;
+    let repository_id = link.repository_id.parse::<u64>().map_err(|_| {
+        ApiError::GithubUnavailable("stored repository id is not numeric".to_string())
+    })?;
+    lookup_linked_repository(&state.client, app, repository, repository_id).await
 }
 
 /// Reads the GitHub repository linked to an authorized System.
@@ -111,7 +121,10 @@ pub(super) async fn add(
     check_identity(repository_id, repository)?;
     let named = [
         ("repository", true),
-        ("pr_gate_enforcement", request.pr_gate_enforcement.is_named()),
+        (
+            "pr_gate_enforcement",
+            request.pr_gate_enforcement.is_named(),
+        ),
         ("dismiss_stale_approvals", request.approval_scope.is_named()),
     ];
     let scope = request.approval_scope.own();
@@ -122,7 +135,11 @@ pub(super) async fn add(
         pr_gate_enforcement: request.pr_gate_enforcement.own(),
         approval_scope: scope.as_deref().map(ApprovalScope::parse).transpose()?,
     };
-    let updated: Vec<&str> = named.iter().filter(|(_, is_named)| *is_named).map(|(name, _)| *name).collect();
+    let updated: Vec<&str> = named
+        .iter()
+        .filter(|(_, is_named)| *is_named)
+        .map(|(name, _)| *name)
+        .collect();
     let before = load_link_for_repository(state, &system_id, repository_id)?;
     let saved = storage::add_link(state, &link, &updated)?;
     let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;

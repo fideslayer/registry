@@ -3812,7 +3812,10 @@
             "description": "Invalid repository name"
           },
           "404": {
-            "description": "Repository not found or the GitHub App is not installed on it"
+            "description": "Repository not found, not linked in this workspace, or the GitHub App is not installed on it"
+          },
+          "500": {
+            "description": "The GitHub App key is unusable"
           },
           "502": {
             "description": "GitHub did not answer the lookup"

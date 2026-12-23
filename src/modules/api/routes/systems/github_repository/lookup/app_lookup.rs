@@ -1,8 +1,10 @@
 use serde_json::json;
 
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, github_app_error::GithubError,
+    github_app_auth::GithubAppConfig,
+    github_app_error::GithubError,
     github_app_http::{app_jwt, send_json},
+    github_app_token::installation_token,
     ApiError,
 };
 
@@ -15,41 +17,28 @@ pub(crate) struct GithubRepositoryLookup {
     pub(crate) repository: String,
 }
 
-/// Reads one repository's id and full name through the App. `repository` must be `owner/name`.
-// The installation token needs the repository id, which is what this call looks up, so the
-// lookup mints one token scoped by name instead of using `installation_token`.
-pub(crate) async fn lookup_repository(
+/// Reads one linked repository's full name through the App and checks its id. The caller has already
+/// proven that the repository belongs to its own workspace, so this call names no other tenant.
+/// `repository` must be `owner/name`; `repository_id` is the id that the workspace link stores.
+pub(crate) async fn lookup_linked_repository(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
     repository: &str,
+    repository_id: u64,
 ) -> Result<GithubRepositoryLookup, ApiError> {
     let app = app.ok_or(ApiError::GithubAppOff)?;
     let jwt = app_jwt(app).map_err(ApiError::Configuration)?;
-    let installation = send_json(
-        client
-            .get(format!("{}/repos/{repository}/installation", app.api_url))
-            .bearer_auth(&jwt),
-    )
-    .await
-    .map_err(|error| lookup_error(&error))?;
-    let installation_id = installation["id"]
-        .as_u64()
-        .ok_or_else(|| github_unavailable("installation response has no id"))?;
-    let name = repository.split_once('/').map_or(repository, |(_, name)| name);
-    let access = send_json(
-        client
-            .post(format!(
-                "{}/app/installations/{installation_id}/access_tokens",
-                app.api_url
-            ))
-            .bearer_auth(&jwt)
-            .json(&json!({"repositories": [name], "permissions": {"metadata": "read"}})),
+    // The installation token is cached per repository id, so repeated lookups do not mint a token each time.
+    let token = installation_token(
+        client,
+        &app.api_url,
+        &jwt,
+        repository,
+        repository_id,
+        json!({"metadata": "read"}),
     )
     .await
     .map_err(|error| token_error(&error))?;
-    let token = access["token"]
-        .as_str()
-        .ok_or_else(|| github_unavailable("access token response has no token"))?;
     let repo = send_json(
         client
             .get(format!("{}/repos/{repository}", app.api_url))
@@ -57,14 +46,17 @@ pub(crate) async fn lookup_repository(
     )
     .await
     .map_err(|error| lookup_error(&error))?;
-    let repository_id = repo["id"]
+    let returned_id = repo["id"]
         .as_u64()
         .ok_or_else(|| github_unavailable("repository response has no id"))?;
+    if returned_id != repository_id {
+        return Err(ApiError::RepositoryNotAvailable);
+    }
     let full_name = repo["full_name"]
         .as_str()
         .ok_or_else(|| github_unavailable("repository response has no full_name"))?;
     Ok(GithubRepositoryLookup {
-        repository_id: repository_id.to_string(),
+        repository_id: returned_id.to_string(),
         repository: full_name.to_string(),
     })
 }
