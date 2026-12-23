@@ -19,12 +19,18 @@ fn cors_allowed_origins_are_normalized_to_browser_origin_form() {
 
     assert_eq!(
         origins,
-        [
-            "https://app.fideslayer.com",
-            "https://app.fideslayer.com",
-            "http://localhost:5173"
-        ]
+        ["https://app.fideslayer.com", "http://localhost:5173"]
     );
+}
+
+#[test]
+fn cors_allowed_origins_drop_duplicates_after_normalization() {
+    let origins = parse_cors_allowed_origins_for_test(Some(
+        "https://app.fideslayer.com, HTTPS://APP.fideslayer.com:443/, https://app.fideslayer.com",
+    ))
+    .expect("valid origins");
+
+    assert_eq!(origins, ["https://app.fideslayer.com"]);
 }
 
 #[test]
