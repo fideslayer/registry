@@ -403,10 +403,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "type": "null"
+                    "$ref": "#/components/schemas/CreateRunForFlowRequest"
                   },
                   {
-                    "$ref": "#/components/schemas/CreateRunForFlowRequest"
+                    "type": "null"
                   }
                 ]
               }
@@ -4281,11 +4281,11 @@
           "tokenPurpose": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/TokenPurpose",
                 "description": "Client-reported token purpose; absent for older clients."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -4623,22 +4623,22 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Optional deployment Environment selected for this run. This chooses the\napplication target under test; it does not select the agent execution layer."
+              },
+              {
+                "type": "null"
               }
             ]
           },
           "github": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunGithubContext",
                 "description": "Optional GitHub pull request context recorded on the Run for PR validation."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -4654,11 +4654,11 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Optional deployment Environment identity for the application under test.\nIt is distinct from the agent execution layer selected when this Ready Run\nis executed."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -4712,11 +4712,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope. Omit for `head_commit`."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5423,10 +5423,10 @@
           "mermaid_flowchart": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/MermaidFlowchart"
               },
               {
-                "$ref": "#/components/schemas/MermaidFlowchart"
+                "type": "null"
               }
             ]
           },
@@ -5862,11 +5862,11 @@
           "proposed_flow": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ProposedFlow",
                 "description": "Flow drafted for this area, if any."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5979,11 +5979,11 @@
           "pull_request": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PullRequest",
                 "description": "Pull request of the Run that produced the verdict. Null when that Run has none,\nfor example a manual Run, or when a recorded \"not applicable\" decision passes the commit."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6082,11 +6082,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope of this repository. An absent field keeps the stored value. `null` returns to\nthe value of the System."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6331,11 +6331,11 @@
           "environment": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EnvironmentRef",
                 "description": "Explicit System-scoped deployment Environment for the application under\ntest. This identifies target context only; it never selects the agent\nruntime, container, or execution location."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6349,11 +6349,11 @@
           "execution_target": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunExecutionTarget",
                 "description": "Explicit agent execution layer selected only after the target environment\nhas been chosen. This controls where the agent runs, not what deployment\nor prompt context it tests."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6386,11 +6386,11 @@
           "review_decision": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewDecision",
                 "description": "Review decision value for this API data type."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6411,11 +6411,11 @@
           "reviewer_kind": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewerKind",
                 "description": "Who recorded the review decision; absent for Runs never reviewed or reviewed before this field."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6440,11 +6440,11 @@
           "usage": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunUsage",
                 "description": "Usage the local agent self-reported with its result; absent when not reported."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -6537,11 +6537,11 @@
           "baseline_run": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ComparisonRunSummary",
                 "description": "Baseline run summary, when available."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6760,11 +6760,11 @@
               "plan": {
                 "oneOf": [
                   {
-                    "type": "null"
-                  },
-                  {
                     "$ref": "#/components/schemas/RunPlan",
                     "description": "The saved plan of the Run; omitted until the agent saves one."
+                  },
+                  {
+                    "type": "null"
                   }
                 ]
               }
@@ -6885,11 +6885,11 @@
           "synthesis": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunSuiteSynthesis",
                 "description": "Suite-level report synthesis prepared from each Flow Run report."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7266,11 +7266,11 @@
           "usage": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RunUsage",
                 "description": "Optional usage the local agent self-reports for this Run."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -7439,11 +7439,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope of this repository. `null` uses the value of the System."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7612,10 +7612,10 @@
           "mermaid_flowchart": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/components/schemas/MermaidFlowchart"
               },
               {
-                "$ref": "#/components/schemas/MermaidFlowchart"
+                "type": "null"
               }
             ]
           },
@@ -7647,11 +7647,11 @@
           "tags": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/Tags",
                 "description": "Optional replacement user-assigned Flow labels."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -7688,11 +7688,11 @@
           "review_decision": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ReviewDecision",
                 "description": "Optional review decision to record."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7715,11 +7715,11 @@
           "approval_scope": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ApprovalScope",
                 "description": "Approval scope. Omit to keep the current scope."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -7730,11 +7730,11 @@
           "pr_gate_approval": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PrGateApproval",
                 "description": "PR gate rule. Omit to keep the current rule."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -8028,11 +8028,11 @@
           "result": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/WorkspaceImportResult",
                 "description": "Holds the `result` value."
+              },
+              {
+                "type": "null"
               }
             ]
           },
