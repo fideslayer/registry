@@ -11,7 +11,7 @@ failures=0
 commit() {
   repo=$1
   shift
-  for file in "$@"; do : > "$repo/migrations/$file"; done
+  for file in "$@"; do mkdir -p "$(dirname "$repo/migrations/$file")"; : > "$repo/migrations/$file"; done
   git -C "$repo" add -A
   git -C "$repo" commit -q --allow-empty -m "add $*"
 }
@@ -48,6 +48,12 @@ check() {
 
 scenario duplicate "" "V2__a.sql V2__b.sql"
 check "duplicate versions in tree" fail "share version 2"
+
+scenario nested-duplicate "" "V2__a.sql workspace_delete/V2__b.sql"
+check "duplicate versions in a feature folder" fail "share version 2"
+
+scenario nested-clash "V2__dev.sql" "workspace_delete/V2__feat.sql"
+check "feature-folder version already on origin/develop" fail "already has"
 
 scenario clean "" "V2__feat.sql"
 check "unique versions past develop" pass ""
