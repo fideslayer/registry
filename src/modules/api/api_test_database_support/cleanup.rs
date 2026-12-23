@@ -6,6 +6,9 @@ use std::time::Duration;
 /// An unreachable server must not hang the exit hook for longer than this.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// A stalled statement, such as a DROP waiting on a lock, must not hang the exit hook either.
+const STATEMENT_TIMEOUT_MS: u64 = 5_000;
+
 static REGISTER: Once = Once::new();
 
 /// Isolated databases this test process created, with the admin URL that can drop them.
@@ -38,6 +41,9 @@ fn drop_database(admin_url: &str, name: &str) -> Result<(), String> {
     let mut admin: Client = config
         .connect(NoTls)
         .map_err(|reason| format!("connect: {reason}"))?;
+    admin
+        .batch_execute(&format!("SET statement_timeout = {STATEMENT_TIMEOUT_MS}"))
+        .map_err(|reason| format!("set statement timeout: {reason}"))?;
     match admin.batch_execute(&format!("DROP DATABASE IF EXISTS {name} WITH (FORCE)")) {
         Err(error) if error.code() == Some(&SqlState::SYNTAX_ERROR) => admin
             .batch_execute(&format!("DROP DATABASE IF EXISTS {name}"))
@@ -90,4 +96,22 @@ pub(super) fn drop_at_process_exit(admin_url: String, database_name: String) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .push((admin_url, database_name));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::drop_database;
+
+    #[test]
+    fn bad_admin_url_is_reported_without_connecting() {
+        let reason = drop_database("not a url", "registry_test_x").unwrap_err();
+        assert!(reason.starts_with("bad admin URL"), "{reason}");
+    }
+
+    #[test]
+    fn unreachable_server_is_reported_as_connect_failure() {
+        let reason =
+            drop_database("postgres://127.0.0.1:1/postgres", "registry_test_x").unwrap_err();
+        assert!(reason.starts_with("connect:"), "{reason}");
+    }
 }
