@@ -78,7 +78,7 @@ pub(super) fn lookup_check_body(
             .as_deref(),
         ),
         Lookup::NotLinked { repository } => {
-            tracing::warn!(%repository, "GitHub webhook repository is not linked to the System; no check");
+            tracing::error!(%repository, "GitHub webhook repository is not linked to the System; no check");
             return Ok(None);
         }
     };
