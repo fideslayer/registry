@@ -2,4 +2,4 @@
 "registry": patch
 ---
 
-The Flow layout tests and validation find a Chromium-compatible browser on macOS and other hosts: `FLOW_BUDGET_CHROMIUM`, then the Docker wrapper, then `google-chrome`, `chromium` or `chromium-browser` on `PATH`, then Google Chrome in `/Applications`. A host without a browser logs the missing setting instead of failing silently.
+The Flow layout validation renders private flow instructions only in an isolated browser: `FLOW_BUDGET_CHROMIUM` when set, else the Docker image's `flow-budget-browser` wrapper. A host without either fails closed with the same error instead of running a browser found on `PATH` without isolation. `scripts/setup.sh` sets `FLOW_BUDGET_CHROMIUM` for developer and CI test runs, including Google Chrome in `/Applications` on macOS.

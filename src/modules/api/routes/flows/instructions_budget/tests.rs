@@ -22,31 +22,27 @@ fn existing(files: &[&str]) -> impl Fn(&Path) -> bool {
 }
 
 #[test]
-fn browser_prefers_configured_then_docker_wrapper_then_path_then_macos_chrome() {
-    let mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+fn browser_prefers_configured_then_docker_wrapper_and_never_an_unisolated_browser() {
     let wrapper = "/usr/local/bin/flow-budget-browser";
+    let mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
     let chromium = "/usr/bin/chromium";
-    let path = Some(std::ffi::OsStr::new("/opt/bin:/usr/bin"));
     let pick = |configured: Option<&str>, files: &[&str]| {
-        browser_path(configured.map(OsString::from), path, existing(files))
+        browser_path(configured.map(OsString::from), existing(files))
     };
-    let found = pick(Some("/opt/custom/chrome"), &[wrapper, chromium, mac]);
-    assert_eq!(found, Some(PathBuf::from("/opt/custom/chrome")));
-    let found = pick(None, &[wrapper, chromium, mac]);
-    assert_eq!(found, Some(PathBuf::from(wrapper)));
-    let found = pick(None, &[chromium, mac]);
-    assert_eq!(found, Some(PathBuf::from(chromium)));
-    let found = pick(None, &[mac]);
-    assert_eq!(found, Some(PathBuf::from(mac)));
+    assert_eq!(pick(Some("/opt/custom/chrome"), &[wrapper]), Some(PathBuf::from("/opt/custom/chrome")));
+    assert_eq!(pick(None, &[wrapper, chromium, mac]), Some(PathBuf::from(wrapper)));
+    // PATH and macOS browsers have no wrapper isolation, so with no wrapper the render fails closed.
+    assert_eq!(pick(None, &[chromium, mac]), None);
     assert_eq!(pick(None, &[]), None);
 }
 
 #[test]
-fn empty_configured_browser_falls_through_to_discovery() {
-    let path = Some(std::ffi::OsStr::new("/usr/bin"));
-    let chrome = existing(&["/usr/bin/google-chrome"]);
-    let found = browser_path(Some(OsString::new()), path, chrome);
-    assert_eq!(found, Some(PathBuf::from("/usr/bin/google-chrome")));
+fn empty_configured_browser_falls_through_to_the_wrapper_only() {
+    let wrapper = "/usr/local/bin/flow-budget-browser";
+    let found = browser_path(Some(OsString::new()), existing(&[wrapper]));
+    assert_eq!(found, Some(PathBuf::from(wrapper)));
+    let found = browser_path(Some(OsString::new()), existing(&["/usr/bin/google-chrome"]));
+    assert_eq!(found, None);
 }
 
 #[test]
