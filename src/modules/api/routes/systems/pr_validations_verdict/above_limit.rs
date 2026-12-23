@@ -1,4 +1,4 @@
-//! Verdict lookup above the GitHub search limit: Runs and "not applicable" records decide, GitHub is not asked.
+//! Verdict lookup above the GitHub search limit: Runs and "not applicable" records decide first.
 use std::collections::HashSet;
 
 use sea_query::{Alias, Expr, ExprTrait, Query};
@@ -6,10 +6,11 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 use super::super::super::record_repositories::not_applicable_repositories;
 use super::super::super::storage::run_flow_of_system;
 use super::super::Lookup;
-use super::{ambiguous_commit, commit_verdict, too_many_repositories};
+use super::{ambiguous_commit, carried_lookup, commit_verdict, too_many_repositories};
 use crate::modules::api::{
     query::query_map,
     service::{
+        github_app_auth::GithubAppConfig,
         settings_route::validation_store::load_switch,
         systems_service::{load_system, system_github_repository::SystemGithubRepository},
         ApiError, AppState,
@@ -38,13 +39,14 @@ fn run_repositories(
     Ok(repositories.into_iter().collect())
 }
 
-/// Reads the verdict above the search limit from records only. A link counts when it has a Run of the
-/// commit, or a "not applicable" record while the workspace switch is on. One counted link with a Run
-/// gives its verdict. Any other count cannot decide without GitHub.
-pub(super) fn above_limit_lookup(
+/// Reads the verdict above the search limit. A link counts when it has a Run of the commit, or a
+/// "not applicable" record while the workspace switch is on. One counted link with a Run gives its
+/// verdict. With no counted link, GitHub is asked only about the links that can carry an approval.
+pub(super) async fn above_limit_lookup(
     state: &AppState,
     system_id: &str,
     sha: &str,
+    app: Option<&GithubAppConfig>,
     links: &[SystemGithubRepository],
 ) -> Result<Lookup, ApiError> {
     let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;
@@ -70,7 +72,8 @@ pub(super) fn above_limit_lookup(
             None,
             None,
         ),
-        [] | [_] => Err(too_many_repositories()),
+        [] => carried_lookup(state, system_id, sha, app, &system, links).await,
+        [_] => Err(too_many_repositories()),
         _ => Err(ambiguous_commit()),
     }
 }

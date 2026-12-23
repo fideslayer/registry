@@ -16,6 +16,12 @@ use crate::modules::api::service_tests::pr_validations_test_support::{fixture, l
 
 #[path = "../pr_validations_verdict/above_limit/support.rs"]
 mod above_limit_support;
+#[path = "../pr_validations_verdict/above_limit/carried_refusal_tests.rs"]
+mod above_limit_carried_refusal_tests;
+#[path = "../pr_validations_verdict/above_limit/carried_support.rs"]
+mod above_limit_carried_support;
+#[path = "../pr_validations_verdict/above_limit/carried_tests.rs"]
+mod above_limit_carried_tests;
 #[path = "../pr_validations_verdict/above_limit/tests.rs"]
 mod above_limit_tests;
 #[path = "../pr_validations_verdict/github_limit_tests.rs"]
