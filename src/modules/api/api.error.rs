@@ -83,10 +83,10 @@ const SERVER_ERROR_MESSAGE: &str =
 const TOKEN_CHECK_MESSAGE: &str =
     "The server could not check the token. Try again shortly, or contact support.";
 
-#[derive(Debug, Serialize)]
-/// Error response data used by the product API server.
-struct ErrorResponse {
-    /// Error value for this API data type.
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+/// Body of every failed API response: a message for the client and a trace code for support.
+pub(crate) struct ErrorResponse {
+    /// Plain-language message that says what failed and what to do next.
     error: String,
     /// Trace code of this error, which a support request can quote to find the server log.
     trace_id: String,
