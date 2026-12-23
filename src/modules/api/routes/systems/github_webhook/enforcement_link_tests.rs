@@ -31,6 +31,6 @@ async fn enforcement_off_check_links_the_enforcement_page() {
     assert_eq!(body["conclusion"], "success");
     assert_eq!(
         body["details_url"],
-        format!("https://app.example.com/systems/{SYSTEM_ID}/enforcement-off?repository=owner%2Foff&pr=7&sha={SHA}")
+        format!("https://app.example.com/systems/{SYSTEM_ID}/enforcement-off?repository=owner/off&pr=7&sha={SHA}")
     );
 }
