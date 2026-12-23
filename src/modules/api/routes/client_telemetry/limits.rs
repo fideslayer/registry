@@ -5,7 +5,7 @@ use std::{
 
 /// Requests per minute for one token and for one user.
 const PER_MINUTE: u32 = 30;
-/// Most token and user keys held in one minute.
+/// Most token and user keys held in one minute; a full table evicts a key.
 const MAX_KEYS: usize = 10_000;
 /// Forwarded records per day. A record is at most 1 KiB, so at most about 100 MB per day.
 const DAILY_RECORDS: usize = 100_000;
@@ -49,7 +49,11 @@ impl Limits {
             counters.hits.clear();
         }
         if counters.hits.len() >= MAX_KEYS && !counters.hits.contains_key(&key) {
-            return false;
+            // Evict one key instead of refusing: unverified tokens must not lock out new callers.
+            let evicted = counters.hits.keys().next().copied();
+            if let Some(evicted) = evicted {
+                counters.hits.remove(&evicted);
+            }
         }
         let hits = counters.hits.entry(key).or_default();
         *hits = hits.saturating_add(1);

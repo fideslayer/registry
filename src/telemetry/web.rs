@@ -66,7 +66,8 @@ impl WebSink {
 }
 
 /// The web app's resource. The environment comes from the Registry's own
-/// `OTEL_RESOURCE_ATTRIBUTES`; nothing comes from a request.
+/// `OTEL_RESOURCE_ATTRIBUTES`; nothing comes from a request. The service name is
+/// fixed to `fideslayer-web`, so browser telemetry is kept apart from the Registry's own.
 pub(crate) fn resource() -> Resource {
     Resource::builder()
         .with_service_name("fideslayer-web")

@@ -69,9 +69,7 @@ tracing does not change the product's persisted run `traceparent` metadata.
 
 ### Browser telemetry relay
 
-`POST /api/v1/client-telemetry` accepts spans and error classifications from the web app of a signed-in user. It accepts only fixed names and values, allows 30 requests per minute per user and forwards at most 100000 records per day per instance (about 100 MB). Records above the cap are dropped and counted in `client_telemetry.dropped_records`.
-
-The relay exports under `service.name=fideslayer-web` to the OTLP endpoint that you set with the variables above, with the `deployment.environment` of your `OTEL_RESOURCE_ATTRIBUTES`. The Registry has no default telemetry endpoint and no telemetry credential: without your endpoint it exports nothing, and a self-hosted Registry never sends data to FidesLayer.
+`POST /api/v1/client-telemetry` accepts spans and error classifications from the web app of a signed-in user. It accepts only fixed names and values, within the limits stated in the route's code. Set an OTLP endpoint with the variables above to export them; without one, the relay exports nothing, and a self-hosted Registry never sends data to FidesLayer.
 
 ## Database migrations
 

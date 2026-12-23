@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use opentelemetry::global;
+use opentelemetry::{global, metrics::Counter};
 use sha2::{Digest, Sha256};
 
 use super::{contracts::ClientSpan, forward, limits::Limits};
@@ -12,12 +12,17 @@ pub(crate) struct Relay {
     limits: Limits,
     /// Export target; `None` when the operator configured no OTLP endpoint.
     sink: Option<WebSink>,
+    /// Counts records the daily cap dropped, built once per instance.
+    dropped: Counter<u64>,
 }
 
 impl Relay {
     /// A relay that exports to the given sink.
     pub(crate) fn new(sink: Option<WebSink>) -> Self {
-        Self { limits: Limits::default(), sink }
+        let dropped = global::meter("fideslayer-registry")
+            .u64_counter("client_telemetry.dropped_records")
+            .build();
+        Self { limits: Limits::default(), sink, dropped }
     }
 
     /// A relay that exports to the operator's OTLP endpoint, if one is set.
@@ -40,10 +45,7 @@ impl Relay {
         let admission = self.limits.admit(spans.len(), now_secs());
         let dropped = spans.len() - admission.admitted;
         if dropped > 0 {
-            global::meter("fideslayer-registry")
-                .u64_counter("client_telemetry.dropped_records")
-                .build()
-                .add(u64::try_from(dropped).unwrap_or(u64::MAX), &[]);
+            self.dropped.add(u64::try_from(dropped).unwrap_or(u64::MAX), &[]);
         }
         if admission.first_drop {
             tracing::warn!(dropped, "client telemetry daily cap reached; records are dropped");

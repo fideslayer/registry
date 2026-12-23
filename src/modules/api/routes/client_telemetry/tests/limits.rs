@@ -22,3 +22,14 @@ fn the_day_stops_at_100000_records_and_reports_the_first_drop() {
     assert_eq!((second.admitted, second.first_drop), (0, false));
     assert_eq!(limits.admit(5, 86_400).admitted, 5);
 }
+
+#[test]
+fn a_full_table_evicts_a_key_instead_of_refusing_a_new_caller() {
+    let limits = Limits::default();
+    for index in 0..10_000u32 {
+        let mut key = [0; 32];
+        key[..4].copy_from_slice(&index.to_be_bytes());
+        assert!(limits.allow(key, 60));
+    }
+    assert!(limits.allow([0xff; 32], 60));
+}
