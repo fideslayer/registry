@@ -29,11 +29,14 @@ mod reports;
 #[path = "runs/router.rs"]
 mod runs;
 
+/// Response compression policy.
+#[path = "router_setup/compression.rs"]
+mod compression;
 /// Browser CORS policy construction.
-#[path = "router.cors.rs"]
+#[path = "router_setup/cors.rs"]
 mod cors;
 /// Versioned product API route composition.
-#[path = "router.product_api.rs"]
+#[path = "router_setup/product_api.rs"]
 mod product_api;
 /// `RunSuite` route composition.
 #[path = "run_suites/router.rs"]
@@ -61,6 +64,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(health::router())
         .merge(mcp::router())
         .merge(openapi::router())
+        .layer(compression::json_compression_layer())
         .layer(cors)
         .layer(crate::telemetry::trace_layer())
         .with_state(state)

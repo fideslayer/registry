@@ -1,4 +1,4 @@
-use super::pr_validations_test_support::SHA;
+use super::pr_validations_test_support::{SHA, SYSTEM_ID};
 use axum::{http::HeaderMap, http::StatusCode, routing::post, Json, Router};
 use serde_json::{json, Value};
 
@@ -7,7 +7,7 @@ pub(super) fn auth_routes() -> Router {
     Router::new()
         .route(
             "/v1/authorize",
-            post(|headers: HeaderMap| async move {
+            post(|headers: HeaderMap, Json(body): Json<Value>| async move {
                 let bearer = headers
                     .get("authorization")
                     .and_then(|value| value.to_str().ok());
@@ -15,10 +15,15 @@ pub(super) fn auth_routes() -> Router {
                 if bearer == Some("Bearer gha-denied") {
                     return Err(StatusCode::UNAUTHORIZED);
                 }
-                let allow = matches!(
-                    bearer,
-                    Some("Bearer allowed" | "Bearer owner-token" | "Bearer stale-owner")
-                );
+                // This token has permission on one System only.
+                let allow = if bearer == Some("Bearer source-only") {
+                    body["resource"]["resource_id"] == SYSTEM_ID
+                } else {
+                    matches!(
+                        bearer,
+                        Some("Bearer allowed" | "Bearer owner-token" | "Bearer stale-owner")
+                    )
+                };
                 Ok(Json(json!({"allow": allow})))
             }),
         )

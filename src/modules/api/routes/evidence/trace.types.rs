@@ -1,13 +1,13 @@
-#[path = "trace.progress.types.rs"]
+#[path = "trace_types/progress.rs"]
 /// Declares goal-language progress types for evidence review.
 mod progress;
-#[path = "trace.review.types.rs"]
+#[path = "trace_types/review.rs"]
 /// Declares trace-review status data for evidence review.
 mod review;
-#[path = "trace.status.types.rs"]
+#[path = "trace_types/status.rs"]
 /// Declares local, remote, and correlation trace status types.
 mod status;
-#[path = "trace.timeline.types.rs"]
+#[path = "trace_types/timeline.rs"]
 /// Declares timeline event data for evidence review.
 mod timeline;
 

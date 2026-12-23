@@ -50,9 +50,9 @@ pub(crate) async fn update_environment_settings(
     ))
 }
 
-#[path = "settings.validation_store.rs"]
+#[path = "validation/store.rs"]
 /// Stored "not applicable" switch and owner check.
 pub(crate) mod validation_store;
-#[path = "settings.validation_toggle.rs"]
+#[path = "validation/toggle.rs"]
 /// Workspace "not applicable" validation switch handlers.
 pub(crate) mod validation_toggle;
