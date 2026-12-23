@@ -47,6 +47,14 @@ pub(crate) fn too_many_repositories() -> ApiError {
     )
 }
 
+/// Refuses a lookup above the search limit where one linked repository has a recorded verdict for the
+/// commit, but the records do not decide it: the caller must name that repository.
+pub(crate) fn recorded_repository() -> ApiError {
+    ApiError::BadRequest(
+        "the System links to too many GitHub repositories to search for this commit, and one of them has a recorded verdict for it; repository_id is required".into(),
+    )
+}
+
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
 const MAX_ASKED_REPOSITORIES: usize = 5;
 
