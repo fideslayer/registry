@@ -69,7 +69,7 @@ pub(crate) enum ManagerFailure {
 }
 
 /// Maps a run manager failure to the text stored on the Run.
-pub(crate) fn manager_failure_text(failure: ManagerFailure) -> &'static str {
+pub(crate) const fn manager_failure_text(failure: ManagerFailure) -> &'static str {
     match failure {
         ManagerFailure::TimedOut => {
             "the run manager did not answer in time, so the result is not confirmed"
