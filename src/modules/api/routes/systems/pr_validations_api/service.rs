@@ -72,6 +72,13 @@ pub(crate) async fn lookup_commit(
     }
     // The GitHub App is asked only when no Run records the requested commit.
     let scope = system.approval_scope;
+    // Some(sha) only asks what could carry over; the head is confirmed below.
+    if carry_over::approval_candidate(state, &system_id, repo_id, pr_number, sha, &system)?
+        .is_none()
+        && earlier_not_applicable(state, &system, repo_id, pr_number, sha, Some(sha))?.is_none()
+    {
+        return Ok(Lookup::NoRun);
+    }
     let pr_head = carry_over::confirmed_head(state, app, &identity, pr_number, scope).await?;
     let earlier = carry_over::earlier_approval(
         state,
