@@ -34,14 +34,15 @@ pub(super) async fn confirmed_head(
             // The App is not on the repository, or the pull request is gone. Nothing carries over.
             FailureClass::NotFound => Ok(None),
             // Any other failure leaves the head unknown. The answer is not "no run".
-            FailureClass::PermissionMissing | FailureClass::GithubError | FailureClass::Configuration => {
-                Err(ApiError::head_failure(
-                    &failure,
-                    repository,
-                    format!("pull request {pr_number}"),
-                    false,
-                ))
-            }
+            FailureClass::PermissionMissing
+            | FailureClass::GithubError
+            | FailureClass::Configuration
+            | FailureClass::RepositoryIdNotANumber => Err(ApiError::head_failure(
+                &failure,
+                repository,
+                format!("pull request {pr_number}"),
+                false,
+            )),
         },
     }
 }

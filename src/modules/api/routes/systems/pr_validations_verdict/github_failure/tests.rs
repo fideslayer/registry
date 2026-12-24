@@ -90,3 +90,15 @@ async fn a_failing_second_link_never_gives_the_recorded_verdict() {
     let (status, _) = refused(&state, StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_repository_id_that_is_not_a_number_is_not_our_app_setup() {
+    let (state, base) = fixture().await;
+    // Too large for a u64, so it passes the link check but does not parse.
+    link(&base, SYSTEM_ID, "99999999999999999999", "owner/name").await;
+    let error = read(&state, StatusCode::OK, StatusCode::OK)
+        .await
+        .err()
+        .expect("error");
+    assert!(matches!(error, ApiError::Configuration(_)));
+}

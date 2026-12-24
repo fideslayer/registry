@@ -187,6 +187,7 @@ impl ApiError {
             FailureClass::NotFound => GithubCause::NotFound,
             FailureClass::GithubError => GithubCause::NoAnswer,
             FailureClass::Configuration => return Self::GithubSetup(detail),
+            FailureClass::RepositoryIdNotANumber => return Self::Configuration(detail),
         };
         Self::GitHubUnavailable(GithubFailure {
             cause,

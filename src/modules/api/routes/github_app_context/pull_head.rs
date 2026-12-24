@@ -49,7 +49,7 @@ async fn fetch_head(
 ) -> Result<String, HeadFailure> {
     let repository_id: u64 = repository_id
         .parse()
-        .map_err(|error| HeadFailure::own(format!("{error}")))?;
+        .map_err(|error| HeadFailure::repository_id(repository_id, error))?;
     let jwt = app_jwt(app).map_err(HeadFailure::own)?;
     let token = installation_token(
         client,

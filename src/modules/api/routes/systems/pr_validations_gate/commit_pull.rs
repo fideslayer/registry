@@ -105,7 +105,7 @@ async fn fetch_pulls(
 ) -> Result<Value, FetchFailure> {
     let repository_id: u64 = repository_id
         .parse()
-        .map_err(|error| FetchFailure::Github(HeadFailure::own(format!("{error}"))))?;
+        .map_err(|error| FetchFailure::Github(HeadFailure::repository_id(repository_id, error)))?;
     let jwt = app_jwt(app).map_err(|error| FetchFailure::Github(HeadFailure::own(error)))?;
     let token = match installation_token(
         &state.client,

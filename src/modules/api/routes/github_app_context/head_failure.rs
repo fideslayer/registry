@@ -1,3 +1,5 @@
+use std::num::ParseIntError;
+
 use tracing::Span;
 
 use super::github_app_error::GithubError;
@@ -13,6 +15,8 @@ pub(crate) enum FailureClass {
     GithubError,
     /// Our own setup is wrong, so GitHub was never asked.
     Configuration,
+    /// A linked repository id is not a `u64`, so GitHub was never asked. The App setup is not at fault.
+    RepositoryIdNotANumber,
 }
 
 impl FailureClass {
@@ -23,6 +27,7 @@ impl FailureClass {
             Self::NotFound => "not_found",
             Self::GithubError => "github_error",
             Self::Configuration => "configuration",
+            Self::RepositoryIdNotANumber => "repository_id_not_a_number",
         }
     }
 }
@@ -36,11 +41,19 @@ pub(crate) struct HeadFailure {
 }
 
 impl HeadFailure {
-    /// A failure of our own setup, such as an unparsable repository id or an unreadable App key.
+    /// A failure of our own setup, such as an unreadable App key.
     pub(crate) const fn own(message: String) -> Self {
         Self {
             class: FailureClass::Configuration,
             message,
+        }
+    }
+
+    /// A linked repository id that does not parse as `u64`. The message names the id for the log.
+    pub(crate) fn repository_id(repository_id: &str, error: ParseIntError) -> Self {
+        Self {
+            class: FailureClass::RepositoryIdNotANumber,
+            message: format!("repository id {repository_id:?} is not a number: {error}"),
         }
     }
 
@@ -118,6 +131,12 @@ fn log_error(failure: &HeadFailure, repository: &str, pr_number: i64) {
             pr_number,
             error = %failure.message,
             "pull request head lookup failed on our own setup"
+        ),
+        FailureClass::RepositoryIdNotANumber => tracing::error!(
+            repository,
+            pr_number,
+            error = %failure.message,
+            "linked repository id is not a number; GitHub was not asked"
         ),
         FailureClass::NotFound | FailureClass::GithubError => tracing::error!(
             repository,

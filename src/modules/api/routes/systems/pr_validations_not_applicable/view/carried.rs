@@ -43,7 +43,10 @@ pub(super) async fn carried_reason(
                 FailureClass::NotFound => continue,
                 // A refused permission or a GitHub failure leaves the record unknown, so "not found"
                 // would be a wrong answer. Our own setup fault is also an error. None of them is "not found".
-                FailureClass::PermissionMissing | FailureClass::GithubError | FailureClass::Configuration => {
+                FailureClass::PermissionMissing
+                | FailureClass::GithubError
+                | FailureClass::Configuration
+                | FailureClass::RepositoryIdNotANumber => {
                     return Err(ApiError::head_failure(
                         &failure,
                         name,
