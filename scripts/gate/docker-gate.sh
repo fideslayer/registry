@@ -19,6 +19,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 host=$(uname -n)
 # Remove what a gate on this host left behind when its process was killed before it could clean up.
+# Only when ps can see this script: a missing or blind ps would make a live gate look dead.
+if ps -p $$ >/dev/null 2>&1; then
 for old in $(docker ps -a --filter "label=registry-gate.host=$host" --format '{{.Label "registry-gate.id"}}'; \
   docker network ls --filter "label=registry-gate.host=$host" --format '{{.Label "registry-gate.id"}}'); do
   ps -p "${old##*-}" >/dev/null 2>&1 || {
@@ -26,6 +28,7 @@ for old in $(docker ps -a --filter "label=registry-gate.host=$host" --format '{{
     docker network rm "$old" >/dev/null 2>&1 || true
   }
 done
+fi
 id=registry-gate-$$
 labels="--label registry-gate.host=$host --label registry-gate.id=$id"
 cleanup() {
