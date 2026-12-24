@@ -1,7 +1,9 @@
 use axum::http::StatusCode;
+use opentelemetry::metrics::MeterProvider as _;
 use opentelemetry_sdk::{
     error::{OTelSdkError, OTelSdkResult},
     logs::{InMemoryLogExporter, SdkLoggerProvider},
+    metrics::{InMemoryMetricExporter, SdkMeterProvider},
     trace::{SimpleSpanProcessor, SpanData, SpanExporter},
 };
 use serde_json::json;
@@ -50,6 +52,28 @@ async fn a_failed_export_keeps_the_success_answer_and_warns_once() {
         1,
         "{stdout}"
     );
+    assert!(stdout.contains("signal=\"spans\""), "{stdout}");
+}
+
+#[tokio::test]
+async fn a_failed_export_is_counted_by_signal() {
+    let metrics = InMemoryMetricExporter::default();
+    let provider = SdkMeterProvider::builder()
+        .with_periodic_exporter(metrics.clone())
+        .build();
+    let exporter = Warned::with_meter(Down, &provider.meter("test"));
+    for _ in 0..2 {
+        assert!(exporter.export(Vec::new()).await.is_err());
+    }
+    provider.force_flush().expect("flush");
+
+    let counted = format!("{:?}", metrics.get_finished_metrics().expect("metrics"));
+    assert!(
+        counted.contains("client_telemetry.failed_exports"),
+        "{counted}"
+    );
+    assert!(counted.contains("spans"), "{counted}");
+    assert!(counted.contains("value: 2"), "{counted}");
 }
 
 #[test]

@@ -10,7 +10,7 @@ use crate::modules::api::service::TypedEndpointsOpenApi;
 
 /// Agent receipts, runtime load, app errors and the browser auto-instrumentation names.
 #[rustfmt::skip]
-const SPAN_NAMES: [&str; 38] = [
+const SPAN_NAMES: [&str; 39] = [
     "agent.browser.initialized", "agent.browser.submitted", "agent.browser.started",
     "agent.browser.first_content", "agent.browser.dom_received", "agent.browser.completed",
     "agent.browser.empty", "agent.browser.failed", "agent.browser.aborted",
@@ -21,6 +21,8 @@ const SPAN_NAMES: [&str; 38] = [
     "agent.runtime.load_failed", "app.error", "documentLoad", "documentFetch", "resourceFetch",
     "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HTTP GET", "HTTP HEAD",
     "HTTP POST", "HTTP PUT", "HTTP PATCH", "HTTP DELETE", "HTTP OPTIONS",
+    // The web app renames each span that is not an agent event before it exports it.
+    "browser.request",
 ];
 
 /// HTTP methods.

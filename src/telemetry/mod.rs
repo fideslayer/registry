@@ -16,6 +16,9 @@ pub mod otlp;
 mod otlp_spans;
 /// Warns once when a relayed export fails.
 mod warned;
+/// The log half of [`warned`].
+#[path = "export/warned_logs.rs"]
+mod warned_logs;
 /// Exports the browser telemetry that the Registry relays.
 pub(crate) mod web;
 

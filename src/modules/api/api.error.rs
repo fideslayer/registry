@@ -1,5 +1,5 @@
 use axum::{
-    http::StatusCode,
+    http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
@@ -12,6 +12,10 @@ use tracing_opentelemetry::OpenTelemetrySpanExt;
 #[path = "api_error/db_response.rs"]
 /// The plain database error text and the server-side log of the driver error.
 mod db_response;
+#[path = "api_error/telemetry_refusal.rs"]
+/// What a refused browser telemetry request tells its caller.
+mod telemetry_refusal;
+pub use telemetry_refusal::{RateLimit, Refusal};
 #[cfg(test)]
 #[path = "api_error/db_response_tests.rs"]
 mod db_response_tests;
@@ -43,9 +47,18 @@ pub enum ApiError {
     #[error("not found: the item does not exist, was deleted or is not visible to you. Check the id, then retry.")]
     /// Not found state for this API enum.
     NotFound,
-    #[error("too many requests")]
+    #[error(transparent)]
     /// Rate-limited state for this API enum.
-    TooManyRequests,
+    TooManyRequests(RateLimit),
+    #[error("bad request: client telemetry must not include cookies. Send the request without them.")]
+    /// A browser telemetry request that carries cookies.
+    TelemetryCookie,
+    #[error(transparent)]
+    /// A browser telemetry batch that breaks its schema or bounds.
+    InvalidTelemetry(Refusal),
+    #[error("bad request: the telemetry body could not be read. Send the batch again.")]
+    /// A browser telemetry body that did not arrive whole.
+    TelemetryBodyUnread,
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
@@ -119,10 +132,15 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
-            Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
+            Self::BadRequest(_)
+            | Self::AmbiguousRecords
+            | Self::TelemetryCookie
+            | Self::InvalidTelemetry(_)
+            | Self::TelemetryBodyUnread
+            | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
-            Self::TooManyRequests => StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
@@ -135,6 +153,10 @@ impl IntoResponse for ApiError {
             | Self::DbRead(_)
             | Self::Migration(_)
             | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        let retry_after = match &self {
+            Self::TooManyRequests(limit) => Some(limit.retry_after_secs),
+            _ => None,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
@@ -149,6 +171,10 @@ impl IntoResponse for ApiError {
             }
             _ => self.to_string(),
         };
-        (status, Json(ErrorResponse { error, trace_id })).into_response()
+        let mut response = (status, Json(ErrorResponse { error, trace_id })).into_response();
+        if let Some(seconds) = retry_after {
+            response.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from(seconds));
+        }
+        response
     }
 }

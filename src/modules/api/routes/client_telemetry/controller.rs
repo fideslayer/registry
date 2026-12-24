@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use axum::{
     body::Bytes,
-    extract::State,
+    extract::{rejection::BytesRejection, State},
     http::{header, HeaderMap, StatusCode},
     Extension,
 };
@@ -28,6 +28,11 @@ use self::contracts::TelemetryBatch;
 use crate::modules::api::service::{
     bearer_token, user_management::authenticated_principal, ApiError, DiagnosticAuthState,
 };
+
+/// Maximum JSON body of one telemetry batch, in KiB.
+const MAX_BODY_KIB: usize = 16;
+/// Maximum JSON body of one telemetry batch.
+pub(crate) const MAX_BODY_BYTES: usize = MAX_BODY_KIB * 1024;
 
 /// Relays a bounded batch of browser spans of an authenticated user.
 #[utoipa::path(
@@ -39,7 +44,7 @@ use crate::modules::api::service::{
         (status = 400, description = "Invalid batch or cookie-bearing request"),
         (status = 401, description = "Bearer authentication failed"),
         (status = 413, description = "Batch body exceeds 16 KiB"),
-        (status = 429, description = "Rate limit reached")
+        (status = 429, description = "Rate limit reached; `Retry-After` gives the seconds to wait")
     ),
     security(("bearerAuth" = []))
 )]
@@ -47,19 +52,31 @@ pub(crate) async fn ingest_client_telemetry(
     State(state): State<DiagnosticAuthState>,
     Extension(relay): Extension<Arc<Relay>>,
     headers: HeaderMap,
-    body: Bytes,
+    body: Result<Bytes, BytesRejection>,
 ) -> Result<StatusCode, ApiError> {
+    // Taken as a result, so a refused body gets the JSON error and a trace code too.
+    let body = body.map_err(|rejection| body_error(&rejection))?;
     if headers.contains_key(header::COOKIE) {
-        return Err(ApiError::BadRequest("client telemetry must not include cookies".to_string()));
+        return Err(ApiError::TelemetryCookie);
     }
     // Checked before verification, so one token cannot make repeated Auth Service calls.
     relay.check_rate("token", bearer_token(&headers)?)?;
     let principal = authenticated_principal(&headers, &state.client, &state.settings).await?;
     relay.check_rate("user", &principal.auth0_sub)?;
-    // The parser message can quote the input, so it is not returned.
-    let batch: TelemetryBatch = serde_json::from_slice(&body)
-        .map_err(|_parse_error| ApiError::BadRequest("invalid client telemetry".to_string()))?;
-    batch.validate()?;
+    let batch = TelemetryBatch::read(&body).inspect_err(|error| {
+        tracing::warn!(%error, "client telemetry batch refused");
+    })?;
     relay.accept(&batch.spans, &principal.auth0_sub);
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The API error of a body that axum did not hand over.
+fn body_error(rejection: &BytesRejection) -> ApiError {
+    if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        ApiError::PayloadTooLarge(format!(
+            "the telemetry batch is over {MAX_BODY_KIB} KiB. Send fewer spans in one batch."
+        ))
+    } else {
+        ApiError::TelemetryBodyUnread
+    }
 }

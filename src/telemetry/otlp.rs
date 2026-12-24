@@ -5,7 +5,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 
 use super::{logs, metrics, otlp_spans::span_exporter};
 
-use super::guard::TelemetryGuard;
+use super::guard::{web_sink, TelemetryGuard};
 
 /// Initializes structured logs and optional OTLP trace and log export.
 ///
@@ -26,6 +26,7 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
             provider: None,
             logger: None,
             meter: None,
+            web: None,
         })
     }
 }
@@ -60,6 +61,8 @@ fn init_otlp_subscriber(
         provider: Some(provider),
         logger: Some(logger),
         meter,
+        // After the meter provider and subscriber, so the sink can count and warn.
+        web: web_sink(),
     })
 }
 

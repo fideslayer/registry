@@ -53,7 +53,7 @@ pub(super) async fn start_with(
         .with_writer(stdout.clone())
         .finish();
     let dispatch = tracing::Dispatch::new(subscriber);
-    let app = super::relay_router(Arc::new(Relay::new(Some(sink))))
+    let app = super::relay_router(Arc::new(Relay::new(Some(Arc::new(sink)))))
         .with_state(state)
         .layer(axum::middleware::from_fn(
             move |request: axum::extract::Request, next: axum::middleware::Next| {

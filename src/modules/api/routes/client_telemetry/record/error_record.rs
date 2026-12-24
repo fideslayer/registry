@@ -16,7 +16,8 @@ pub(super) fn record(
     let Some(error) = &span.error else { return };
     let attributes = &span.attributes;
     // No parent: the event must not mark the Registry's own request span as failed.
-    tracing::error!(
+    // WARN: a browser fault is not a fault of the Registry.
+    tracing::warn!(
         target: STDOUT_TARGET,
         parent: None,
         event = "client_telemetry_error",

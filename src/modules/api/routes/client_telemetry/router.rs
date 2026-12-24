@@ -2,10 +2,9 @@ use std::sync::Arc;
 
 use axum::{extract::DefaultBodyLimit, extract::FromRef, routing::post, Extension, Router};
 
-use crate::modules::api::service::{ingest_client_telemetry, DiagnosticAuthState, Relay};
-
-/// Maximum JSON body of one telemetry batch.
-const MAX_BODY_BYTES: usize = 16 * 1024;
+use crate::modules::api::service::{
+    ingest_client_telemetry, DiagnosticAuthState, Relay, MAX_BODY_BYTES,
+};
 
 /// Builds the authenticated browser telemetry relay route.
 pub(crate) fn router<S>() -> Router<S>
@@ -46,6 +45,12 @@ mod forwarding_tests;
 #[cfg(test)]
 #[path = "tests/helpers/harness.rs"]
 mod harness;
+#[cfg(test)]
+#[path = "tests/errors/refusal_limits.rs"]
+mod refusal_limit_tests;
+#[cfg(test)]
+#[path = "tests/errors/refusals.rs"]
+mod refusal_tests;
 #[cfg(test)]
 #[path = "tests/schema.rs"]
 mod schema_tests;

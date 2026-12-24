@@ -126,7 +126,7 @@
             "description": "Batch body exceeds 16 KiB"
           },
           "429": {
-            "description": "Rate limit reached"
+            "description": "Rate limit reached; `Retry-After` gives the seconds to wait"
           }
         },
         "security": [
@@ -4372,11 +4372,11 @@
           "error": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/SpanError",
                 "description": "Present on a failed span."
+              },
+              {
+                "type": "null"
               }
             ]
           },

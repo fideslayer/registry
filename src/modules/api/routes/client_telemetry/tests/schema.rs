@@ -52,8 +52,16 @@ async fn anything_outside_the_fixed_lists_is_refused() {
 #[tokio::test]
 async fn page_templates_with_a_workspace_prefix_are_accepted() {
     let relay = start().await;
+    let mut renamed = span();
+    renamed["name"] = json!("browser.request");
+    let body = json!({"spans": [renamed]});
+    assert_eq!(
+        relay.post("test-other", &body).await,
+        StatusCode::NO_CONTENT
+    );
     for route in [
         "/",
+        "/[userId]/workspace/new",
         "/runs/[runId]",
         "/workspaces/[workspaceId]/systems/[systemId]/flow",
     ] {

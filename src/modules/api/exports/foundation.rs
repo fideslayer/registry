@@ -1,4 +1,4 @@
-pub(crate) use super::api_error::{ApiError, ErrorResponse};
+pub(crate) use super::api_error::{ApiError, ErrorResponse, RateLimit, Refusal};
 #[cfg(test)]
 pub(crate) use super::artifacts_route::signed_url_token::{now_secs, sign, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV};
 pub(crate) use super::artifacts_route::signed_url_token::validate_signing_key_env;
@@ -8,7 +8,7 @@ pub(crate) use super::artifacts_route::{artifact, create_signed_url, signed_arti
 pub(crate) use super::client_auth_diagnostics::{
     ingest_client_auth_diagnostic, ingest_attributed_client_auth_diagnostic, DiagnosticAuthState, MAX_DIAGNOSTIC_BODY_BYTES,
 };
-pub(crate) use super::client_telemetry::{ingest_client_telemetry, Relay};
+pub(crate) use super::client_telemetry::{ingest_client_telemetry, Relay, MAX_BODY_BYTES};
 pub(crate) use super::comparison::run_comparison;
 pub(crate) use super::comparison_types::{
     BaselineSelection, ComparisonEvidenceLink, ComparisonKey, ComparisonRunSummary,

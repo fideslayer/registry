@@ -4,7 +4,7 @@ use std::{
 };
 
 /// Requests per minute for one token and for one user.
-const PER_MINUTE: u32 = 30;
+pub(super) const PER_MINUTE: u32 = 30;
 /// Most token and user keys held in one minute; a full table evicts a key.
 const MAX_KEYS: usize = 10_000;
 /// Forwarded records per day. A record is at most 1 KiB, so at most about 100 MB per day.

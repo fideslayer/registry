@@ -1,11 +1,11 @@
 /// Next.js page templates, without a workspace prefix.
 #[rustfmt::skip]
-const PAGES: [&str; 46] = [
+const PAGES: [&str; 47] = [
     "/", "/assistant", "/auth/callback", "/callback", "/confidence-speedometer",
     "/dynamic-dashboard", "/environments", "/flows/[flowId]", "/oauth/mcp/authorize",
     "/onboarding", "/release-review", "/reports", "/reports/new", "/reports/[reportId]", "/runs",
     "/runs/new", "/runs/[runId]", "/settings", "/user-settings", "/user-settings/token-access",
-    "/workspace/new", "/systems/new", "/systems/new/done", "/systems/[systemId]",
+    "/workspace/new", "/[userId]/workspace/new", "/systems/new", "/systems/new/done", "/systems/[systemId]",
     "/systems/[systemId]/enforcement-off", "/systems/[systemId]/environments",
     "/systems/[systemId]/flow", "/systems/[systemId]/flow/new", "/systems/[systemId]/flows",
     "/systems/[systemId]/flows/[flowId]", "/systems/[systemId]/misses/new",

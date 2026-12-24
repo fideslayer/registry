@@ -1,24 +1,37 @@
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::{
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use opentelemetry::{global, metrics::Counter};
 use sha2::{Digest, Sha256};
 
-use super::{contracts::ClientSpan, forward, limits::Limits};
-use crate::{modules::api::service::ApiError, telemetry::web::WebSink};
+use super::{
+    contracts::ClientSpan,
+    forward,
+    limits::{Limits, PER_MINUTE},
+};
+use crate::{
+    modules::api::service::{ApiError, RateLimit},
+    telemetry::{guard::web_sink, web::WebSink},
+};
+
+/// Length of the rate limit window.
+const SECS_PER_MINUTE: u64 = 60;
 
 /// Limits and export sink of one instance.
 pub(crate) struct Relay {
     /// Rate limit and daily cap.
     limits: Limits,
     /// Export target; `None` when the operator configured no OTLP endpoint.
-    sink: Option<WebSink>,
+    sink: Option<Arc<WebSink>>,
     /// Counts records the daily cap dropped, built once per instance.
     dropped: Counter<u64>,
 }
 
 impl Relay {
     /// A relay that exports to the given sink.
-    pub(crate) fn new(sink: Option<WebSink>) -> Self {
+    pub(crate) fn new(sink: Option<Arc<WebSink>>) -> Self {
         let dropped = global::meter("fideslayer-registry")
             .u64_counter("client_telemetry.dropped_records")
             .build();
@@ -27,16 +40,21 @@ impl Relay {
 
     /// A relay that exports to the operator's OTLP endpoint, if one is set.
     pub(crate) fn from_env() -> Self {
-        Self::new(WebSink::from_env())
+        Self::new(web_sink())
     }
 
     /// Counts a request against the token or user it belongs to.
-    pub(super) fn check_rate(&self, kind: &str, value: &str) -> Result<(), ApiError> {
-        let key = Sha256::digest(format!("{kind}:{value}")).into();
-        if self.limits.allow(key, now_secs()) {
+    pub(super) fn check_rate(&self, caller: &'static str, value: &str) -> Result<(), ApiError> {
+        let key = Sha256::digest(format!("{caller}:{value}")).into();
+        let now = now_secs();
+        if self.limits.allow(key, now) {
             Ok(())
         } else {
-            Err(ApiError::TooManyRequests)
+            Err(ApiError::TooManyRequests(RateLimit {
+                caller,
+                per_minute: PER_MINUTE,
+                retry_after_secs: SECS_PER_MINUTE.saturating_sub(now.rem_euclid(SECS_PER_MINUTE)),
+            }))
         }
     }
 
@@ -51,7 +69,7 @@ impl Relay {
             tracing::warn!(dropped, "client telemetry daily cap reached; records are dropped");
         }
         for span in spans.iter().take(admission.admitted) {
-            forward::forward(self.sink.as_ref(), span, subject);
+            forward::forward(self.sink.as_deref(), span, subject);
         }
     }
 }

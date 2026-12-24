@@ -1,3 +1,4 @@
+mod guard_shutdown;
 mod otlp_endpoint;
 mod relay_filter;
 mod request_span;

@@ -53,6 +53,8 @@ async fn a_failed_span_is_an_error_span_a_log_record_and_one_stdout_line() {
         1,
         "{stdout}"
     );
+    assert!(stdout.contains("WARN"), "{stdout}");
+    assert!(!stdout.contains("ERROR"), "{stdout}");
 }
 
 #[tokio::test]

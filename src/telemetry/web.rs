@@ -59,6 +59,16 @@ impl WebSink {
         self.spans.on_end(span);
     }
 
+    /// Flushes and stops both exporters; a dropped span processor loses its queue.
+    pub(crate) fn shutdown(&self) {
+        if let Err(error) = self.spans.shutdown() {
+            eprintln!("browser telemetry span shutdown failed: {error}");
+        }
+        if let Err(error) = self.logs.shutdown() {
+            eprintln!("browser telemetry log shutdown failed: {error}");
+        }
+    }
+
     /// The log provider for error records.
     pub(crate) const fn logs(&self) -> &SdkLoggerProvider {
         &self.logs
