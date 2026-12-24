@@ -7366,18 +7366,9 @@
             }
           },
           {
-            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.\nSend `repository_hint` when you know the name and not the id.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.",
             "in": "query",
             "name": "repository_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "A hint: the linked repository that a page link names, as `owner/name`, case ignored. It can\nbe old or typed by hand, so it proves nothing. Read only without `repository_id`, for a user\ncaller. When it matches exactly one linked repository, the request is answered as with the\nid of that link. Else it is ignored, and the answer is the same as without it.",
-            "in": "query",
-            "name": "repository_hint",
             "required": false,
             "schema": {
               "type": "string"
@@ -7437,18 +7428,9 @@
             }
           },
           {
-            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.\nSend `repository_hint` when you know the name and not the id.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it and no single Run\ndecides. A GitHub Actions token names its own repository, so this value is then ignored.",
             "in": "query",
             "name": "repository_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "A hint: the linked repository that a page link names, as `owner/name`, case ignored. It can\nbe old or typed by hand, so it proves nothing. Read only without `repository_id`, for a user\ncaller. When it matches exactly one linked repository, the request is answered as with the\nid of that link. Else it is ignored, and the answer is the same as without it.",
-            "in": "query",
-            "name": "repository_hint",
             "required": false,
             "schema": {
               "type": "string"
@@ -7517,15 +7499,6 @@
             "in": "query",
             "name": "sha",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "A hint: the linked repository that a page link names, as `owner/name`, case ignored. It can\nbe old or typed by hand, so it proves nothing. Read only without `repository_id`, for a user\ncaller. When it matches exactly one linked repository, the request is answered as with the\nid of that link. Else it is ignored, and the answer is the same as without it.",
-            "in": "query",
-            "name": "repository_hint",
-            "required": false,
             "schema": {
               "type": "string"
             }

@@ -8,8 +8,6 @@ use axum::{
 };
 
 use super::head_sha::valid_head_sha;
-use super::service::chosen_repository_id;
-use super::RepositoryHint;
 use carried::carried_reason;
 pub(crate) use super::not_applicable_types::{NotApplicableView, NotApplicableViewQuery};
 use super::record_repositories::commit_reason;
@@ -23,41 +21,13 @@ use crate::modules::api::service::{
 /// Reads the reason that the gate carries over.
 mod carried;
 
-/// A "not applicable" read query, with the repository hint that the request may add.
-pub(crate) struct AskedView<'request> {
-    /// Commit and pull request of the request.
-    query: &'request NotApplicableViewQuery,
-    /// Repository hint of the request, if any.
-    hint: Option<&'request str>,
-}
-
-impl<'request> From<&'request NotApplicableViewQuery> for AskedView<'request> {
-    /// A read that gives no hint.
-    fn from(query: &'request NotApplicableViewQuery) -> Self {
-        Self { query, hint: None }
-    }
-}
-
-impl<'request> From<(&'request NotApplicableViewQuery, &'request RepositoryHint)>
-    for AskedView<'request>
-{
-    /// A read with the repository hint of the request.
-    fn from((query, hint): (&'request NotApplicableViewQuery, &'request RepositoryHint)) -> Self {
-        Self {
-            query,
-            hint: hint.repository_hint.as_deref(),
-        }
-    }
-}
-
 /// Reads the "not applicable" reason for one commit of a repository linked to the System.
 #[utoipa::path(
     get,
     path = "/api/v1/systems/{system_id}/pr-validations/not-applicable",
     params(
         ("system_id" = String, Path, description = "Persisted System identifier"),
-        NotApplicableViewQuery,
-        super::RepositoryHint
+        NotApplicableViewQuery
     ),
     responses(
         (status = 200, description = "Recorded reason", body = NotApplicableView),
@@ -66,41 +36,29 @@ impl<'request> From<(&'request NotApplicableViewQuery, &'request RepositoryHint)
         (status = 503, description = "GitHub could not be read to confirm the pull request head")
     )
 )]
-#[tracing::instrument(skip(state, headers, hint))]
+#[tracing::instrument(skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<NotApplicableViewQuery>,
-    hint: RepositoryHint,
     headers: HeaderMap,
 ) -> Result<Json<NotApplicableView>, ApiError> {
     let app = github_app_config();
-    read_reason(&state, &system_id, (&query, &hint), &headers, app)
+    read_reason(&state, &system_id, &query, &headers, app)
         .await
         .map(Json)
 }
 
 /// Verifies the caller, then reads the reason. `app` is the GitHub App that confirms the PR head.
-pub(crate) async fn read_reason<'request>(
+pub(crate) async fn read_reason(
     state: &AppState,
     system_id: &str,
-    asked: impl Into<AskedView<'request>>,
+    query: &NotApplicableViewQuery,
     headers: &HeaderMap,
     app: Option<&GithubAppConfig>,
 ) -> Result<NotApplicableView, ApiError> {
-    let AskedView { query, hint } = asked.into();
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
-    let query = NotApplicableViewQuery {
-        repository_id: chosen_repository_id(
-            state,
-            &system_id,
-            query.repository_id.as_deref(),
-            hint,
-        )?,
-        pr_number: query.pr_number,
-        sha: query.sha.clone(),
-    };
     let sha = query.sha.trim().to_string();
     if !valid_head_sha(&sha) {
         return Err(ApiError::BadRequest(
@@ -108,9 +66,9 @@ pub(crate) async fn read_reason<'request>(
         ));
     }
     let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let reason = match commit_reason(state, &system, &query, &sha) {
+    let reason = match commit_reason(state, &system, query, &sha) {
         // No record of this commit: the gate may carry an earlier one over.
-        Err(ApiError::NotFound) => carried_reason(state, &system, &query, &sha, app).await?,
+        Err(ApiError::NotFound) => carried_reason(state, &system, query, &sha, app).await?,
         own => own?,
     };
     Ok(NotApplicableView {

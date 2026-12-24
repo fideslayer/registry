@@ -8,15 +8,11 @@ use axum::{
 };
 use serde::Serialize;
 
-use super::{
-    head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidationQuery, RepositoryHint,
-};
+use super::{head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidationQuery};
 use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_flow;
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_service::pr_validations::service::{
-        ambiguous_commit, candidate_links, chosen_repository_id, commit_verdict,
-    },
+    systems_service::pr_validations::service::{ambiguous_commit, candidate_links, commit_verdict},
     systems_service::system_github_repository::SystemGithubRepository, ApiError, AppState,
     CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
 };
@@ -63,8 +59,7 @@ fn linked_verdict(
     path = "/api/v1/systems/{system_id}/pr-validations/missing-runs",
     params(
         ("system_id" = String, Path, description = "Persisted System identifier"),
-        PrValidationQuery,
-        RepositoryHint
+        PrValidationQuery
     ),
     responses(
         (status = 200, description = "Runs started; empty when nothing was missing", body = StartedRuns),
@@ -76,7 +71,6 @@ pub(crate) async fn start_missing_runs(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<PrValidationQuery>,
-    hint: RepositoryHint,
     headers: HeaderMap,
 ) -> Result<Json<StartedRuns>, ApiError> {
     let system_id = normalized_system_id(&system_id)?;
@@ -84,15 +78,9 @@ pub(crate) async fn start_missing_runs(
         ApiError::BadRequest("sha must be 40 lowercase hexadecimal characters".to_string())
     })?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
-    let repository_id = chosen_repository_id(
-        &state,
-        &system_id,
-        query.repository_id.as_deref(),
-        hint.repository_hint.as_deref(),
-    )?;
+    let repository_id = query.repository_id.as_deref();
     let (link, validation) =
-        linked_verdict(&state, &system_id, sha, repository_id.as_deref())?
-            .ok_or(ApiError::NotFound)?;
+        linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NotFound)?;
     let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
     let mut started = Vec::new();
     for row in validation.coverage {

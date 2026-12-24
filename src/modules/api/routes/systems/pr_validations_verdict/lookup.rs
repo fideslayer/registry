@@ -21,39 +21,7 @@ use crate::modules::api::service::{
 mod above_limit;
 use above_limit::above_limit_lookup;
 
-/// Picks the repository that a request names: its id, else the one link that `hint` matches.
-/// The hint matches ignoring ASCII case. Reads the links only when no id is given and a hint is.
-/// An empty hint counts as no hint. A hint that matches no single link is ignored, so the answer
-/// is the same as without it.
-pub(crate) fn chosen_repository_id(
-    state: &AppState,
-    system_id: &str,
-    repository_id: Option<&str>,
-    hint: Option<&str>,
-) -> Result<Option<String>, ApiError> {
-    if let Some(id) = repository_id {
-        return Ok(Some(id.to_string()));
-    }
-    let Some(hint) = hint.filter(|hint| !hint.is_empty()) else {
-        return Ok(None);
-    };
-    let links = load_links(state, system_id)?;
-    let mut matches = links
-        .iter()
-        .filter(|link| link.repository.eq_ignore_ascii_case(hint));
-    if let (Some(link), None) = (matches.next(), matches.next()) {
-        Ok(Some(link.repository_id.clone()))
-    } else {
-        tracing::info!(
-            system_id,
-            links = links.len(),
-            "the repository hint matches no single linked repository; ignored"
-        );
-        Ok(None)
-    }
-}
-
-/// Lists the linked repositories that a request can mean: the one it names by id, or every one.
+/// Lists the linked repositories that a request can mean: the named one, or every one.
 pub(crate) fn candidate_links(
     state: &AppState,
     system_id: &str,
@@ -92,12 +60,10 @@ pub(super) async fn user_lookup(
     system_id: &str,
     sha: &str,
     repository_id: Option<&str>,
-    hint: Option<&str>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
-    let repository_id = chosen_repository_id(state, system_id, repository_id, hint)?;
-    let links = candidate_links(state, system_id, repository_id.as_deref())?;
+    let links = candidate_links(state, system_id, repository_id)?;
     if links.is_empty() {
         let repository = String::new();
         return Ok(Lookup::NotLinked { repository });
@@ -150,28 +116,6 @@ pub(crate) fn commit_verdict(
     repository_id: &str,
     sha: &str,
     // PR number proven by the verified token
-    pr_number: Option<u64>,
-    pr_head: Option<&str>,
-) -> Result<Lookup, ApiError> {
-    read_verdict(state, system_id, repository, repository_id, sha, pr_number, pr_head)
-        .map_err(stored_data)
-}
-
-/// Maps a decode failure of a stored row to `StoredData`. A decode failure never comes from the request.
-pub(crate) fn stored_data(error: ApiError) -> ApiError {
-    match error {
-        ApiError::Serde(cause) => ApiError::StoredData(cause),
-        other => other,
-    }
-}
-
-/// The reads of `commit_verdict`, before a decode failure is mapped to `StoredData`.
-fn read_verdict(
-    state: &AppState,
-    system_id: &str,
-    repository: &str,
-    repository_id: &str,
-    sha: &str,
     pr_number: Option<u64>,
     pr_head: Option<&str>,
 ) -> Result<Lookup, ApiError> {

@@ -68,8 +68,6 @@ mod record_repositories;
 #[path = "pr_validations_identity/pr_ref_tests.rs"]
 mod pr_ref_tests;
 
-use axum::extract::Query;
-
 pub(crate) use controller::{__path_get_pr_validation, get_pr_validation};
 pub(crate) use missing_runs::{__path_start_missing_runs, start_missing_runs};
 pub(crate) use not_applicable::{__path_record_not_applicable, record_not_applicable};
@@ -87,34 +85,5 @@ pub(crate) struct PrValidationQuery {
     /// searches the linked repositories, and answers 400 when it cannot tell which one you mean:
     /// more than one has the commit, or more than five have no record of it and no single Run
     /// decides. A GitHub Actions token names its own repository, so this value is then ignored.
-    /// Send `repository_hint` when you know the name and not the id.
     pub(crate) repository_id: Option<String>,
-}
-
-#[derive(Debug, Default, serde::Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-/// Query string that hints the linked repository by its full name.
-pub(crate) struct RepositoryHint {
-    /// A hint: the linked repository that a page link names, as `owner/name`, case ignored. It can
-    /// be old or typed by hand, so it proves nothing. Read only without `repository_id`, for a user
-    /// caller. When it matches exactly one linked repository, the request is answered as with the
-    /// id of that link. Else it is ignored, and the answer is the same as without it.
-    pub(crate) repository_hint: Option<String>,
-}
-
-impl<State: Send + Sync> axum::extract::FromRequestParts<State> for RepositoryHint {
-    type Rejection = std::convert::Infallible;
-
-    fn from_request_parts(
-        parts: &mut axum::http::request::Parts,
-        _state: &State,
-    ) -> impl std::future::Future<Output = Result<Self, Self::Rejection>> + Send {
-        let hint = if let Ok(query) = Query::<Self>::try_from_uri(&parts.uri) {
-            query.0
-        } else {
-            tracing::info!("the repository hint cannot be read; ignored");
-            Self::default()
-        };
-        std::future::ready(Ok(hint))
-    }
 }
