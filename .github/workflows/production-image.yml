@@ -173,7 +173,7 @@ jobs:
           # would put `since` after the run that our dispatch creates.
           server_date="$(gh api -i /rate_limit | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | head -n 1)"
           if [ -z "$server_date" ]; then
-            echo "::error::No Date header in the GitHub API response."
+            echo "::error::No Date header in the GitHub API response. Run code: $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             exit 1
           fi
           since="$(date -u -d "@$(( $(date -u -d "$server_date" +%s) - 10 ))" +%Y-%m-%dT%H:%M:%SZ)"
