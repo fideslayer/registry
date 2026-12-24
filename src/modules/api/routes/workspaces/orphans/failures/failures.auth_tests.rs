@@ -33,7 +33,8 @@ async fn a_failed_auth_service_call_is_a_502_that_names_it_and_deletes_nothing()
     let stack = harness().await;
     stack.add("ws-gone-fail");
     stack.auth_down.store(true, Ordering::SeqCst);
-    let (status, body) = stack.call(Some(KEY), Some(DELETE)).await;
+    let named = r#"{"dry_run": false, "workspace_ids": ["ws-gone-fail"]}"#;
+    let (status, body) = stack.call(Some(KEY), Some(named)).await;
     let text = message(&body);
     assert_eq!(status, StatusCode::BAD_GATEWAY);
     assert!(
@@ -52,7 +53,8 @@ async fn an_id_left_unanswered_is_a_409_that_says_nothing_was_deleted() {
     let stack = harness().await;
     stack.add("ws-gone-silent");
     stack.add("ws-silent");
-    let (status, body) = stack.call(Some(KEY), Some(DELETE)).await;
+    let named = r#"{"dry_run": false, "workspace_ids": ["ws-gone-silent"]}"#;
+    let (status, body) = stack.call(Some(KEY), Some(named)).await;
     let text = message(&body);
     assert_eq!(status, StatusCode::CONFLICT);
     assert!(

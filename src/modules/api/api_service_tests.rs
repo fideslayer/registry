@@ -27,6 +27,8 @@ mod mcp_tests;
 mod orphans_calls;
 #[path = "routes/workspaces/orphans/failures/failures.auth_tests.rs"]
 mod orphans_failures_auth_tests;
+#[path = "routes/workspaces/orphans/failures/failures.ids_tests.rs"]
+mod orphans_failures_ids_tests;
 #[path = "routes/workspaces/orphans/failures/failures.partial_tests.rs"]
 mod orphans_failures_partial_tests;
 #[path = "routes/workspaces/orphans/orphans.support.rs"]

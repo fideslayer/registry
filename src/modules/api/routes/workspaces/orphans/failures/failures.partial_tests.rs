@@ -2,7 +2,9 @@ use super::orphans_support::{harness, KEY};
 use reqwest::StatusCode;
 use serde_json::json;
 
-const DELETE: &str = r#"{"dry_run": false}"#;
+const DELETE: &str =
+    r#"{"dry_run": false, "workspace_ids": ["ws-gone-a", "ws-gone-b", "ws-gone-c"]}"#;
+const RETRY: &str = r#"{"dry_run": false, "workspace_ids": ["ws-gone-b", "ws-gone-c"]}"#;
 
 /// Makes every delete of a System of `ws-gone-b` fail, as a broken database row would.
 const BREAK_B: &str =
@@ -32,7 +34,9 @@ async fn a_delete_that_fails_midway_reports_what_was_done_and_a_retry_finishes()
         "{text}"
     );
     assert!(
-        text.contains("retry is safe") && !text.contains("boom"),
+        text.contains("retry is safe")
+            && text.contains("[ws-gone-b, ws-gone-c]")
+            && !text.contains("boom"),
         "{text}"
     );
     let after_failure = ["ws-gone-a", "ws-gone-b", "ws-gone-c", "ws-live"].map(|id| stack.rows(id));
@@ -46,7 +50,7 @@ async fn a_delete_that_fails_midway_reports_what_was_done_and_a_retry_finishes()
         .state
         .with_db(|db| Ok(db.batch_execute(FIX_B)?))
         .expect("fix");
-    let (status, retry) = stack.call(Some(KEY), Some(DELETE)).await;
+    let (status, retry) = stack.call(Some(KEY), Some(RETRY)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         retry["orphaned"],

@@ -1,6 +1,6 @@
-use std::sync::Arc;
+use std::{collections::BTreeSet, sync::Arc};
 
-use axum::{body::Bytes, extract::State, http::HeaderMap, Json};
+use axum::{body::Bytes, extract::State, http::{HeaderMap, StatusCode}, Json};
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
 
@@ -18,6 +18,9 @@ const PROTECTED_WORKSPACE_ID: &str = "legacy-unassigned";
 struct CleanupRequest {
     /// `false` deletes; anything else, or no body, only reports.
     dry_run: bool,
+    /// For a real run: the Workspaces to delete, taken from a dry run.
+    #[serde(default)]
+    workspace_ids: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -31,61 +34,100 @@ pub(crate) struct CleanupReport {
     orphaned: Vec<String>,
     /// The Workspace ids whose rows were deleted by this call, with the row count of each.
     deleted: Vec<(String, u64)>,
+    /// Orphans that this call did not delete because it did not name them.
+    untouched: Vec<String>,
 }
 
 /// Lists, or deletes, the Registry data of Workspaces that Auth Service no longer has.
 ///
 /// Only the service key (`x-mcp-api-key`) may call it; no user token can. A call with no body or
-/// `{"dry_run": true}` deletes nothing. Send `{"dry_run": false}` to delete. Every id is checked
-/// with Auth Service first; if that fails or leaves an id unanswered, nothing is deleted.
-/// This route is not in the `OpenAPI` contract: it is an operator tool, not a product API.
+/// `{"dry_run": true}` deletes nothing and lists the orphans. A real run is
+/// `{"dry_run": false, "workspace_ids": [...]}` with ids taken from a dry run: it deletes only the
+/// named Workspaces, and only when every one is an orphan at that moment, so a wrong answer from Auth
+/// Service cannot delete more than the operator named. If Auth Service fails or leaves an id
+/// unanswered, nothing is deleted. This route is not in the `OpenAPI` contract: it is an operator tool.
 pub(crate) async fn clean_orphaned_workspaces(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<CleanupReport>, ApiError> {
     require_service_key(&state, &headers)?;
-    let dry_run = if body.is_empty() { true } else { serde_json::from_slice::<CleanupRequest>(&body)?.dry_run };
+    let request = if body.is_empty() {
+        CleanupRequest { dry_run: true, workspace_ids: Vec::new() }
+    } else {
+        serde_json::from_slice::<CleanupRequest>(&body)?
+    };
+    let dry_run = request.dry_run;
+    let named: BTreeSet<String> = request.workspace_ids.into_iter().collect();
+    if !dry_run && named.is_empty() {
+        return Err(ApiError::BadRequest(
+            "a real run must name the Workspaces to delete. Do a dry run first, then send \
+             {\"dry_run\": false, \"workspace_ids\": [the ids from the dry run]}."
+                .to_string(),
+        ));
+    }
     let ids: Vec<String> = state
         .with_db(stored_workspace_ids)?
         .into_iter()
         .filter(|id| id != PROTECTED_WORKSPACE_ID)
         .collect();
     let orphaned = missing_in_auth_service(&state, &ids).await?;
+    let not_orphans: Vec<&String> = named.iter().filter(|id| !orphaned.contains(id)).collect();
+    if !not_orphans.is_empty() {
+        let list = join(not_orphans.iter().map(|id| id.as_str()));
+        return Err(ApiError::cleanup(
+            StatusCode::CONFLICT,
+            format!("these Workspaces are not orphaned now: [{list}]. Nothing was deleted. Do a new dry run."),
+            format!("named ids that are not orphans: {list}"),
+        ));
+    }
     let mut deleted: Vec<(String, u64)> = Vec::new();
-    for id in orphaned.iter().filter(|_| !dry_run).filter(|id| *id != PROTECTED_WORKSPACE_ID) {
+    for id in orphaned.iter().filter(|id| !dry_run && named.contains(*id)) {
         match state.with_db(|db| delete_workspace_rows(db, id)) {
             Ok(rows) => {
                 tracing::info!(workspace_id = %id, rows, "deleted Registry data of a Workspace that Auth Service no longer has");
                 deleted.push((id.clone(), rows));
             }
             Err(error) => {
-                tracing::error!(workspace_id = %id, %error, "cleanup stopped: a Workspace delete failed");
-                return Err(ApiError::CleanupStopped(stopped_message(&deleted, id)));
+                let remaining = join(named.iter().filter(|name| !deleted.iter().any(|(done, _)| done == *name)).map(String::as_str));
+                return Err(ApiError::cleanup(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    stopped_message(&deleted, id, &remaining),
+                    format!("delete of Workspace {id} failed: {error}"),
+                ));
             }
         }
     }
-    tracing::info!(dry_run, checked = ids.len(), orphaned = orphaned.len(), deleted = deleted.len(), "orphaned Workspace cleanup finished");
-    Ok(Json(CleanupReport { dry_run, checked: ids.len(), orphaned, deleted }))
+    let untouched: Vec<String> = orphaned.iter().filter(|id| !dry_run && !named.contains(*id)).cloned().collect();
+    tracing::info!(dry_run, checked = ids.len(), orphaned = orphaned.len(), deleted = deleted.len(), untouched = untouched.len(), "orphaned Workspace cleanup finished");
+    Ok(Json(CleanupReport { dry_run, checked: ids.len(), orphaned, deleted, untouched }))
+}
+
+/// Joins ids for a message.
+fn join<'a>(ids: impl Iterator<Item = &'a str>) -> String {
+    ids.collect::<Vec<_>>().join(", ")
 }
 
 /// Says what a stopped cleanup did: each Workspace is deleted in its own transaction, so the failed
-/// one is unchanged and a new run continues with it.
-fn stopped_message(deleted: &[(String, u64)], failed: &str) -> String {
-    let done: Vec<&str> = deleted.iter().map(|(id, _)| id.as_str()).collect();
+/// one is unchanged. `remaining` holds the ids to send again.
+fn stopped_message(deleted: &[(String, u64)], failed: &str, remaining: &str) -> String {
+    let done = join(deleted.iter().map(|(id, _)| id.as_str()));
     format!(
-        "deleting Workspace {failed} failed, and it is unchanged. Already deleted: [{}]. \
-         Run the cleanup again: a retry is safe and continues with the rest.",
-        done.join(", ")
+        "cleanup stopped: deleting Workspace {failed} failed, and it is unchanged. Already deleted: [{done}]. \
+         A retry is safe: send the ids that remain: [{remaining}]."
     )
 }
 
-/// Refuses the call unless it carries the configured service key.
+/// Refuses the call unless it carries the configured service key. The key itself is never logged.
 fn require_service_key(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError> {
     let expected = state.settings.mcp_api_key.as_deref().filter(|key| !key.is_empty());
     let provided = headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok());
     match (expected, provided) {
         (Some(expected), Some(provided)) if bool::from(provided.as_bytes().ct_eq(expected.as_bytes())) => Ok(()),
-        _ => Err(ApiError::ServiceKeyRequired),
+        _ => Err(ApiError::cleanup(
+            StatusCode::UNAUTHORIZED,
+            "unauthorized: a valid service key is needed in the x-mcp-api-key header.",
+            if provided.is_some() { "service key refused" } else { "service key header missing" },
+        )),
     }
 }

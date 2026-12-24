@@ -67,15 +67,17 @@ pub enum ApiError {
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
-    #[error("unauthorized: a valid service key is needed in the x-mcp-api-key header.")]
-    /// An operator route was called without the configured service key.
-    ServiceKeyRequired,
-    #[error("bad gateway: {0}")]
-    /// Auth Service could not be reached or gave a bad answer; the message names it.
-    AuthServiceFailed(String),
-    #[error("cleanup stopped: {0}")]
-    /// An operator cleanup stopped midway; the message says what was done and what failed.
-    CleanupStopped(String),
+    #[error("{message}")]
+    /// A refusal or failure of the operator cleanup route. It has its own status and a message that
+    /// says what was and was not done; `cause` goes to the log with the trace code, never to the client.
+    OperatorCleanup {
+        /// HTTP status of the answer.
+        status: StatusCode,
+        /// Text for the client.
+        message: String,
+        /// Detail for the server log. It never holds a secret.
+        cause: String,
+    },
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
@@ -180,6 +182,11 @@ fn trace_code() -> String {
 }
 
 impl ApiError {
+    /// Builds a cleanup refusal or failure: `message` is for the client, `cause` for the log.
+    pub(crate) fn cleanup(status: StatusCode, message: impl Into<String>, cause: impl std::fmt::Display) -> Self {
+        Self::OperatorCleanup { status, message: message.into(), cause: cause.to_string() }
+    }
+
     /// Marks a failed database read, so the client hears that the data could not be read.
     pub(crate) const fn read(error: postgres::Error) -> Self {
         Self::DbRead(error)
@@ -200,8 +207,8 @@ impl IntoResponse for ApiError {
         let trace_id = trace_code();
         let status = match &self {
             Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
-            Self::Unauthorized | Self::ServiceKeyRequired => StatusCode::UNAUTHORIZED,
-            Self::AuthServiceFailed(_) => StatusCode::BAD_GATEWAY,
+            Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::OperatorCleanup { status, .. } => *status,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
@@ -209,7 +216,6 @@ impl IntoResponse for ApiError {
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
-            | Self::CleanupStopped(_)
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
@@ -221,9 +227,13 @@ impl IntoResponse for ApiError {
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
-            Self::AuthServiceFailed(_) | Self::CleanupStopped(_) => {
-                tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
-                self.to_string()
+            Self::OperatorCleanup { message, cause, .. } => {
+                if status.is_server_error() {
+                    tracing::error!(trace_id = %trace_id, cause = %cause, "operator cleanup failed");
+                } else {
+                    tracing::warn!(trace_id = %trace_id, status = status.as_u16(), cause = %cause, "operator cleanup refused");
+                }
+                message.clone()
             }
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");

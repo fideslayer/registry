@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use axum::http::HeaderMap;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 
 use crate::modules::api::service::{ApiError, AppState};
@@ -44,20 +44,22 @@ pub(super) async fn missing_in_auth_service(
         let answer = match ask(state, chunk).await {
             Ok(answer) => answer,
             Err(error) => {
-                tracing::error!(cause = %error.without_url(), "Auth Service existence call failed");
-                return Err(ApiError::AuthServiceFailed(
-                    "Auth Service could not be reached or answered with an error. \
-                     Nothing was deleted. Check Auth Service, then run the cleanup again."
-                        .to_string(),
+                return Err(ApiError::cleanup(
+                    StatusCode::BAD_GATEWAY,
+                    "bad gateway: Auth Service could not be reached or answered with an error. \
+                     Nothing was deleted. Check Auth Service, then run the cleanup again.",
+                    format!("Auth Service existence call failed: {}", error.without_url()),
                 ));
             }
         };
         let answered: HashSet<&str> =
             answer.workspaces.iter().map(|entry| entry.workspace_id.as_str()).collect();
         if let Some(unanswered) = chunk.iter().find(|id| !answered.contains(id.as_str())) {
-            return Err(ApiError::Conflict(format!(
-                "Auth Service gave no answer for Workspace {unanswered}; nothing was deleted."
-            )));
+            return Err(ApiError::cleanup(
+                StatusCode::CONFLICT,
+                format!("conflict: Auth Service gave no answer for Workspace {unanswered}; nothing was deleted."),
+                format!("no answer for Workspace {unanswered}"),
+            ));
         }
         existing.extend(answer.workspaces.into_iter().filter(|entry| entry.exists).map(|entry| entry.workspace_id));
     }

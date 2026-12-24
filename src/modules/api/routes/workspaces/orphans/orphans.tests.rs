@@ -52,7 +52,8 @@ async fn a_real_run_deletes_only_the_workspaces_auth_service_lost() {
     for id in ["ws-gone-a", "ws-gone-b", "ws-live", "legacy-unassigned"] {
         stack.add(id);
     }
-    let (status, report) = stack.call(Some(KEY), Some(DELETE)).await;
+    let body = r#"{"dry_run": false, "workspace_ids": ["ws-gone-a", "ws-gone-b"]}"#;
+    let (status, report) = stack.call(Some(KEY), Some(body)).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(report["orphaned"], json!(["ws-gone-a", "ws-gone-b"]));
     assert_eq!(
@@ -65,7 +66,7 @@ async fn a_real_run_deletes_only_the_workspaces_auth_service_lost() {
         (1, 1)
     );
     assert_eq!(
-        stack.call(Some(KEY), Some(DELETE)).await.1["orphaned"],
+        stack.call(Some(KEY), None).await.1["orphaned"],
         json!([]),
         "a second run finds nothing"
     );
