@@ -221,6 +221,17 @@ impl ApiError {
             other_repository_hint,
         })
     }
+
+    /// The text an MCP client gets for this error. A decode error logs its cause under a trace
+    /// code and answers the unreadable-data text with that code; other errors give their plain text.
+    pub(crate) fn rpc_text(&self) -> String {
+        if let Self::Serde(_) = self {
+            let trace_id = trace_code();
+            tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
+            return format!("{UNREADABLE_DATA_MESSAGE} Trace code: {trace_id}");
+        }
+        self.to_string()
+    }
 }
 
 impl IntoResponse for ApiError {

@@ -139,6 +139,15 @@ fn a_client_error_is_not_logged_as_a_failure() {
 }
 
 #[test]
+fn rpc_text_of_a_decode_error_has_the_trace_code_and_no_value() {
+    let cause = serde_json::from_str::<u8>("\"stored-secret\"").expect_err("decode error");
+    let text = ApiError::from(cause).rpc_text();
+    assert!(text.starts_with(UNREADABLE_DATA_MESSAGE), "{text}");
+    assert!(text.contains("Trace code:"), "{text}");
+    assert!(!text.contains("stored-secret"), "{text}");
+}
+
+#[test]
 fn a_value_that_does_not_decode_answers_500_without_its_content() {
     let cause = serde_json::from_str::<u8>("\"stored-secret\"").expect_err("decode error");
     let error = ApiError::from(cause);
