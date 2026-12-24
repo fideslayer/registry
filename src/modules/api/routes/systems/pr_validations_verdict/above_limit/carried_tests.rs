@@ -10,7 +10,10 @@ use crate::modules::api::service::{
     AppState,
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{SHA, SYSTEM_ID};
-use axum::http::{header::AUTHORIZATION, HeaderMap, StatusCode};
+use axum::{
+    http::{header::AUTHORIZATION, HeaderMap, StatusCode},
+    response::IntoResponse,
+};
 
 const EARLIER: &str = "1111111111111111111111111111111111111111";
 
@@ -31,18 +34,24 @@ async fn read(state: &AppState, app: &'static GithubAppConfig) -> String {
     read_repository(state, app, None).await
 }
 
-/// Reads the verdict of the commit for one repository id, or for every linked repository when `None`.
-async fn read_repository(
-    state: &AppState,
-    app: &'static GithubAppConfig,
-    repository_id: Option<&str>,
-) -> String {
+/// The headers and query of a verdict request for the commit, for one repository id or for every linked repository.
+fn request(repository_id: Option<&str>) -> (HeaderMap, PrValidationQuery) {
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer allowed".parse().unwrap());
     let query = PrValidationQuery {
         sha: Some(SHA.to_string()),
         repository_id: repository_id.map(str::to_string),
     };
+    (headers, query)
+}
+
+/// Reads the verdict of the commit for one repository id, or for every linked repository when `None`.
+async fn read_repository(
+    state: &AppState,
+    app: &'static GithubAppConfig,
+    repository_id: Option<&str>,
+) -> String {
+    let (headers, query) = request(repository_id);
     match lookup_commit(state, &headers, SYSTEM_ID, &query, Some(app)).await {
         Ok(Lookup::Found(validation)) => validation.run_id,
         Ok(Lookup::NoRun) => "no_run".to_string(),
@@ -71,6 +80,33 @@ async fn a_later_commit_gets_the_carried_approval_and_a_gate_off_repository_is_n
         &format!("UPDATE runs SET github_head_sha = '{EARLIER}' WHERE id = 'run-earlier'"),
     );
     assert_eq!(read_counted(&state).await, ("run-earlier".to_string(), 3));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_damaged_stored_run_of_an_earlier_commit_is_a_server_error_without_its_content() {
+    let state = many_repositories().await;
+    keep_approvals(&state, "'9001', '9005'");
+    passing_run(&state, "run-earlier", "9001", SYSTEM_ID);
+    sql(
+        &state,
+        &format!("UPDATE runs SET github_head_sha = '{EARLIER}' WHERE id = 'run-earlier'"),
+    );
+    sql(
+        &state,
+        "UPDATE runs SET data = '\"stored-secret\"' WHERE id = 'run-earlier'",
+    );
+    let (app, _seen) = github_app_seen(Some(SHA)).await;
+    let (headers, query) = request(None);
+    let Err(error) = lookup_commit(&state, &headers, SYSTEM_ID, &query, Some(app)).await else {
+        panic!("a damaged stored run must not be answered");
+    };
+    assert!(!error.to_string().contains("stored-secret"));
+    let response = error.into_response();
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("response body");
+    assert!(!String::from_utf8_lossy(&bytes).contains("stored-secret"));
 }
 
 /// Repositories 9002 to 9004 have the same head and are not asked: the known shared-commit limit.
