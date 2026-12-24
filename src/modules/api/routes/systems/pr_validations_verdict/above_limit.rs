@@ -52,7 +52,7 @@ pub(super) fn above_limit_lookup(
     let repository_ids: Vec<String> = links.iter().map(|link| link.repository_id.clone()).collect();
     let runs = run_repositories(state, system_id, &repository_ids, sha)?;
     let noted = if switch_on {
-        not_applicable_repositories(state, system_id, &repository_ids, None, sha)?
+        not_applicable_repositories(state, system_id, &repository_ids, sha)?
     } else {
         HashSet::new()
     };
