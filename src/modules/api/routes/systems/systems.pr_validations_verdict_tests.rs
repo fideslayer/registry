@@ -1,5 +1,7 @@
 use serde_json::{json, Value};
 
+#[path = "pr_validations_carry/not_applicable_view_tests.rs"]
+mod carry_not_applicable_view_tests;
 #[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
 #[path = "pr_validations_carry/user_parity_tests.rs"]
