@@ -2717,6 +2717,9 @@
           },
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
+          },
+          "503": {
+            "description": "GitHub could not be asked for the pull request of the commit, or the token could not be checked"
           }
         }
       }
@@ -2840,6 +2843,9 @@
           },
           "404": {
             "description": "No not-applicable record passes this commit"
+          },
+          "503": {
+            "description": "GitHub could not be read to confirm the pull request head"
           }
         }
       },
