@@ -52,6 +52,17 @@ pub struct GithubFailure {
     detail: String,
 }
 
+#[derive(Debug)]
+/// What the client and the log learn about a refused or failed operator cleanup.
+pub struct CleanupFailure {
+    /// HTTP status of the answer.
+    status: StatusCode,
+    /// Text for the client.
+    message: String,
+    /// Detail for the server log. It never holds a secret.
+    cause: String,
+}
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -67,17 +78,9 @@ pub enum ApiError {
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
-    #[error("{message}")]
-    /// A refusal or failure of the operator cleanup route. It has its own status and a message that
-    /// says what was and was not done; `cause` goes to the log with the trace code, never to the client.
-    OperatorCleanup {
-        /// HTTP status of the answer.
-        status: StatusCode,
-        /// Text for the client.
-        message: String,
-        /// Detail for the server log. It never holds a secret.
-        cause: String,
-    },
+    #[error("{}", .0.message)]
+    /// A refusal or failure of the operator cleanup route, with its own status and message.
+    OperatorCleanup(CleanupFailure),
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
@@ -184,7 +187,7 @@ fn trace_code() -> String {
 impl ApiError {
     /// Builds a cleanup refusal or failure: `message` is for the client, `cause` for the log.
     pub(crate) fn cleanup(status: StatusCode, message: impl Into<String>, cause: impl std::fmt::Display) -> Self {
-        Self::OperatorCleanup { status, message: message.into(), cause: cause.to_string() }
+        Self::OperatorCleanup(CleanupFailure { status, message: message.into(), cause: cause.to_string() })
     }
 
     /// Marks a failed database read, so the client hears that the data could not be read.
@@ -202,13 +205,22 @@ impl ApiError {
     }
 }
 
+/// Logs a refusal or failure of the operator cleanup route with the trace code that the client gets.
+fn log_cleanup(status: StatusCode, trace_id: &str, cause: &str) {
+    if status.is_server_error() {
+        tracing::error!(trace_id = %trace_id, cause = %cause, "operator cleanup failed");
+    } else {
+        tracing::warn!(trace_id = %trace_id, status = status.as_u16(), cause = %cause, "operator cleanup refused");
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
             Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
-            Self::OperatorCleanup { status, .. } => *status,
+            Self::OperatorCleanup(failure) => failure.status,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
@@ -227,13 +239,9 @@ impl IntoResponse for ApiError {
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
-            Self::OperatorCleanup { message, cause, .. } => {
-                if status.is_server_error() {
-                    tracing::error!(trace_id = %trace_id, cause = %cause, "operator cleanup failed");
-                } else {
-                    tracing::warn!(trace_id = %trace_id, status = status.as_u16(), cause = %cause, "operator cleanup refused");
-                }
-                message.clone()
+            Self::OperatorCleanup(failure) => {
+                log_cleanup(status, &trace_id, &failure.cause);
+                failure.message.clone()
             }
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");

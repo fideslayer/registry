@@ -8,6 +8,9 @@ use crate::modules::api::service::{ApiError, AppState};
 /// Ids per Auth Service call; its route takes at most 500.
 const CHUNK: usize = 200;
 
+/// How long one Auth Service call may take before the run stops with a 502.
+const ASK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 #[derive(Serialize)]
 /// Body of the Auth Service existence call.
 struct ExistenceRequest<'ids> {
@@ -78,6 +81,7 @@ async fn ask(state: &AppState, chunk: &[String]) -> Result<ExistenceResponse, re
         ))
         .header("X-Auth-Service-Key", &state.settings.user_management.auth_service_api_key)
         .headers(trace_headers)
+        .timeout(ASK_TIMEOUT)
         .json(&ExistenceRequest { workspace_ids: chunk })
         .send()
         .await?

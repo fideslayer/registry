@@ -55,19 +55,33 @@ pub(crate) async fn clean_orphaned_workspaces(
     let request = if body.is_empty() {
         CleanupRequest { dry_run: true, workspace_ids: Vec::new() }
     } else {
-        serde_json::from_slice::<CleanupRequest>(&body)?
+        serde_json::from_slice::<CleanupRequest>(&body).map_err(|error| {
+            ApiError::cleanup(
+                StatusCode::BAD_REQUEST,
+                "bad request: the body must be {\"dry_run\": true} or {\"dry_run\": false, \"workspace_ids\": [...]}. \
+                 Nothing was deleted.",
+                format!("body refused: {error}"),
+            )
+        })?
     };
     let dry_run = request.dry_run;
     let named: BTreeSet<String> = request.workspace_ids.into_iter().collect();
     if !dry_run && named.is_empty() {
-        return Err(ApiError::BadRequest(
-            "a real run must name the Workspaces to delete. Do a dry run first, then send \
-             {\"dry_run\": false, \"workspace_ids\": [the ids from the dry run]}."
-                .to_string(),
+        return Err(ApiError::cleanup(
+            StatusCode::BAD_REQUEST,
+            "bad request: a real run must name the Workspaces to delete. Do a dry run first, then send \
+             {\"dry_run\": false, \"workspace_ids\": [the ids from the dry run]}. Nothing was deleted.",
+            "real run without workspace_ids",
         ));
     }
-    let ids: Vec<String> = state
-        .with_db(stored_workspace_ids)?
+    let stored = state.with_db(stored_workspace_ids).map_err(|error| {
+        ApiError::cleanup(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "could not read the Registry tables. Nothing was deleted. Try again.",
+            format!("reading Workspace ids failed: {error}"),
+        )
+    })?;
+    let ids: Vec<String> = stored
         .into_iter()
         .filter(|id| id != PROTECTED_WORKSPACE_ID)
         .collect();
@@ -77,7 +91,7 @@ pub(crate) async fn clean_orphaned_workspaces(
         let list = join(not_orphans.iter().map(|id| id.as_str()));
         return Err(ApiError::cleanup(
             StatusCode::CONFLICT,
-            format!("these Workspaces are not orphaned now: [{list}]. Nothing was deleted. Do a new dry run."),
+            format!("these Workspaces are not orphaned now: [{list}]. Nothing was deleted. An id may have been deleted by an earlier run. Do a new dry run."),
             format!("named ids that are not orphans: {list}"),
         ));
     }
@@ -104,7 +118,7 @@ pub(crate) async fn clean_orphaned_workspaces(
 }
 
 /// Joins ids for a message.
-fn join<'a>(ids: impl Iterator<Item = &'a str>) -> String {
+fn join<'id>(ids: impl Iterator<Item = &'id str>) -> String {
     ids.collect::<Vec<_>>().join(", ")
 }
 
