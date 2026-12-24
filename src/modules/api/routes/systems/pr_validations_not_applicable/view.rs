@@ -36,7 +36,7 @@ mod carried;
         (status = 503, description = "GitHub could not be read to confirm the pull request head")
     )
 )]
-#[tracing::instrument(err(level = "info"), skip(state, headers))]
+#[tracing::instrument(skip(state, headers))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
