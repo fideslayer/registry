@@ -95,8 +95,11 @@ pub enum ApiError {
     #[error("github unavailable ({cause:?}) for {repository}: {detail}")]
     /// GitHub could not be asked about a commit, so the answer is unknown and not "no run".
     GitHubUnavailable {
+        /// Why GitHub could not answer.
         cause: GithubCause,
+        /// Full name of the repository that failed.
         repository: String,
+        /// What was asked about; goes to the log only.
         detail: String,
     },
     #[error("database read failed")]
@@ -190,7 +193,7 @@ impl IntoResponse for ApiError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable { .. } => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable { cause: _, repository: _, detail: _ } => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -209,7 +212,7 @@ impl IntoResponse for ApiError {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
                     Self::GithubRead => GITHUB_READ_MESSAGE.to_string(),
                     Self::GitHubUnavailable {
-                        cause, repository, ..
+                        cause, repository, detail: _
                     } => github_unavailable_message(*cause, repository),
                     _ => SERVER_ERROR_MESSAGE.to_string(),
                 }

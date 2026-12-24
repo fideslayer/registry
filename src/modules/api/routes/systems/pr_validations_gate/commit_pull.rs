@@ -79,9 +79,10 @@ async fn traced_pulls(
             span.record("error.type", "configuration");
             span.record("otel.status_code", "ERROR");
             span.record("otel.status_description", "configuration");
-            return Err(ApiError::Configuration(format!(
-                "repository {repository}, commit {sha}: {detail}"
-            )));
+            tracing::error!(repository, sha, error = %detail, "pull request lookup by commit failed");
+            return Err(ApiError::Configuration(
+                "pull request lookup by commit failed".to_string(),
+            ));
         }
     };
     single_open_pull_with_head(&pulls, sha).map_err(|Unreadable(error)| {
@@ -104,7 +105,7 @@ fn unavailable(span: &tracing::Span, repository: &str, sha: &str, failure: &Head
     ApiError::github_unavailable(
         failure.class,
         repository,
-        format!("commit {sha}: {}", failure.message),
+        format!("commit {sha}"),
     )
 }
 
