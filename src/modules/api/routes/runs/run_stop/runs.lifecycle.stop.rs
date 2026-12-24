@@ -1,8 +1,7 @@
 use axum::http::HeaderMap;
 
-use super::{ApiError, AppState, Run};
+use super::{ApiError, AppState, Run, Value};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
-use crate::modules::api::service::run_create_service::{manager_failure_text, manager_json};
 use crate::modules::api::service::runs_lifecycle_authorized_access::load_authorized_run;
 
 /// Authorizes, asks the manager to stop, and persists the stopped run.
@@ -12,15 +11,17 @@ pub(crate) async fn stop_run(
     run_id: String,
 ) -> Result<Run, ApiError> {
     let mut stored = load_authorized_run(state, headers, &run_id, SystemAction::TriggerRun).await?;
-    let result = manager_json(
-        state
-            .client
-            .post(format!("{}/stop", state.settings.manager_base_url))
-            .json(&serde_json::json!({})),
-        "stop",
-    )
-    .await
-    .map_err(|failure| manager_failure_text(&failure));
+    let result = match state
+        .client
+        .post(format!("{}/stop", state.settings.manager_base_url))
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+    {
+        Ok(response) if response.status().is_success() => Ok(response.json::<Value>().await?),
+        Ok(response) => Err(format!("HTTP {}", response.status())),
+        Err(error) => Err(error.to_string()),
+    };
     super::runs_lifecycle_stop_outcome::apply_manager_stop_result(&mut stored, result);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
     crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);

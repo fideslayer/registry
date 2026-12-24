@@ -40,7 +40,6 @@ pub(super) async fn verify(
         .send()
         .await
         .map_err(|error| {
-            let error = ApiError::from(error);
             tracing::warn!(%error, "Auth Service token verification request failed");
             unavailable()
         })?;

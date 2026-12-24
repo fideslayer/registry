@@ -1,7 +1,6 @@
-use super::{load_runs, merge_from_manager, save_run, ApiError, AppState, Arc, RunStatus};
-use crate::modules::api::service::run_create_service::manager_json;
+use super::{load_runs, merge_from_manager, save_run, ApiError, AppState, Arc, RunStatus, Value};
 
-/// Refreshes the active run from the manager status endpoint. A failed manager call leaves the run as it is.
+/// Refreshes the active run from the manager status endpoint.
 pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), ApiError> {
     let running = state.with_db(|db| {
         Ok(load_runs(db)?.into_iter().find(|item| {
@@ -15,17 +14,15 @@ pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), Api
         return Ok(());
     };
 
-    // manager_json logs the failure, so a failed status call only skips this refresh.
-    let Ok(status) = manager_json(
-        state
-            .client
-            .get(format!("{}/status", state.settings.manager_base_url)),
-        "status",
-    )
-    .await
-    else {
+    let response = state
+        .client
+        .get(format!("{}/status", state.settings.manager_base_url))
+        .send()
+        .await?;
+    if !response.status().is_success() {
         return Ok(());
-    };
+    }
+    let status: Value = response.json().await?;
     merge_from_manager(&mut stored, &status);
 
     state.with_db(|db| save_run(db, &stored))?;

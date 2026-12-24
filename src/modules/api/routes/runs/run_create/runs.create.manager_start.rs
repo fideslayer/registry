@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use axum::http::HeaderMap;
 use serde_json::Value;
 
@@ -35,114 +33,26 @@ pub(crate) async fn start_manager_run(
         &reports,
         &state.settings.api_base_url,
     )?;
-    match manager_json(
-        state
-            .client
-            .post(format!("{}/start", state.settings.manager_base_url))
-            // Starting a run can include an image pull. The run manager sets no limit of its own and no
-            // cold start was measured, so 120 s is a chosen margin over the shared client's 30 s, not a measurement.
-            .timeout(Duration::from_secs(120))
-            .json(&manager_start),
-        "start",
-    )
-    .await
+    let mut trace_headers = HeaderMap::new();
+    crate::telemetry::inject_current_context(&mut trace_headers);
+    match state
+        .client
+        .post(format!("{}/start", state.settings.manager_base_url))
+        .headers(trace_headers)
+        .json(&manager_start)
+        .send()
+        .await
     {
-        Ok(body) => {
+        Ok(response) if response.status().is_success() => {
+            let body: Value = response.json().await?;
             stored.manager_current = body.get("current").cloned();
             let status = status_from_current(stored.manager_current.as_ref());
             merge_from_manager(stored, &status);
         }
-        Err(failure) => manager_start_failed(stored, &manager_failure_text(&failure)),
+        Ok(response) => manager_start_failed(stored, &format!("HTTP {}", response.status())),
+        Err(error) => manager_start_failed(stored, &error.to_string()),
     }
     Ok(())
-}
-
-/// A run manager request that produced no usable answer, with the trace code its log line carries.
-#[derive(Debug, Clone)]
-pub(crate) struct ManagerFailure {
-    /// What went wrong with the request.
-    pub(crate) kind: ManagerFailureKind,
-    /// Trace code shared by the error log line and the text stored on the Run.
-    pub(crate) trace_id: String,
-}
-
-/// Why a run manager request produced no usable answer.
-#[derive(Debug, Clone, Copy)]
-pub(crate) enum ManagerFailureKind {
-    /// The run manager did not answer before the timeout.
-    TimedOut,
-    /// The run manager could not be contacted.
-    Unreachable,
-    /// The run manager answered with an error status, or with an unusable body when `status` is `None`.
-    Refused {
-        /// The HTTP status code of an error answer.
-        status: Option<u16>,
-    },
-}
-
-/// Maps a run manager failure to the text stored on the Run. It names no URL and no raw error text.
-pub(crate) fn manager_failure_text(failure: &ManagerFailure) -> String {
-    let trace = &failure.trace_id;
-    match failure.kind {
-        ManagerFailureKind::TimedOut => format!(
-            "the run manager did not answer in time, so the result is not confirmed (trace code {trace})"
-        ),
-        ManagerFailureKind::Unreachable => {
-            format!("the run manager could not be reached (trace code {trace})")
-        }
-        ManagerFailureKind::Refused { status: Some(status) } => format!(
-            "the run manager refused the request (HTTP {status}) (trace code {trace})"
-        ),
-        ManagerFailureKind::Refused { status: None } => format!(
-            "the run manager refused the request or gave no usable answer (trace code {trace})"
-        ),
-    }
-}
-
-/// Logs a run manager failure under one new trace code and returns it for the Run report.
-fn manager_failure(
-    action: &str,
-    kind: ManagerFailureKind,
-    cause: impl std::fmt::Display,
-) -> ManagerFailure {
-    let trace_id = ApiError::request_trace_code();
-    tracing::error!(action, trace_id = %trace_id, kind = ?kind, cause = %cause, "run manager request failed");
-    ManagerFailure { kind, trace_id }
-}
-
-/// Sends a run manager request with trace headers and reads its JSON answer.
-pub(crate) async fn manager_json(
-    request: reqwest::RequestBuilder,
-    action: &str,
-) -> Result<Value, ManagerFailure> {
-    let mut trace_headers = HeaderMap::new();
-    crate::telemetry::inject_current_context(&mut trace_headers);
-    let response = match request.headers(trace_headers).send().await {
-        Ok(response) => response,
-        Err(error) => {
-            let kind = if error.is_timeout() {
-                ManagerFailureKind::TimedOut
-            } else {
-                ManagerFailureKind::Unreachable
-            };
-            return Err(manager_failure(action, kind, &error));
-        }
-    };
-    let status = response.status();
-    if !status.is_success() {
-        let kind = ManagerFailureKind::Refused {
-            status: Some(status.as_u16()),
-        };
-        return Err(manager_failure(action, kind, status));
-    }
-    response.json::<Value>().await.map_err(|error| {
-        let kind = if error.is_timeout() {
-            ManagerFailureKind::TimedOut
-        } else {
-            ManagerFailureKind::Refused { status: None }
-        };
-        manager_failure(action, kind, &error)
-    })
 }
 
 /// Marks a run failed because manager startup did not produce a trustworthy run.

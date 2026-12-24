@@ -121,7 +121,7 @@ pub enum ApiError {
     #[error(transparent)]
     /// Serde state for this API enum.
     Serde(#[from] serde_json::Error),
-    #[error("{prefix}{0}", prefix = if .0.is_timeout() { "timed out: " } else { "" })]
+    #[error(transparent)]
     /// Http state for this API enum.
     Http(#[from] reqwest::Error),
 }
@@ -187,11 +187,6 @@ fn trace_code() -> String {
 }
 
 impl ApiError {
-    /// A new trace code for an error log line outside a response, from the request's trace or a random one.
-    pub(crate) fn request_trace_code() -> String {
-        trace_code()
-    }
-
     /// Marks a failed database read, so the client hears that the data could not be read.
     pub(crate) const fn read(error: postgres::Error) -> Self {
         Self::DbRead(error)
