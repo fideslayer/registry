@@ -20,7 +20,14 @@ pub(crate) async fn stop_run(
     {
         Ok(response) if response.status().is_success() => Ok(response.json::<Value>().await?),
         Ok(response) => Err(format!("HTTP {}", response.status())),
-        Err(error) => Err(error.to_string()),
+        Err(error) => {
+            tracing::error!(error = %error, "run manager stop request failed");
+            Err(if error.is_timeout() {
+                "the run manager did not answer in time".to_string()
+            } else {
+                "the run manager could not be reached".to_string()
+            })
+        }
     };
     super::runs_lifecycle_stop_outcome::apply_manager_stop_result(&mut stored, result);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;

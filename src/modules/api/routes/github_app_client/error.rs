@@ -14,7 +14,11 @@ impl From<reqwest::Error> for GithubError {
     fn from(error: reqwest::Error) -> Self {
         Self {
             status: error.status().map(|status| status.as_u16()),
-            message: error.to_string(),
+            message: if error.is_timeout() {
+                format!("timed out waiting for GitHub: {error}")
+            } else {
+                error.to_string()
+            },
         }
     }
 }

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::http::HeaderMap;
 use serde_json::Value;
 
@@ -38,6 +40,8 @@ pub(crate) async fn start_manager_run(
     match state
         .client
         .post(format!("{}/start", state.settings.manager_base_url))
+        // Starting a run can be slow, so this call gets a longer limit than the shared client's 30 s.
+        .timeout(Duration::from_secs(120))
         .headers(trace_headers)
         .json(&manager_start)
         .send()
@@ -50,7 +54,15 @@ pub(crate) async fn start_manager_run(
             merge_from_manager(stored, &status);
         }
         Ok(response) => manager_start_failed(stored, &format!("HTTP {}", response.status())),
-        Err(error) => manager_start_failed(stored, &error.to_string()),
+        Err(error) => {
+            tracing::error!(error = %error, "run manager start request failed");
+            let reason = if error.is_timeout() {
+                "the run manager did not answer in time"
+            } else {
+                "the run manager could not be reached"
+            };
+            manager_start_failed(stored, reason);
+        }
     }
     Ok(())
 }
