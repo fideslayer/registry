@@ -78,3 +78,18 @@ async fn an_orphan_that_is_not_named_stays_and_is_reported() {
     assert_eq!(answer["untouched"], json!(["ws-gone-b"]));
     assert_eq!((stack.rows("ws-gone-a"), stack.rows("ws-gone-b")), (0, 1));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_workspace_that_comes_back_before_its_delete_stays() {
+    let stack = harness().await;
+    stack.add("ws-flip-a");
+    let body = r#"{"dry_run": false, "workspace_ids": ["ws-flip-a"]}"#;
+    let (status, answer) = stack.call(Some(KEY), Some(body)).await;
+    let text = message(&answer);
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert!(
+        text.contains("exists in Auth Service again") && text.contains("ws-flip-a"),
+        "{text}"
+    );
+    assert_eq!(stack.rows("ws-flip-a"), 1);
+}

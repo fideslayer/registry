@@ -8,6 +8,9 @@ use crate::modules::api::service::{ApiError, AppState};
 /// Ids per Auth Service call; its route takes at most 500.
 const CHUNK: usize = 200;
 
+/// How long all the calls of one run may take before the run stops. One call is limited by `ASK_TIMEOUT`.
+const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(120);
+
 /// How long one Auth Service call may take before the run stops with a 502.
 const ASK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
@@ -43,7 +46,16 @@ pub(super) async fn missing_in_auth_service(
     ids: &[String],
 ) -> Result<Vec<String>, ApiError> {
     let mut existing = HashSet::new();
+    let started = std::time::Instant::now();
     for chunk in ids.chunks(CHUNK) {
+        if started.elapsed() > RUN_DEADLINE {
+            return Err(ApiError::cleanup(
+                StatusCode::BAD_GATEWAY,
+                "bad gateway: Auth Service answered too slowly for this run. Nothing was deleted. \
+                 Check Auth Service, then run the cleanup again.",
+                "the existence checks passed the run deadline",
+            ));
+        }
         let answer = match ask(state, chunk).await {
             Ok(answer) => answer,
             Err(error) => {

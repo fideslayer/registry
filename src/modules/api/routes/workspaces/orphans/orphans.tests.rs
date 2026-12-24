@@ -62,6 +62,11 @@ async fn a_real_run_deletes_only_the_workspaces_auth_service_lost() {
     );
     assert_eq!((stack.rows("ws-gone-a"), stack.rows("ws-gone-b")), (0, 0));
     assert_eq!(
+        stack.auth_calls.load(Ordering::SeqCst),
+        3,
+        "one check, then one more before each delete"
+    );
+    assert_eq!(
         (stack.rows("ws-live"), stack.rows("legacy-unassigned")),
         (1, 1)
     );

@@ -10,7 +10,7 @@ use std::sync::{
 /// The service key that the cleanup route accepts in these tests.
 pub(super) const KEY: &str = "operator-key";
 
-/// A Registry on loopback with a fake Auth Service: ids that start with `ws-gone` do not exist and ids that start with `ws-silent` get no answer.
+/// A Registry on loopback with a fake Auth Service: ids that start with `ws-gone` do not exist and ids that start with `ws-silent` get no answer, and ids that start with `ws-flip` do not exist on the first call only.
 pub(super) struct Harness {
     pub(super) state: Arc<AppState>,
     pub(super) base: String,
@@ -26,16 +26,36 @@ pub(super) async fn harness() -> Harness {
         Arc::new(AtomicUsize::new(0)),
     );
     let (down_in, calls_in) = (Arc::clone(&down), Arc::clone(&calls));
-    let auth = Router::new().route("/v1/service/workspaces/existence", post(move |headers: HeaderMap, Json(body): Json<Value>| async move {
-        calls_in.fetch_add(1, Ordering::SeqCst);
-        let key = headers.get("x-auth-service-key").and_then(|value| value.to_str().ok());
-        if key != Some("registry-secret") { return Err(StatusCode::UNAUTHORIZED); }
-        if down_in.load(Ordering::SeqCst) { return Err(StatusCode::INTERNAL_SERVER_ERROR); }
-        let ids = body["workspace_ids"].as_array().expect("ids");
-        assert!(ids.len() <= 200, "chunks of at most 200");
-        Ok(Json(json!({"workspaces": ids.iter().filter(|id| !id.as_str().unwrap_or_default().starts_with("ws-silent")).map(|id| json!({"workspace_id": id,
-            "exists": !id.as_str().unwrap_or_default().starts_with("ws-gone")})).collect::<Vec<_>>()})))
-    }));
+    let auth = Router::new().route(
+        "/v1/service/workspaces/existence",
+        post(
+            move |headers: HeaderMap, Json(body): Json<Value>| async move {
+                let earlier_calls = calls_in.fetch_add(1, Ordering::SeqCst);
+                let key = headers
+                    .get("x-auth-service-key")
+                    .and_then(|value| value.to_str().ok());
+                if key != Some("registry-secret") {
+                    return Err(StatusCode::UNAUTHORIZED);
+                }
+                if down_in.load(Ordering::SeqCst) {
+                    return Err(StatusCode::INTERNAL_SERVER_ERROR);
+                }
+                let ids = body["workspace_ids"].as_array().expect("ids");
+                assert!(ids.len() <= 200, "chunks of at most 200");
+                let answers: Vec<Value> = ids
+                    .iter()
+                    .filter(|id| !id.as_str().unwrap_or_default().starts_with("ws-silent"))
+                    .map(|id| {
+                        let name = id.as_str().unwrap_or_default();
+                        let gone = name.starts_with("ws-gone")
+                            || (name.starts_with("ws-flip") && earlier_calls == 0);
+                        json!({"workspace_id": id, "exists": !gone})
+                    })
+                    .collect();
+                Ok(Json(json!({ "workspaces": answers })))
+            },
+        ),
+    );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let auth_url = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, auth).await.unwrap() });

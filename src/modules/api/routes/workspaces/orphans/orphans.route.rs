@@ -1,6 +1,6 @@
 use std::{collections::BTreeSet, sync::Arc};
 
-use axum::{body::Bytes, extract::{rejection::BytesRejection, State}, http::{header, HeaderMap, HeaderName, StatusCode}, Json};
+use axum::{body::Bytes, extract::{rejection::BytesRejection, State}, http::{header, HeaderMap, StatusCode}, response::{IntoResponse, Response}, Json};
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
 
@@ -102,6 +102,18 @@ pub(crate) async fn clean_orphaned_workspaces(
     }
     let mut deleted: Vec<(String, u64)> = Vec::new();
     for id in orphaned.iter().filter(|id| !dry_run && named.contains(*id)) {
+        // Ask again just before the delete: a Workspace that came back since the check must stay.
+        if missing_in_auth_service(&state, std::slice::from_ref(id)).await?.is_empty() {
+            let done = join(deleted.iter().map(|(name, _)| name.as_str()));
+            return Err(ApiError::cleanup(
+                StatusCode::CONFLICT,
+                format!(
+                    "conflict: Workspace {id} exists in Auth Service again, so it was not deleted. \
+                     Already deleted: [{done}]. Do a new dry run."
+                ),
+                format!("Workspace {id} came back before its delete"),
+            ));
+        }
         match state.with_db(|db| delete_workspace_rows(db, id)) {
             Ok(rows) => {
                 tracing::info!(workspace_id = %id, rows, "deleted Registry data of a Workspace that Auth Service no longer has");
@@ -122,14 +134,21 @@ pub(crate) async fn clean_orphaned_workspaces(
     Ok(Json(CleanupReport { dry_run, checked: ids.len(), orphaned, deleted, untouched }))
 }
 
-/// Answers a method other than POST on this route, so that the refusal has a message and a log line.
-pub(crate) async fn refuse_orphans_method() -> ([(HeaderName, &'static str); 1], ApiError) {
+/// Answers a method other than POST on this route with a message and a log line. The key is checked
+/// first, so that a caller without it learns nothing and cannot fill the log with 405 lines.
+pub(crate) async fn refuse_orphans_method(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+) -> Response {
+    if let Err(unauthorized) = require_service_key(&state, &headers) {
+        return unauthorized.into_response();
+    }
     let refusal = ApiError::cleanup(
         StatusCode::METHOD_NOT_ALLOWED,
         "method not allowed: this route takes POST only. Nothing was deleted.",
         "method refused",
     );
-    ([(header::ALLOW, "POST")], refusal)
+    ([(header::ALLOW, "POST")], refusal).into_response()
 }
 
 /// Reads the body of a call: no body is a dry run. Every refusal says that nothing was deleted.

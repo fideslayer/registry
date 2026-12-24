@@ -35,6 +35,8 @@ async fn a_body_over_64_kb_is_a_413_with_a_message_and_a_trace_id() {
 async fn another_method_is_a_405_with_a_message_and_a_trace_id() {
     let stack = harness().await;
     let url = format!("{}/admin/orphaned-workspaces", stack.base);
+    let keyless = reqwest::Client::new().get(&url).send().await.unwrap();
+    assert_eq!(keyless.status(), StatusCode::UNAUTHORIZED, "no key, no 405");
     let response = reqwest::Client::new()
         .get(url)
         .header("x-mcp-api-key", KEY)
