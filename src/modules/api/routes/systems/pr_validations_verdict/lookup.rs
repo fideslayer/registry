@@ -162,12 +162,16 @@ pub(crate) fn commit_verdict(
     pr_head: Option<&str>,
 ) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
-    let system = match direct_verdict(state, &system_id, repository, repository_id, sha)? {
+    let system = match direct_verdict(state, &system_id, repository, repository_id, sha)
+        .map_err(stored_data)?
+    {
         ControlFlow::Break(found) => return Ok(found),
         ControlFlow::Continue(system) => system,
     };
     // Same order as the GitHub Actions caller: a decision on this commit comes before any carry-over.
-    if let Some(reason) = not_applicable_for(state, &system, repository_id, pr_number, sha)? {
+    if let Some(reason) = not_applicable_for(state, &system, repository_id, pr_number, sha)
+        .map_err(stored_data)?
+    {
         return Ok(Lookup::NotApplicable(reason));
     }
     let earlier = carry_over::earlier_approval(
@@ -178,10 +182,20 @@ pub(crate) fn commit_verdict(
         sha,
         pr_head,
         &system,
-    )?;
+    )
+    .map_err(stored_data)?;
     if let Some(validation) = earlier {
         return Ok(Lookup::Found(validation));
     }
-    let reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)?;
+    let reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)
+        .map_err(stored_data)?;
     Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
+}
+
+/// A decode failure here comes from a stored row, never from the request.
+fn stored_data(error: ApiError) -> ApiError {
+    match error {
+        ApiError::Serde(cause) => ApiError::StoredData(cause),
+        other => other,
+    }
 }
