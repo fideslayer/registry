@@ -69,7 +69,7 @@ impl HeadFailure {
         };
         Self {
             class,
-            message: error.to_string(),
+            message: error.into(),
         }
     }
 
@@ -82,7 +82,7 @@ impl HeadFailure {
         };
         Self {
             class,
-            message: error.to_string(),
+            message: error.into(),
         }
     }
 }
