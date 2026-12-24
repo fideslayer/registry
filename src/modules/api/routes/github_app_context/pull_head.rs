@@ -9,9 +9,9 @@ use super::github_app_http::{app_jwt, send_json};
 use super::github_app_token::installation_token;
 
 /// Returns the head commit of a pull request, read through the GitHub App. `Ok(None)` when the App
-/// is off, or GitHub does not find the App installation or the pull request. `Err` when GitHub could
-/// not be asked, so the caller must not read that as "no run". `Err` also when this side sets the
-/// lookup up wrong, before GitHub is asked.
+/// is off, when the App lacks the permission, or when GitHub does not find the App installation or
+/// the pull request. `Err` when GitHub could not be asked, so the caller must not read that as
+/// "no run". `Err` also when this side sets the lookup up wrong, before GitHub is asked.
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -28,19 +28,34 @@ pub(crate) async fn pull_request_head(
                 .map_err(|error| error.to_string())
                 .and_then(|_| app_jwt(app));
             if let Err(error) = prepared {
-                tracing::error!(
-                    repository,
-                    pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX),
-                    error = %error,
-                    "pull request head lookup failed before GitHub was asked"
-                );
+                let pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX);
+                tracing::info_span!(
+                    "pull_request_head",
+                    repository = %repository,
+                    pr_number,
+                    error.type = "configuration",
+                    otel.status_code = "ERROR",
+                    otel.status_description = "configuration"
+                )
+                .in_scope(|| {
+                    tracing::error!(
+                        repository,
+                        pr_number,
+                        error = %error,
+                        "pull request head lookup failed before GitHub was asked"
+                    )
+                });
                 return Err(ApiError::Configuration(
                     "pull request head lookup failed".to_string(),
                 ));
             }
             match traced_head(client, app, repository, repository_id, pr_number).await {
                 Ok(head) => Ok(Some(head)),
-                Err(failure) if failure.class == "not_found" => Ok(None),
+                Err(failure)
+                    if matches!(failure.class, "not_found" | "permission_missing") =>
+                {
+                    Ok(None)
+                }
                 Err(failure) => Err(ApiError::github_unavailable(
                     failure.class,
                     repository,

@@ -1,8 +1,9 @@
 use super::super::pr_validations_seed::seed_flow;
 use super::super::pr_validations_test_support::{fixture, link, SYSTEM_ID};
-use super::github_mock::github_app;
+use super::github_mock::{github_app, github_app_failing};
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
+    github_app_pull_head::pull_request_head,
     systems_repository::set_dismiss_stale_approvals,
     systems_service::pr_validations::service::{lookup, Lookup},
     AppState,
@@ -72,6 +73,34 @@ async fn github_api_error_is_not_no_run() {
         error.into_response().status(),
         StatusCode::SERVICE_UNAVAILABLE
     );
+}
+
+/// A repository id that is not a number fails before GitHub is asked, so it is our fault.
+#[tokio::test]
+async fn bad_repository_id_is_a_server_error() {
+    let app = github_app(Some(NEW_SHA)).await;
+    let error = pull_request_head(
+        &reqwest::Client::new(),
+        Some(app),
+        "owner/name",
+        "not-a-number",
+        7,
+    )
+    .await
+    .err()
+    .expect("an error");
+    assert_eq!(
+        error.into_response().status(),
+        StatusCode::INTERNAL_SERVER_ERROR
+    );
+}
+
+/// A missing `pull_requests: read` permission still answers "no run", as before.
+#[tokio::test]
+async fn missing_permission_answers_no_run() {
+    let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
+    let head = pull_request_head(&reqwest::Client::new(), Some(app), "owner/name", "123", 7).await;
+    assert!(matches!(head, Ok(None)), "{head:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

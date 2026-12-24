@@ -70,7 +70,7 @@ pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
             repository,
             pr_number,
             error = %failure.message,
-            "GitHub App lacks the `pull_requests: read` permission"
+            "GitHub App lacks the `pull_requests: read` permission; approval carry-over is off until it is granted"
         );
     } else {
         tracing::error!(
