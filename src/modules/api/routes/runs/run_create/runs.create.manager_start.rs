@@ -106,7 +106,7 @@ fn manager_failure(
     cause: impl std::fmt::Display,
 ) -> ManagerFailure {
     let trace_id = trace_code();
-    tracing::error!(action, trace_id = %trace_id, cause = %cause, "run manager request failed");
+    tracing::error!(action, trace_id = %trace_id, kind = ?kind, cause = %cause, "run manager request failed");
     ManagerFailure { kind, trace_id }
 }
 

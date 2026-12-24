@@ -115,7 +115,7 @@ pub enum ApiError {
     #[error(transparent)]
     /// Serde state for this API enum.
     Serde(#[from] serde_json::Error),
-    #[error(transparent)]
+    #[error("{}{0}", if .0.is_timeout() { "timed out: " } else { "" })]
     /// Http state for this API enum.
     Http(#[from] reqwest::Error),
 }
