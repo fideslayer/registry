@@ -6299,7 +6299,7 @@
             "items": {
               "$ref": "#/components/schemas/AgentSummarySpan"
             },
-            "description": "The summary split into phrases that cite evidence. Absent when the agent sent plain text only."
+            "description": "The summary split into phrases that cite evidence. Null when the agent sent plain text only."
           },
           "archived_at": {
             "type": [
@@ -7388,7 +7388,7 @@
                 "type": "integer",
                 "format": "int64",
                 "description": "First line, counted from 1.",
-                "minimum": 0
+                "minimum": 1
               }
             }
           }

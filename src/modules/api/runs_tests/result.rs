@@ -50,5 +50,9 @@ mod result_summary_spans;
 mod result_usage;
 #[path = "../api_runs_result_tests/usage/result_usage_storage.rs"]
 mod result_usage_storage;
+#[path = "../api_runs_result_tests/summary_span_checks/summary_span_checks.rs"]
+mod summary_span_checks;
+#[path = "../api_runs_result_tests/summary_span_checks/summary_span_limits.rs"]
+mod summary_span_limits;
 #[path = "../api_runs_result_tests/update_keeps_result.rs"]
 mod update_keeps_result;

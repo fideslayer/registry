@@ -49,7 +49,7 @@ pub struct Run {
     pub(crate) agent_result: Option<f64>,
     /// Agent summary value for this API data type.
     pub(crate) agent_summary: Option<String>,
-    /// The summary split into phrases that cite evidence. Absent when the agent sent plain text only.
+    /// The summary split into phrases that cite evidence. Null when the agent sent plain text only.
     #[serde(default)]
     pub(crate) agent_summary_spans: Option<Vec<AgentSummarySpan>>,
     /// Report value for this API data type.
