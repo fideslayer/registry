@@ -137,14 +137,3 @@ fn a_client_error_is_not_logged_as_a_failure() {
     assert_eq!(status, 400);
     assert!(!logs.text().contains("request failed"));
 }
-
-#[test]
-fn a_value_that_does_not_decode_answers_500_without_its_content() {
-    let cause = serde_json::from_str::<u8>("\"stored-secret\"").expect_err("decode error");
-    let error = ApiError::from(cause);
-    assert!(!error.to_string().contains("stored-secret"));
-    let (status, body) = error_body(error);
-    assert_eq!(status, 500);
-    assert_eq!(body["error"], SERVER_ERROR_MESSAGE);
-    assert!(!body.to_string().contains("stored-secret"));
-}

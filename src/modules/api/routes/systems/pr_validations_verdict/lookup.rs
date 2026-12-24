@@ -14,7 +14,6 @@ use crate::modules::api::service::{
     systems_service::system_github_repository::{
         load_link_for_repository, load_links, SystemGithubRepository,
     },
-    systems_route::System,
     ApiError, AppState,
 };
 
@@ -88,26 +87,13 @@ pub(super) async fn user_lookup(
     if found.len() > 1 {
         return Err(ambiguous_commit());
     }
-    // Above the search limit, records decide first.
+    // Above the search limit, only records decide. GitHub is not asked.
     if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
-        return above_limit_lookup(state, system_id, sha, app, &links).await;
+        return above_limit_lookup(state, system_id, sha, &links);
     }
     // A repository without a record can still have an open pull request with this head. Without a
     // proven pull request no "not applicable" record matches, so GitHub is asked.
-    let verdict = asked_verdict(state, system_id, sha, app, &unknown, found).await?;
-    Ok(verdict.unwrap_or(Lookup::NoRun))
-}
-/// Asks GitHub which of `links` has an open pull request with this head, and reads each such
-/// verdict. Gives the one verdict of `found` and these, or `None` when there is none.
-async fn asked_verdict(
-    state: &AppState,
-    system_id: &str,
-    sha: &str,
-    app: Option<&GithubAppConfig>,
-    links: &[&SystemGithubRepository],
-    mut found: Vec<Lookup>,
-) -> Result<Option<Lookup>, ApiError> {
-    for link in links {
+    for link in unknown {
         let (name, id) = (&link.repository, &link.repository_id);
         let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await?;
         if pull.is_some() {
@@ -117,39 +103,7 @@ async fn asked_verdict(
     if found.len() > 1 {
         return Err(ambiguous_commit());
     }
-    Ok(found.pop())
-}
-
-/// Reads the verdict of a commit that no link has a record of, above the search limit. Only a link
-/// with the gate on that keeps approvals can give such a commit a verdict, so only those are asked.
-/// A search that finds no verdict answers the same refusal as above the limit without a search.
-/// Known limit: a repository that shares the commit (a fork or a mirror) but is not asked here
-/// is not seen, so the answer can come from an asked one.
-async fn carried_lookup(
-    state: &AppState,
-    system_id: &str,
-    sha: &str,
-    app: Option<&GithubAppConfig>,
-    system: &System,
-    links: &[SystemGithubRepository],
-) -> Result<Lookup, ApiError> {
-    let carrying: Vec<&SystemGithubRepository> = links
-        .iter()
-        .filter(|link| {
-            let values = link.effective_system(system.clone());
-            values.pr_gate_enforcement && !values.approval_scope.dismisses_stale_approvals()
-        })
-        .collect();
-    let count = carrying.len();
-    tracing::info!(system_id, sha, count, "no record decides above the search limit; only links that keep approvals count");
-    if carrying.len() > MAX_ASKED_REPOSITORIES {
-        return Err(too_many_repositories());
-    }
-    let verdict = asked_verdict(state, system_id, sha, app, &carrying, Vec::new()).await?;
-    match verdict {
-        None | Some(Lookup::NoRun) => Err(too_many_repositories()),
-        Some(verdict) => Ok(verdict),
-    }
+    Ok(found.pop().unwrap_or(Lookup::NoRun))
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a
