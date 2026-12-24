@@ -1,5 +1,7 @@
 use serde_json::{json, Value};
 
+#[path = "pr_validations_carry/not_applicable_view_tests.rs"]
+mod carry_not_applicable_view_tests;
 #[path = "pr_validations_carry/order_tests.rs"]
 mod carry_order_tests;
 #[path = "pr_validations_carry/user_parity_tests.rs"]
@@ -36,6 +38,10 @@ mod pull_request_tests;
 mod run_publish_failure_tests;
 #[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
+#[path = "pr_validations_verdict/github_failure/stays_tests.rs"]
+mod verdict_github_failure_stays_tests;
+#[path = "pr_validations_verdict/github_failure/tests.rs"]
+mod verdict_github_failure_tests;
 #[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
 #[path = "pr_validations_github/webhook_publish_failure_tests.rs"]
