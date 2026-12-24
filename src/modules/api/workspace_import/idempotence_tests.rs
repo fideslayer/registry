@@ -67,6 +67,58 @@ fn repeated_import_preserves_identity_and_updates_in_place() {
     );
 }
 
+#[test]
+fn shared_environments_upsert_by_key_under_the_importing_workspace() {
+    let state = Arc::new(
+        AppState::new(workspace_export_test_settings(
+            std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()),
+            String::new(),
+        ))
+        .expect("state"),
+    );
+    seed_workspace_export_data(&state, "00000000-0000-0000-0000-000000000001");
+    let mut document = request();
+    document.shared_environments = std::collections::BTreeMap::from([(
+        "shared-staging".to_string(),
+        WorkspaceExportEnvironment {
+            prompt: "Use the shared staging checkout.".to_string(),
+        },
+    )]);
+    apply_import_for_test(&state, "workspace-main", &document).expect("first apply");
+    document
+        .shared_environments
+        .get_mut("shared-staging")
+        .expect("shared entry")
+        .prompt = "Updated shared prompt.".to_string();
+    apply_import_for_test(&state, "workspace-main", &document).expect("second apply");
+    let rows = state
+        .with_db(|db| {
+            let rows = db.query(
+                "SELECT workspace_id, environment_key, initial_prompt FROM shared_environments",
+                &[],
+            )?;
+            Ok(rows
+                .iter()
+                .map(|row| {
+                    (
+                        row.get::<_, String>(0),
+                        row.get::<_, String>(1),
+                        row.get::<_, String>(2),
+                    )
+                })
+                .collect::<Vec<_>>())
+        })
+        .expect("shared rows");
+    assert_eq!(
+        rows,
+        vec![(
+            "workspace-main".to_string(),
+            "shared-staging".to_string(),
+            "Updated shared prompt.".to_string()
+        )]
+    );
+}
+
 #[path = "atomic_tests.rs"]
 mod atomic_tests;
 #[path = "conflict_tests.rs"]

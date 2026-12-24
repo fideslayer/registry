@@ -33,6 +33,7 @@ async fn workspace_import_authorizes_and_persists_system_flows_and_environments(
         auth_test_support::auth_headers("caller-token"),
         Json(WorkspaceImport {
             version: semver::Version::new(2, 0, 0),
+            shared_environments: std::collections::BTreeMap::default(),
             systems: vec![WorkspaceExportSystem {
                 name: "Checkout".to_string(),
                 pr_gate_approval: PrGateApproval::AgentResult,
