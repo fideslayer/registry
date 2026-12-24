@@ -133,7 +133,7 @@ fn log_error(failure: &HeadFailure, repository: &str, pr_number: i64) {
             "pull request head lookup failed on our own setup"
         ),
         FailureClass::RepositoryIdNotANumber => {
-            log_repository_id_error(failure, repository, pr_number)
+            log_repository_id_error(failure, repository, pr_number);
         }
         FailureClass::NotFound | FailureClass::GithubError => tracing::error!(
             repository,
