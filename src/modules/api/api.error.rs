@@ -232,7 +232,7 @@ impl IntoResponse for ApiError {
             Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::GithubSetup(_)
-            | Self::RepositoryLink { .. }
+            | Self::RepositoryLink { repository: _, detail: _ }
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
@@ -249,7 +249,7 @@ impl IntoResponse for ApiError {
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
                     Self::GithubSetup(_) => GITHUB_SETUP_MESSAGE.to_string(),
-                    Self::RepositoryLink { repository, .. } => repository_link_message(repository),
+                    Self::RepositoryLink { repository, detail: _ } => repository_link_message(repository),
                     Self::GitHubUnavailable(failure) => github_unavailable_message(
                         failure.cause,
                         &failure.repository,

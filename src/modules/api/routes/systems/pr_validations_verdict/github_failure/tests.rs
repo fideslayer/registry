@@ -100,7 +100,13 @@ async fn a_repository_id_that_is_not_a_number_is_not_our_app_setup() {
         .await
         .err()
         .expect("error");
-    assert!(matches!(error, ApiError::RepositoryLink { .. }));
+    assert!(matches!(
+        error,
+        ApiError::RepositoryLink {
+            repository: _,
+            detail: _
+        }
+    ));
     let response = error.into_response();
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
     let bytes = to_bytes(response.into_body(), usize::MAX)
