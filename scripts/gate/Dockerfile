@@ -7,7 +7,7 @@ ARG TARGETARCH
 ARG DENY_VERSION=0.22.3
 ARG NEXTEST_VERSION=0.9.154
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends chromium-headless-shell util-linux postgresql postgresql-client curl ca-certificates git \
+  && apt-get install -y --no-install-recommends chromium-headless-shell util-linux curl ca-certificates git \
   && rm -rf /var/lib/apt/lists/* \
   && rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt --component clippy && rustup default "$RUST_VERSION"
 RUN set -eu; \

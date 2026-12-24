@@ -18,11 +18,26 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
   docker build -q -t "$image" --build-arg "RUST_VERSION=$channel" -f "$root/scripts/gate/Dockerfile" "$root/scripts" >/dev/null
 fi
 id=registry-gate-$$
+cleanup() {
+  docker rm -f "$id-pg" >/dev/null 2>&1 || true
+  docker network rm "$id" >/dev/null 2>&1 || true
+}
+# A signal exits the script, so the EXIT trap runs on every path (sh does not promise an EXIT trap on a signal).
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 docker network create "$id" >/dev/null
-trap 'docker rm -f "$id-pg" >/dev/null 2>&1 || true; docker network rm "$id" >/dev/null 2>&1 || true' EXIT
 docker run -d --rm --name "$id-pg" --network "$id" --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine -c max_connections=1000 -c fsync=off >/dev/null
-for _ in $(seq 1 60); do docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+# Over TCP: the image's first server (initdb) listens on the socket only, so a socket check can pass before
+# the server that the tests reach over the network is up.
+ready=
+for _ in $(seq 1 60); do
+  if docker exec "$id-pg" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+[ -n "$ready" ] || { echo "PostgreSQL did not accept TCP connections within 60 seconds" >&2; exit 1; }
 docker run --rm --network "$id" -v "$root":/work -w /work \
   -v "${GATE_TARGET_VOLUME:-registry-gate-target}":/work/target -v "${GATE_CARGO_VOLUME:-registry-gate-cargo}":/usr/local/cargo/registry \
   -e TEST_DATABASE_URL="postgres://postgres@$id-pg:5432/postgres" \
