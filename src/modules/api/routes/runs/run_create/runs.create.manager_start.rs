@@ -60,8 +60,11 @@ pub(crate) async fn start_manager_run(
 /// Why a run manager request produced no usable answer.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum ManagerFailure {
+    /// The run manager did not answer before the timeout.
     TimedOut,
+    /// The run manager could not be contacted.
     Unreachable,
+    /// The run manager answered with an error or an unusable body.
     Refused,
 }
 
