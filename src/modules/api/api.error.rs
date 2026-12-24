@@ -41,6 +41,17 @@ impl GithubCause {
     }
 }
 
+/// A GitHub lookup that failed: the cause, the repository, and what was asked about.
+#[derive(Debug)]
+pub struct GithubFailure {
+    /// Why GitHub could not answer.
+    cause: GithubCause,
+    /// Full name of the repository that failed.
+    repository: String,
+    /// What was asked about; goes to the log only.
+    detail: String,
+}
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -92,16 +103,9 @@ pub enum ApiError {
     #[error("stored data could not be decoded: {0}")]
     /// A stored row does not decode. The client is not at fault and sees no decode text.
     StoredData(serde_json::Error),
-    #[error("github unavailable ({cause:?}) for {repository}: {detail}")]
+    #[error("github unavailable ({:?}) for {}: {}", .0.cause, .0.repository, .0.detail)]
     /// GitHub could not be asked about a commit, so the answer is unknown and not "no run".
-    GitHubUnavailable {
-        /// Why GitHub could not answer.
-        cause: GithubCause,
-        /// Full name of the repository that failed.
-        repository: String,
-        /// What was asked about; goes to the log only.
-        detail: String,
-    },
+    GitHubUnavailable(GithubFailure),
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -174,11 +178,11 @@ impl ApiError {
 
     /// The one place that turns a failed GitHub lookup into the client error.
     pub(crate) fn github_unavailable(class: &str, repository: &str, detail: String) -> Self {
-        Self::GitHubUnavailable {
+        Self::GitHubUnavailable(GithubFailure {
             cause: GithubCause::of(class),
             repository: repository.to_string(),
             detail,
-        }
+        })
     }
 }
 
@@ -193,7 +197,7 @@ impl IntoResponse for ApiError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable { cause: _, repository: _, detail: _ } => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -211,9 +215,9 @@ impl IntoResponse for ApiError {
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
                     Self::GithubRead => GITHUB_READ_MESSAGE.to_string(),
-                    Self::GitHubUnavailable {
-                        cause, repository, detail: _
-                    } => github_unavailable_message(*cause, repository),
+                    Self::GitHubUnavailable(failure) => {
+                        github_unavailable_message(failure.cause, &failure.repository)
+                    }
                     _ => SERVER_ERROR_MESSAGE.to_string(),
                 }
             }
