@@ -76,7 +76,7 @@ pub(crate) async fn start_missing_runs(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<PrValidationQuery>,
-    Query(named): Query<RepositoryName>,
+    named: RepositoryName,
     headers: HeaderMap,
 ) -> Result<Json<StartedRuns>, ApiError> {
     let system_id = normalized_system_id(&system_id)?;

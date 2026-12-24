@@ -24,23 +24,23 @@ use crate::modules::api::service::{
 mod carried;
 
 /// A "not applicable" read query, with the repository name that the request may add.
-pub(crate) struct AskedView<'a> {
+pub(crate) struct AskedView<'request> {
     /// Commit and pull request of the request.
-    query: &'a NotApplicableViewQuery,
+    query: &'request NotApplicableViewQuery,
     /// Linked repository name of the request, if any.
-    name: Option<&'a str>,
+    name: Option<&'request str>,
 }
 
-impl<'a> From<&'a NotApplicableViewQuery> for AskedView<'a> {
+impl<'request> From<&'request NotApplicableViewQuery> for AskedView<'request> {
     /// A read that names no repository.
-    fn from(query: &'a NotApplicableViewQuery) -> Self {
+    fn from(query: &'request NotApplicableViewQuery) -> Self {
         Self { query, name: None }
     }
 }
 
-impl<'a> From<(&'a NotApplicableViewQuery, &'a RepositoryName)> for AskedView<'a> {
+impl<'request> From<(&'request NotApplicableViewQuery, &'request RepositoryName)> for AskedView<'request> {
     /// A read with the repository name of the request.
-    fn from((query, named): (&'a NotApplicableViewQuery, &'a RepositoryName)) -> Self {
+    fn from((query, named): (&'request NotApplicableViewQuery, &'request RepositoryName)) -> Self {
         Self {
             query,
             name: named.repository.as_deref(),
@@ -69,7 +69,7 @@ pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<NotApplicableViewQuery>,
-    Query(named): Query<RepositoryName>,
+    named: RepositoryName,
     headers: HeaderMap,
 ) -> Result<Json<NotApplicableView>, ApiError> {
     let app = github_app_config();
@@ -79,10 +79,10 @@ pub(crate) async fn get_not_applicable(
 }
 
 /// Verifies the caller, then reads the reason. `app` is the GitHub App that confirms the PR head.
-pub(crate) async fn read_reason<'a>(
+pub(crate) async fn read_reason<'request>(
     state: &AppState,
     system_id: &str,
-    asked: impl Into<AskedView<'a>>,
+    asked: impl Into<AskedView<'request>>,
     headers: &HeaderMap,
     app: Option<&GithubAppConfig>,
 ) -> Result<NotApplicableView, ApiError> {
@@ -106,9 +106,9 @@ pub(crate) async fn read_reason<'a>(
         ));
     }
     let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    let reason = match commit_reason(state, &system, query, &sha) {
+    let reason = match commit_reason(state, &system, &query, &sha) {
         // No record of this commit: the gate may carry an earlier one over.
-        Err(ApiError::NotFound) => carried_reason(state, &system, query, &sha, app).await?,
+        Err(ApiError::NotFound) => carried_reason(state, &system, &query, &sha, app).await?,
         own => own?,
     };
     Ok(NotApplicableView {

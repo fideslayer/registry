@@ -23,23 +23,23 @@ pub(crate) use verdict_lookup::{
 use verdict_lookup::user_lookup;
 
 /// The query of one verdict lookup, with the repository name that a request may add to it.
-pub(crate) struct Asked<'a> {
+pub(crate) struct Asked<'request> {
     /// Commit and repository id of the request.
-    query: &'a PrValidationQuery,
+    query: &'request PrValidationQuery,
     /// Linked repository name of the request, if any.
-    name: Option<&'a str>,
+    name: Option<&'request str>,
 }
 
-impl<'a> From<&'a PrValidationQuery> for Asked<'a> {
+impl<'request> From<&'request PrValidationQuery> for Asked<'request> {
     /// A lookup that names no repository.
-    fn from(query: &'a PrValidationQuery) -> Self {
+    fn from(query: &'request PrValidationQuery) -> Self {
         Self { query, name: None }
     }
 }
 
-impl<'a> From<(&'a PrValidationQuery, &'a RepositoryName)> for Asked<'a> {
+impl<'request> From<(&'request PrValidationQuery, &'request RepositoryName)> for Asked<'request> {
     /// A lookup with the repository name of the request.
-    fn from((query, named): (&'a PrValidationQuery, &'a RepositoryName)) -> Self {
+    fn from((query, named): (&'request PrValidationQuery, &'request RepositoryName)) -> Self {
         Self {
             query,
             name: named.repository.as_deref(),
@@ -66,11 +66,11 @@ pub(crate) enum Lookup {
 
 /// Verifies the token, then finds the verdict of one System for one commit.
 /// `app` is the GitHub App that confirms the PR head for a carried-over approval.
-pub(crate) async fn lookup_commit<'a>(
+pub(crate) async fn lookup_commit<'request>(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
-    query: impl Into<Asked<'a>>,
+    query: impl Into<Asked<'request>>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     let Asked { query, name } = query.into();

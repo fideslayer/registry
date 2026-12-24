@@ -87,11 +87,38 @@ async fn a_repository_name_ignores_ascii_case() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_name_that_is_not_linked_counts_as_no_name() {
+async fn a_name_that_is_not_linked_answers_as_an_unlinked_id() {
     let state = with_earlier_run().await;
-    let answer = read_as(&state, None, Some("other/thing")).await;
-    assert!(answer.contains("too many GitHub repositories"));
-    assert!(!answer.contains("other/thing"));
+    let unlinked = read_as(&state, Some("999999"), None).await;
+    assert_eq!(read_as(&state, None, Some("other/thing")).await, unlinked);
+    assert_eq!(
+        read_as(&state, None, Some("not-a-full-name")).await,
+        unlinked
+    );
+}
+
+/// An empty name counts as no name.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_name_counts_as_no_name() {
+    let state = with_earlier_run().await;
+    assert_eq!(
+        read_as(&state, None, Some("")).await,
+        read_as(&state, None, None).await
+    );
+}
+
+/// Two links that carry one name are refused, so the caller must send the id.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_links_with_one_name_are_refused() {
+    let state = with_earlier_run().await;
+    sql(
+        &state,
+        "UPDATE system_github_repositories SET repository = 'owner/repository-1' \
+         WHERE github_repository_id = '9002'",
+    );
+    assert!(read_as(&state, None, Some("owner/repository-1"))
+        .await
+        .contains("more than one linked repository"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

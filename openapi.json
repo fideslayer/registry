@@ -7375,7 +7375,7 @@
             }
           },
           {
-            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A value that is not the name of a linked repository counts as no value.",
+            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A name that no linked repository has is answered like an unlinked\n`repository_id`. A name that several links carry is answered with 400. An empty value\ncounts as no value.",
             "in": "query",
             "name": "repository",
             "required": false,
@@ -7446,7 +7446,7 @@
             }
           },
           {
-            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A value that is not the name of a linked repository counts as no value.",
+            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A name that no linked repository has is answered like an unlinked\n`repository_id`. A name that several links carry is answered with 400. An empty value\ncounts as no value.",
             "in": "query",
             "name": "repository",
             "required": false,
@@ -7522,7 +7522,7 @@
             }
           },
           {
-            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A value that is not the name of a linked repository counts as no value.",
+            "description": "Linked repository as `owner/name`, case ignored. Read only without `repository_id`,\nfor a user caller. A name that no linked repository has is answered like an unlinked\n`repository_id`. A name that several links carry is answered with 400. An empty value\ncounts as no value.",
             "in": "query",
             "name": "repository",
             "required": false,

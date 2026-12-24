@@ -44,7 +44,7 @@ pub(crate) async fn get_pr_validation(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<PrValidationQuery>,
-    Query(named): Query<RepositoryName>,
+    named: RepositoryName,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let app = github_app_config();
