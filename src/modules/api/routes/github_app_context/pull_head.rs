@@ -1,23 +1,28 @@
 use serde_json::json;
 use tracing::field::Empty;
 
+use crate::modules::api::service::ApiError;
+
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_head_failure::{record, HeadFailure};
 use super::github_app_http::{app_jwt, send_json};
 use super::github_app_token::installation_token;
 
-/// Returns the head commit of a pull request, read through the GitHub App.
-/// `None` when the App is off or any GitHub call fails, so no approval carries over.
+/// Returns the head commit of a pull request, read through the GitHub App. `Ok(None)` when the App
+/// is off, or GitHub does not find the App installation or the pull request. `Err` when GitHub could
+/// not be asked, so the caller must not read that as "no run".
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
     repository: &str,
     repository_id: &str,
     pr_number: u64,
-) -> Option<String> {
+) -> Result<Option<String>, ApiError> {
     // The App check comes before the span, so an App that is off exports no empty span.
-    let head = traced_head(client, app?, repository, repository_id, pr_number).await;
-    head.ok()
+    match app {
+        Some(app) => traced_head(client, app, repository, repository_id, pr_number).await,
+        None => Ok(None),
+    }
 }
 
 /// Reads the head inside the `pull_request_head` span and records a failure on it.
@@ -33,9 +38,23 @@ pub(crate) async fn traced_head(
     repository: &str,
     repository_id: &str,
     pr_number: u64,
-) -> Result<String, HeadFailure> {
-    let head = fetch_head(client, app, repository, repository_id, pr_number).await;
-    head.inspect_err(|failure| record(failure, repository, pr_number))
+) -> Result<Option<String>, ApiError> {
+    match fetch_head(client, app, repository, repository_id, pr_number).await {
+        Ok(head) => Ok(Some(head)),
+        Err(failure) => {
+            record(&failure, repository, pr_number);
+            if failure.class == "not_found" {
+                return Ok(None);
+            }
+            Err(ApiError::GitHubUnavailable(
+                failure.class,
+                format!(
+                    "repository {repository}, pull request {pr_number}: {}",
+                    failure.message
+                ),
+            ))
+        }
+    }
 }
 
 /// Reads the pull request head with an installation token that can read pull requests.

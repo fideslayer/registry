@@ -23,7 +23,7 @@ pub(super) async fn confirmed_head(
         return Ok(None);
     }
     let (repository, repository_id) = (&identity.repository, &identity.repository_id);
-    Ok(pull_request_head(&state.client, app, repository, repository_id, pr_number).await)
+    pull_request_head(&state.client, app, repository, repository_id, pr_number).await
 }
 
 /// Returns the approval of the newest earlier commit of the pull request, for a System that keeps approvals.

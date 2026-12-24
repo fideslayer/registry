@@ -29,7 +29,9 @@ pub(super) async fn traced_lookup(
     let client = reqwest::Client::new();
     let result = pull_request_head(&client, app, "owner/name", "123", 7)
         .instrument(span)
-        .await;
+        .await
+        .ok()
+        .flatten();
     provider.force_flush().expect("flush spans");
     let lookup_span = exporter
         .get_finished_spans()
