@@ -71,7 +71,7 @@ pub(super) fn above_limit_lookup(
             None,
         ),
         [] => Err(too_many_repositories()),
-        [_] => Err(recorded_repository()),
+        [only] => Err(recorded_repository(&only.repository_id)),
         _ => Err(ambiguous_commit()),
     }
 }

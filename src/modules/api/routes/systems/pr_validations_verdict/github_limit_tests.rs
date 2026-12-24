@@ -76,7 +76,7 @@ async fn a_system_with_many_repositories_needs_the_repository_id_and_asks_github
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn one_recorded_repository_and_six_unrecorded_ask_github_nothing() {
+async fn one_run_decides_above_the_limit_and_asks_github_nothing() {
     let (state, _base) = fixture().await;
     link_repositories(&state, 7);
     passing_run(&state, "run-one", "9001");
