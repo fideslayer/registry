@@ -27,7 +27,7 @@ pub(super) async fn read(
 /// Reads a failed lookup: the status and the body that the client gets. It must be a GitHub failure.
 async fn refused(state: &AppState, token: StatusCode, pull: StatusCode) -> (StatusCode, String) {
     let error = read(state, token, pull).await.err().expect("error");
-    assert!(matches!(error, ApiError::GitHubUnavailable { .. }));
+    assert!(matches!(error, ApiError::GitHubUnavailable { cause: _, repository: _, detail: _ }));
     let response = error.into_response();
     let status = response.status();
     let bytes = to_bytes(response.into_body(), usize::MAX)
