@@ -97,9 +97,10 @@ async fn a_damaged_stored_run_of_an_earlier_commit_is_a_server_error_without_its
     );
     let (app, _seen) = github_app_seen(Some(SHA)).await;
     let (headers, query) = request(None);
-    let Err(error) = lookup_commit(&state, &headers, SYSTEM_ID, &query, Some(app)).await else {
-        panic!("a damaged stored run must not be answered");
-    };
+    let error = lookup_commit(&state, &headers, SYSTEM_ID, &query, Some(app))
+        .await
+        .map(|_answer| ())
+        .expect_err("a damaged stored run must not be answered");
     assert!(!error.to_string().contains("stored-secret"));
     let response = error.into_response();
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);

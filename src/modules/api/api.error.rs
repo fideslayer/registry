@@ -100,9 +100,6 @@ pub enum ApiError {
     #[error("could not check the token")]
     /// Auth Service or JWKS failed, so the token could not be checked.
     TokenCheck,
-    #[error("stored data could not be decoded: {:?} at line {} column {}", .0.classify(), .0.line(), .0.column())]
-    /// A stored row does not decode. The client is not at fault and sees no decode text.
-    StoredData(serde_json::Error),
     #[error("github unavailable ({:?}) for {}: {}", .0.cause, .0.repository, .0.detail)]
     /// GitHub could not be asked about a commit, so the answer is unknown and not "no run".
     GitHubUnavailable(GithubFailure),
@@ -243,7 +240,6 @@ impl IntoResponse for ApiError {
             | Self::DbRead(_)
             | Self::Migration(_)
             | Self::Http(_)
-            | Self::StoredData(_)
             | Self::Serde(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
