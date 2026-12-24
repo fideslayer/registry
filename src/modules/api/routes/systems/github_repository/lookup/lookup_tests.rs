@@ -191,11 +191,18 @@ async fn unusable_app_key_answers_500() {
 }
 
 #[tokio::test]
-async fn app_off_answers_503() {
+async fn app_off_answers_503_and_says_so_in_the_body() {
+    use axum::response::IntoResponse;
     let error = lookup_linked_repository(&reqwest::Client::new(), None, REPOSITORY, REPOSITORY_ID)
         .await
         .unwrap_err();
-    assert_eq!(status_of(error), StatusCode::SERVICE_UNAVAILABLE);
+    let response = error.into_response();
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("response body");
+    let body: Value = serde_json::from_slice(&bytes).expect("json body");
+    assert_eq!(body["error"], "GitHub App is off");
 }
 
 #[tokio::test(flavor = "multi_thread")]

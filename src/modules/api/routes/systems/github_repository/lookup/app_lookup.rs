@@ -83,5 +83,5 @@ fn token_error(error: &GithubError) -> ApiError {
 
 /// Builds the error for a GitHub answer the lookup cannot use.
 fn github_unavailable(message: &str) -> ApiError {
-    ApiError::GithubUnavailable(message.to_string())
+    ApiError::GithubLookupFailed(message.to_string())
 }
