@@ -70,6 +70,9 @@ pub enum ApiError {
     #[error("stored data could not be decoded: {0}")]
     /// A stored row does not decode. The client is not at fault and sees no decode text.
     StoredData(serde_json::Error),
+    #[error("github unavailable ({0}): {1}")]
+    /// GitHub could not be asked about a commit, so the answer is unknown and not "no run". The class names the cause.
+    GitHubUnavailable(&'static str, String),
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -95,6 +98,24 @@ const TOKEN_CHECK_MESSAGE: &str =
 /// The text a client gets when a GitHub call fails.
 const GITHUB_READ_MESSAGE: &str =
     "The server could not read GitHub. Try again shortly, or contact support.";
+
+/// The text a client gets when GitHub refuses the App the pull request read permission.
+const GITHUB_PERMISSION_MESSAGE: &str = "GitHub refused to give pull request read access to the FidesLayer App. An owner of the GitHub organization must accept that App permission. If it is accepted, wait some minutes and retry.";
+
+/// The text a client gets when GitHub does not find the repository for the App.
+const GITHUB_NOT_FOUND_MESSAGE: &str = "GitHub did not find this repository for the FidesLayer App. An owner of the GitHub organization must check that the App is installed on it.";
+
+/// The text a client gets when GitHub gives no usable answer about a commit.
+const GITHUB_NO_ANSWER_MESSAGE: &str = "GitHub gave no usable answer about this commit. Check githubstatus.com, then retry. If it fails again, contact support.";
+
+/// The client text for a GitHub failure, chosen by its class.
+fn github_unavailable_message(class: &str) -> &'static str {
+    match class {
+        "permission_missing" => GITHUB_PERMISSION_MESSAGE,
+        "not_found" => GITHUB_NOT_FOUND_MESSAGE,
+        _ => GITHUB_NO_ANSWER_MESSAGE,
+    }
+}
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 /// Body of every failed API response: a message for the client and a trace code for support.
@@ -133,7 +154,7 @@ impl IntoResponse for ApiError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GithubRead => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable(..) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -151,6 +172,7 @@ impl IntoResponse for ApiError {
                 match self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE,
                     Self::GithubRead => GITHUB_READ_MESSAGE,
+                    Self::GitHubUnavailable(class, _) => github_unavailable_message(class),
                     _ => SERVER_ERROR_MESSAGE,
                 }
                 .to_string()
