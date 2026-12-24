@@ -21,38 +21,40 @@ use crate::modules::api::service::{
 mod above_limit;
 use above_limit::above_limit_lookup;
 
-/// No GitHub repository has an empty id, so every reader answers as for an unlinked `repository_id`.
-const UNLINKED_REPOSITORY_ID: &str = "";
-
-/// Picks the repository that a request names: its id, else the link matching `name`.
-/// The name matches ignoring ASCII case. Reads the links only when no id is given and a name is.
-/// An empty name counts as no name. A name that no link has answers as an unlinked id.
-/// A name that several links carry is refused.
+/// Picks the repository that a request names: its id, else the one link that `hint` matches.
+/// The hint matches ignoring ASCII case. Reads the links only when no id is given and a hint is.
+/// An empty hint counts as no hint. A hint that matches no single link is ignored, so the answer
+/// is the same as without it.
 pub(crate) fn chosen_repository_id(
     state: &AppState,
     system_id: &str,
     repository_id: Option<&str>,
-    name: Option<&str>,
+    hint: Option<&str>,
 ) -> Result<Option<String>, ApiError> {
     if let Some(id) = repository_id {
         return Ok(Some(id.to_string()));
     }
-    let Some(name) = name.filter(|name| !name.is_empty()) else {
+    let Some(hint) = hint.filter(|hint| !hint.is_empty()) else {
         return Ok(None);
     };
     let links = load_links(state, system_id)?;
-    let mut matches = links.iter().filter(|link| link.repository.eq_ignore_ascii_case(name));
+    let mut matches = links
+        .iter()
+        .filter(|link| link.repository.eq_ignore_ascii_case(hint));
     match (matches.next(), matches.next()) {
         (Some(link), None) => Ok(Some(link.repository_id.clone())),
-        (Some(_), Some(_)) => Err(ambiguous_commit()),
-        (None, _) => {
-            tracing::warn!(system_id, links = links.len(), "the named repository is not linked");
-            Ok(Some(UNLINKED_REPOSITORY_ID.to_string()))
+        _ => {
+            tracing::info!(
+                system_id,
+                links = links.len(),
+                "the repository hint matches no single linked repository; ignored"
+            );
+            Ok(None)
         }
     }
 }
 
-/// Lists the linked repositories that a request can mean: the named one, or every one.
+/// Lists the linked repositories that a request can mean: the one it names by id, or every one.
 pub(crate) fn candidate_links(
     state: &AppState,
     system_id: &str,
@@ -67,14 +69,14 @@ pub(crate) fn candidate_links(
 /// Refuses a commit that more than one linked repository has, so no caller gets the wrong verdict.
 pub(crate) fn ambiguous_commit() -> ApiError {
     ApiError::BadRequest(
-        "more than one linked repository has this commit; repository_id is required (or `repository` as owner/name when one link has that name)".into(),
+        "more than one linked repository has this commit; repository_id is required".into(),
     )
 }
 
 /// Refuses a lookup above the search limit that no record of the links can decide.
 pub(crate) fn too_many_repositories() -> ApiError {
     ApiError::BadRequest(
-        "the System links to too many GitHub repositories to search for this commit; repository_id is required (or `repository` as owner/name when one link has that name)".into(),
+        "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
     )
 }
 
@@ -91,11 +93,11 @@ pub(super) async fn user_lookup(
     system_id: &str,
     sha: &str,
     repository_id: Option<&str>,
-    name: Option<&str>,
+    hint: Option<&str>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
-    let repository_id = chosen_repository_id(state, system_id, repository_id, name)?;
+    let repository_id = chosen_repository_id(state, system_id, repository_id, hint)?;
     let links = candidate_links(state, system_id, repository_id.as_deref())?;
     if links.is_empty() {
         let repository = String::new();

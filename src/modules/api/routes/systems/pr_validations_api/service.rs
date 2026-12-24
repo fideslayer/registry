@@ -8,7 +8,7 @@ use super::{
     linked_system::direct_verdict,
     not_applicable_read::{earlier_not_applicable, not_applicable_for},
     pr_ref::pr_number_from_ref,
-    storage, PrValidation, PrValidationQuery, RepositoryName,
+    storage, PrValidation, PrValidationQuery, RepositoryHint,
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
@@ -22,27 +22,27 @@ pub(crate) use verdict_lookup::{
 };
 use verdict_lookup::user_lookup;
 
-/// The query of one verdict lookup, with the repository name that a request may add to it.
+/// The query of one verdict lookup, with the repository hint that a request may add to it.
 pub(crate) struct Asked<'request> {
     /// Commit and repository id of the request.
     query: &'request PrValidationQuery,
-    /// Linked repository name of the request, if any.
-    name: Option<&'request str>,
+    /// Repository hint of the request, if any.
+    hint: Option<&'request str>,
 }
 
 impl<'request> From<&'request PrValidationQuery> for Asked<'request> {
-    /// A lookup that names no repository.
+    /// A lookup that gives no hint.
     fn from(query: &'request PrValidationQuery) -> Self {
-        Self { query, name: None }
+        Self { query, hint: None }
     }
 }
 
-impl<'request> From<(&'request PrValidationQuery, &'request RepositoryName)> for Asked<'request> {
-    /// A lookup with the repository name of the request.
-    fn from((query, named): (&'request PrValidationQuery, &'request RepositoryName)) -> Self {
+impl<'request> From<(&'request PrValidationQuery, &'request RepositoryHint)> for Asked<'request> {
+    /// A lookup with the repository hint of the request.
+    fn from((query, hint): (&'request PrValidationQuery, &'request RepositoryHint)) -> Self {
         Self {
             query,
-            name: named.repository.as_deref(),
+            hint: hint.repository_hint.as_deref(),
         }
     }
 }
@@ -73,7 +73,7 @@ pub(crate) async fn lookup_commit<'request>(
     query: impl Into<Asked<'request>>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
-    let Asked { query, name } = query.into();
+    let Asked { query, hint } = query.into();
     let system_id = normalized_system_id(system_id)?;
     let sha = query.sha.as_deref();
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
@@ -84,7 +84,7 @@ pub(crate) async fn lookup_commit<'request>(
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
         Err(ApiError::Unauthorized) => {
             let repository_id = query.repository_id.as_deref();
-            return user_lookup(state, headers, &system_id, sha, repository_id, name, app).await;
+            return user_lookup(state, headers, &system_id, sha, repository_id, hint, app).await;
         }
         Err(error) => return Err(error),
     };

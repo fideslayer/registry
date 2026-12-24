@@ -8,7 +8,7 @@ use axum::{
 };
 use serde_json::json;
 
-use super::{service, service::Lookup, PrValidation, PrValidationQuery, RepositoryName};
+use super::{service, service::Lookup, PrValidation, PrValidationQuery, RepositoryHint};
 use crate::modules::api::service::github_app_check_body::ENFORCEMENT_OFF_TITLE;
 use crate::modules::api::service::{github_app_auth::github_app_config, ApiError, AppState};
 
@@ -30,7 +30,7 @@ fn enforcement_off_body() -> serde_json::Value {
     params(
         ("system_id" = String, Path, description = "Persisted System identifier"),
         PrValidationQuery,
-        RepositoryName
+        RepositoryHint
     ),
     responses(
         (status = 200, description = "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.", body = PrValidation),
@@ -44,11 +44,11 @@ pub(crate) async fn get_pr_validation(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<PrValidationQuery>,
-    named: RepositoryName,
+    hint: RepositoryHint,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let app = github_app_config();
-    let lookup = service::lookup_commit(&state, &headers, &system_id, (&query, &named), app);
+    let lookup = service::lookup_commit(&state, &headers, &system_id, (&query, &hint), app);
     let body = match lookup.await? {
         Lookup::Found(validation) => return Ok(Json(validation).into_response()),
         Lookup::NotApplicable(reason) => {

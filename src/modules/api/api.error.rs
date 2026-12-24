@@ -64,7 +64,7 @@ pub enum ApiError {
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
-    #[error("bad request: more than one linked repository has a not-applicable record that passes this commit; repository_id is required (or `repository` as owner/name when one link has that name)")]
+    #[error("bad request: more than one linked repository has a not-applicable record that passes this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]

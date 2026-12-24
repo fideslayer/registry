@@ -1,5 +1,5 @@
 //! Verdicts above the search limit that Runs and records decide, in a System that links 21 GitHub repositories.
-//! A repository name in the request picks one of those links.
+//! A repository hint in the request picks one of those links when it matches exactly one.
 use std::sync::Arc;
 
 use axum::http::{header::AUTHORIZATION, HeaderMap};
@@ -11,7 +11,7 @@ use super::above_limit_support::{
 use crate::modules::api::service::{
     systems_service::pr_validations::{
         service::{lookup_commit, Lookup},
-        PrValidationQuery, RepositoryName,
+        PrValidationQuery, RepositoryHint,
     },
     AppState,
 };
@@ -44,20 +44,20 @@ async fn with_earlier_run() -> Arc<AppState> {
     state
 }
 
-/// Reads the verdict of the commit for a user, with a repository id, a name or neither.
+/// Reads the verdict of the commit for a user, with a repository id, a hint or neither.
 /// A fake GitHub has an open pull request with this commit as head.
-async fn read_as(state: &AppState, repository_id: Option<&str>, name: Option<&str>) -> String {
+async fn read_as(state: &AppState, repository_id: Option<&str>, hint: Option<&str>) -> String {
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer allowed".parse().unwrap());
     let query = PrValidationQuery {
         sha: Some(SHA.to_string()),
         repository_id: repository_id.map(str::to_string),
     };
-    let named = RepositoryName {
-        repository: name.map(str::to_string),
+    let repository_hint = RepositoryHint {
+        repository_hint: hint.map(str::to_string),
     };
     let app = github_app_seen(Some(SHA)).await.0;
-    match lookup_commit(state, &headers, SYSTEM_ID, (&query, &named), Some(app)).await {
+    match lookup_commit(state, &headers, SYSTEM_ID, (&query, &repository_hint), Some(app)).await {
         Ok(Lookup::Found(validation)) => validation.run_id,
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(_) => "other".to_string(),
@@ -66,7 +66,7 @@ async fn read_as(state: &AppState, repository_id: Option<&str>, name: Option<&st
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_repository_name_picks_its_run_and_no_name_is_refused() {
+async fn a_repository_hint_picks_its_run_and_no_hint_is_refused() {
     let state = with_earlier_run().await;
     assert_eq!(
         read_as(&state, None, Some("owner/repository-1")).await,
@@ -78,7 +78,7 @@ async fn a_repository_name_picks_its_run_and_no_name_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_repository_name_ignores_ascii_case() {
+async fn a_repository_hint_ignores_ascii_case() {
     let state = with_earlier_run().await;
     assert_eq!(
         read_as(&state, None, Some("OWNER/Repository-1")).await,
@@ -86,20 +86,29 @@ async fn a_repository_name_ignores_ascii_case() {
     );
 }
 
+/// A hint that no linked repository has is ignored, so the answer is the one without a hint.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_name_that_is_not_linked_answers_as_an_unlinked_id() {
+async fn an_unlinked_hint_is_ignored() {
     let state = with_earlier_run().await;
-    let unlinked = read_as(&state, Some("999999"), None).await;
-    assert_eq!(read_as(&state, None, Some("other/thing")).await, unlinked);
     assert_eq!(
-        read_as(&state, None, Some("not-a-full-name")).await,
-        unlinked
+        read_as(&state, None, Some("other/thing")).await,
+        read_as(&state, None, None).await
     );
 }
 
-/// An empty name counts as no name.
+/// A hint that is not `owner/name` matches no link, so it is ignored.
 #[tokio::test(flavor = "multi_thread")]
-async fn an_empty_name_counts_as_no_name() {
+async fn a_malformed_hint_is_ignored() {
+    let state = with_earlier_run().await;
+    assert_eq!(
+        read_as(&state, None, Some("not-a-full-name")).await,
+        read_as(&state, None, None).await
+    );
+}
+
+/// An empty hint counts as no hint.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_empty_hint_counts_as_no_hint() {
     let state = with_earlier_run().await;
     assert_eq!(
         read_as(&state, None, Some("")).await,
@@ -107,22 +116,23 @@ async fn an_empty_name_counts_as_no_name() {
     );
 }
 
-/// Two links that carry one name are refused, so the caller must send the id.
+/// Two links that carry one name match no single link, so the hint is ignored.
 #[tokio::test(flavor = "multi_thread")]
-async fn two_links_with_one_name_are_refused() {
+async fn a_hint_that_two_links_carry_is_ignored() {
     let state = with_earlier_run().await;
     sql(
         &state,
         "UPDATE system_github_repositories SET repository = 'owner/repository-1' \
          WHERE github_repository_id = '9002'",
     );
-    assert!(read_as(&state, None, Some("owner/repository-1"))
-        .await
-        .contains("more than one linked repository"));
+    assert_eq!(
+        read_as(&state, None, Some("owner/repository-1")).await,
+        read_as(&state, None, None).await
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_repository_id_wins_over_a_name() {
+async fn a_repository_id_wins_over_a_hint() {
     let state = with_earlier_run().await;
     assert_ne!(
         read_as(&state, Some("9002"), Some("owner/repository-1")).await,
