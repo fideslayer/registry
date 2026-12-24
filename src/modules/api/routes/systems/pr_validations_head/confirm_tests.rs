@@ -1,6 +1,6 @@
 use super::super::pr_validations_seed::seed_flow;
 use super::super::pr_validations_test_support::{fixture, link, SYSTEM_ID};
-use super::github_mock::{github_app, github_app_failing};
+use super::github_mock::{github_app, github_app_failing, github_app_seen};
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     systems_repository::set_dismiss_stale_approvals,
@@ -97,4 +97,25 @@ async fn missing_pull_request_does_not_carry_approval() {
 async fn missing_github_app_does_not_carry_approval() {
     let (state, _base) = setup().await;
     assert!(matches!(verdict(&state, None).await, Lookup::NoRun));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn no_record_to_carry_over_does_not_ask_github() {
+    let (state, base) = fixture().await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    set_dismiss_stale_approvals(&state, SYSTEM_ID, false).expect("setting");
+    seed_flow(&state, "flow-checkout", SYSTEM_ID);
+    let (app, seen) = github_app_seen(Some(NEW_SHA)).await;
+    assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
+    assert!(seen.lock().unwrap().is_empty(), "GitHub was asked");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn failing_github_without_record_answers_no_run() {
+    let (state, base) = fixture().await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    set_dismiss_stale_approvals(&state, SYSTEM_ID, false).expect("setting");
+    seed_flow(&state, "flow-checkout", SYSTEM_ID);
+    let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
+    assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
 }

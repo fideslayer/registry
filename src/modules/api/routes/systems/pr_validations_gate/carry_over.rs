@@ -60,10 +60,40 @@ pub(super) fn earlier_approval(
     pr_head: Option<&str>,
     system: &System,
 ) -> Result<Option<PrValidation>, ApiError> {
+    if pr_head != Some(sha) {
+        return Ok(None);
+    }
+    let Some((previous, validation)) =
+        approval_candidate(state, system_id, repository_id, pr_number, sha, system)?
+    else {
+        return Ok(None);
+    };
+    tracing::info!(
+        system_id,
+        repository_id,
+        pr_number,
+        sha,
+        earlier_sha = previous.as_str(),
+        run_id = validation.run_id.as_str(),
+        "reused earlier PR approval"
+    );
+    Ok(Some(validation))
+}
+
+/// Finds the earlier commit whose approval could carry over, with that approval, without the PR head check.
+/// Reads only the database. Returns the earlier commit and its approval.
+pub(super) fn approval_candidate(
+    state: &AppState,
+    system_id: &str,
+    repository_id: &str,
+    pr_number: Option<u64>,
+    sha: &str,
+    system: &System,
+) -> Result<Option<(String, PrValidation)>, ApiError> {
     let Some(pr_number) = pr_number else {
         return Ok(None);
     };
-    if pr_head != Some(sha) || system.approval_scope.dismisses_stale_approvals() {
+    if system.approval_scope.dismisses_stale_approvals() {
         return Ok(None);
     }
     let Some(previous) =
@@ -79,16 +109,5 @@ pub(super) fn earlier_approval(
         system.pr_gate_approval,
     )?
     .filter(|validation| validation.status == Verdict::Approved);
-    if let Some(validation) = &validation {
-        tracing::info!(
-            system_id,
-            repository_id,
-            pr_number,
-            sha,
-            earlier_sha = previous.as_str(),
-            run_id = validation.run_id.as_str(),
-            "reused earlier PR approval"
-        );
-    }
-    Ok(validation)
+    Ok(validation.map(|validation| (previous, validation)))
 }
