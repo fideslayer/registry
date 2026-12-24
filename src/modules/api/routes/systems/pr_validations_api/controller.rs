@@ -36,7 +36,8 @@ fn enforcement_off_body() -> serde_json::Value {
         (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"),
         (status = 401, description = "GitHub Actions token rejected"),
         (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."),
-        (status = 503, description = "GitHub could not be asked for the pull request of the commit, or the token could not be checked")
+        (status = 500, description = "The GitHub App setup of the service is wrong, or the stored id of the linked repository is not valid"),
+        (status = 503, description = "GitHub could not be asked for the pull request of the commit or for the pull request head, or the token could not be checked")
     )
 )]
 pub(crate) async fn get_pr_validation(
