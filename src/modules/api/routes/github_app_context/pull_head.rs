@@ -26,7 +26,7 @@ pub(crate) async fn pull_request_head(
             Err(failure) => Err(ApiError::github_unavailable(
                 failure.class,
                 repository,
-                format!("pull request {pr_number}: {}", failure.message),
+                format!("pull request {pr_number}"),
             )),
         },
         None => Ok(None),
