@@ -7,7 +7,7 @@ use super::{manager_start_payload, AppState, Flow, StoredRun};
 use crate::modules::api::service::{
     load_environment_settings, load_reports, systems_service::load_system,
     runs_status::{merge_from_manager, status_from_current},
-    ApiError,
+    ApiError, trace_code,
 };
 
 /// Calls the runtime manager start endpoint and merges its response.
@@ -52,31 +52,62 @@ pub(crate) async fn start_manager_run(
             let status = status_from_current(stored.manager_current.as_ref());
             merge_from_manager(stored, &status);
         }
-        Err(failure) => manager_start_failed(stored, manager_failure_text(failure)),
+        Err(failure) => manager_start_failed(stored, &manager_failure_text(&failure)),
     }
     Ok(())
 }
 
+/// A run manager request that produced no usable answer, with the trace code its log line carries.
+#[derive(Debug, Clone)]
+pub(crate) struct ManagerFailure {
+    /// What went wrong with the request.
+    pub(crate) kind: ManagerFailureKind,
+    /// Trace code shared by the error log line and the text stored on the Run.
+    pub(crate) trace_id: String,
+}
+
 /// Why a run manager request produced no usable answer.
 #[derive(Debug, Clone, Copy)]
-pub(crate) enum ManagerFailure {
+pub(crate) enum ManagerFailureKind {
     /// The run manager did not answer before the timeout.
     TimedOut,
     /// The run manager could not be contacted.
     Unreachable,
-    /// The run manager answered with an error or an unusable body.
-    Refused,
+    /// The run manager answered with an error status, or with an unusable body when `status` is `None`.
+    Refused {
+        /// The HTTP status code of an error answer.
+        status: Option<u16>,
+    },
 }
 
-/// Maps a run manager failure to the text stored on the Run.
-pub(crate) const fn manager_failure_text(failure: ManagerFailure) -> &'static str {
-    match failure {
-        ManagerFailure::TimedOut => {
-            "the run manager did not answer in time, so the result is not confirmed"
+/// Maps a run manager failure to the text stored on the Run. It names no URL and no raw error text.
+pub(crate) fn manager_failure_text(failure: &ManagerFailure) -> String {
+    let trace = &failure.trace_id;
+    match failure.kind {
+        ManagerFailureKind::TimedOut => format!(
+            "the run manager did not answer in time, so the result is not confirmed (trace code {trace})"
+        ),
+        ManagerFailureKind::Unreachable => {
+            format!("the run manager could not be reached (trace code {trace})")
         }
-        ManagerFailure::Unreachable => "the run manager could not be reached",
-        ManagerFailure::Refused => "the run manager refused the request or gave no usable answer",
+        ManagerFailureKind::Refused { status: Some(status) } => format!(
+            "the run manager refused the request (HTTP {status}) (trace code {trace})"
+        ),
+        ManagerFailureKind::Refused { status: None } => format!(
+            "the run manager refused the request or gave no usable answer (trace code {trace})"
+        ),
     }
+}
+
+/// Logs a run manager failure under one new trace code and returns it for the Run report.
+fn manager_failure(
+    action: &str,
+    kind: ManagerFailureKind,
+    cause: impl std::fmt::Display,
+) -> ManagerFailure {
+    let trace_id = trace_code();
+    tracing::error!(action, trace_id = %trace_id, cause = %cause, "run manager request failed");
+    ManagerFailure { kind, trace_id }
 }
 
 /// Sends a run manager request with trace headers and reads its JSON answer.
@@ -89,26 +120,28 @@ pub(crate) async fn manager_json(
     let response = match request.headers(trace_headers).send().await {
         Ok(response) => response,
         Err(error) => {
-            tracing::error!(action, error = %error, "run manager request failed");
-            return Err(if error.is_timeout() {
-                ManagerFailure::TimedOut
+            let kind = if error.is_timeout() {
+                ManagerFailureKind::TimedOut
             } else {
-                ManagerFailure::Unreachable
-            });
+                ManagerFailureKind::Unreachable
+            };
+            return Err(manager_failure(action, kind, &error));
         }
     };
     let status = response.status();
     if !status.is_success() {
-        tracing::error!(action, status = %status, "run manager request failed");
-        return Err(ManagerFailure::Refused);
+        let kind = ManagerFailureKind::Refused {
+            status: Some(status.as_u16()),
+        };
+        return Err(manager_failure(action, kind, status));
     }
     response.json::<Value>().await.map_err(|error| {
-        tracing::error!(action, error = %error, "run manager request failed");
-        if error.is_timeout() {
-            ManagerFailure::TimedOut
+        let kind = if error.is_timeout() {
+            ManagerFailureKind::TimedOut
         } else {
-            ManagerFailure::Refused
-        }
+            ManagerFailureKind::Refused { status: None }
+        };
+        manager_failure(action, kind, &error)
     })
 }
 

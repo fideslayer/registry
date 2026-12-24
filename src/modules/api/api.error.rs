@@ -96,7 +96,7 @@ pub(crate) struct ErrorResponse {
 }
 
 /// The request's trace id, or a new random code when telemetry gives the request no trace.
-fn trace_code() -> String {
+pub(crate) fn trace_code() -> String {
     let trace_id = Span::current().context().span().span_context().trace_id();
     if trace_id == TraceId::INVALID {
         uuid::Uuid::new_v4().simple().to_string()

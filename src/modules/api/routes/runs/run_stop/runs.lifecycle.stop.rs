@@ -20,7 +20,7 @@ pub(crate) async fn stop_run(
         "stop",
     )
     .await
-    .map_err(|failure| manager_failure_text(failure).to_string());
+    .map_err(|failure| manager_failure_text(&failure));
     super::runs_lifecycle_stop_outcome::apply_manager_stop_result(&mut stored, result);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
     crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
