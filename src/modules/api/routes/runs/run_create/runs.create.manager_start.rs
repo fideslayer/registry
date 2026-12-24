@@ -40,7 +40,8 @@ pub(crate) async fn start_manager_run(
     match state
         .client
         .post(format!("{}/start", state.settings.manager_base_url))
-        // Starting a run can be slow, so this call gets a longer limit than the shared client's 30 s.
+        // Starting a run can include an image pull. The run manager sets no limit of its own and no
+        // cold start was measured, so 120 s is a chosen margin over the shared client's 30 s, not a measurement.
         .timeout(Duration::from_secs(120))
         .headers(trace_headers)
         .json(&manager_start)
