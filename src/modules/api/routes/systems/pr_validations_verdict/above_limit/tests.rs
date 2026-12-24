@@ -57,7 +57,15 @@ async fn read_as(state: &AppState, repository_id: Option<&str>, hint: Option<&st
         repository_hint: hint.map(str::to_string),
     };
     let app = github_app_seen(Some(SHA)).await.0;
-    match lookup_commit(state, &headers, SYSTEM_ID, (&query, &repository_hint), Some(app)).await {
+    match lookup_commit(
+        state,
+        &headers,
+        SYSTEM_ID,
+        (&query, &repository_hint),
+        Some(app),
+    )
+    .await
+    {
         Ok(Lookup::Found(validation)) => validation.run_id,
         Ok(Lookup::NoRun) => "no_run".to_string(),
         Ok(_) => "other".to_string(),
