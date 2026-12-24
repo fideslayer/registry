@@ -9,12 +9,13 @@ use axum::{
 use serde::Serialize;
 
 use super::{head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidationQuery};
-use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_flow;
+use crate::modules::api::service::github_app_checks::publish_pr_check;
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
+    flows_route_service::access_policy::SystemAction, load_flow, normalized_system_id,
+    require_system_action, required_flow_system_id, save_ready_run,
     systems_service::pr_validations::service::{ambiguous_commit, candidate_links, commit_verdict},
     systems_service::system_github_repository::SystemGithubRepository, ApiError, AppState,
-    CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
+    CoverageStatus, CreateRunOptions, RunGithubContext,
 };
 
 /// One Run that the request started.
@@ -83,24 +84,35 @@ pub(crate) async fn start_missing_runs(
         linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NotFound)?;
     let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
     let mut started = Vec::new();
-    for row in validation.coverage {
-        let (Some(flow_id), CoverageStatus::NotChecked, None) =
-            (row.flow_id, row.status, row.run_id)
-        else {
-            continue;
+    let mut create = |flow_id: String| -> Result<(), ApiError> {
+        let flow = state.with_db(|db| load_flow(db, &flow_id)?.ok_or(ApiError::NotFound))?;
+        // The caller was authorized for this System only.
+        if normalized_system_id(required_flow_system_id(&flow)?)? != system_id {
+            return Err(ApiError::NotFound);
+        }
+        let github = RunGithubContext {
+            repository_id: link.repository_id.clone(),
+            repository: pull_request.repository.clone(),
+            pr_number: pull_request.number,
+            head_sha: sha.to_string(),
+            pr_title: pull_request.title.clone(),
         };
-        let request = CreateRunForFlowRequest {
-            environment: None,
-            github: Some(RunGithubContext {
-                repository_id: link.repository_id.clone(),
-                repository: pull_request.repository.clone(),
-                pr_number: pull_request.number,
-                head_sha: sha.to_string(),
-                pr_title: pull_request.title.clone(),
-            }),
-        };
-        let run = create_manual_run_for_flow(&state, &headers, flow_id.clone(), Some(request)).await?;
-        started.push(StartedRun { flow_id, run_id: run.id });
+        github.validate()?;
+        let options = CreateRunOptions { environment: None, github: Some(github) };
+        let run_id = save_ready_run(&state, &flow, options)?.run.id;
+        started.push(StartedRun { flow_id, run_id });
+        Ok(())
+    };
+    let created = validation.coverage.into_iter().try_for_each(|row| {
+        match (row.flow_id, row.status, row.run_id) {
+            (Some(flow_id), CoverageStatus::NotChecked, None) => create(flow_id),
+            _ => Ok(()),
+        }
+    });
+    // One update for the commit, also when a later Run failed to start.
+    if let Some(first) = started.first() {
+        publish_pr_check(&state, &first.run_id);
     }
+    created?;
     Ok(Json(StartedRuns { started }))
 }

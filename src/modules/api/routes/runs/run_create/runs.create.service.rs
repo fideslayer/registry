@@ -35,9 +35,20 @@ pub(crate) struct CreateRunOptions {
     pub(crate) github: Option<RunGithubContext>,
 }
 
-/// Creates and persists a Ready flow Run before any manager startup.
+/// Creates and persists a Ready flow Run before any manager startup, then updates the check.
 pub(crate) async fn create_stored_run_for_flow(
     state: &std::sync::Arc<AppState>,
+    flow: &Flow,
+    options: CreateRunOptions,
+) -> Result<StoredRun, ApiError> {
+    let stored = save_ready_run(state, flow, options)?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &stored.run.id);
+    Ok(stored)
+}
+
+/// Persists a Ready Run without updating the check, so a batch can update it once.
+pub(crate) fn save_ready_run(
+    state: &AppState,
     flow: &Flow,
     options: CreateRunOptions,
 ) -> Result<StoredRun, ApiError> {
@@ -47,7 +58,6 @@ pub(crate) async fn create_stored_run_for_flow(
     stored.trace_id = Some(adapter_trace_id(&stored.run.id));
     stored.traceparent = Some(adapter_traceparent(&stored.run.id));
     state.with_db(|db| save_run_atomically(db, &stored, github.as_ref().zip(pr_number)))?;
-    crate::modules::api::service::github_app_checks::publish_pr_check(state, &stored.run.id);
     Ok(stored)
 }
 

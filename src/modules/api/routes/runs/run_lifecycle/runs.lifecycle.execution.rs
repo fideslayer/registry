@@ -16,7 +16,7 @@ mod execution_tests;
 /// Local agents run outside `FidesLayer`; remote execution launches the configured
 /// Runtime Agent Manager and persists its startup state.
 pub(crate) async fn execute_run(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     run_id: String,
     request: ExecuteRunRequest,
@@ -33,5 +33,7 @@ pub(crate) async fn execute_run(
         start_manager_run(state, &flow, &mut stored).await?;
     }
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
+    // A failed remote start must not leave the check in progress.
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(stored.run)
 }

@@ -23,8 +23,13 @@ pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), Api
         return Ok(());
     }
     let status: Value = response.json().await?;
+    let before = stored.run.status;
     merge_from_manager(&mut stored, &status);
 
     state.with_db(|db| save_run(db, &stored))?;
+    // The list routes call this often, so only a new status updates the check.
+    if stored.run.status != before {
+        crate::modules::api::service::github_app_checks::publish_pr_check(state, &stored.run.id);
+    }
     Ok(())
 }
