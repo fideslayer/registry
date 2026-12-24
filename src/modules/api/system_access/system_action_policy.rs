@@ -62,10 +62,15 @@ pub(crate) async fn require_list_caller(
     headers: &HeaderMap,
 ) -> Result<(), ApiError> {
     let gateway_secret = state.settings.mcp_gateway_context_secret.as_deref();
-    if gateway_secret.is_some_and(|secret| {
-        verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix()).is_ok()
-    }) {
-        return Ok(());
+    if let Some(secret) = gateway_secret {
+        match verify_gateway_context(headers, secret, crate::modules::api::clock::now_unix()) {
+            Ok(_) => return Ok(()),
+            // Browser requests carry no gateway headers; only a presented context is logged.
+            Err(_) if headers.contains_key("x-fideslayer-context-signature") => {
+                tracing::warn!("gateway context presented but failed verification");
+            }
+            Err(_) => {}
+        }
     }
     // A scoped token is verified locally; the Workspace is irrelevant here, items are filtered later.
     if super::super::verified_workspace_token(headers, &state.client, "")
