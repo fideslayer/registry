@@ -21,7 +21,7 @@ use transaction::save_run_atomically;
 #[path = "runs.create.manager_start.rs"]
 /// Contains runtime-manager startup request and failure handling.
 mod manager_start;
-pub(crate) use manager_start::start_manager_run;
+pub(crate) use manager_start::{manager_failure_text, manager_json, start_manager_run};
 
 #[path = "runs.create.payload.rs"]
 /// Contains runtime-manager startup payload construction.
