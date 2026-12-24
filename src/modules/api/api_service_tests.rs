@@ -31,6 +31,8 @@ mod orphans_failures_auth_tests;
 mod orphans_failures_ids_tests;
 #[path = "routes/workspaces/orphans/failures/failures.partial_tests.rs"]
 mod orphans_failures_partial_tests;
+#[path = "routes/workspaces/orphans/failures/failures.request_tests.rs"]
+mod orphans_failures_request_tests;
 #[path = "routes/workspaces/orphans/orphans.support.rs"]
 mod orphans_support;
 #[path = "routes/workspaces/orphans/orphans.tests.rs"]

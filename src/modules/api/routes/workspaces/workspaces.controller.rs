@@ -42,7 +42,9 @@ mod orphans_store;
 /// Provides Workspace read route behavior.
 mod reads;
 
-pub(crate) use orphans::clean_orphaned_workspaces;
+pub(crate) use orphans::{
+    clean_orphaned_workspaces, refuse_orphans_method, BODY_LIMIT_BYTES as ORPHANS_BODY_LIMIT_BYTES,
+};
 pub(crate) use delete::{__path_delete_workspace_data, delete_workspace_data};
 pub(crate) use export::{__path_export_workspace, export_workspace};
 #[cfg(test)]

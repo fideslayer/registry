@@ -1,6 +1,6 @@
 use std::{collections::BTreeSet, sync::Arc};
 
-use axum::{body::Bytes, extract::State, http::{HeaderMap, StatusCode}, Json};
+use axum::{body::Bytes, extract::{rejection::BytesRejection, State}, http::{header, HeaderMap, HeaderName, StatusCode}, Json};
 use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
 
@@ -11,6 +11,15 @@ use crate::modules::api::service::{ApiError, AppState};
 
 /// The id that Systems get before they belong to a Workspace. It is never an orphan.
 const PROTECTED_WORKSPACE_ID: &str = "legacy-unassigned";
+
+/// The most Workspaces one real run may name, so that one call stays short.
+const MAX_NAMED_WORKSPACES: usize = 100;
+
+/// How many ids a refusal lists before it says "and N more".
+const LISTED_IDS: usize = 20;
+
+/// The largest body this route reads. A real body is a few hundred bytes plus the named ids.
+pub(crate) const BODY_LIMIT_BYTES: usize = 64 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,21 +58,10 @@ pub(crate) struct CleanupReport {
 pub(crate) async fn clean_orphaned_workspaces(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
-    body: Bytes,
+    body: Result<Bytes, BytesRejection>,
 ) -> Result<Json<CleanupReport>, ApiError> {
     require_service_key(&state, &headers)?;
-    let request = if body.is_empty() {
-        CleanupRequest { dry_run: true, workspace_ids: Vec::new() }
-    } else {
-        serde_json::from_slice::<CleanupRequest>(&body).map_err(|error| {
-            ApiError::cleanup(
-                StatusCode::BAD_REQUEST,
-                "bad request: the body must be {\"dry_run\": true} or {\"dry_run\": false, \"workspace_ids\": [...]}. \
-                 Nothing was deleted.",
-                format!("body refused: {error}"),
-            )
-        })?
-    };
+    let request = read_request(body)?;
     let dry_run = request.dry_run;
     let named: BTreeSet<String> = request.workspace_ids.into_iter().collect();
     if !dry_run && named.is_empty() {
@@ -72,6 +70,13 @@ pub(crate) async fn clean_orphaned_workspaces(
             "bad request: a real run must name the Workspaces to delete. Do a dry run first, then send \
              {\"dry_run\": false, \"workspace_ids\": [the ids from the dry run]}. Nothing was deleted.",
             "real run without workspace_ids",
+        ));
+    }
+    if named.len() > MAX_NAMED_WORKSPACES {
+        return Err(ApiError::cleanup(
+            StatusCode::BAD_REQUEST,
+            format!("bad request: name at most {MAX_NAMED_WORKSPACES} Workspaces per call. Nothing was deleted."),
+            format!("{} ids named", named.len()),
         ));
     }
     let stored = state.with_db(stored_workspace_ids).map_err(|error| {
@@ -88,7 +93,7 @@ pub(crate) async fn clean_orphaned_workspaces(
     let orphaned = missing_in_auth_service(&state, &ids).await?;
     let not_orphans: Vec<&String> = named.iter().filter(|id| !orphaned.contains(id)).collect();
     if !not_orphans.is_empty() {
-        let list = join(not_orphans.iter().map(|id| id.as_str()));
+        let list = shown(&not_orphans);
         return Err(ApiError::cleanup(
             StatusCode::CONFLICT,
             format!("these Workspaces are not orphaned now: [{list}]. Nothing was deleted. An id may have been deleted by an earlier run. Do a new dry run."),
@@ -117,6 +122,63 @@ pub(crate) async fn clean_orphaned_workspaces(
     Ok(Json(CleanupReport { dry_run, checked: ids.len(), orphaned, deleted, untouched }))
 }
 
+/// Answers a method other than POST on this route, so that the refusal has a message and a log line.
+pub(crate) async fn refuse_orphans_method() -> ([(HeaderName, &'static str); 1], ApiError) {
+    let refusal = ApiError::cleanup(
+        StatusCode::METHOD_NOT_ALLOWED,
+        "method not allowed: this route takes POST only. Nothing was deleted.",
+        "method refused",
+    );
+    ([(header::ALLOW, "POST")], refusal)
+}
+
+/// Reads the body of a call: no body is a dry run. Every refusal says that nothing was deleted.
+fn read_request(body: Result<Bytes, BytesRejection>) -> Result<CleanupRequest, ApiError> {
+    let body = body.map_err(|rejection| {
+        ApiError::cleanup(
+            rejection.status(),
+            format!(
+                "the body could not be read, or it is larger than {BODY_LIMIT_BYTES} bytes. \
+                 Nothing was deleted."
+            ),
+            format!("body refused: {}", rejection.body_text()),
+        )
+    })?;
+    if body.is_empty() {
+        return Ok(CleanupRequest { dry_run: true, workspace_ids: Vec::new() });
+    }
+    serde_json::from_slice::<CleanupRequest>(&body).map_err(|error| {
+        ApiError::cleanup(
+            StatusCode::BAD_REQUEST,
+            "bad request: the body must be {\"dry_run\": true} or {\"dry_run\": false, \"workspace_ids\": [...]}. \
+             Nothing was deleted.",
+            format!("body refused: {error}"),
+        )
+    })
+}
+
+/// Lists the first ids of a refusal and counts the rest, so that the message stays short.
+fn shown(ids: &[&String]) -> String {
+    let first = join(ids.iter().take(LISTED_IDS).map(|id| id.as_str()));
+    match ids.len().checked_sub(LISTED_IDS) {
+        Some(rest) if rest > 0 => format!("{first}, and {rest} more"),
+        _ => first,
+    }
+}
+
+/// Names why a key was refused, for the log. It never holds the key.
+fn key_refusal(configured: bool, headers: &HeaderMap) -> &'static str {
+    if !configured {
+        "service key is not configured on the server"
+    } else if !headers.contains_key("x-mcp-api-key") {
+        "service key header missing"
+    } else if headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok()).is_none() {
+        "service key header is not valid text"
+    } else {
+        "service key refused"
+    }
+}
+
 /// Joins ids for a message.
 fn join<'id>(ids: impl Iterator<Item = &'id str>) -> String {
     ids.collect::<Vec<_>>().join(", ")
@@ -127,8 +189,8 @@ fn join<'id>(ids: impl Iterator<Item = &'id str>) -> String {
 fn stopped_message(deleted: &[(String, u64)], failed: &str, remaining: &str) -> String {
     let done = join(deleted.iter().map(|(id, _)| id.as_str()));
     format!(
-        "cleanup stopped: deleting Workspace {failed} failed, and it is unchanged. Already deleted: [{done}]. \
-         A retry is safe: send the ids that remain: [{remaining}]."
+        "cleanup stopped: deleting Workspace {failed} failed; it was rolled back, or if the connection broke its state is unknown (a dry run shows it). \
+         Already deleted: [{done}]. A retry is safe: send the ids that remain: [{remaining}]."
     )
 }
 
@@ -141,7 +203,7 @@ fn require_service_key(state: &AppState, headers: &HeaderMap) -> Result<(), ApiE
         _ => Err(ApiError::cleanup(
             StatusCode::UNAUTHORIZED,
             "unauthorized: a valid service key is needed in the x-mcp-api-key header.",
-            if provided.is_some() { "service key refused" } else { "service key header missing" },
+            key_refusal(expected.is_some(), headers),
         )),
     }
 }
