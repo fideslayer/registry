@@ -23,12 +23,10 @@ pub(crate) async fn pull_request_head(
         Some(app) => match traced_head(client, app, repository, repository_id, pr_number).await {
             Ok(head) => Ok(Some(head)),
             Err(failure) if failure.class == "not_found" => Ok(None),
-            Err(failure) => Err(ApiError::GitHubUnavailable(
+            Err(failure) => Err(ApiError::github_unavailable(
                 failure.class,
-                format!(
-                    "repository {repository}, pull request {pr_number}: {}",
-                    failure.message
-                ),
+                repository,
+                format!("pull request {pr_number}: {}", failure.message),
             )),
         },
         None => Ok(None),
