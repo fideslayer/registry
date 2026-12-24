@@ -134,6 +134,11 @@ mod tests {
     }
 
     #[test]
+    fn http_only_instructions_do_not_use_browser() {
+        assert!(!flow_uses_browser("Send an http request to the health endpoint.", &[]));
+    }
+
+    #[test]
     fn page_and_click_instructions_use_browser() {
         assert!(flow_uses_browser("Open the page and click Save", &[]));
     }

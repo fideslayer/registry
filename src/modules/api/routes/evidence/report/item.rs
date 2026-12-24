@@ -40,7 +40,7 @@ const BROWSER_WORDS: [&str; 31] = [
 
 /// Words in Flow instructions that show an API-only call. A URL scheme or the
 /// word api alone is not enough, because pages and prose use both.
-const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
+const API_WORDS: [&str; 4] = ["curl", "http", "endpoint", "endpoints"];
 
 /// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
 /// unless its instructions show an API call and no browser action or Flow call.
