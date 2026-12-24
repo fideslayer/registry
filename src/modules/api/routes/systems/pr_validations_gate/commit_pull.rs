@@ -1,4 +1,6 @@
 //! Finds the open pull request that has a commit as its head, through the GitHub App.
+use std::time::Duration;
+
 use serde_json::{json, Value};
 use tracing::field::Empty;
 
@@ -10,6 +12,9 @@ use crate::modules::api::service::{
     github_app_token::installation_token,
     ApiError, AppState,
 };
+
+/// Time limit of one repository's lookup, token call and pull list call together. Short in tests.
+const LOOKUP_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 3 } else { 15 });
 
 /// Why the pull requests of a commit could not be read.
 enum FetchFailure {
@@ -58,7 +63,16 @@ async fn traced_pulls(
     sha: &str,
 ) -> Result<Option<u64>, ApiError> {
     let span = tracing::Span::current();
-    let pulls = match fetch_pulls(state, app, repository, repository_id, sha).await {
+    let fetched = tokio::time::timeout(
+        LOOKUP_LIMIT,
+        fetch_pulls(state, app, repository, repository_id, sha),
+    )
+    .await
+    .unwrap_or_else(|_| {
+        let message = format!("timed out after {} seconds", LOOKUP_LIMIT.as_secs());
+        Err(FetchFailure::Github(HeadFailure::from(message)))
+    });
+    let pulls = match fetched {
         Ok(pulls) => pulls,
         Err(FetchFailure::NotInstalled(error)) => {
             span.record("error.type", "not_found");
