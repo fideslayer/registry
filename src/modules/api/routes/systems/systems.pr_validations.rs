@@ -85,5 +85,15 @@ pub(crate) struct PrValidationQuery {
     /// searches the linked repositories, and answers 400 when it cannot tell which one you mean:
     /// more than one has the commit, or more than five have no record of it and no single Run
     /// decides. A GitHub Actions token names its own repository, so this value is then ignored.
+    /// Send `repository` when you know the name and not the id.
     pub(crate) repository_id: Option<String>,
+}
+
+#[derive(Debug, Default, serde::Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+/// Query string that names the linked repository by its full name.
+pub(crate) struct RepositoryName {
+    /// Linked repository as `owner/name`, case ignored. Read only without `repository_id`,
+    /// for a user caller. A value that is not the name of a linked repository counts as no value.
+    pub(crate) repository: Option<String>,
 }

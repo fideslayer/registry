@@ -8,7 +8,7 @@ use super::{
     linked_system::direct_verdict,
     not_applicable_read::{earlier_not_applicable, not_applicable_for},
     pr_ref::pr_number_from_ref,
-    storage, PrValidation, PrValidationQuery,
+    storage, PrValidation, PrValidationQuery, RepositoryName,
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig, normalized_system_id, ApiError, AppState,
@@ -17,8 +17,35 @@ use crate::modules::api::service::{
 #[path = "../pr_validations_verdict/lookup.rs"]
 /// Finds the verdict of one System for one commit.
 mod verdict_lookup;
-pub(crate) use verdict_lookup::{ambiguous_commit, candidate_links, commit_verdict};
+pub(crate) use verdict_lookup::{
+    ambiguous_commit, candidate_links, chosen_repository_id, commit_verdict,
+};
 use verdict_lookup::user_lookup;
+
+/// The query of one verdict lookup, with the repository name that a request may add to it.
+pub(crate) struct Asked<'a> {
+    /// Commit and repository id of the request.
+    query: &'a PrValidationQuery,
+    /// Linked repository name of the request, if any.
+    name: Option<&'a str>,
+}
+
+impl<'a> From<&'a PrValidationQuery> for Asked<'a> {
+    /// A lookup that names no repository.
+    fn from(query: &'a PrValidationQuery) -> Self {
+        Self { query, name: None }
+    }
+}
+
+impl<'a> From<(&'a PrValidationQuery, &'a RepositoryName)> for Asked<'a> {
+    /// A lookup with the repository name of the request.
+    fn from((query, named): (&'a PrValidationQuery, &'a RepositoryName)) -> Self {
+        Self {
+            query,
+            name: named.repository.as_deref(),
+        }
+    }
+}
 
 /// Result of one verdict lookup, before HTTP mapping.
 pub(crate) enum Lookup {
@@ -39,13 +66,14 @@ pub(crate) enum Lookup {
 
 /// Verifies the token, then finds the verdict of one System for one commit.
 /// `app` is the GitHub App that confirms the PR head for a carried-over approval.
-pub(crate) async fn lookup_commit(
+pub(crate) async fn lookup_commit<'a>(
     state: &AppState,
     headers: &HeaderMap,
     system_id: &str,
-    query: &PrValidationQuery,
+    query: impl Into<Asked<'a>>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
+    let Asked { query, name } = query.into();
     let system_id = normalized_system_id(system_id)?;
     let sha = query.sha.as_deref();
     let sha = sha.filter(|value| valid_head_sha(value)).ok_or_else(|| {
@@ -56,7 +84,7 @@ pub(crate) async fn lookup_commit(
         // Not a GitHub Actions token: a user caller reads the linked repository under System ABAC.
         Err(ApiError::Unauthorized) => {
             let repository_id = query.repository_id.as_deref();
-            return user_lookup(state, headers, &system_id, sha, repository_id, app).await;
+            return user_lookup(state, headers, &system_id, sha, repository_id, name, app).await;
         }
         Err(error) => return Err(error),
     };

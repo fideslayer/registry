@@ -21,6 +21,27 @@ use crate::modules::api::service::{
 mod above_limit;
 use above_limit::above_limit_lookup;
 
+/// Picks the repository that a request names: its id, else the link matching `name`.
+/// The name matches ignoring ASCII case. Reads the links only when no id is given and a name is.
+pub(crate) fn chosen_repository_id(
+    state: &AppState,
+    system_id: &str,
+    repository_id: Option<&str>,
+    name: Option<&str>,
+) -> Result<Option<String>, ApiError> {
+    if let Some(id) = repository_id {
+        return Ok(Some(id.to_string()));
+    }
+    let Some(name) = name else {
+        return Ok(None);
+    };
+    let links = load_links(state, system_id)?;
+    Ok(links
+        .into_iter()
+        .find(|link| link.repository.eq_ignore_ascii_case(name))
+        .map(|link| link.repository_id))
+}
+
 /// Lists the linked repositories that a request can mean: the named one, or every one.
 pub(crate) fn candidate_links(
     state: &AppState,
@@ -60,10 +81,12 @@ pub(super) async fn user_lookup(
     system_id: &str,
     sha: &str,
     repository_id: Option<&str>,
+    name: Option<&str>,
     app: Option<&GithubAppConfig>,
 ) -> Result<Lookup, ApiError> {
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
-    let links = candidate_links(state, system_id, repository_id)?;
+    let repository_id = chosen_repository_id(state, system_id, repository_id, name)?;
+    let links = candidate_links(state, system_id, repository_id.as_deref())?;
     if links.is_empty() {
         let repository = String::new();
         return Ok(Lookup::NotLinked { repository });

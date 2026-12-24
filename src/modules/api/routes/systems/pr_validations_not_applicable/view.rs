@@ -8,6 +8,8 @@ use axum::{
 };
 
 use super::head_sha::valid_head_sha;
+use super::service::chosen_repository_id;
+use super::RepositoryName;
 use carried::carried_reason;
 pub(crate) use super::not_applicable_types::{NotApplicableView, NotApplicableViewQuery};
 use super::record_repositories::commit_reason;
@@ -21,13 +23,39 @@ use crate::modules::api::service::{
 /// Reads the reason that the gate carries over.
 mod carried;
 
+/// A "not applicable" read query, with the repository name that the request may add.
+pub(crate) struct AskedView<'a> {
+    /// Commit and pull request of the request.
+    query: &'a NotApplicableViewQuery,
+    /// Linked repository name of the request, if any.
+    name: Option<&'a str>,
+}
+
+impl<'a> From<&'a NotApplicableViewQuery> for AskedView<'a> {
+    /// A read that names no repository.
+    fn from(query: &'a NotApplicableViewQuery) -> Self {
+        Self { query, name: None }
+    }
+}
+
+impl<'a> From<(&'a NotApplicableViewQuery, &'a RepositoryName)> for AskedView<'a> {
+    /// A read with the repository name of the request.
+    fn from((query, named): (&'a NotApplicableViewQuery, &'a RepositoryName)) -> Self {
+        Self {
+            query,
+            name: named.repository.as_deref(),
+        }
+    }
+}
+
 /// Reads the "not applicable" reason for one commit of a repository linked to the System.
 #[utoipa::path(
     get,
     path = "/api/v1/systems/{system_id}/pr-validations/not-applicable",
     params(
         ("system_id" = String, Path, description = "Persisted System identifier"),
-        NotApplicableViewQuery
+        NotApplicableViewQuery,
+        super::RepositoryName
     ),
     responses(
         (status = 200, description = "Recorded reason", body = NotApplicableView),
@@ -36,29 +64,41 @@ mod carried;
         (status = 503, description = "GitHub could not be read to confirm the pull request head")
     )
 )]
-#[tracing::instrument(err(level = "info"), skip(state, headers))]
+#[tracing::instrument(err(level = "info"), skip(state, headers, named))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,
     Query(query): Query<NotApplicableViewQuery>,
+    Query(named): Query<RepositoryName>,
     headers: HeaderMap,
 ) -> Result<Json<NotApplicableView>, ApiError> {
     let app = github_app_config();
-    read_reason(&state, &system_id, &query, &headers, app)
+    read_reason(&state, &system_id, (&query, &named), &headers, app)
         .await
         .map(Json)
 }
 
 /// Verifies the caller, then reads the reason. `app` is the GitHub App that confirms the PR head.
-pub(crate) async fn read_reason(
+pub(crate) async fn read_reason<'a>(
     state: &AppState,
     system_id: &str,
-    query: &NotApplicableViewQuery,
+    asked: impl Into<AskedView<'a>>,
     headers: &HeaderMap,
     app: Option<&GithubAppConfig>,
 ) -> Result<NotApplicableView, ApiError> {
+    let AskedView { query, name } = asked.into();
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
+    let query = NotApplicableViewQuery {
+        repository_id: chosen_repository_id(
+            state,
+            &system_id,
+            query.repository_id.as_deref(),
+            name,
+        )?,
+        pr_number: query.pr_number,
+        sha: query.sha.clone(),
+    };
     let sha = query.sha.trim().to_string();
     if !valid_head_sha(&sha) {
         return Err(ApiError::BadRequest(
