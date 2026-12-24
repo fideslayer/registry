@@ -46,6 +46,15 @@ pub struct GithubFailure {
     other_repository_hint: bool,
 }
 
+#[derive(Debug)]
+/// A linked repository whose stored GitHub id is not a number, so GitHub was never asked.
+pub struct RepositoryLink {
+    /// Full name of the linked repository; the client text names it.
+    repository: String,
+    /// The cause, with the stored id; goes to the log only.
+    detail: String,
+}
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -100,14 +109,9 @@ pub enum ApiError {
     #[error("GitHub App setup is wrong: {0}")]
     /// Our own GitHub App setup is wrong, so GitHub was never asked. A retry does not help.
     GithubSetup(String),
-    #[error("linked repository {repository} has a stored GitHub id that is not valid: {detail}")]
+    #[error("linked repository {} has a stored GitHub id that is not valid: {}", .0.repository, .0.detail)]
     /// A stored GitHub id of a linked repository is not a number, so GitHub was never asked. A retry does not help.
-    RepositoryLink {
-        /// Full name of the linked repository; the client text names it.
-        repository: String,
-        /// The cause, with the stored id; goes to the log only.
-        detail: String,
-    },
+    RepositoryLink(RepositoryLink),
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -203,10 +207,10 @@ impl ApiError {
                 return Self::GithubSetup(format!("{detail}: {}", failure.message));
             }
             FailureClass::RepositoryIdNotANumber => {
-                return Self::RepositoryLink {
+                return Self::RepositoryLink(RepositoryLink {
                     repository: repository.to_string(),
                     detail: format!("{detail}: {}", failure.message),
-                };
+                });
             }
         };
         Self::GitHubUnavailable(GithubFailure {
@@ -232,7 +236,7 @@ impl IntoResponse for ApiError {
             Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::GithubSetup(_)
-            | Self::RepositoryLink { repository: _, detail: _ }
+            | Self::RepositoryLink(_)
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
@@ -249,7 +253,7 @@ impl IntoResponse for ApiError {
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
                     Self::GithubSetup(_) => GITHUB_SETUP_MESSAGE.to_string(),
-                    Self::RepositoryLink { repository, detail: _ } => repository_link_message(repository),
+                    Self::RepositoryLink(link) => repository_link_message(&link.repository),
                     Self::GitHubUnavailable(failure) => github_unavailable_message(
                         failure.cause,
                         &failure.repository,
