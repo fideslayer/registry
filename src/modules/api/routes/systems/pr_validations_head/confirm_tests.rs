@@ -3,13 +3,15 @@ use super::super::pr_validations_test_support::{fixture, link, SYSTEM_ID};
 use super::github_mock::{github_app, github_app_failing};
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
-    github_app_pull_head::pull_request_head,
     systems_repository::set_dismiss_stale_approvals,
     systems_service::pr_validations::service::{lookup, Lookup},
-    AppState,
+    ApiError, AppState,
 };
-use axum::http::{header::AUTHORIZATION, HeaderMap, StatusCode};
-use axum::response::IntoResponse;
+use axum::{
+    body::to_bytes,
+    http::{header::AUTHORIZATION, HeaderMap, StatusCode},
+    response::IntoResponse,
+};
 use std::sync::Arc;
 
 const OLD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -35,12 +37,14 @@ async fn setup() -> (Arc<AppState>, String) {
 }
 
 /// Looks up the verdict of the new commit as the PR 7 workflow, with the given GitHub App.
-async fn verdict(state: &AppState, app: Option<&GithubAppConfig>) -> Lookup {
+async fn attempt(state: &AppState, app: Option<&GithubAppConfig>) -> Result<Lookup, ApiError> {
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer gha-main".parse().unwrap());
-    lookup(state, &headers, SYSTEM_ID, Some(NEW_SHA), app)
-        .await
-        .expect("lookup")
+    lookup(state, &headers, SYSTEM_ID, Some(NEW_SHA), app).await
+}
+
+async fn verdict(state: &AppState, app: Option<&GithubAppConfig>) -> Lookup {
+    attempt(state, app).await.expect("lookup")
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -58,48 +62,35 @@ async fn pr_head_other_than_requested_sha_does_not_carry_approval() {
     assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
 }
 
-/// A GitHub failure is an error, never "no run".
 #[tokio::test(flavor = "multi_thread")]
-async fn github_api_error_is_not_no_run() {
+async fn github_read_failure_answers_unavailable_not_no_run() {
     let (state, _base) = setup().await;
     let app = github_app(None).await;
-    let mut headers = HeaderMap::new();
-    headers.insert(AUTHORIZATION, "Bearer gha-main".parse().unwrap());
-    let error = lookup(&state, &headers, SYSTEM_ID, Some(NEW_SHA), Some(app))
+    let error = attempt(&state, Some(app)).await.err().expect("error");
+    assert!(matches!(error, ApiError::GitHubUnavailable(_)));
+    // The gate sends no other-repository hint, so the client text must not name repository_id.
+    let response = error.into_response();
+    let bytes = to_bytes(response.into_body(), usize::MAX)
         .await
-        .err()
-        .expect("an error");
-    assert_eq!(
-        error.into_response().status(),
-        StatusCode::SERVICE_UNAVAILABLE
-    );
+        .expect("body");
+    assert!(!String::from_utf8_lossy(&bytes).contains("repository_id"));
 }
 
-/// A repository id that is not a number fails before GitHub is asked, so it is our fault.
-#[tokio::test]
-async fn bad_repository_id_is_a_server_error() {
-    let app = github_app(Some(NEW_SHA)).await;
-    let error = pull_request_head(
-        &reqwest::Client::new(),
-        Some(app),
-        "owner/name",
-        "not-a-number",
-        7,
-    )
-    .await
-    .expect_err("an error");
-    assert_eq!(
-        error.into_response().status(),
-        StatusCode::INTERNAL_SERVER_ERROR
-    );
-}
-
-/// A missing `pull_requests: read` permission still answers "no run", as before.
-#[tokio::test]
-async fn missing_permission_answers_no_run() {
+#[tokio::test(flavor = "multi_thread")]
+async fn forbidden_token_answers_unavailable_not_no_run() {
+    let (state, _base) = setup().await;
     let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
-    let head = pull_request_head(&reqwest::Client::new(), Some(app), "owner/name", "123", 7).await;
-    assert!(matches!(head, Ok(None)), "{head:?}");
+    assert!(matches!(
+        attempt(&state, Some(app)).await,
+        Err(ApiError::GitHubUnavailable(_))
+    ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn missing_pull_request_does_not_carry_approval() {
+    let (state, _base) = setup().await;
+    let app = github_app_failing(StatusCode::OK, StatusCode::NOT_FOUND).await;
+    assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
 }
 
 #[tokio::test(flavor = "multi_thread")]

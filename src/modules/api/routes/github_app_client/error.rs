@@ -12,14 +12,9 @@ pub(crate) struct GithubError {
 
 impl From<reqwest::Error> for GithubError {
     fn from(error: reqwest::Error) -> Self {
-        let message = if error.is_timeout() {
-            format!("timed out waiting for GitHub: {error}")
-        } else {
-            error.to_string()
-        };
         Self {
             status: error.status().map(|status| status.as_u16()),
-            message,
+            message: error.to_string(),
         }
     }
 }

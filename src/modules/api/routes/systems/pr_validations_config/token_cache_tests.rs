@@ -10,16 +10,10 @@ const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
 async fn calls_after_two_lookups(expires_at: String) -> (usize, usize) {
     let (app, seen) = github_app_expiring(Some(HEAD), expires_at).await;
     let client = reqwest::Client::new();
-    let first = pull_request_head(&client, Some(app), "owner/name", "123", 7)
-        .await
-        .ok()
-        .flatten();
+    let first = pull_request_head(&client, Some(app), "owner/name", "123", 7).await;
     assert_eq!(first.as_deref(), Some(HEAD));
     let after_first = seen.lock().unwrap().len();
-    let second = pull_request_head(&client, Some(app), "owner/name", "123", 7)
-        .await
-        .ok()
-        .flatten();
+    let second = pull_request_head(&client, Some(app), "owner/name", "123", 7).await;
     assert_eq!(second.as_deref(), Some(HEAD));
     let after_second = seen.lock().unwrap().len();
     (after_first, after_second)

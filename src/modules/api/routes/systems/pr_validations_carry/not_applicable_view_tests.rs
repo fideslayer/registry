@@ -106,17 +106,17 @@ async fn view_says_that_github_failed_and_not_that_no_record_exists() {
     let app = github_app(None).await;
     assert!(matches!(
         view(&state, NEW_SHA, Some(app)).await,
-        Err(ApiError::GithubRead)
+        Err(ApiError::GitHubUnavailable(_))
     ));
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn view_finds_nothing_when_the_app_may_not_read_pull_requests() {
+async fn view_reports_unavailable_when_the_app_may_not_read_pull_requests() {
     let state = setup(false).await;
     let app = github_app_failing(StatusCode::FORBIDDEN, StatusCode::OK).await;
     assert!(matches!(
         view(&state, NEW_SHA, Some(app)).await,
-        Err(ApiError::NotFound)
+        Err(ApiError::GitHubUnavailable(_))
     ));
 }
 
