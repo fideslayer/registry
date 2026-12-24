@@ -2,7 +2,7 @@
 // bad signature or a passed `exp` is refused.
 //
 // `REGISTRY_ARTIFACT_URL_KEY` is process-wide. temp_env holds a global lock while it sets the variable,
-// so every test that sets the key is serialized, and no test in this suite reads the key outside one.
+// so the tests that set the key run one at a time.
 
 /// Key the signed-link tests sign with. It is set in the environment only while a test runs.
 const SIGNED_KEY: &str = "upload-signed-link-test-key-0123456789";
@@ -43,7 +43,8 @@ fn signed_link_is_refused_for_a_bad_signature_a_wrong_key_or_a_passed_exp() {
         let fixture = upload_real_png("artifact-upload-signed-refused").await;
         let valid = signed_path(SIGNED_KEY, &fixture.url, now_secs() + SIGNED_URL_TTL_SECS);
         let tampered = valid.replace("sig=", "sig=0");
-        let wrong_key = signed_path("another-upload-signed-link-key-0123456789", &fixture.url, now_secs() + SIGNED_URL_TTL_SECS);
+        let wrong_key =
+            signed_path("another-upload-signed-link-key-0123456789", &fixture.url, now_secs() + SIGNED_URL_TTL_SECS);
         let expired = signed_path(SIGNED_KEY, &fixture.url, now_secs().saturating_sub(1));
 
         for (label, link, expected) in [
