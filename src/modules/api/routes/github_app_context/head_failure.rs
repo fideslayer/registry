@@ -50,7 +50,7 @@ impl HeadFailure {
     }
 
     /// A linked repository id that does not parse as `u64`. The message names the id for the log.
-    pub(crate) fn repository_id(repository_id: &str, error: ParseIntError) -> Self {
+    pub(crate) fn repository_id(repository_id: &str, error: &ParseIntError) -> Self {
         Self {
             class: FailureClass::RepositoryIdNotANumber,
             message: format!("repository id {repository_id:?} is not a number: {error}"),
@@ -132,12 +132,9 @@ fn log_error(failure: &HeadFailure, repository: &str, pr_number: i64) {
             error = %failure.message,
             "pull request head lookup failed on our own setup"
         ),
-        FailureClass::RepositoryIdNotANumber => tracing::error!(
-            repository,
-            pr_number,
-            error = %failure.message,
-            "linked repository id is not a number; GitHub was not asked"
-        ),
+        FailureClass::RepositoryIdNotANumber => {
+            log_repository_id_error(failure, repository, pr_number)
+        }
         FailureClass::NotFound | FailureClass::GithubError => tracing::error!(
             repository,
             pr_number,
@@ -145,4 +142,14 @@ fn log_error(failure: &HeadFailure, repository: &str, pr_number: i64) {
             "GitHub pull request head lookup failed; the head is not known"
         ),
     }
+}
+
+/// Logs a linked repository id that is not a number. The App setup is not at fault; GitHub was never asked.
+fn log_repository_id_error(failure: &HeadFailure, repository: &str, pr_number: i64) {
+    tracing::error!(
+        repository,
+        pr_number,
+        error = %failure.message,
+        "linked repository id is not a number; GitHub was not asked"
+    );
 }
