@@ -35,10 +35,11 @@ async fn a_record_of_the_commit_stops_the_search() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_github_failure_keeps_the_refusal() {
+async fn a_github_failure_is_not_the_refusal() {
     let state = many_repositories().await;
     keep_approvals(&state, "'9001'");
     let app = github_app_failing(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
     let answer = read(&state, app).await;
-    assert!(answer.contains("too many GitHub repositories"), "{answer}");
+    assert!(!answer.contains("too many GitHub repositories"), "{answer}");
+    assert!(answer.contains("github unavailable"), "{answer}");
 }
