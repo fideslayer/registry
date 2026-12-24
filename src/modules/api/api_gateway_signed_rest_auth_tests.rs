@@ -19,6 +19,7 @@ include!("gateway_signed_rest_auth/export_rejection_tests.rs");
 include!("gateway_signed_rest_auth/export_credential_tests.rs");
 include!("gateway_signed_rest_auth/mode_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/create_system_tests.rs");
+include!("gateway_signed_rest_auth/list_routes/list_gateway_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/update_system_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/gate_rollback_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/update_system_credential_tests.rs");
