@@ -41,16 +41,15 @@ pub(crate) fn chosen_repository_id(
     let mut matches = links
         .iter()
         .filter(|link| link.repository.eq_ignore_ascii_case(hint));
-    match (matches.next(), matches.next()) {
-        (Some(link), None) => Ok(Some(link.repository_id.clone())),
-        _ => {
-            tracing::info!(
-                system_id,
-                links = links.len(),
-                "the repository hint matches no single linked repository; ignored"
-            );
-            Ok(None)
-        }
+    if let (Some(link), None) = (matches.next(), matches.next()) {
+        Ok(Some(link.repository_id.clone()))
+    } else {
+        tracing::info!(
+            system_id,
+            links = links.len(),
+            "the repository hint matches no single linked repository; ignored"
+        );
+        Ok(None)
     }
 }
 

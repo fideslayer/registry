@@ -105,16 +105,16 @@ pub(crate) struct RepositoryHint {
 impl<State: Send + Sync> axum::extract::FromRequestParts<State> for RepositoryHint {
     type Rejection = std::convert::Infallible;
 
-    async fn from_request_parts(
+    fn from_request_parts(
         parts: &mut axum::http::request::Parts,
         _state: &State,
-    ) -> Result<Self, Self::Rejection> {
-        match Query::<Self>::try_from_uri(&parts.uri) {
-            Ok(query) => Ok(query.0),
-            Err(_) => {
-                tracing::info!("the repository hint cannot be read; ignored");
-                Ok(Self::default())
-            }
-        }
+    ) -> impl std::future::Future<Output = Result<Self, Self::Rejection>> + Send {
+        let hint = if let Ok(query) = Query::<Self>::try_from_uri(&parts.uri) {
+            query.0
+        } else {
+            tracing::info!("the repository hint cannot be read; ignored");
+            Self::default()
+        };
+        std::future::ready(Ok(hint))
     }
 }
