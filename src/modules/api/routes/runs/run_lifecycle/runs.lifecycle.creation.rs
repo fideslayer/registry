@@ -10,7 +10,7 @@ use crate::modules::api::service::{
 
 /// Authorizes and creates a manual run for a Flow.
 pub(crate) async fn create_manual_run_for_flow(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     flow_id: String,
     request: Option<CreateRunForFlowRequest>,

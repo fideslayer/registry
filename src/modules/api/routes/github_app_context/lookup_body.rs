@@ -5,6 +5,7 @@ use super::github_app_check_body::{
 };
 use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
+use super::routes_github_app_run_context::run_progress;
 use super::routes_web_app_url::{
     enforcement_off_page_link, no_run_page_link, not_applicable_page_link, verdict_page_link,
 };
@@ -48,6 +49,9 @@ pub(super) fn lookup_check_body(
                 Some(target.pr_number),
                 &target.head_sha,
             ),
+            progress: state.with_db(|db| {
+                run_progress(db, &validation.run_id, validation.coverage_complete.is_some())
+            })?,
             run_id: validation.run_id,
             verdict: validation.status,
             approval,

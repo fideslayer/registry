@@ -21,7 +21,7 @@ fn stored_run_deserializes_every_review_decision() {
 }
 
 /// Builds a state whose database holds the test Flow and Run.
-fn seeded_state(name: &str) -> AppState {
+fn seeded_state(name: &str) -> std::sync::Arc<AppState> {
     let root = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
     let settings = Settings {
         bind_addr: "127.0.0.1:0".to_string(),
@@ -40,7 +40,7 @@ fn seeded_state(name: &str) -> AppState {
         cors_allowed_origins: Vec::new(),
         web_app_url: None,
     };
-    let state = AppState::new(settings).expect("app state created");
+    let state = std::sync::Arc::new(AppState::new(settings).expect("app state created"));
     {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");

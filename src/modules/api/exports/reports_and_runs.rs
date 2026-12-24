@@ -11,7 +11,9 @@ pub(crate) use super::reports_service::{CreateReportRequest, Report, UpdateRepor
 pub(crate) use super::run_adapter_types::{
     AdapterArtifactStatus, AdapterHealth, AdapterJobStatus, AdapterStatusSnapshot,
 };
-pub(crate) use super::run_create_service::{create_stored_run_for_flow, CreateRunOptions};
+pub(crate) use super::run_create_service::{
+    create_stored_run_for_flow, save_ready_run, CreateRunOptions,
+};
 pub(crate) use super::run_request_types::{
     CreateRunForFlowRequest, CreateRunRequest, ExecuteRunRequest, ReviewRequest, RunGithubContext,
     StopRequest, SubmitRunResultRequest, UpdateRunRequest,

@@ -35,5 +35,6 @@ pub(crate) async fn set_run_plan(
     let now = now_iso();
     let plan = super::runs_plan_build::build_plan(request, &names, &now)?;
     state.with_db(|db| save_plan(db, &run_id, &plan, &now))?;
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok(plan)
 }
