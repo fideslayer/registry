@@ -87,8 +87,7 @@ async fn bad_repository_id_is_a_server_error() {
         7,
     )
     .await
-    .err()
-    .expect("an error");
+    .expect_err("an error");
     assert_eq!(
         error.into_response().status(),
         StatusCode::INTERNAL_SERVER_ERROR

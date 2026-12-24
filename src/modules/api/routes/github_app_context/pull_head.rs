@@ -43,7 +43,7 @@ pub(crate) async fn pull_request_head(
                         pr_number,
                         error = %error,
                         "pull request head lookup failed before GitHub was asked"
-                    )
+                    );
                 });
                 return Err(ApiError::Configuration(
                     "pull request head lookup failed".to_string(),
