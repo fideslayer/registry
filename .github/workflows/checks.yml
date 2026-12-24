@@ -72,8 +72,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          scripts/check-action-pins-test.sh
-          scripts/check-action-pins.sh
+          scripts/ci/check-action-pins-test.sh
+          scripts/ci/check-action-pins.sh
 
       - name: cargo fmt
         run: cargo fmt -- --check
