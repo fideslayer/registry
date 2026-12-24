@@ -28,7 +28,7 @@ pub enum ApiError {
     #[error("bad request: {0}")]
     /// Bad request state for this API enum.
     BadRequest(String),
-    #[error("bad request: more than one linked repository has a not-applicable record for this commit; repository_id is required")]
+    #[error("bad request: more than one linked repository has a not-applicable record that passes this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
@@ -64,6 +64,12 @@ pub enum ApiError {
     #[error("could not check the token")]
     /// Auth Service or JWKS failed, so the token could not be checked.
     TokenCheck,
+    #[error("could not read GitHub")]
+    /// A GitHub call failed, so the answer is not known.
+    GithubRead,
+    #[error("stored data could not be decoded: {0}")]
+    /// A stored row does not decode. The client is not at fault and sees no decode text.
+    StoredData(serde_json::Error),
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -85,6 +91,10 @@ const SERVER_ERROR_MESSAGE: &str =
 /// The text a client gets when Auth Service or its JWKS cannot check a token.
 const TOKEN_CHECK_MESSAGE: &str =
     "The server could not check the token. Try again shortly, or contact support.";
+
+/// The text a client gets when a GitHub call fails.
+const GITHUB_READ_MESSAGE: &str =
+    "The server could not read GitHub. Try again shortly, or contact support.";
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
 /// Body of every failed API response: a message for the client and a trace code for support.
@@ -123,14 +133,15 @@ impl IntoResponse for ApiError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::GithubRead => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
             | Self::Db(_)
             | Self::DbRead(_)
             | Self::Migration(_)
-            | Self::Http(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            | Self::Http(_)
+            | Self::StoredData(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
@@ -139,6 +150,7 @@ impl IntoResponse for ApiError {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE,
+                    Self::GithubRead => GITHUB_READ_MESSAGE,
                     _ => SERVER_ERROR_MESSAGE,
                 }
                 .to_string()
