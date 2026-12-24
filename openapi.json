@@ -2719,7 +2719,7 @@
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
           },
           "500": {
-            "description": "The GitHub App setup of the service is wrong, or the stored id of the linked repository is not valid"
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the stored data could not be read, or Auth Service could not verify the token"
           },
           "503": {
             "description": "GitHub could not be asked for the pull request of the commit or for the pull request head, or the token could not be checked"
@@ -2848,10 +2848,10 @@
             "description": "No not-applicable record passes this commit"
           },
           "500": {
-            "description": "The GitHub App setup of the service is wrong, or the stored id of the linked repository is not valid"
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, or the stored data could not be read"
           },
           "503": {
-            "description": "GitHub could not be read to confirm the pull request head"
+            "description": "GitHub could not be read to confirm the pull request head, or the token could not be checked"
           }
         }
       },
