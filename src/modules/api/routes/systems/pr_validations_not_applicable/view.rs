@@ -33,7 +33,7 @@ mod carried;
         (status = 200, description = "Recorded reason", body = NotApplicableView),
         (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has a record that counts for this pull request commit and `repository_id` is missing"),
         (status = 404, description = "No not-applicable record passes this commit"),
-        (status = 500, description = "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, or the stored data could not be read"),
+        (status = 500, description = "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the stored data could not be read, or Auth Service could not check the access of the caller"),
         (status = 503, description = "GitHub could not be read to confirm the pull request head, or the token could not be checked")
     )
 )]
