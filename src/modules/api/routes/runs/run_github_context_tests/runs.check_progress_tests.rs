@@ -21,28 +21,19 @@ async fn run_progress_reads_planning_then_running_then_none() {
     .await
     .expect("run");
     let run_id = stored.run.id;
-    let progress = |state: &AppState| {
+    let progress = |planned: bool| {
         state
-            .with_db(|db| run_check_progress(db, &run_id))
+            .with_db(|db| run_check_progress(db, &run_id, planned))
             .expect("progress")
     };
-    assert_eq!(progress(&state), Some("planning"));
-    state
-        .with_db(|db| {
-            db.execute(
-                "INSERT INTO run_plans (run_id, plan, updated_at) VALUES ($1, '{}', 'now')",
-                &[&run_id],
-            )?;
-            Ok(())
-        })
-        .expect("plan saved");
-    assert_eq!(progress(&state), Some("running"));
+    assert_eq!(progress(false), Some("planning"));
+    assert_eq!(progress(true), Some("running"));
     state
         .with_db(|db| {
             let mut finished = load_run(db, &run_id)?.expect("stored run");
-            finished.run.steps = Some(Vec::new());
+            finished.run.status = RunStatus::Done;
             save_run(db, &finished)
         })
         .expect("run finished");
-    assert_eq!(progress(&state), None);
+    assert_eq!(progress(true), None);
 }

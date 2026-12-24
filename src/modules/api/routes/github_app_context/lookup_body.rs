@@ -49,7 +49,9 @@ pub(super) fn lookup_check_body(
                 Some(target.pr_number),
                 &target.head_sha,
             ),
-            progress: state.with_db(|db| run_progress(db, &validation.run_id))?,
+            progress: state.with_db(|db| {
+                run_progress(db, &validation.run_id, validation.coverage_complete.is_some())
+            })?,
             run_id: validation.run_id,
             verdict: validation.status,
             approval,

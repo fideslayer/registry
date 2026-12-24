@@ -45,7 +45,9 @@ pub(crate) fn pending_check(
                 pr_number,
                 &head_sha,
             );
-            let progress = state.with_db(|db| run_progress(db, &validation.run_id))?;
+            // Coverage is set when any Run of the commit has a saved plan.
+            let planned = validation.coverage_complete.is_some();
+            let progress = state.with_db(|db| run_progress(db, &validation.run_id, planned))?;
             Ok(Some(PendingCheck {
                 progress,
                 repository,
