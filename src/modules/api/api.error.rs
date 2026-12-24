@@ -100,9 +100,6 @@ pub enum ApiError {
     #[error("could not check the token")]
     /// Auth Service or JWKS failed, so the token could not be checked.
     TokenCheck,
-    #[error("stored data could not be decoded: {0}")]
-    /// A stored row does not decode. The client is not at fault and sees no decode text.
-    StoredData(serde_json::Error),
     #[error("github unavailable ({:?}) for {}: {}", .0.cause, .0.repository, .0.detail)]
     /// GitHub could not be asked about a commit, so the answer is unknown and not "no run".
     GitHubUnavailable(GithubFailure),
@@ -118,12 +115,9 @@ pub enum ApiError {
     #[error("database migration failed: {0}")]
     /// Migration state for this API enum.
     Migration(String),
-    #[error(transparent)]
-    /// Serde state for this API enum.
+    #[error("the server cannot read some data ({:?} at line {} column {})", .0.classify(), .0.line(), .0.column())]
+    /// A stored or server value does not decode or encode. The text holds no content of the value.
     Serde(#[from] serde_json::Error),
-    #[error("stored data could not be decoded: {0}")]
-    /// A stored row does not decode. The client is not at fault, so the answer is a server error.
-    StoredData(serde_json::Error),
     #[error(transparent)]
     /// Http state for this API enum.
     Http(#[from] reqwest::Error),
@@ -140,6 +134,10 @@ const TOKEN_CHECK_MESSAGE: &str =
 /// The text a client gets when our own GitHub App setup is wrong. It says the fault is ours.
 const GITHUB_SETUP_MESSAGE: &str =
     "The server cannot ask GitHub because its own GitHub App setup is wrong. The fault is ours and a retry does not help. Contact support with the trace code.";
+
+/// The text a client gets when a stored or server value does not decode or encode. It holds no part of the value.
+const UNREADABLE_DATA_MESSAGE: &str =
+    "The server has data that it cannot read. The fault is ours and a retry does not help. Contact support with the trace code.";
 
 /// The client text for a linked repository whose stored GitHub id is not a number. It names the repository.
 fn repository_link_message(repository: &str) -> String {
@@ -229,7 +227,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
-            Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
+            Self::BadRequest(_) | Self::AmbiguousRecords => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
@@ -246,7 +244,7 @@ impl IntoResponse for ApiError {
             | Self::DbRead(_)
             | Self::Migration(_)
             | Self::Http(_)
-            | Self::StoredData(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            | Self::Serde(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
@@ -256,6 +254,7 @@ impl IntoResponse for ApiError {
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
                     Self::GithubSetup(_) => GITHUB_SETUP_MESSAGE.to_string(),
+                    Self::Serde(_) => UNREADABLE_DATA_MESSAGE.to_string(),
                     Self::RepositoryLink(link) => repository_link_message(&link.repository),
                     Self::GitHubUnavailable(failure) => github_unavailable_message(
                         failure.cause,

@@ -24,7 +24,7 @@ pub(crate) fn load_requirements(
             Ok(EvidenceRequirement {
                 step_key: row.get(0),
                 kind: serde_json::from_value(serde_json::Value::String(kind))
-                    .map_err(|_unknown| ApiError::BadRequest("unknown evidence kind".to_string()))?,
+                    .map_err(ApiError::from)?,
             })
         })
         .collect()

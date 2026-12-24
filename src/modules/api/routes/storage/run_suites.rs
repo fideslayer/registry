@@ -29,7 +29,7 @@ pub(crate) fn load_run_suites(db: &mut postgres::Client) -> Result<Vec<RunSuite>
         },
     )?;
     rows.into_iter()
-        .map(|row| serde_json::from_str(&row.data).map_err(ApiError::StoredData))
+        .map(|row| serde_json::from_str(&row.data).map_err(ApiError::from))
         .collect()
 }
 

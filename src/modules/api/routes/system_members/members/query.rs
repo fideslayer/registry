@@ -31,7 +31,7 @@ pub(super) fn load_system_members_in_worker(
         Ok(SystemMember {
             system_id,
             user_id,
-            role: serde_json::from_str(&role).map_err(ApiError::StoredData)?,
+            role: serde_json::from_str(&role)?,
         })
     })
     .collect()
