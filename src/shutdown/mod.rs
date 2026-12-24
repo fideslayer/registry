@@ -2,6 +2,8 @@
 //!
 //! The drain limit plus the runtime and telemetry limits stay below the 10 s platform grace time.
 
+/// The typed shutdown errors.
+pub mod error;
 /// Serves until a shutdown future ends, with a bounded drain.
 pub mod serve;
 /// Waits for SIGTERM or Ctrl-C.

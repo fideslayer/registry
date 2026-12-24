@@ -1,8 +1,8 @@
-use std::{future::Future, io};
+use std::future::Future;
 
-#[cfg(unix)]
-use tracing::error;
-use tracing::info;
+use tracing::{error, info};
+
+use super::error::ShutdownError;
 
 /// Installs the SIGTERM and Ctrl-C handlers and returns a future that ends on the first signal.
 ///
@@ -10,15 +10,13 @@ use tracing::info;
 ///
 /// # Errors
 ///
-/// Returns an error, after logging it, when a handler cannot be installed.
+/// Returns [`ShutdownError::SignalHandler`], after logging it, when a handler cannot be installed.
 #[cfg(unix)]
-pub fn signals() -> io::Result<impl Future<Output = ()> + Send + 'static> {
+pub fn signals() -> Result<impl Future<Output = ()> + Send + 'static, ShutdownError> {
     use tokio::signal::unix::{signal, SignalKind};
 
     let install = |kind: SignalKind, name: &'static str| {
-        signal(kind).inspect_err(|error| {
-            error!(signal = name, %error, "cannot install shutdown signal handler");
-        })
+        signal(kind).map_err(|source| handler_error(name, source))
     };
     let mut terminate = install(SignalKind::terminate(), "SIGTERM")?;
     let mut interrupt = install(SignalKind::interrupt(), "SIGINT")?;
@@ -44,12 +42,22 @@ pub fn signals() -> io::Result<impl Future<Output = ()> + Send + 'static> {
 ///
 /// # Errors
 ///
-/// Returns an error when the handler cannot be installed.
+/// Returns [`ShutdownError::SignalHandler`], after logging it, when the handler cannot be installed.
 #[cfg(not(unix))]
-pub fn signals() -> io::Result<impl Future<Output = ()> + Send + 'static> {
-    Ok(async {
-        if tokio::signal::ctrl_c().await.is_ok() {
+pub fn signals() -> Result<impl Future<Output = ()> + Send + 'static, ShutdownError> {
+    let mut interrupt =
+        tokio::signal::windows::ctrl_c().map_err(|source| handler_error("ctrl-c", source))?;
+    Ok(async move {
+        if interrupt.recv().await.is_some() {
             info!(signal = "ctrl-c", "shutdown signal received");
+        } else {
+            error!(signal = "ctrl-c", "signal stream closed; shutting down");
         }
     })
+}
+
+/// Logs a handler that could not be installed and returns the typed error.
+fn handler_error(signal: &'static str, source: std::io::Error) -> ShutdownError {
+    error!(signal, error = %source, "cannot install shutdown signal handler");
+    ShutdownError::SignalHandler { signal, source }
 }

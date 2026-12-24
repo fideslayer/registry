@@ -7,7 +7,7 @@ use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn health_request_exports_a_request_span_with_method_and_uri() {
+async fn health_request_exports_a_request_span_with_method_and_path() {
     let root = std::env::temp_dir().join(format!("fideslayer-request-span-{}", std::process::id()));
     let settings = workspaces_proxy_test_settings(root.join("artifacts"), String::new());
     let state = Arc::new(tokio::task::block_in_place(|| AppState::new(settings)).expect("state"));
@@ -42,6 +42,6 @@ async fn health_request_exports_a_request_span_with_method_and_uri() {
             .find(|kv| kv.key.as_str() == key)
             .map(|kv| kv.value.to_string())
     };
-    assert_eq!(attribute("method").as_deref(), Some("GET"));
-    assert_eq!(attribute("uri").as_deref(), Some("/health"));
+    assert_eq!(attribute("http.request.method").as_deref(), Some("GET"));
+    assert_eq!(attribute("url.path").as_deref(), Some("/health"));
 }

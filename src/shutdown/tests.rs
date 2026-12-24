@@ -1,6 +1,6 @@
 //! The drain after a shutdown signal is bounded, and lost work is reported.
 
-use std::{env, fs, io, sync::Arc, time::Duration};
+use std::{env, fs, sync::Arc, time::Duration};
 
 use axum::{routing::get, Router};
 use tokio::{
@@ -10,7 +10,7 @@ use tokio::{
     time::timeout,
 };
 
-use super::{serve::serve, watched_task::watched};
+use super::{error::ShutdownError, serve::serve, watched_task::watched};
 
 /// A request that never ends must not keep the server running past the drain limit.
 #[tokio::test]
@@ -39,7 +39,7 @@ async fn hanging_request_is_dropped_after_the_drain_limit() {
         .await
         .expect("server stops after the drain limit")
         .expect_err("dropped requests are a failure");
-    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    assert!(matches!(error, ShutdownError::DrainTimeout), "{error}");
     drop(client.await.unwrap());
 }
 
