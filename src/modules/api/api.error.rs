@@ -185,6 +185,14 @@ fn trace_code() -> String {
 }
 
 impl ApiError {
+    /// The status and the log cause of an operator cleanup failure, for a caller that must reword its message.
+    pub(crate) fn cleanup_status_and_cause(&self) -> Option<(StatusCode, String)> {
+        match self {
+            Self::OperatorCleanup(failure) => Some((failure.status, failure.cause.clone())),
+            _ => None,
+        }
+    }
+
     /// Builds a cleanup refusal or failure: `message` is for the client, `cause` for the log.
     pub(crate) fn cleanup(status: StatusCode, message: impl Into<String>, cause: impl std::fmt::Display) -> Self {
         Self::OperatorCleanup(CleanupFailure { status, message: message.into(), cause: cause.to_string() })

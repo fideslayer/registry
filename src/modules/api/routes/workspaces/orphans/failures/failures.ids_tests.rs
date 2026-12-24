@@ -93,3 +93,24 @@ async fn a_workspace_that_comes_back_before_its_delete_stays() {
     );
     assert_eq!(stack.rows("ws-flip-a"), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_recheck_after_a_delete_does_not_claim_that_nothing_was_deleted() {
+    let stack = harness().await;
+    for id in ["ws-gone-a", "ws-gone-fail2"] {
+        stack.add(id);
+    }
+    let body = r#"{"dry_run": false, "workspace_ids": ["ws-gone-a", "ws-gone-fail2"]}"#;
+    let (status, answer) = stack.call(Some(KEY), Some(body)).await;
+    let text = message(&answer);
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    assert!(
+        text.contains("Already deleted: [ws-gone-a]") && text.contains("[ws-gone-fail2]"),
+        "{text}"
+    );
+    assert!(!text.contains("Nothing was deleted"), "{text}");
+    assert_eq!(
+        (stack.rows("ws-gone-a"), stack.rows("ws-gone-fail2")),
+        (0, 1)
+    );
+}

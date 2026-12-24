@@ -10,7 +10,7 @@ use std::sync::{
 /// The service key that the cleanup route accepts in these tests.
 pub(super) const KEY: &str = "operator-key";
 
-/// A Registry on loopback with a fake Auth Service: ids that start with `ws-gone` do not exist and ids that start with `ws-silent` get no answer, and ids that start with `ws-flip` do not exist on the first call only.
+/// A Registry on loopback with a fake Auth Service: ids that start with `ws-gone` do not exist and ids that start with `ws-silent` get no answer, ids that start with `ws-flip` do not exist on the first call only, and `ws-gone-fail2` makes a later single-id call fail.
 pub(super) struct Harness {
     pub(super) state: Arc<AppState>,
     pub(super) base: String,
@@ -41,6 +41,9 @@ pub(super) async fn harness() -> Harness {
                     return Err(StatusCode::INTERNAL_SERVER_ERROR);
                 }
                 let ids = body["workspace_ids"].as_array().expect("ids");
+                if earlier_calls > 0 && ids.len() == 1 && ids[0] == "ws-gone-fail2" {
+                    return Err(StatusCode::INTERNAL_SERVER_ERROR);
+                }
                 assert!(ids.len() <= 200, "chunks of at most 200");
                 let answers: Vec<Value> = ids
                     .iter()

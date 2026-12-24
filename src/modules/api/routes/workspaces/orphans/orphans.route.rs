@@ -104,13 +104,18 @@ pub(crate) async fn clean_orphaned_workspaces(
     let mut deleted: Vec<(String, u64)> = Vec::new();
     for id in orphaned.iter().filter(|id| !dry_run && named.contains(*id)) {
         // Ask again just before the delete: a Workspace that came back since the check must stay.
-        if missing_in_auth_service(&state, std::slice::from_ref(id), deadline).await?.is_empty() {
+        let came_back = match missing_in_auth_service(&state, std::slice::from_ref(id), deadline).await {
+            Ok(missing) => missing.is_empty(),
+            Err(error) => return Err(recheck_failed(error, id, &deleted, &named)),
+        };
+        if came_back {
             let done = join(deleted.iter().map(|(name, _)| name.as_str()));
+            let rest = remaining_ids(&named, &deleted, Some(id));
             return Err(ApiError::cleanup(
                 StatusCode::CONFLICT,
                 format!(
                     "conflict: Workspace {id} exists in Auth Service again, so it was not deleted. \
-                     Already deleted: [{done}]. Do a new dry run."
+                     Already deleted: [{done}]. Do a new dry run, or send the other ids that remain: [{rest}]."
                 ),
                 format!("Workspace {id} came back before its delete"),
             ));
@@ -121,7 +126,7 @@ pub(crate) async fn clean_orphaned_workspaces(
                 deleted.push((id.clone(), rows));
             }
             Err(error) => {
-                let remaining = join(named.iter().filter(|name| !deleted.iter().any(|(done, _)| done == *name)).map(String::as_str));
+                let remaining = remaining_ids(&named, &deleted, None);
                 return Err(ApiError::cleanup(
                     StatusCode::INTERNAL_SERVER_ERROR,
                     stopped_message(&deleted, id, &remaining),
@@ -197,6 +202,34 @@ fn key_refusal(configured: bool, headers: &HeaderMap) -> &'static str {
     } else {
         "service key refused"
     }
+}
+
+/// The named ids that are not deleted yet, for the ids to send again. `skip` leaves one out.
+fn remaining_ids(named: &BTreeSet<String>, deleted: &[(String, u64)], skip: Option<&str>) -> String {
+    join(
+        named
+            .iter()
+            .filter(|name| Some(name.as_str()) != skip && !deleted.iter().any(|(done, _)| done == *name))
+            .map(String::as_str),
+    )
+}
+
+/// Rewords a failed re-check inside the delete loop: earlier Workspaces may already be deleted, so
+/// the message must not say that nothing was.
+fn recheck_failed(error: ApiError, id: &str, deleted: &[(String, u64)], named: &BTreeSet<String>) -> ApiError {
+    let Some((status, cause)) = error.cleanup_status_and_cause() else {
+        return error;
+    };
+    let done = join(deleted.iter().map(|(name, _)| name.as_str()));
+    let remaining = remaining_ids(named, deleted, None);
+    ApiError::cleanup(
+        status,
+        format!(
+            "cleanup stopped: Auth Service could not confirm Workspace {id} just before its delete, so it was not deleted. \
+             Already deleted: [{done}]. A retry is safe: send the ids that remain: [{remaining}]."
+        ),
+        cause,
+    )
 }
 
 /// Joins ids for a message.
