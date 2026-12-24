@@ -2691,7 +2691,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it, no single Run\ndecides, and no search of the repositories that keep approvals finds it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it, no single Run\ndecides, and no search of the repositories that keep approvals finds it. That search asks\nonly the repositories with the gate on that keep approvals, and none when there are more\nthan five of them. It does not see another repository that shares the commit, so the answer\ncan then be the one of a searched repository. A GitHub Actions token names its own\nrepository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2753,7 +2753,7 @@
           {
             "name": "repository_id",
             "in": "query",
-            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it, no single Run\ndecides, and no search of the repositories that keep approvals finds it. A GitHub Actions\ntoken names its own repository, so this value is then ignored.",
+            "description": "GitHub numeric repository identifier. Send it when you know it. Without it the registry\nsearches the linked repositories, and answers 400 when it cannot tell which one you mean:\nmore than one has the commit, or more than five have no record of it, no single Run\ndecides, and no search of the repositories that keep approvals finds it. That search asks\nonly the repositories with the gate on that keep approvals, and none when there are more\nthan five of them. It does not see another repository that shares the commit, so the answer\ncan then be the one of a searched repository. A GitHub Actions token names its own\nrepository, so this value is then ignored.",
             "required": false,
             "schema": {
               "type": "string"

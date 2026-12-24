@@ -84,7 +84,10 @@ pub(crate) struct PrValidationQuery {
     /// GitHub numeric repository identifier. Send it when you know it. Without it the registry
     /// searches the linked repositories, and answers 400 when it cannot tell which one you mean:
     /// more than one has the commit, or more than five have no record of it, no single Run
-    /// decides, and no search of the repositories that keep approvals finds it. A GitHub Actions
-    /// token names its own repository, so this value is then ignored.
+    /// decides, and no search of the repositories that keep approvals finds it. That search asks
+    /// only the repositories with the gate on that keep approvals, and none when there are more
+    /// than five of them. It does not see another repository that shares the commit, so the answer
+    /// can then be the one of a searched repository. A GitHub Actions token names its own
+    /// repository, so this value is then ignored.
     pub(crate) repository_id: Option<String>,
 }

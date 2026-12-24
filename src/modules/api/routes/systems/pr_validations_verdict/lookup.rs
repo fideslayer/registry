@@ -122,8 +122,8 @@ async fn asked_verdict(
 
 /// Reads the verdict of a commit that no link has a record of, above the search limit. Only a link
 /// with the gate on that keeps approvals can give such a commit a verdict, so only those are asked.
-/// Known limit: links that share a commit (a fork or a mirror) are not all searched here, so the
-/// answer can come from the one that keeps approvals.
+/// Known limit: a repository that shares the commit (a fork or a mirror) but is not asked here
+/// is not seen, so the answer can come from an asked one.
 async fn carried_lookup(
     state: &AppState,
     system_id: &str,

@@ -1,6 +1,6 @@
 //! Verdicts above the search limit that no record decides.
 use super::above_limit_carried_support::{keep_approvals, read_counted, sql, EARLIER};
-use super::above_limit_support::{many_repositories, passing_run};
+use super::above_limit_support::{many_repositories, passing_run, record, switch_on};
 use crate::modules::api::service_tests::pr_validations_test_support::SYSTEM_ID;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -35,11 +35,25 @@ async fn a_stored_run_that_does_not_decode_is_a_server_error() {
     );
 }
 
+/// Repositories 9002 to 9004 have the same head and are not asked: the known shared-commit limit.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_commit_without_a_run_in_such_a_repository_has_no_run() {
     let state = many_repositories().await;
     keep_approvals(&state, "'9001'");
     assert_eq!(read_counted(&state).await, ("no_run".to_string(), 3));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_later_commit_gets_the_carried_not_applicable_reason() {
+    let state = many_repositories().await;
+    keep_approvals(&state, "'9001'");
+    switch_on(&state);
+    record(&state, "9001");
+    sql(
+        &state,
+        &format!("UPDATE pr_not_applicable_records SET head_sha = '{EARLIER}'"),
+    );
+    assert_eq!(read_counted(&state).await.0, "docs only");
 }
 
 #[tokio::test(flavor = "multi_thread")]

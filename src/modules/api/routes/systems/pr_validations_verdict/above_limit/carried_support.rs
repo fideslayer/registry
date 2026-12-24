@@ -25,7 +25,7 @@ pub(super) fn keep_approvals(state: &AppState, ids: &str) {
     sql(state, &format!("UPDATE system_github_repositories SET dismiss_stale_approvals = FALSE WHERE github_repository_id IN ({ids})"));
 }
 
-/// Reads the verdict of the commit as a user: the Run id, `no_run`, or the refusal text.
+/// Reads the verdict of the commit as a user: the Run id, `no_run`, the not-applicable reason, or the refusal text.
 pub(super) async fn read(state: &AppState, app: &'static GithubAppConfig) -> String {
     read_repository(state, app, None).await
 }
@@ -58,6 +58,7 @@ pub(super) async fn read_repository(
     match lookup_commit(state, &headers, SYSTEM_ID, &query, Some(app)).await {
         Ok(Lookup::Found(validation)) => validation.run_id,
         Ok(Lookup::NoRun) => "no_run".to_string(),
+        Ok(Lookup::NotApplicable(reason)) => reason,
         Ok(_) => "other".to_string(),
         Err(error) => error.to_string(),
     }
