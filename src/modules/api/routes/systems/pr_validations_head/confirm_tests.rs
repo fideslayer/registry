@@ -13,15 +13,15 @@ use std::sync::Arc;
 const OLD_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 const NEW_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
-/// Starts a System that keeps approvals and seeds an approved Run of PR 7 on the old commit.
-async fn setup() -> (Arc<AppState>, String) {
+/// Starts a System that keeps approvals and seeds a Run of PR 7 on the old commit with the given decision.
+async fn setup_with(review_decision: &str) -> (Arc<AppState>, String) {
     let (state, base) = fixture().await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
     set_dismiss_stale_approvals(&state, SYSTEM_ID, false).expect("setting");
     seed_flow(&state, "flow-checkout", SYSTEM_ID);
     state
         .with_db(|db| {
-            let data = r#"{"id": "run-old", "flow_id": "flow-checkout", "status": "done", "review_decision": "pass", "created_at": "2026-11-01T00:00:00Z"}"#;
+            let data = format!(r#"{{"id": "run-old", "flow_id": "flow-checkout", "status": "done", "review_decision": "{review_decision}", "created_at": "2026-11-01T00:00:00Z"}}"#);
             db.execute(
                 "INSERT INTO runs (id, flow_id, data, created_at, github_repository_id, github_repository, github_pr_number, github_head_sha) VALUES ('run-old', 'flow-checkout', $1, '2026-11-01T00:00:00Z', '123', 'owner/name', 7, $2)",
                 &[&data, &OLD_SHA],
@@ -30,6 +30,11 @@ async fn setup() -> (Arc<AppState>, String) {
         })
         .expect("run");
     (state, base)
+}
+
+/// Seeds an approved Run of PR 7 on the old commit.
+async fn setup() -> (Arc<AppState>, String) {
+    setup_with("pass").await
 }
 
 /// Looks up the verdict of the new commit as the PR 7 workflow, with the given GitHub App.
@@ -78,4 +83,13 @@ async fn no_record_to_carry_over_does_not_ask_github() {
     let (app, seen) = github_app_seen(Some(NEW_SHA)).await;
     assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
     assert!(seen.lock().unwrap().is_empty(), "GitHub was asked");
+}
+
+// Stated limit: an earlier Run that is not approved still makes GitHub get asked.
+#[tokio::test(flavor = "multi_thread")]
+async fn earlier_run_not_approved_still_asks_github() {
+    let (state, _base) = setup_with("fail").await;
+    let (app, seen) = github_app_seen(Some(NEW_SHA)).await;
+    assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
+    assert!(!seen.lock().unwrap().is_empty(), "GitHub was not asked");
 }
