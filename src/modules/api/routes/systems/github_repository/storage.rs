@@ -150,12 +150,20 @@ pub(super) fn delete_repository_link(
     system_id: &str,
     repository_id: &str,
 ) -> Result<bool, ApiError> {
+    let id = parsed_id(system_id)?;
     let delete = Query::delete()
         .from_table(Alias::new(TABLE))
-        .and_where(Expr::col(Alias::new("system_id")).eq(parsed_id(system_id)?))
+        .and_where(Expr::col(Alias::new("system_id")).eq(id))
         .and_where(Expr::col(Alias::new("github_repository_id")).eq(repository_id))
         .to_owned();
-    state.with_db(|db| Ok(execute(db, delete)? > 0))
+    // Takes the System row lock as add_link does, so an add cannot read a link that this delete removes.
+    state.with_db(|db| {
+        let mut transaction = db.transaction()?;
+        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
+        let deleted = execute(&mut transaction, delete)? > 0;
+        transaction.commit()?;
+        Ok(deleted)
+    })
 }
 
 /// Deletes every link of a System and reports whether one existed.
