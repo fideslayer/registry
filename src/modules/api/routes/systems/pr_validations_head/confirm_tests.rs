@@ -5,7 +5,7 @@ use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     systems_repository::set_dismiss_stale_approvals,
     systems_service::pr_validations::service::{lookup, Lookup},
-    AppState,
+    ApiError, AppState,
 };
 use axum::http::{header::AUTHORIZATION, HeaderMap};
 use std::sync::Arc;
@@ -92,4 +92,20 @@ async fn earlier_run_not_approved_still_asks_github() {
     let (app, seen) = github_app_seen(Some(NEW_SHA)).await;
     assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
     assert!(!seen.lock().unwrap().is_empty(), "GitHub was not asked");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn failed_existence_read_is_a_database_error() {
+    let (state, _base) = setup().await;
+    state
+        .with_db(|db| {
+            db.execute("UPDATE flows SET data = '{'", &[])?;
+            Ok(())
+        })
+        .expect("break flow");
+    let app = github_app(Some(NEW_SHA)).await;
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, "Bearer gha-main".parse().unwrap());
+    let result = lookup(&state, &headers, SYSTEM_ID, Some(NEW_SHA), Some(app)).await;
+    assert!(matches!(result, Err(ApiError::DbRead(_))));
 }
