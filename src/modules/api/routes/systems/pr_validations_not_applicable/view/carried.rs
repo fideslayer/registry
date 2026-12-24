@@ -2,7 +2,8 @@
 use super::super::service::{candidate_links, commit_verdict, Lookup};
 use super::NotApplicableViewQuery;
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, github_app_pull_head::traced_head,
+    github_app_auth::GithubAppConfig, github_app_head_failure::FailureClass,
+    github_app_pull_head::traced_head,
     systems_route::System, ApiError, AppState,
 };
 
@@ -24,23 +25,44 @@ pub(super) async fn carried_reason(
         return Err(ApiError::NotFound);
     };
     let recorded = repositories_with_record(state, &system.id, pr_number)?;
+    let links: Vec<_> = candidate_links(state, &system.id, query.repository_id.as_deref())?
+        .into_iter()
+        .filter(|link| {
+            // Only a repository with a record of this pull request can carry one, so GitHub
+            // is asked about no other repository.
+            // Like the gate, GitHub is not asked when the repository dismisses stale approvals.
+            let scope = link.effective_system(system.clone()).approval_scope;
+            recorded.contains(&link.repository_id) && !scope.dismisses_stale_approvals()
+        })
+        .collect();
+    // Lookups run at once, so load time does not grow with the repository count.
+    let heads = futures_util::future::join_all(links.iter().map(|link| {
+        traced_head(&state.client, app, &link.repository, &link.repository_id, query.pr_number)
+    }))
+    .await;
     let mut reasons = Vec::new();
-    for link in candidate_links(state, &system.id, query.repository_id.as_deref())? {
-        // Only a repository with a record of this pull request can carry one, so GitHub
-        // is asked about no other repository.
-        // Like the gate, GitHub is not asked when the repository dismisses stale approvals.
-        let scope = link.effective_system(system.clone()).approval_scope;
-        if !recorded.contains(&link.repository_id) || scope.dismisses_stale_approvals() {
-            continue;
-        }
+    for (link, head) in links.iter().zip(heads) {
         let (name, id) = (&link.repository, &link.repository_id);
-        let head = match traced_head(&state.client, app, name, id, query.pr_number).await {
+        let head = match head {
             Ok(head) => head,
-            // The App is not on the repository, lacks the permission, or the pull request is
-            // gone. A retry does not help, and the gate carries nothing over either.
-            Err(failure) if failure.class != "github_error" => continue,
-            // The record may well exist, so "not found" would be a wrong answer.
-            Err(_) => return Err(ApiError::GithubRead),
+            Err(failure) => match failure.class {
+                // The App is not on the repository, or the pull request is gone. A retry does not
+                // help, and the gate carries nothing over either.
+                FailureClass::NotFound => continue,
+                // A refused permission or a GitHub failure leaves the record unknown, so "not found"
+                // would be a wrong answer. Our own setup fault is also an error. None of them is "not found".
+                FailureClass::PermissionMissing
+                | FailureClass::GithubError
+                | FailureClass::Configuration
+                | FailureClass::RepositoryIdNotANumber => {
+                    return Err(ApiError::head_failure(
+                        &failure,
+                        name,
+                        format!("pull request {}", query.pr_number),
+                        true,
+                    ))
+                }
+            },
         };
         let number = Some(query.pr_number);
         let verdict = commit_verdict(state, &system.id, name, id, sha, number, Some(&head))
