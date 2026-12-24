@@ -5,8 +5,12 @@ use thiserror::Error;
 pub(crate) enum GithubFault {
     /// GitHub did not answer in time.
     Timeout,
-    /// Any failure other than a timeout.
-    Other,
+    /// No answer: connect, DNS, TLS or other send failure.
+    Transport,
+    /// GitHub answered with an HTTP error status.
+    Status,
+    /// GitHub answered, but the body does not decode or has an unexpected shape.
+    BadAnswer,
 }
 
 /// A failed GitHub App call. It keeps the HTTP status, so callers can tell a 404 from a 403.
@@ -17,7 +21,7 @@ pub(crate) struct GithubError {
     pub(crate) status: Option<u16>,
     /// The raw error text: the reqwest error (status and URL) or a response shape error.
     pub(crate) message: String,
-    /// The kind of failure: a timeout or any other error.
+    /// The kind of failure: timeout, transport, status or bad answer.
     pub(crate) fault: GithubFault,
 }
 
@@ -27,8 +31,12 @@ impl From<reqwest::Error> for GithubError {
             status: error.status().map(|status| status.as_u16()),
             fault: if error.is_timeout() {
                 GithubFault::Timeout
+            } else if error.status().is_some() {
+                GithubFault::Status
+            } else if error.is_decode() {
+                GithubFault::BadAnswer
             } else {
-                GithubFault::Other
+                GithubFault::Transport
             },
             message: error.to_string(),
         }
@@ -40,7 +48,7 @@ impl From<String> for GithubError {
         Self {
             status: None,
             message,
-            fault: GithubFault::Other,
+            fault: GithubFault::BadAnswer,
         }
     }
 }

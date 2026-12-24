@@ -219,7 +219,7 @@ mod tests {
             Err(GithubError {
                 status,
                 message: "failed".to_string(),
-                fault: GithubFault::Other,
+                fault: GithubFault::Status,
             })
         };
         assert_eq!(pulls_answer(answer(Some(422))).ok(), Some(json!([])));
