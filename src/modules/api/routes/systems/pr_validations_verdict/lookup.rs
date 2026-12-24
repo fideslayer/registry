@@ -109,7 +109,7 @@ async fn asked_verdict(
 ) -> Result<Option<Lookup>, ApiError> {
     for link in links {
         let (name, id) = (&link.repository, &link.repository_id);
-        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await;
+        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await?;
         if pull.is_some() {
             found.push(commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?);
         }
