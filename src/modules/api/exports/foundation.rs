@@ -1,4 +1,4 @@
-pub(crate) use super::api_error::{trace_code, ApiError, ErrorResponse};
+pub(crate) use super::api_error::{ApiError, ErrorResponse};
 #[cfg(test)]
 pub(crate) use super::artifacts_route::signed_url_token::{now_secs, sign, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV};
 pub(crate) use super::artifacts_route::signed_url_token::validate_signing_key_env;

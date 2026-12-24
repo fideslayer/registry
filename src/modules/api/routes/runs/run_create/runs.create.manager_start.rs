@@ -7,7 +7,7 @@ use super::{manager_start_payload, AppState, Flow, StoredRun};
 use crate::modules::api::service::{
     load_environment_settings, load_reports, systems_service::load_system,
     runs_status::{merge_from_manager, status_from_current},
-    ApiError, trace_code,
+    ApiError,
 };
 
 /// Calls the runtime manager start endpoint and merges its response.
@@ -105,7 +105,7 @@ fn manager_failure(
     kind: ManagerFailureKind,
     cause: impl std::fmt::Display,
 ) -> ManagerFailure {
-    let trace_id = trace_code();
+    let trace_id = ApiError::request_trace_code();
     tracing::error!(action, trace_id = %trace_id, kind = ?kind, cause = %cause, "run manager request failed");
     ManagerFailure { kind, trace_id }
 }
