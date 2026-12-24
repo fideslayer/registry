@@ -122,6 +122,7 @@ async fn asked_verdict(
 
 /// Reads the verdict of a commit that no link has a record of, above the search limit. Only a link
 /// with the gate on that keeps approvals can give such a commit a verdict, so only those are asked.
+/// A search that finds no verdict answers the same refusal as above the limit without a search.
 /// Known limit: a repository that shares the commit (a fork or a mirror) but is not asked here
 /// is not seen, so the answer can come from an asked one.
 async fn carried_lookup(
@@ -145,7 +146,10 @@ async fn carried_lookup(
         return Err(too_many_repositories());
     }
     let verdict = asked_verdict(state, system_id, sha, app, &carrying, Vec::new()).await?;
-    verdict.ok_or_else(too_many_repositories)
+    match verdict {
+        None | Some(Lookup::NoRun) => Err(too_many_repositories()),
+        Some(verdict) => Ok(verdict),
+    }
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a
