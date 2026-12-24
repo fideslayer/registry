@@ -8,8 +8,9 @@ use crate::modules::api::service::{ApiError, AppState};
 /// Ids per Auth Service call; its route takes at most 500.
 const CHUNK: usize = 200;
 
-/// How long all the calls of one run may take before the run stops. One call is limited by `ASK_TIMEOUT`.
-const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(120);
+/// How long all the Auth Service calls of one run may take before the run stops, the checks before the
+/// delete and the one before each delete together. One call is also limited by `ASK_TIMEOUT`.
+pub(super) const RUN_DEADLINE: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// How long one Auth Service call may take before the run stops with a 502.
 const ASK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
@@ -44,11 +45,12 @@ struct Existence {
 pub(super) async fn missing_in_auth_service(
     state: &AppState,
     ids: &[String],
+    deadline: std::time::Instant,
 ) -> Result<Vec<String>, ApiError> {
     let mut existing = HashSet::new();
-    let started = std::time::Instant::now();
     for chunk in ids.chunks(CHUNK) {
-        if started.elapsed() > RUN_DEADLINE {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
             return Err(ApiError::cleanup(
                 StatusCode::BAD_GATEWAY,
                 "bad gateway: Auth Service answered too slowly for this run. Nothing was deleted. \
@@ -56,7 +58,7 @@ pub(super) async fn missing_in_auth_service(
                 "the existence checks passed the run deadline",
             ));
         }
-        let answer = match ask(state, chunk).await {
+        let answer = match ask(state, chunk, left.min(ASK_TIMEOUT)).await {
             Ok(answer) => answer,
             Err(error) => {
                 return Err(ApiError::cleanup(
@@ -82,7 +84,11 @@ pub(super) async fn missing_in_auth_service(
 }
 
 /// Sends one chunk of ids to Auth Service and reads its answer.
-async fn ask(state: &AppState, chunk: &[String]) -> Result<ExistenceResponse, reqwest::Error> {
+async fn ask(
+    state: &AppState,
+    chunk: &[String],
+    timeout: std::time::Duration,
+) -> Result<ExistenceResponse, reqwest::Error> {
     let mut trace_headers = HeaderMap::new();
     crate::telemetry::inject_current_context(&mut trace_headers);
     state
@@ -93,7 +99,7 @@ async fn ask(state: &AppState, chunk: &[String]) -> Result<ExistenceResponse, re
         ))
         .header("X-Auth-Service-Key", &state.settings.user_management.auth_service_api_key)
         .headers(trace_headers)
-        .timeout(ASK_TIMEOUT)
+        .timeout(timeout)
         .json(&ExistenceRequest { workspace_ids: chunk })
         .send()
         .await?

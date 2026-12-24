@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use subtle::ConstantTimeEq;
 
 use super::delete_store::delete_workspace_rows;
-use super::orphans_auth_service::missing_in_auth_service;
+use super::orphans_auth_service::{missing_in_auth_service, RUN_DEADLINE};
 use super::orphans_store::stored_workspace_ids;
 use crate::modules::api::service::{ApiError, AppState};
 
@@ -79,6 +79,7 @@ pub(crate) async fn clean_orphaned_workspaces(
             format!("{} ids named", named.len()),
         ));
     }
+    let deadline = std::time::Instant::now() + RUN_DEADLINE;
     let stored = state.with_db(stored_workspace_ids).map_err(|error| {
         ApiError::cleanup(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -90,7 +91,7 @@ pub(crate) async fn clean_orphaned_workspaces(
         .into_iter()
         .filter(|id| id != PROTECTED_WORKSPACE_ID)
         .collect();
-    let orphaned = missing_in_auth_service(&state, &ids).await?;
+    let orphaned = missing_in_auth_service(&state, &ids, deadline).await?;
     let not_orphans: Vec<&String> = named.iter().filter(|id| !orphaned.contains(id)).collect();
     if !not_orphans.is_empty() {
         let list = shown(&not_orphans);
@@ -103,7 +104,7 @@ pub(crate) async fn clean_orphaned_workspaces(
     let mut deleted: Vec<(String, u64)> = Vec::new();
     for id in orphaned.iter().filter(|id| !dry_run && named.contains(*id)) {
         // Ask again just before the delete: a Workspace that came back since the check must stay.
-        if missing_in_auth_service(&state, std::slice::from_ref(id)).await?.is_empty() {
+        if missing_in_auth_service(&state, std::slice::from_ref(id), deadline).await?.is_empty() {
             let done = join(deleted.iter().map(|(name, _)| name.as_str()));
             return Err(ApiError::cleanup(
                 StatusCode::CONFLICT,
