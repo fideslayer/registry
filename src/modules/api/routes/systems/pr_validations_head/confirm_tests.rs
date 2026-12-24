@@ -103,7 +103,7 @@ async fn failed_existence_read_is_a_database_error() {
             Ok(())
         })
         .expect("break flow");
-    let app = github_app(Some(NEW_SHA)).await;
+    let app = github_app(None).await;
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer gha-main".parse().unwrap());
     let result = lookup(&state, &headers, SYSTEM_ID, Some(NEW_SHA), Some(app)).await;
