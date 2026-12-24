@@ -9,8 +9,9 @@ concurrency:
 jobs:
   changeset-check:
     # Promotion PRs into main mirror the develop tree and cannot add a changeset.
-    # Dependabot PRs add no changeset file, so they skip this check.
-    # A push by anyone else to a Dependabot branch still runs it.
+    # Dependabot PRs add no changeset file, so they skip this check. Their title names the package and both versions, so a changeset would repeat them.
+    # A push or reopen by anyone else to a Dependabot PR still runs it.
+    # Limit: a later push by Dependabot itself sets github.actor to dependabot[bot], so that run is skipped too.
     if: github.base_ref != 'main' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
