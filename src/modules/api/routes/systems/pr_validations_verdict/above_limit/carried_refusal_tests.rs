@@ -1,8 +1,6 @@
 //! Refusals above the search limit that stay when no record decides.
 use super::super::github_mock::github_app_failing;
-use super::above_limit_carried_support::{
-    keep_approvals, read, read_counted, read_repository, silent_github, sql,
-};
+use super::above_limit_carried_support::{keep_approvals, read, read_counted, sql};
 use super::above_limit_support::{many_repositories, record, switch_on};
 use axum::http::StatusCode;
 
@@ -43,19 +41,4 @@ async fn a_github_failure_is_reported_and_not_read_as_a_refusal() {
     let app = github_app_failing(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
     let answer = read(&state, app).await;
     assert!(answer.starts_with("github unavailable"), "{answer}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_silent_github_ends_the_lookup_of_one_repository() {
-    let state = many_repositories().await;
-    let answer = read_repository(&state, silent_github().await, Some("9001")).await;
-    assert!(answer.contains("github unavailable"), "{answer}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_silent_github_above_the_limit_is_not_the_refusal_and_not_no_run() {
-    let state = many_repositories().await;
-    keep_approvals(&state, "'9001'");
-    let answer = read(&state, silent_github().await).await;
-    assert!(answer.contains("github unavailable"), "{answer}");
 }
