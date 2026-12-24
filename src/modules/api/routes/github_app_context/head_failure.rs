@@ -70,14 +70,14 @@ pub(crate) fn record(failure: &HeadFailure, repository: &str, pr_number: u64) {
             repository,
             pr_number,
             error = %failure.message,
-            "GitHub App lacks the `pull_requests: read` permission; approval carry-over is off until it is granted"
+            "GitHub App lacks the `pull_requests: read` permission"
         );
     } else {
         tracing::error!(
             repository,
             pr_number,
             error = %failure.message,
-            "GitHub pull request head lookup failed; the approval does not carry over"
+            "GitHub pull request head lookup failed"
         );
     }
 }

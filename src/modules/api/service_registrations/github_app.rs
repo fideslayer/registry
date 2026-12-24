@@ -31,10 +31,6 @@ pub(crate) mod github_app_head_failure;
 #[path = "../routes/github_app_client/http.rs"]
 /// Sends the GitHub App REST calls that create a check run.
 pub(crate) mod github_app_http;
-#[cfg(test)]
-#[path = "../routes/github_app_client/http_timeout_tests.rs"]
-/// Checks that a silent GitHub read ends and a check-run write has no time limit.
-mod github_app_http_timeout_tests;
 #[path = "../routes/github_checks/pending.rs"]
 /// Finds the verdict and System repository link that a check run publishes.
 pub(crate) mod github_app_pending_check;

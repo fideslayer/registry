@@ -10,7 +10,8 @@ use super::github_app_token::installation_token;
 
 /// Returns the head commit of a pull request, read through the GitHub App. `Ok(None)` when the App
 /// is off, or GitHub does not find the App installation or the pull request. `Err` when GitHub could
-/// not be asked, so the caller must not read that as "no run".
+/// not be asked, so the caller must not read that as "no run". `Err` also when this side sets the
+/// lookup up wrong, before GitHub is asked.
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -20,15 +21,33 @@ pub(crate) async fn pull_request_head(
 ) -> Result<Option<String>, ApiError> {
     // The App check comes before the span, so an App that is off exports no empty span.
     match app {
-        Some(app) => match traced_head(client, app, repository, repository_id, pr_number).await {
-            Ok(head) => Ok(Some(head)),
-            Err(failure) if failure.class == "not_found" => Ok(None),
-            Err(failure) => Err(ApiError::github_unavailable(
-                failure.class,
-                repository,
-                format!("pull request {pr_number}"),
-            )),
-        },
+        Some(app) => {
+            // Our own fault: GitHub is never asked, so the answer must not blame GitHub.
+            let prepared = repository_id
+                .parse::<u64>()
+                .map_err(|error| error.to_string())
+                .and_then(|_| app_jwt(app));
+            if let Err(error) = prepared {
+                tracing::error!(
+                    repository,
+                    pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX),
+                    error = %error,
+                    "pull request head lookup failed before GitHub was asked"
+                );
+                return Err(ApiError::Configuration(
+                    "pull request head lookup failed".to_string(),
+                ));
+            }
+            match traced_head(client, app, repository, repository_id, pr_number).await {
+                Ok(head) => Ok(Some(head)),
+                Err(failure) if failure.class == "not_found" => Ok(None),
+                Err(failure) => Err(ApiError::github_unavailable(
+                    failure.class,
+                    repository,
+                    format!("pull request {pr_number}"),
+                )),
+            }
+        }
         None => Ok(None),
     }
 }

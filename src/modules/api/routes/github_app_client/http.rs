@@ -23,7 +23,7 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
-/// Per-request limit. No limit here for the check-run post: it can arrive after a timeout. GitHub cuts at 10 s.
+/// Per-request limit for GitHub calls. `send_json` skips it for check-run posts.
 const GITHUB_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
@@ -89,3 +89,8 @@ pub(crate) async fn post_check_body(
     .await?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "http_timeout_tests.rs"]
+/// Checks the read time limit and the check-run write without one.
+mod timeout_tests;

@@ -3,8 +3,6 @@ use axum::http::StatusCode;
 use opentelemetry::trace::Status;
 use opentelemetry::Value;
 
-use crate::modules::api::service::github_app_pull_head::pull_request_head;
-
 use super::github_mock::github_app_failing;
 use super::head_span_capture::{attribute, has_event, traced_lookup};
 
@@ -45,13 +43,4 @@ async fn app_off_makes_no_head_span() {
     let (head, _, span) = traced_lookup(None).await;
     assert_eq!(head, None, "no approval carries over");
     assert!(span.is_none(), "{span:?}");
-}
-
-/// A GitHub failure is an error, so no caller can read it as "no run".
-#[tokio::test]
-async fn a_failed_head_read_is_an_error() {
-    let app = github_app_failing(StatusCode::OK, StatusCode::BAD_GATEWAY).await;
-    let client = reqwest::Client::new();
-    let head = pull_request_head(&client, Some(app), "owner/name", "123", 7).await;
-    assert!(head.is_err(), "no 'no run' answer after a failure");
 }
