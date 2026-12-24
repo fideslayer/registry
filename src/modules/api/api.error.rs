@@ -19,6 +19,28 @@ mod db_response_tests;
 #[path = "api_error/error_body_tests.rs"]
 mod error_body_tests;
 
+/// Why GitHub could not answer about a commit.
+#[derive(Debug, Clone, Copy)]
+pub enum GithubCause {
+    /// GitHub refused the App a token or the permission.
+    PermissionMissing,
+    /// GitHub did not find the repository for the App.
+    NotFound,
+    /// GitHub gave no usable answer.
+    NoAnswer,
+}
+
+impl GithubCause {
+    /// Reads the cause from the class of a failed head or pull request lookup.
+    fn of(class: &str) -> Self {
+        match class {
+            "permission_missing" => Self::PermissionMissing,
+            "not_found" => Self::NotFound,
+            _ => Self::NoAnswer,
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -70,9 +92,13 @@ pub enum ApiError {
     #[error("stored data could not be decoded: {0}")]
     /// A stored row does not decode. The client is not at fault and sees no decode text.
     StoredData(serde_json::Error),
-    #[error("github unavailable ({0}): {1}")]
-    /// GitHub could not be asked about a commit, so the answer is unknown and not "no run". The class names the cause.
-    GitHubUnavailable(&'static str, String),
+    #[error("github unavailable ({cause:?}) for {repository}: {detail}")]
+    /// GitHub could not be asked about a commit, so the answer is unknown and not "no run".
+    GitHubUnavailable {
+        cause: GithubCause,
+        repository: String,
+        detail: String,
+    },
     #[error("database read failed")]
     /// A failed read, so the client hears that the data could not be read.
     DbRead(postgres::Error),
@@ -100,7 +126,7 @@ const GITHUB_READ_MESSAGE: &str =
     "The server could not read GitHub. Try again shortly, or contact support.";
 
 /// The text a client gets when GitHub refuses the App the pull request read permission.
-const GITHUB_PERMISSION_MESSAGE: &str = "GitHub refused to give pull request read access to the FidesLayer App. An owner of the GitHub organization must accept that App permission. If it is accepted, wait some minutes and retry.";
+const GITHUB_PERMISSION_MESSAGE: &str = "GitHub refused the FidesLayer App a token to read pull requests. Wait some minutes and retry. If it fails again, an owner of the GitHub organization must check that the App permission for pull requests is accepted and that the App can use this repository.";
 
 /// The text a client gets when GitHub does not find the repository for the App.
 const GITHUB_NOT_FOUND_MESSAGE: &str = "GitHub did not find this repository for the FidesLayer App. An owner of the GitHub organization must check that the App is installed on it.";
@@ -108,13 +134,14 @@ const GITHUB_NOT_FOUND_MESSAGE: &str = "GitHub did not find this repository for 
 /// The text a client gets when GitHub gives no usable answer about a commit.
 const GITHUB_NO_ANSWER_MESSAGE: &str = "GitHub gave no usable answer about this commit. Check githubstatus.com, then retry. If it fails again, contact support.";
 
-/// The client text for a GitHub failure, chosen by its class.
-fn github_unavailable_message(class: &str) -> &'static str {
-    match class {
-        "permission_missing" => GITHUB_PERMISSION_MESSAGE,
-        "not_found" => GITHUB_NOT_FOUND_MESSAGE,
-        _ => GITHUB_NO_ANSWER_MESSAGE,
-    }
+/// The client text for a GitHub failure: what to do for this cause, and which repository failed.
+fn github_unavailable_message(cause: GithubCause, repository: &str) -> String {
+    let text = match cause {
+        GithubCause::PermissionMissing => GITHUB_PERMISSION_MESSAGE,
+        GithubCause::NotFound => GITHUB_NOT_FOUND_MESSAGE,
+        GithubCause::NoAnswer => GITHUB_NO_ANSWER_MESSAGE,
+    };
+    format!("{text} The failed repository is {repository}. A lookup with the repository_id of another linked repository does not ask about it.")
 }
 
 #[derive(Debug, Serialize, utoipa::ToSchema)]
@@ -141,6 +168,15 @@ impl ApiError {
     pub(crate) const fn read(error: postgres::Error) -> Self {
         Self::DbRead(error)
     }
+
+    /// The one place that turns a failed GitHub lookup into the client error.
+    pub(crate) fn github_unavailable(class: &str, repository: &str, detail: String) -> Self {
+        Self::GitHubUnavailable {
+            cause: GithubCause::of(class),
+            repository: repository.to_string(),
+            detail,
+        }
+    }
 }
 
 impl IntoResponse for ApiError {
@@ -154,7 +190,7 @@ impl IntoResponse for ApiError {
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable(..) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::GithubRead | Self::GitHubUnavailable { .. } => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::StatePoisoned
             | Self::Io(_)
@@ -169,13 +205,14 @@ impl IntoResponse for ApiError {
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
-                match self {
-                    Self::TokenCheck => TOKEN_CHECK_MESSAGE,
-                    Self::GithubRead => GITHUB_READ_MESSAGE,
-                    Self::GitHubUnavailable(class, _) => github_unavailable_message(class),
-                    _ => SERVER_ERROR_MESSAGE,
+                match &self {
+                    Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
+                    Self::GithubRead => GITHUB_READ_MESSAGE.to_string(),
+                    Self::GitHubUnavailable {
+                        cause, repository, ..
+                    } => github_unavailable_message(*cause, repository),
+                    _ => SERVER_ERROR_MESSAGE.to_string(),
                 }
-                .to_string()
             }
             _ => self.to_string(),
         };

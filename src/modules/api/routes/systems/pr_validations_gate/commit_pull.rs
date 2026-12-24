@@ -11,6 +11,20 @@ use crate::modules::api::service::{
     ApiError, AppState,
 };
 
+/// Why the pull requests of a commit could not be read.
+enum FetchFailure {
+    /// The App is not installed on the repository; GitHub's text.
+    NotInstalled(String),
+    /// GitHub could not be asked.
+    Github(HeadFailure),
+    /// Our own fault: GitHub was never asked.
+    Own(String),
+}
+
+/// GitHub's pull request list cannot be read.
+#[derive(Debug, PartialEq)]
+struct Unreadable(&'static str);
+
 /// Returns the number of the one open pull request whose head is `sha`, as the GitHub App reports it.
 /// `Ok(None)` when the App is off, GitHub answers 422, the App is not installed on the repository,
 /// or no single open pull request has that head, so no approval carries over. `Err` when GitHub
@@ -45,20 +59,35 @@ async fn traced_pulls(
 ) -> Result<Option<u64>, ApiError> {
     let span = tracing::Span::current();
     let pulls = match fetch_pulls(state, app, repository, repository_id, sha).await {
-        Ok(Some(pulls)) => pulls,
-        Ok(None) => {
+        Ok(pulls) => pulls,
+        Err(FetchFailure::NotInstalled(error)) => {
             span.record("error.type", "not_found");
+            span.record("otel.status_code", "ERROR");
+            span.record("otel.status_description", "not_found");
             tracing::warn!(
                 repository,
                 sha,
+                error,
                 "the GitHub App is not installed on the repository; the approval does not carry over"
             );
             return Ok(None);
         }
-        Err(failure) => return Err(unavailable(&span, repository, sha, &failure)),
+        Err(FetchFailure::Github(failure)) => {
+            return Err(unavailable(&span, repository, sha, &failure))
+        }
+        Err(FetchFailure::Own(detail)) => {
+            span.record("error.type", "configuration");
+            span.record("otel.status_code", "ERROR");
+            span.record("otel.status_description", "configuration");
+            return Err(ApiError::Configuration(format!(
+                "repository {repository}, commit {sha}: {detail}"
+            )));
+        }
     };
-    single_open_pull_with_head(&pulls, sha)
-        .map_err(|error| unavailable(&span, repository, sha, &HeadFailure::from(error)))
+    single_open_pull_with_head(&pulls, sha).map_err(|Unreadable(error)| {
+        let failure = HeadFailure::from(error.to_string());
+        unavailable(&span, repository, sha, &failure)
+    })
 }
 
 /// Records a failed lookup on the span and builds the error for the client. The class names the cause.
@@ -66,25 +95,32 @@ fn unavailable(span: &tracing::Span, repository: &str, sha: &str, failure: &Head
     span.record("error.type", failure.class);
     span.record("otel.status_code", "ERROR");
     span.record("otel.status_description", failure.class);
-    ApiError::GitHubUnavailable(
+    tracing::error!(
+        repository,
+        sha,
+        error = %failure.message,
+        "pull request lookup by commit failed"
+    );
+    ApiError::github_unavailable(
         failure.class,
-        format!("repository {repository}, commit {sha}: {}", failure.message),
+        repository,
+        format!("commit {sha}: {}", failure.message),
     )
 }
 
 /// Reads the pull requests that contain the commit, with an installation token that can read them.
-/// `Ok(None)` when the App is not installed on the repository.
+/// `FetchFailure::NotInstalled` when the App is not installed on the repository.
 async fn fetch_pulls(
     state: &AppState,
     app: &GithubAppConfig,
     repository: &str,
     repository_id: &str,
     sha: &str,
-) -> Result<Option<Value>, HeadFailure> {
+) -> Result<Value, FetchFailure> {
     let repository_id: u64 = repository_id
         .parse()
-        .map_err(|error| HeadFailure::from(format!("{error}")))?;
-    let jwt = app_jwt(app).map_err(HeadFailure::from)?;
+        .map_err(|error| FetchFailure::Own(format!("{error}")))?;
+    let jwt = app_jwt(app).map_err(FetchFailure::Own)?;
     let token = match installation_token(
         &state.client,
         &app.api_url,
@@ -98,18 +134,18 @@ async fn fetch_pulls(
         Ok(token) => token,
         Err(error) => {
             let failure = HeadFailure::token(error);
-            return if failure.class == "not_found" {
-                Ok(None)
+            return Err(if failure.class == "not_found" {
+                FetchFailure::NotInstalled(failure.message)
             } else {
-                Err(failure)
-            };
+                FetchFailure::Github(failure)
+            });
         }
     };
     let url = format!(
         "{}/repos/{repository}/commits/{sha}/pulls?per_page=100",
         app.api_url
     );
-    pulls_answer(send_json(state.client.get(url).bearer_auth(token)).await).map(Some)
+    pulls_answer(send_json(state.client.get(url).bearer_auth(token)).await).map_err(FetchFailure::Github)
 }
 
 /// GitHub answers 422 when the repository does not have the commit. That is a normal answer: no
@@ -124,20 +160,24 @@ fn pulls_answer(answer: Result<Value, GithubError>) -> Result<Value, HeadFailure
 
 /// Keeps the open pull requests whose head is `sha`. Two such pull requests are ambiguous, so none counts.
 /// An answer that cannot be read is an error, not "no pull request".
-fn single_open_pull_with_head(pulls: &Value, sha: &str) -> Result<Option<u64>, String> {
-    let pulls = pulls.as_array().ok_or("the pull request list is not an array")?;
+fn single_open_pull_with_head(pulls: &Value, sha: &str) -> Result<Option<u64>, Unreadable> {
+    let pulls = pulls
+        .as_array()
+        .ok_or(Unreadable("the pull request list is not an array"))?;
     let mut numbers = Vec::new();
     for pull in pulls {
-        let state = pull["state"].as_str().ok_or("a pull request has no state")?;
+        let state = pull["state"]
+            .as_str()
+            .ok_or(Unreadable("a pull request has no state"))?;
         if state != "open" {
             continue;
         }
         let head = pull["head"]["sha"]
             .as_str()
-            .ok_or("an open pull request has no head sha")?;
+            .ok_or(Unreadable("an open pull request has no head sha"))?;
         let number = pull["number"]
             .as_u64()
-            .ok_or("an open pull request has no number")?;
+            .ok_or(Unreadable("an open pull request has no number"))?;
         if head == sha {
             numbers.push(number);
         }
