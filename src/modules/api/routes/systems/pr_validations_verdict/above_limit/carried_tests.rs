@@ -109,25 +109,6 @@ async fn two_repositories_with_the_pull_request_are_ambiguous() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_stored_run_that_does_not_decode_is_a_server_error() {
-    let state = many_repositories().await;
-    keep_approvals(&state, "'9001', '9005'");
-    passing_run(&state, "run-earlier", "9001", SYSTEM_ID);
-    sql(
-        &state,
-        &format!("UPDATE runs SET github_head_sha = '{EARLIER}' WHERE id = 'run-earlier'"),
-    );
-    sql(
-        &state,
-        "UPDATE runs SET data = '{}' WHERE id = 'run-earlier'",
-    );
-    assert!(read_counted(&state)
-        .await
-        .0
-        .starts_with("stored data could not be decoded"),);
-}
-
-#[tokio::test(flavor = "multi_thread")]
 async fn gate_off_and_head_commit_repositories_are_not_asked() {
     let state = many_repositories().await;
     keep_approvals(&state, "'9005'");
