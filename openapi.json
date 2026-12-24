@@ -5400,7 +5400,8 @@
           },
           "repository_id": {
             "type": "string",
-            "description": "GitHub numeric repository identifier as a string, for example `\"123456\"`."
+            "description": "GitHub numeric repository identifier as a string, for example `\"123456\"`.",
+            "pattern": "^[1-9][0-9]{0,19}$"
           }
         }
       },
@@ -5680,7 +5681,8 @@
               "string",
               "null"
             ],
-            "description": "GitHub numeric repository identifier. Required when the System links more than one repository."
+            "description": "GitHub numeric repository identifier. Required when the System links more than one repository.",
+            "pattern": "^[1-9][0-9]{0,19}$"
           }
         }
       },
@@ -6650,7 +6652,8 @@
           },
           "repository_id": {
             "type": "string",
-            "description": "GitHub numeric repository identifier as a string."
+            "description": "GitHub numeric repository identifier as a string.",
+            "pattern": "^[1-9][0-9]{0,19}$"
           }
         }
       },
@@ -7466,7 +7469,8 @@
           },
           "repository_id": {
             "type": "string",
-            "description": "GitHub numeric repository identifier, stable across renames."
+            "description": "GitHub numeric repository identifier, stable across renames.",
+            "pattern": "^[1-9][0-9]{0,19}$"
           },
           "system_id": {
             "type": "string",

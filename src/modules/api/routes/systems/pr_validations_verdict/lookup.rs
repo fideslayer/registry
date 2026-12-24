@@ -34,10 +34,18 @@ pub(crate) fn candidate_links(
 }
 
 /// Refuses a commit that more than one linked repository has, so no caller gets the wrong verdict.
-pub(crate) fn ambiguous_commit() -> ApiError {
-    ApiError::BadRequest(
-        "more than one linked repository has this commit; repository_id is required".into(),
-    )
+/// Names the matching repositories, so the caller knows which `repository_id` to send.
+pub(crate) fn ambiguous_commit(repositories: &[&str]) -> ApiError {
+    ApiError::BadRequest(format!(
+        "more than one linked repository has this commit ({}); repository_id is required",
+        repositories.join(", ")
+    ))
+}
+
+/// Refuses an ambiguous commit among the verdicts of the links that have it.
+fn ambiguous_among(found: &[(&SystemGithubRepository, Lookup)]) -> ApiError {
+    let names: Vec<&str> = found.iter().map(|(link, _)| link.repository.as_str()).collect();
+    ambiguous_commit(&names)
 }
 
 /// Refuses a lookup above the search limit that no record of the links can decide.
@@ -48,7 +56,7 @@ pub(crate) fn too_many_repositories() -> ApiError {
 }
 
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
-const MAX_ASKED_REPOSITORIES: usize = 5;
+pub(crate) const MAX_ASKED_REPOSITORIES: usize = 5;
 
 /// Reads the verdict for a user caller. System ABAC decides access; the repository is one of the System's links.
 /// A user token proves no pull request, so when no Run or decision records the commit, the GitHub App
@@ -65,7 +73,8 @@ pub(super) async fn user_lookup(
     require_system_action(state, headers, system_id, SystemAction::ViewSystem).await?;
     let links = candidate_links(state, system_id, repository_id)?;
     if links.is_empty() {
-        let repository = String::new();
+        // A user caller proves no repository name, so the repository id it sent is the one named.
+        let repository = repository_id.map(str::to_string);
         return Ok(Lookup::NotLinked { repository });
     }
     let (mut found, mut unknown, mut off) = (Vec::new(), Vec::new(), 0);
@@ -78,14 +87,14 @@ pub(super) async fn user_lookup(
                 unknown.push(link);
             }
             Lookup::NoRun => unknown.push(link),
-            verdict => found.push(verdict),
+            verdict => found.push((link, verdict)),
         }
     }
     if off == links.len() {
         return Ok(Lookup::EnforcementOff);
     }
     if found.len() > 1 {
-        return Err(ambiguous_commit());
+        return Err(ambiguous_among(&found));
     }
     // Above the search limit, only records decide. GitHub is not asked.
     if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
@@ -97,13 +106,13 @@ pub(super) async fn user_lookup(
         let (name, id) = (&link.repository, &link.repository_id);
         let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await?;
         if pull.is_some() {
-            found.push(commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?);
+            found.push((link, commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?));
         }
     }
     if found.len() > 1 {
-        return Err(ambiguous_commit());
+        return Err(ambiguous_among(&found));
     }
-    Ok(found.pop().unwrap_or(Lookup::NoRun))
+    Ok(found.pop().map_or(Lookup::NoRun, |(_, verdict)| verdict))
 }
 
 /// Finds the verdict of one System for one commit. Callers pass a repository id that a
@@ -142,4 +151,18 @@ pub(crate) fn commit_verdict(
     }
     let reason = earlier_not_applicable(state, &system, repository_id, pr_number, sha, pr_head)?;
     Ok(reason.map_or(Lookup::NoRun, Lookup::NotApplicable))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ambiguous_commit_names_the_matching_repositories() {
+        let error = ambiguous_commit(&["owner/a", "owner/b"]);
+        assert!(matches!(
+            &error,
+            ApiError::BadRequest(message) if message == "more than one linked repository has this commit (owner/a, owner/b); repository_id is required"
+        ));
+    }
 }

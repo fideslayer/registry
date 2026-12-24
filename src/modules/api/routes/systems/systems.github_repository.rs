@@ -41,6 +41,7 @@ pub(crate) struct SystemGithubRepository {
     /// Registry System identifier.
     pub(crate) system_id: String,
     /// GitHub numeric repository identifier, stable across renames.
+    #[schema(pattern = "^[1-9][0-9]{0,19}$")]
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
