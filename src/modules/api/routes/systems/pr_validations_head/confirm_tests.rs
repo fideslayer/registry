@@ -88,7 +88,7 @@ async fn no_record_to_carry_over_does_not_ask_github() {
 // Stated limit: an earlier Run that is not approved still makes GitHub get asked.
 #[tokio::test(flavor = "multi_thread")]
 async fn earlier_run_not_approved_still_asks_github() {
-    let (state, _base) = setup_with("fail").await;
+    let (state, _base) = setup_with("block").await;
     let (app, seen) = github_app_seen(Some(NEW_SHA)).await;
     assert!(matches!(verdict(&state, Some(app)).await, Lookup::NoRun));
     assert!(!seen.lock().unwrap().is_empty(), "GitHub was not asked");
