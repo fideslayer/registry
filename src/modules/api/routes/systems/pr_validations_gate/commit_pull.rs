@@ -177,6 +177,7 @@ fn single_open_pull_with_head(pulls: &Value, sha: &str) -> Result<Option<u64>, U
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::api::service::github_app_error::GithubFault;
 
     const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -218,6 +219,7 @@ mod tests {
             Err(GithubError {
                 status,
                 message: "failed".to_string(),
+                fault: GithubFault::Status,
             })
         };
         assert_eq!(pulls_answer(answer(Some(422))).ok(), Some(json!([])));
