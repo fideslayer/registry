@@ -3,6 +3,8 @@
 use std::time::Duration;
 use tokio::net::TcpListener;
 
+use crate::modules::api::service::github_app_error::GithubFault;
+
 /// A server that accepts and never answers must end the call with a timeout error.
 #[tokio::test]
 async fn a_silent_github_ends_with_a_named_timeout() {
@@ -32,9 +34,10 @@ async fn a_silent_github_ends_with_a_named_timeout() {
         "a timeout has no HTTP status, got {:?}",
         error.status
     );
+    assert_eq!(error.fault, GithubFault::Timeout);
+    let text = error.to_string();
     assert!(
-        error.message.starts_with("timed out waiting for GitHub"),
-        "unexpected error message: {}",
-        error.message
+        text.starts_with("timed out waiting for GitHub"),
+        "unexpected error message: {text}"
     );
 }
