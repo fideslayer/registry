@@ -18,7 +18,7 @@ use crate::modules::api::service::{
 /// Finds the verdict of one System for one commit.
 mod verdict_lookup;
 pub(crate) use verdict_lookup::{
-    ambiguous_commit, candidate_links, chosen_repository_id, commit_verdict,
+    ambiguous_commit, candidate_links, chosen_repository_id, commit_verdict, stored_data,
 };
 use verdict_lookup::user_lookup;
 
@@ -88,10 +88,24 @@ pub(crate) async fn lookup_commit<'request>(
         }
         Err(error) => return Err(error),
     };
+    actions_lookup(state, &system_id, &identity, sha, app)
+        .await
+        .map_err(stored_data)
+}
+
+/// The verdict for a GitHub Actions caller whose token is verified. Its reads of stored data
+/// are mapped by `stored_data` in `lookup_commit`.
+async fn actions_lookup(
+    state: &AppState,
+    system_id: &str,
+    identity: &auth::GithubActionIdentity,
+    sha: &str,
+    app: Option<&GithubAppConfig>,
+) -> Result<Lookup, ApiError> {
     let pr_number = pr_number_from_ref(&identity.git_ref);
     let (repo, repo_id) = (&identity.repository, &identity.repository_id);
     // The linked System is loaded once and serves every step below.
-    let system = match direct_verdict(state, &system_id, repo, repo_id, sha)? {
+    let system = match direct_verdict(state, system_id, repo, repo_id, sha)? {
         ControlFlow::Break(found) => return Ok(found),
         ControlFlow::Continue(system) => system,
     };
@@ -103,16 +117,16 @@ pub(crate) async fn lookup_commit<'request>(
     // Nothing can carry over without an earlier Run or record. The head is still confirmed below before anything carries over.
     if let Some(number) = pr_number.filter(|_| app.is_some() && !scope.dismisses_stale_approvals())
     {
-        if storage::latest_pr_head_sha(state, &system_id, repo_id, number, sha)?.is_none()
+        if storage::latest_pr_head_sha(state, system_id, repo_id, number, sha)?.is_none()
             && earlier_not_applicable(state, &system, repo_id, pr_number, sha, Some(sha))?.is_none()
         {
             return Ok(Lookup::NoRun);
         }
     }
-    let pr_head = carry_over::confirmed_head(state, app, &identity, pr_number, scope).await?;
+    let pr_head = carry_over::confirmed_head(state, app, identity, pr_number, scope).await?;
     let earlier = carry_over::earlier_approval(
         state,
-        &system_id,
+        system_id,
         repo_id,
         pr_number,
         sha,

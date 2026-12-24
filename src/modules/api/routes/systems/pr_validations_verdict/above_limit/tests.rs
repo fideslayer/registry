@@ -2,7 +2,10 @@
 //! A repository hint in the request picks one of those links when it matches exactly one.
 use std::sync::Arc;
 
-use axum::http::{header::AUTHORIZATION, HeaderMap};
+use axum::{
+    http::{header::AUTHORIZATION, HeaderMap, StatusCode},
+    response::IntoResponse,
+};
 
 use super::super::github_mock::github_app_seen;
 use super::above_limit_support::{
@@ -73,6 +76,37 @@ async fn read_as(state: &AppState, repository_id: Option<&str>, hint: Option<&st
     }
 }
 
+/// Reads the verdict of the commit for a user with a repository hint, and gives the status and
+/// body text of the error that the read returns.
+async fn read_error_as(state: &AppState, hint: &str) -> (StatusCode, String) {
+    let mut headers = HeaderMap::new();
+    headers.insert(AUTHORIZATION, "Bearer allowed".parse().unwrap());
+    let query = PrValidationQuery {
+        sha: Some(SHA.to_string()),
+        repository_id: None,
+    };
+    let repository_hint = RepositoryHint {
+        repository_hint: Some(hint.to_string()),
+    };
+    let app = github_app_seen(Some(SHA)).await.0;
+    let error = lookup_commit(
+        state,
+        &headers,
+        SYSTEM_ID,
+        (&query, &repository_hint),
+        Some(app),
+    )
+    .await
+    .err()
+    .expect("an error");
+    let response = error.into_response();
+    let status = response.status();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    (status, String::from_utf8(bytes.to_vec()).expect("utf8"))
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_repository_hint_picks_its_run_and_no_hint_is_refused() {
     let state = with_earlier_run().await;
@@ -83,6 +117,19 @@ async fn a_repository_hint_picks_its_run_and_no_hint_is_refused() {
     assert!(read_as(&state, None, None)
         .await
         .contains("too many GitHub repositories"));
+}
+
+/// Stored data that does not decode gives a 500 whose body never shows the stored text.
+#[tokio::test(flavor = "multi_thread")]
+async fn damaged_stored_run_answers_500_without_its_data() {
+    let state = with_earlier_run().await;
+    sql(
+        &state,
+        "UPDATE runs SET data = '{\"damaged\":\"stored-secret\"}' WHERE id = 'run-earlier'",
+    );
+    let (status, body) = read_error_as(&state, "owner/repository-1").await;
+    assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(!body.contains("stored-secret"));
 }
 
 #[tokio::test(flavor = "multi_thread")]

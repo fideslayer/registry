@@ -66,7 +66,7 @@ impl<'request> From<(&'request NotApplicableViewQuery, &'request RepositoryHint)
         (status = 503, description = "GitHub could not be read to confirm the pull request head")
     )
 )]
-#[tracing::instrument(err(level = "info"), skip(state, headers, hint))]
+#[tracing::instrument(skip(state, headers, hint))]
 pub(crate) async fn get_not_applicable(
     State(state): State<Arc<AppState>>,
     Path(system_id): Path<String>,

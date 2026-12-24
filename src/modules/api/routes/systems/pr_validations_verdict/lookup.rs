@@ -153,6 +153,28 @@ pub(crate) fn commit_verdict(
     pr_number: Option<u64>,
     pr_head: Option<&str>,
 ) -> Result<Lookup, ApiError> {
+    read_verdict(state, system_id, repository, repository_id, sha, pr_number, pr_head)
+        .map_err(stored_data)
+}
+
+/// Maps a decode failure of a stored row to `StoredData`. A decode failure never comes from the request.
+pub(crate) fn stored_data(error: ApiError) -> ApiError {
+    match error {
+        ApiError::Serde(cause) => ApiError::StoredData(cause),
+        other => other,
+    }
+}
+
+/// The reads of `commit_verdict`, before a decode failure is mapped to `StoredData`.
+fn read_verdict(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+    repository_id: &str,
+    sha: &str,
+    pr_number: Option<u64>,
+    pr_head: Option<&str>,
+) -> Result<Lookup, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     let system = match direct_verdict(state, &system_id, repository, repository_id, sha)? {
         ControlFlow::Break(found) => return Ok(found),
