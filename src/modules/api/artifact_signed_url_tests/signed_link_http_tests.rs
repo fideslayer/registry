@@ -18,7 +18,11 @@ struct TempRoot(std::path::PathBuf);
 
 impl Drop for TempRoot {
     fn drop(&mut self) {
-        drop(std::fs::remove_dir_all(&self.0));
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                eprintln!("could not remove test root {}: {error}", self.0.display());
+            }
+        }
     }
 }
 

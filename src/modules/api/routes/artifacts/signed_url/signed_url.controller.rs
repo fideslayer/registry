@@ -91,6 +91,7 @@ pub(crate) async fn create_signed_url(
     ),
     responses(
         (status = 200, description = "Artifact bytes"),
+        (status = 400, description = "The artifact path leaves the artifacts directory"),
         (status = 403, description = "Bad, expired or foreign signature")
     )
 )]
