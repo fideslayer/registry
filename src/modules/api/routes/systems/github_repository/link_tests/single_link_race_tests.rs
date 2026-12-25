@@ -18,7 +18,7 @@ fn linked(state: &AppState) -> Vec<String> {
 }
 
 /// Replaces the link as a PUT does: takes the System row lock, swaps the link and holds the lock
-/// until the test releases it. The thread holds its own connection, so the request is not blocked by it.
+/// until the test releases it. The thread has its own connection; the DELETE request waits on the lock.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_delete_that_waits_for_a_put_removes_the_link_the_put_wrote() {
     let (state, base) = fixture().await;
