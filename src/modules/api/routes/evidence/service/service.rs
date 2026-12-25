@@ -73,7 +73,7 @@ pub(crate) async fn evidence_bundle(
     let actors = run_actor_fields(state, &stored.run.id)?;
     Ok(Evidence {
         adapter_status: adapter_status_snapshot(&stored),
-        run: stored.run,
+        run: super::evidence_service_run::evidence_run(state, stored.run)?,
         actors,
         logs,
         artifacts,
