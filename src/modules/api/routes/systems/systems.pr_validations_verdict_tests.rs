@@ -12,6 +12,8 @@ mod coverage_tests;
 mod enforcement_tests;
 #[path = "pr_validations_github/key.rs"]
 mod github_key;
+#[path = "pr_validations_verdict/github_limit_tests.rs"]
+mod github_limit_tests;
 #[path = "pr_validations_github/mock.rs"]
 mod github_mock;
 #[path = "pr_validations_github/routes.rs"]
