@@ -33,10 +33,13 @@ fn drop_created_databases() {
             .copied()
             .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
             .unwrap_or("non-string panic payload");
-        let _ = writeln!(
+        // The report is best effort: a failed stderr write must not panic in the exit hook.
+        match writeln!(
             std::io::stderr(),
             "test database cleanup panicked, remaining databases leak: {reason}"
-        );
+        ) {
+            Ok(()) | Err(_) => {}
+        }
     }
 }
 
