@@ -101,8 +101,12 @@ jobs:
           retention-days: 90
           overwrite: true
 
-      # No GHCR pruning here: the cleanup deletes untagged child manifests, and
-      # those are part of every release tag (vX.Y.Z), so a release would break.
+      # No GHCR pruning here. An earlier cleanup step (keep the newest 90
+      # versions) deleted old versions whether they were tagged or not, so it
+      # also removed old sha-tagged develop images. It was removed because it
+      # deleted untagged child manifests, and release tags (vX.Y.Z) need those.
+      # Each push adds about 3 versions, so GHCR storage grows until a tag-aware
+      # pruning rule exists. That rule is not implemented yet.
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
       # remove the builder container.
