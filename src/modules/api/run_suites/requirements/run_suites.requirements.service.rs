@@ -1,6 +1,6 @@
 use super::{EvidenceRequirementRow, EvidenceRequirementStatus, Flow, StoredRun, RunSuite};
 
-#[path = "run_suites.evidence_references.rs"]
+#[path = "run_suites.evidence_references.service.rs"]
 /// Extracts evidence references from Run Suite answers.
 mod evidence_references;
 
@@ -58,5 +58,5 @@ const fn evidence_requirements(_flow: &Flow) -> Vec<String> {
 }
 
 #[cfg(test)]
-#[path = "run_suites.requirements_tests.rs"]
+#[path = "run_suites.requirements.tests.rs"]
 mod tests;

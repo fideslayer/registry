@@ -28,5 +28,5 @@ pub(crate) async fn list_run_suites(
 
 
 #[cfg(test)]
-#[path = "controller_tests.rs"]
+#[path = "run_suites.list.controller.tests.rs"]
 mod tests;

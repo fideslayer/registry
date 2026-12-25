@@ -51,5 +51,5 @@ pub(crate) fn run_suite_synthesis(
 }
 
 #[cfg(test)]
-#[path = "tests.rs"]
+#[path = "run_suites.synthesis.tests.rs"]
 mod tests;

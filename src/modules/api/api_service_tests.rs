@@ -45,9 +45,9 @@ mod repository_systems_tests;
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/run_github_context_tests/runs.github_context_tests.rs"]
 mod run_github_context_tests;
-#[path = "run_suites_api/domain.rs"]
+#[path = "run_suites/domain/run_suites.domain.tests.rs"]
 mod run_suites_domain_tests;
-#[path = "api_run_suites_tests.rs"]
+#[path = "run_suites/run_suites.api.tests.rs"]
 mod run_suites_tests;
 #[path = "runs_list_service/tests.rs"]
 mod runs_list_service_tests;

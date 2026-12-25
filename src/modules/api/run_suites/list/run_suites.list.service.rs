@@ -19,5 +19,5 @@ pub(crate) fn list_run_suites(state: &AppState, run_id: Option<&str>) -> Result<
 }
 
 #[cfg(test)]
-#[path = "service_tests.rs"]
+#[path = "run_suites.list.service.tests.rs"]
 mod tests;

@@ -36,5 +36,5 @@ pub(crate) fn run_suite_for_create_request(
 }
 
 #[cfg(test)]
-#[path = "service_tests.rs"]
+#[path = "run_suites.create.service.tests.rs"]
 mod tests;
