@@ -44,5 +44,10 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
         attribute(&span, "repository"),
         Some(Value::from("owner/name"))
     );
-    assert_eq!(event_pr_number(&span, "lookup failed"), Some(Value::I64(7)));
+    assert_eq!(
+        event_pr_number(&span, "ERROR", "lookup failed"),
+        Some(Value::I64(7)),
+        "{:?}",
+        span.events
+    );
 }
