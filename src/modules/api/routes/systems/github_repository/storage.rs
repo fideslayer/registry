@@ -152,16 +152,17 @@ pub(super) fn save_link(
 }
 
 /// Deletes the only link of a System and reports whether one existed. Refuses more than one link.
-/// The read and the delete run in one transaction under the System row lock that `save_link` takes,
+/// The read and the delete run in one transaction under the System row lock of `lock_active_system`,
 /// so a concurrent PUT cannot change the link between them.
 pub(super) fn delete_only_link(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
     let id = parsed_id(system_id)?;
     state.with_db(|db| {
         let mut transaction = db.transaction()?;
-        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&id])?;
-        let linked = "SELECT l.github_repository_id FROM system_github_repositories l \
-            JOIN systems s ON s.id = l.system_id \
-            WHERE l.system_id = $1 AND s.deleted_at IS NULL";
+        if !lock_active_system(&mut transaction, &id)? {
+            return Ok(false);
+        }
+        let linked =
+            "SELECT github_repository_id FROM system_github_repositories WHERE system_id = $1";
         let rows = transaction.query(linked, &[&id])?;
         if rows.len() > 1 {
             return Err(more_than_one_link());
