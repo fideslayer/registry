@@ -52,9 +52,9 @@ pub(crate) fn too_many_repositories() -> ApiError {
 /// every link of the System (`list_system_github_repositories` needs the same `ViewSystem` check), so the
 /// id is not new information for it.
 pub(crate) fn recorded_repository(repository_id: &str) -> ApiError {
-    ApiError::BadRequest(format!(
-        "the System links to too many GitHub repositories to search for this commit, and repository_id {repository_id} has a recorded not-applicable decision for it; repository_id is required"
-    ))
+    ApiError::RecordedRepository {
+        repository_id: repository_id.to_string(),
+    }
 }
 
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
@@ -97,8 +97,12 @@ pub(super) async fn user_lookup(
     if found.len() > 1 {
         return Err(ambiguous_commit());
     }
+    // Without the GitHub App no pull request is asked for, so only the records decide.
+    if app.is_none() {
+        return Ok(found.pop().unwrap_or(Lookup::NoRun));
+    }
     // Above the search limit, only records decide. GitHub is not asked.
-    if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
+    if unknown.len() > MAX_ASKED_REPOSITORIES {
         return above_limit_lookup(state, system_id, sha, &links);
     }
     // A repository without a record can still have an open pull request with this head. Without a

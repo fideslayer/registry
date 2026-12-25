@@ -45,7 +45,10 @@ async fn a_record_alone_still_needs_the_repository_id() {
     switch_on(&state);
     record(&state, "9003");
     let answer = verdict(&state).await;
-    assert!(answer.contains("recorded not-applicable decision"), "{answer}");
+    assert!(
+        answer.contains("recorded not-applicable decision"),
+        "{answer}"
+    );
     assert!(answer.contains("9003"), "{answer}");
     assert!(answer.contains("repository_id is required"), "{answer}");
 }
