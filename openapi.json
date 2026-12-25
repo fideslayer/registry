@@ -6585,7 +6585,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Lists the GitHub repositories linked to one System, sorted by repository name.",
@@ -6621,6 +6621,16 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid repository identity"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6639,7 +6649,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           },
           "404": {
             "content": {
@@ -6728,7 +6738,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Links one System to a GitHub repository, or updates that link. One write saves the name and the\ngate values that the request names. Other links stay.",
