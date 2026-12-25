@@ -1,12 +1,38 @@
 //! Runs the isolated Chromium process and reads its trusted row count back.
 
-use std::{process::Stdio, time::Duration};
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+    process::Stdio,
+    time::Duration,
+};
 
 use tokio::{process::Command, time::timeout};
 
 use super::document::{document, parse_rows};
 use super::{renderer_error, unavailable};
 use crate::modules::api::service::ApiError;
+
+/// The Docker image's browser wrapper, installed by the production and gate images.
+const DOCKER_WRAPPER: &str = "/usr/local/bin/flow-budget-browser";
+
+/// Picks the isolated browser: the explicitly configured path, then the Docker wrapper.
+/// A browser found on PATH or in an application folder runs without the wrapper's isolation,
+/// and the rendered document holds private flow instructions, so it is never chosen here.
+/// Hosts without either choice fail closed. scripts/setup.sh turns a local browser into an
+/// explicit `FLOW_BUDGET_CHROMIUM` for developer and CI test runs.
+pub(super) fn browser_path(configured: Option<OsString>, is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    if let Some(configured) = configured.filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(configured));
+    }
+    let wrapper = PathBuf::from(DOCKER_WRAPPER);
+    is_file(&wrapper).then_some(wrapper)
+}
+
+/// Resolves the isolated browser from the environment; `None` means fail closed.
+fn browser_executable() -> Option<PathBuf> {
+    browser_path(std::env::var_os("FLOW_BUDGET_CHROMIUM"), Path::is_file)
+}
 
 /// Browser startup and layout deadline; total validation can take twenty-five seconds.
 /// `FLOW_BUDGET_RENDER_TIMEOUT_SECS` overrides the default of 120 s under test and 15 s otherwise.
@@ -25,10 +51,12 @@ pub(super) fn render_timeout_from(value: Option<&str>) -> Duration {
 
 /// Runs a fresh browser profile with inert escaped source and no external resources.
 pub(super) async fn render_rows(instructions: &str) -> Result<usize, ApiError> {
+    let Some(executable) = browser_executable() else {
+        tracing::error!("no isolated Chromium configured; set FLOW_BUDGET_CHROMIUM or install the Docker wrapper");
+        return Err(unavailable());
+    };
     let profile = std::env::temp_dir().join(format!("flow-layout-{}", uuid::Uuid::new_v4()));
     // The isolated browser creates this fresh profile with its own effective uid.
-    let executable = std::env::var("FLOW_BUDGET_CHROMIUM")
-        .unwrap_or_else(|_| "/usr/local/bin/flow-budget-browser".to_string());
     let html = document(instructions)?;
     let source = profile.with_extension("html");
     tokio::fs::write(&source, html).await?;
