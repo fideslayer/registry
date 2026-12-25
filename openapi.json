@@ -6597,14 +6597,14 @@
             "description": "GitHub repository link removed"
           },
           "400": {
-            "description": "Invalid repository identity",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            }
+            },
+            "description": "Invalid repository identity"
           },
           "401": {
             "content": {
