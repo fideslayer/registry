@@ -16,7 +16,7 @@ const fn root_rest_operations() -> Vec<RestOperation> {
     Vec::new()
 }
 
-/// Builds canonical versioned product REST operations.
+/// Builds canonical product REST operations.
 const fn product_rest_operations() -> Vec<RestOperation> {
     Vec::new()
 }
