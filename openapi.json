@@ -1197,8 +1197,8 @@
                 "description": "Compact parent review result merged from comparison and child agents."
               },
               "run": {
-                "$ref": "#/components/schemas/Run",
-                "description": "Run value for this API data type."
+                "$ref": "#/components/schemas/EvidenceRun",
+                "description": "Run value for this API data type, with its saved plan."
               },
               "run_progress": {
                 "description": "Goal-language progress phases for live Run review.",
@@ -1386,6 +1386,31 @@
           "missing"
         ],
         "type": "string"
+      },
+      "EvidenceRun": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Run",
+            "description": "The Run, flattened so existing clients keep the same fields."
+          },
+          {
+            "properties": {
+              "plan": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/RunPlan",
+                    "description": "The saved plan of the Run; omitted until the agent saves one."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "The Run of an evidence bundle, with the plan saved for it."
       },
       "ExecuteRunRequest": {
         "description": "Explicit request to execute a previously created Run.",
@@ -2952,7 +2977,7 @@
         "type": "string"
       },
       "RunProgressState": {
-        "description": "Goal-language run progress state.",
+        "description": "Goal-language run progress state. Only a live run has an `active` phase. A `pending`\nphase of a run that has ended has no record: it did not happen, or nobody recorded it.",
         "enum": [
           "complete",
           "active",
@@ -6560,7 +6585,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Lists the GitHub repositories linked to one System, sorted by repository name.",
@@ -6596,6 +6621,16 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid repository identity"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6614,7 +6649,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           },
           "404": {
             "content": {
@@ -6703,7 +6738,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Links one System to a GitHub repository, or updates that link. One write saves the name and the\ngate values that the request names. Other links stay.",
@@ -7565,7 +7600,7 @@
             "description": "Recorded. `check_updated` tells whether the validation check is green."
           },
           "400": {
-            "description": "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"
+            "description": "Invalid pull request number, commit, reason, or `repository_id`, or `repository_id` is required for several linked repositories"
           },
           "401": {
             "description": "Bearer token rejected"
