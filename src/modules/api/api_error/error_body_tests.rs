@@ -8,7 +8,7 @@ use tracing::info_span;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing_subscriber::layer::SubscriberExt;
 
-use super::{ApiError, SERVER_ERROR_MESSAGE, TOKEN_CHECK_MESSAGE};
+use super::{ApiError, SERVER_ERROR_MESSAGE, TOKEN_CHECK_MESSAGE, UNREADABLE_DATA_MESSAGE};
 
 /// Returns the status and the JSON body of an API error response.
 pub(super) fn error_body(error: ApiError) -> (u16, Value) {
@@ -136,4 +136,24 @@ fn a_client_error_is_not_logged_as_a_failure() {
     });
     assert_eq!(status, 400);
     assert!(!logs.text().contains("request failed"));
+}
+
+#[test]
+fn rpc_text_of_a_decode_error_has_the_trace_code_and_no_value() {
+    let cause = serde_json::from_str::<u8>("\"stored-secret\"").expect_err("decode error");
+    let text = ApiError::from(cause).rpc_text();
+    assert!(text.starts_with(UNREADABLE_DATA_MESSAGE), "{text}");
+    assert!(text.contains("Trace code:"), "{text}");
+    assert!(!text.contains("stored-secret"), "{text}");
+}
+
+#[test]
+fn a_value_that_does_not_decode_answers_500_without_its_content() {
+    let cause = serde_json::from_str::<u8>("\"stored-secret\"").expect_err("decode error");
+    let error = ApiError::from(cause);
+    assert!(!error.to_string().contains("stored-secret"));
+    let (status, body) = error_body(error);
+    assert_eq!(status, 500);
+    assert_eq!(body["error"], UNREADABLE_DATA_MESSAGE);
+    assert!(!body.to_string().contains("stored-secret"));
 }

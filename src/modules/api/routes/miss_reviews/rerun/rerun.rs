@@ -65,11 +65,15 @@ pub(super) async fn rerun(
         let github = RunGithubContext {
             repository_id: repository_id.clone(),
             repository: repository.clone(),
-            pr_number: u64::try_from(number).map_err(|_ignored| ApiError::BadRequest("bad pr".to_string()))?,
+            pr_number: u64::try_from(number).map_err(|_ignored| {
+                ApiError::Serde(<serde_json::Error as serde::de::Error>::custom("stored pull request number"))
+            })?,
             head_sha: sha.clone(),
             pr_title: None,
         };
-        github.validate()?;
+        github.validate().map_err(|_caller_error| {
+            ApiError::Serde(<serde_json::Error as serde::de::Error>::custom("stored GitHub context"))
+        })?;
         let options = CreateRunOptions { environment: None, github: Some(github) };
         let stored = create_stored_run_for_flow(state, flow, options).await?;
         started.push(StartedRun { run_id: stored.run.id, pr_number: number });
