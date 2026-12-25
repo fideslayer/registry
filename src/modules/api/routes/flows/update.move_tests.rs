@@ -111,7 +111,7 @@ async fn a_conflict_names_its_cause_and_moves_nothing() {
         ("run run-open is not finished", "UPDATE runs SET deleted_at = 'now' WHERE id = 'run-open'"),
         ("a flow named 'Checkout' (flow-same)", "UPDATE flows SET data = jsonb_set(data::jsonb, '{name}', '\"  CHECKOUT \"')::text WHERE id = 'flow-same'"),
         // The same name in another case still conflicts.
-        ("a flow named 'Checkout' (flow-same)", "DELETE FROM flows WHERE id = 'flow-same'"),
+        ("a flow named 'CHECKOUT' (flow-same)", "DELETE FROM flows WHERE id = 'flow-same'"),
         ("the evidence rule 'email'", same_rule.as_str()),
     ];
     for (cause, fix) in causes {
