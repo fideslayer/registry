@@ -7600,7 +7600,7 @@
             "description": "Recorded. `check_updated` tells whether the validation check is green."
           },
           "400": {
-            "description": "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"
+            "description": "Invalid pull request number, commit, reason, or `repository_id`, or `repository_id` is required for several linked repositories"
           },
           "401": {
             "description": "Bearer token rejected"
