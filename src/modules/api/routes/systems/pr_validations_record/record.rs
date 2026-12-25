@@ -66,13 +66,13 @@ pub(crate) async fn record_not_applicable(
     }
     let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?
         .ok_or_else(|| {
-            let reason = request.repository_id.as_deref().map_or_else(
+            let message = request.repository_id.as_deref().map_or_else(
                 || "the System has no linked GitHub repository".to_string(),
                 |repository_id| {
                     format!("the GitHub repository {repository_id} is not linked to the System")
                 },
             );
-            ApiError::Conflict(reason)
+            ApiError::Conflict(message)
         })?;
     let mut record = NotApplicableRecord {
         repository: link.repository.clone(),
