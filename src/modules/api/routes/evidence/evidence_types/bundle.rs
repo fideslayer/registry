@@ -7,9 +7,11 @@ use super::{
     evidence_types_artifact_summary::EvidenceArtifactSummary,
 };
 use crate::modules::api::run_response::RunActorFields;
+use crate::modules::api::service::runs_lifecycle_service::runs_plan_store::load_plan;
 use crate::modules::api::service::{
-    AdapterStatusSnapshot, EvidenceManager, ParallelismReview, ParentReviewResult, Run,
-    RunComparison, RunPlan, RunProgressItem, RunTimelineEvent, TraceReviewStatus,
+    AdapterStatusSnapshot, ApiError, AppState, EvidenceManager, ParallelismReview,
+    ParentReviewResult, Run, RunComparison, RunPlan, RunProgressItem, RunTimelineEvent,
+    TraceReviewStatus,
 };
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
@@ -21,6 +23,14 @@ pub struct EvidenceRun {
     /// The saved plan of the Run; omitted until the agent saves one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) plan: Option<RunPlan>,
+}
+
+impl EvidenceRun {
+    /// Pairs a Run with its saved plan; the caller authorizes the access first.
+    pub(crate) fn load(state: &AppState, run: Run) -> Result<Self, ApiError> {
+        let plan = state.with_db(|db| load_plan(db, &run.id))?;
+        Ok(Self { run, plan })
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]

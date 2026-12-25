@@ -49,9 +49,6 @@ mod evidence_service;
 #[path = "../routes/evidence/service/authorization.rs"]
 /// Loads evidence Flows and authorizes report access.
 mod evidence_service_authorization;
-#[path = "../routes/evidence/service/evidence_run.rs"]
-/// Pairs an evidence Run with its saved plan.
-mod evidence_service_run;
 #[path = "../routes/evidence/trace/trace.rs"]
 /// Provides evidence trace behavior.
 mod evidence_trace;

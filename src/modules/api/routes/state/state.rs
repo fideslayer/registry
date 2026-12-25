@@ -37,9 +37,8 @@ impl AppState {
     pub fn new(settings: Settings) -> Result<Self, ApiError> {
         fs::create_dir_all(&settings.artifacts_dir)?;
         let database_url = settings.database_url.clone();
-        // `postgres::Client` is synchronous and internally drives a Tokio runtime. Create it
-        // off the Axum runtime thread so startup remains safe when `AppState::new` is called
-        // from the async server bootstrap.
+        // `postgres::Client` is synchronous and drives an internal Tokio runtime. Create it off
+        // the Axum thread so startup stays safe when `AppState::new` runs in async bootstrap.
         let db = std::thread::spawn(move || {
             let mut db = routes_state_database::connect(&database_url)?;
             migrations::run(&mut db)?;
@@ -75,6 +74,7 @@ impl AppState {
     where
         T: Send,
     {
+        Self::count_with_db_call();
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
