@@ -9,14 +9,25 @@ use super::{
 use crate::modules::api::run_response::RunActorFields;
 use crate::modules::api::service::{
     AdapterStatusSnapshot, EvidenceManager, ParallelismReview, ParentReviewResult, Run,
-    RunComparison, RunProgressItem, RunTimelineEvent, TraceReviewStatus,
+    RunComparison, RunPlan, RunProgressItem, RunTimelineEvent, TraceReviewStatus,
 };
+
+#[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
+/// The Run of an evidence bundle, with the plan saved for it.
+pub struct EvidenceRun {
+    /// The Run, flattened so existing clients keep the same fields.
+    #[serde(flatten)]
+    pub(crate) run: Run,
+    /// The saved plan of the Run; omitted until the agent saves one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) plan: Option<RunPlan>,
+}
 
 #[derive(Debug, Serialize, Deserialize, utoipa::ToSchema)]
 /// Evidence data used by the product API server.
 pub struct Evidence {
-    /// Run value for this API data type.
-    pub(crate) run: Run,
+    /// Run value for this API data type, with its saved plan.
+    pub(crate) run: EvidenceRun,
     /// Logs value for this API data type.
     pub(crate) logs: Vec<String>,
     /// Artifacts value for this API data type.

@@ -75,7 +75,6 @@ impl AppState {
     where
         T: Send,
     {
-        Self::count_with_db_call();
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
