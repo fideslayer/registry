@@ -103,3 +103,65 @@ async fn gate_values(base: &str) -> Value {
     let link: Value = read.send().await.unwrap().json().await.unwrap();
     json!([link["pr_gate_enforcement"], link["approval_scope"]])
 }
+
+/// Counts the link rows of the test System, whether or not the System is deleted.
+fn link_rows(state: &AppState) -> i64 {
+    let system = uuid::Uuid::parse_str(SYSTEM_ID).unwrap();
+    let count = "SELECT count(*) FROM system_github_repositories WHERE system_id = $1";
+    state
+        .with_db(|db| Ok(db.query_one(count, &[&system])?.get::<_, i64>(0)))
+        .expect("count links")
+}
+
+/// Marks the test System deleted, as a System delete does.
+fn tombstone(state: &AppState) {
+    let system = uuid::Uuid::parse_str(SYSTEM_ID).unwrap();
+    let mark = "UPDATE systems SET deleted_at = '2026-01-01T00:00:00Z' WHERE id = $1";
+    state
+        .with_db(|db| Ok(db.execute(mark, &[&system])?))
+        .expect("mark deleted");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_to_a_deleted_system_is_refused_and_stores_nothing() {
+    let (state, base) = fixture().await;
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
+    tombstone(&state);
+    // Authorization refuses a deleted System with 403; the write never reaches storage.
+    put(
+        &url,
+        "allowed",
+        json!({"repository": "owner/web"}),
+        StatusCode::FORBIDDEN,
+    )
+    .await;
+    assert_eq!(link_rows(&state), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_added_during_a_system_delete_does_not_survive_it() {
+    let (state, base) = fixture().await;
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
+    let add = async {
+        let body = json!({"repository": "owner/web"});
+        let answer = reqwest::Client::new()
+            .put(&url)
+            .bearer_auth("allowed")
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        // The add lands before the delete (OK), or the deleted System answers 403 or 404. No other answer.
+        assert!(matches!(
+            answer.status(),
+            StatusCode::OK | StatusCode::NOT_FOUND | StatusCode::FORBIDDEN
+        ));
+    };
+    let delete = async {
+        crate::modules::api::service::systems_service::system_github_repository::delete_system_and_links(&state, SYSTEM_ID)
+            .unwrap()
+    };
+    let ((), deleted) = tokio::join!(add, delete);
+    assert!(deleted);
+    assert_eq!(link_rows(&state), 0);
+}
