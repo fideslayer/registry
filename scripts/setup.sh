@@ -15,7 +15,7 @@ for name in google-chrome chromium chromium-browser; do
   fi
 done
 if [ -z "$browser" ]; then
-  echo "no Chromium-compatible browser on PATH (tried google-chrome, chromium, chromium-browser); the flow layout tests need one" >&2
+  echo "[run ${GITHUB_RUN_ID:-local}] no Chromium-compatible browser on PATH (tried google-chrome, chromium, chromium-browser); the flow layout tests need one" >&2
   exit 1
 fi
 echo "FLOW_BUDGET_CHROMIUM=$browser"

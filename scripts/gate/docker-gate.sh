@@ -61,7 +61,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 if [ -z "$ready" ]; then
-  echo "PostgreSQL container $id-pg did not become ready within 60 seconds" >&2
+  echo "[run ${GITHUB_RUN_ID:-local}] PostgreSQL container $id-pg did not become ready within 60 seconds" >&2
   docker logs "$id-pg" >&2 2>&1 || true
   exit 1
 fi

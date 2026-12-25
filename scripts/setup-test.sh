@@ -25,10 +25,10 @@ check() {
   code=$?
   set -e
   if [ "$expect" = zero ] && [ "$code" -ne 0 ]; then
-    echo "FAIL $name: expected exit 0, got $code: $out"
+    echo "[run ${GITHUB_RUN_ID:-local}] FAIL $name: expected exit 0, got $code: $out"
     failures=$((failures + 1))
   elif [ "$expect" = nonzero ] && [ "$code" -eq 0 ]; then
-    echo "FAIL $name: expected a non-zero exit, got 0: $out"
+    echo "[run ${GITHUB_RUN_ID:-local}] FAIL $name: expected a non-zero exit, got 0: $out"
     failures=$((failures + 1))
   else
     echo "ok   $name"
@@ -56,7 +56,7 @@ check "setup-postgres fails when PostgreSQL never becomes ready" nonzero \
   env PATH="$pg_bin:/usr/bin:/bin" "$bash_path" "$src/setup-postgres.sh"
 case "$LAST_OUT" in
   *"did not become ready"*) echo "ok   setup-postgres names the failure" ;;
-  *) echo "FAIL setup-postgres does not name the failure: $LAST_OUT"; failures=$((failures + 1)) ;;
+  *) echo "[run ${GITHUB_RUN_ID:-local}] FAIL setup-postgres does not name the failure: $LAST_OUT"; failures=$((failures + 1)) ;;
 esac
 
 # A repository root holding copies of setup.sh and stubs for its two helper scripts.
@@ -75,7 +75,7 @@ check "setup.sh fails when no browser is on PATH" nonzero \
   env PATH="$no_browser" "$bash_path" "$root/scripts/setup.sh"
 case "$LAST_OUT" in
   *"no Chromium-compatible browser"*) echo "ok   setup.sh names the missing browser" ;;
-  *) echo "FAIL setup.sh does not name the missing browser: $LAST_OUT"; failures=$((failures + 1)) ;;
+  *) echo "[run ${GITHUB_RUN_ID:-local}] FAIL setup.sh does not name the missing browser: $LAST_OUT"; failures=$((failures + 1)) ;;
 esac
 
 # Positive control: with a browser on PATH, setup.sh prints the browser path and exits 0.
@@ -86,11 +86,11 @@ check "setup.sh succeeds with a browser on PATH" zero \
   env PATH="$with_browser" "$bash_path" "$root/scripts/setup.sh"
 case "$LAST_OUT" in
   *"FLOW_BUDGET_CHROMIUM=$with_browser/google-chrome"*) echo "ok   setup.sh prints FLOW_BUDGET_CHROMIUM" ;;
-  *) echo "FAIL setup.sh did not print FLOW_BUDGET_CHROMIUM: $LAST_OUT"; failures=$((failures + 1)) ;;
+  *) echo "[run ${GITHUB_RUN_ID:-local}] FAIL setup.sh did not print FLOW_BUDGET_CHROMIUM: $LAST_OUT"; failures=$((failures + 1)) ;;
 esac
 
 if [ "$failures" -ne 0 ]; then
-  echo "$failures check(s) failed"
+  echo "[run ${GITHUB_RUN_ID:-local}] $failures check(s) failed"
   exit 1
 fi
 echo "all setup checks passed"
