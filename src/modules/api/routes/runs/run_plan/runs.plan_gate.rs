@@ -18,6 +18,7 @@ pub(crate) fn reviewer_of(origin: &crate::modules::api::action_origin::WriteOrig
 ///
 /// A Run needs a saved plan. An agent may approve a Run that an agent started only when every
 /// planned area is covered or waived and the evidence is not weaker; otherwise a person must.
+/// The System evidence rule binds agents only; a person's review is not refused by it.
 pub(crate) fn require_review(
     state: &AppState,
     run_id: &str,
@@ -39,14 +40,14 @@ pub(crate) fn require_review(
             "a Run whose passed steps have no evidence cannot be reviewed pass".to_string(),
         ));
     }
+    if reviewer == ReviewerKind::Human {
+        return Ok(());
+    }
     if run.run.evidence_strength.as_deref() != Some("strong") {
         let covering = state.with_db(|db| super::evidence_rule::rule_covering(db, &run.run.flow_id))?;
         if let Some(kind) = covering {
             return Err(super::evidence_rule::refusal(&kind));
         }
-    }
-    if reviewer == ReviewerKind::Human {
-        return Ok(());
     }
     let started = state.with_db(|db| load_record_actor(db, RecordType::Run, run_id))?;
     if started.is_some_and(|actor| actor.via == Some("agent")) && !agent_may_approve(&plan, &run.run) {
