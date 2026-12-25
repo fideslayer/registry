@@ -19,13 +19,13 @@ pub enum RunProgressPhase {
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 /// Goal-language run progress state. Only a live run has an `active` phase. A `pending`
-/// phase of a run that has ended did not happen.
+/// phase of a run that has ended has no record: it did not happen, or nobody recorded it.
 pub enum RunProgressState {
     /// Phase completed.
     Complete,
     /// Phase is active now, on a live run only.
     Active,
-    /// Phase is waiting on earlier phases, or did not happen before the run ended.
+    /// Phase is waiting on earlier phases, or has no record in a run that has ended.
     Pending,
     /// Phase is blocked by runtime or product failure.
     Blocked,
