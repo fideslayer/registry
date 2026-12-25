@@ -41,6 +41,29 @@ pub(crate) struct NotApplicableRecord {
     pub(crate) check_updated: bool,
 }
 
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+/// Query string that names the pull request commit.
+pub(crate) struct NotApplicableViewQuery {
+    /// GitHub numeric repository identifier. Required when more than one linked repository has a record for this pull request commit.
+    pub(crate) repository_id: Option<String>,
+    /// Pull request number.
+    pub(crate) pr_number: u64,
+    /// Pull request head commit: 40 lowercase hexadecimal characters.
+    pub(crate) sha: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+/// The recorded reason that makes one pull request commit not applicable.
+pub(crate) struct NotApplicableView {
+    /// Pull request number.
+    pub(crate) pr_number: u64,
+    /// Pull request head commit.
+    pub(crate) head_sha: String,
+    /// Why no flow fits.
+    pub(crate) reason: String,
+}
+
 /// Checks the request fields and returns the trimmed reason.
 pub(super) fn checked_request(request: &NotApplicableRequest) -> Result<String, ApiError> {
     let reason = request.reason.trim().to_string();

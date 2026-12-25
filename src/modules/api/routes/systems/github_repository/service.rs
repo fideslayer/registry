@@ -3,12 +3,13 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_link_for_repository, load_links, storage, PutSystemGithubRepositoryRequest, valid_repository_name, LinkSystemGithubRepositoryRequest,
-    SystemGithubRepository,
+    check_repository_id, load_links, storage, LinkSystemGithubRepositoryRequest,
+    PutSystemGithubRepositoryRequest, SystemGithubRepository, valid_repository_name,
 };
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_route::ApprovalScope, systems_service::{load_system, pr_republish::republish_link_after_change},
+    systems_route::ApprovalScope,
+    systems_service::{load_system, pr_republish::republish_link_after_change},
     ApiError, AppState,
 };
 
@@ -102,10 +103,14 @@ pub(super) async fn add(
         approval_scope: scope.as_deref().map(ApprovalScope::parse).transpose()?,
     };
     let updated: Vec<&str> = named.iter().filter(|(_, is_named)| *is_named).map(|(name, _)| *name).collect();
-    let before = load_link_for_repository(state, &system_id, repository_id)?;
-    let saved = storage::add_link(state, &link, &updated)?;
-    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    republish_link_after_change(state, &system, before.as_ref(), &saved);
+    let (before, saved) = storage::add_link(state, &link, &updated)?;
+    // Only an existing link needs its System to compare the gate values; a new link always counts.
+    let system = if before.is_some() {
+        Some(load_system(state, &system_id)?.ok_or(ApiError::NotFound)?)
+    } else {
+        None
+    };
+    republish_link_after_change(state, system.as_ref(), before.as_ref(), &saved);
     Ok(saved)
 }
 
