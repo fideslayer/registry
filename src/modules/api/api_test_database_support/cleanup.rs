@@ -1,5 +1,6 @@
 use postgres::error::SqlState;
 use postgres::{Client, Config, NoTls};
+use std::io::Write;
 use std::sync::{Mutex, Once};
 use std::time::Duration;
 
@@ -32,7 +33,10 @@ fn drop_created_databases() {
             .copied()
             .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
             .unwrap_or("non-string panic payload");
-        eprintln!("test database cleanup panicked, remaining databases leak: {reason}");
+        let _ = writeln!(
+            std::io::stderr(),
+            "test database cleanup panicked, remaining databases leak: {reason}"
+        );
     }
 }
 
