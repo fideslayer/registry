@@ -18,7 +18,7 @@ include!("../system_data/name_uniqueness.rs");
 #[path = "system_uuid.rs"]
 /// Verifies conversion of legacy System references to native UUIDs.
 mod system_uuid_migration;
-include!("../action_origin/tests/tests.rs");
+include!("../action_origin/tests/write_origin_tests.rs");
 include!("../action_origin/tests/actor_names_tests.rs");
 include!("../action_origin/store_tests.rs");
 include!("../action_origin/name_tests.rs");

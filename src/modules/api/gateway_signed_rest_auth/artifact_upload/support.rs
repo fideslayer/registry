@@ -1,12 +1,36 @@
-use axum::body::Body;
-use base64::{engine::general_purpose::STANDARD, Engine};
-use tower::ServiceExt;
-
-// Real check: a ready local_agent Run takes a PNG upload over the router, and the bytes come back
-// through evidence (artifacts, artifact_summary, artifact_manifest) and the returned url.
+// Shared helpers for the artifact upload tests: a gateway-signed request builder and a seeded upload
+// fixture whose drop tears down the router, the state and the Auth Service mock, even when an assert fails.
 
 /// Bytes that stand in for a screenshot; the upload stores them as sent.
 const UPLOAD_PNG: &[u8] = b"\x89PNG\r\n\x1a\nreal-check";
+
+/// Owns the router, the app state and the Auth Service mock of one upload test.
+struct UploadFixture {
+    app: Option<Router>,
+    state: Option<Arc<AppState>>,
+    auth_mock: Option<tokio::task::JoinHandle<()>>,
+    url: String,
+}
+
+impl UploadFixture {
+    /// Returns the router that serves the upload.
+    fn app(&self) -> &Router {
+        self.app.as_ref().expect("fixture router is alive")
+    }
+}
+
+impl Drop for UploadFixture {
+    fn drop(&mut self) {
+        if let Some(auth_mock) = self.auth_mock.take() {
+            auth_mock.abort();
+        }
+        // The router holds state clones, so it goes first; the state is then dropped off the runtime.
+        drop(self.app.take());
+        if let Some(state) = self.state.take() {
+            drop_state(state);
+        }
+    }
+}
 
 /// Sends one request through the router and returns the status with the body bytes.
 async fn send_request(app: &Router, request: axum::http::Request<Body>) -> (StatusCode, Vec<u8>) {
@@ -30,8 +54,9 @@ fn gateway_request(method: &str, uri: &str, nonce: &str, body: Body) -> axum::ht
     request
 }
 
-/// Seeds a ready `local_agent` Run, uploads one PNG through the router and returns the app and its url.
-async fn upload_real_png(name: &str) -> (Router, Arc<AppState>, tokio::task::JoinHandle<()>, String) {
+/// Seeds a ready `local_agent` Run, uploads one PNG through the router and returns the fixture that
+/// holds the app, its state, the auth mock and the upload url.
+async fn upload_real_png(name: &str) -> UploadFixture {
     let (auth_address, auth_mock) =
         spawn_auth_mock(service_action_route("gw-user-1", "workspace-main", true)).await;
     let state = state_for(auth_address, name);
@@ -42,6 +67,13 @@ async fn upload_real_png(name: &str) -> (Router, Arc<AppState>, tokio::task::Joi
     stored.run.status = RunStatus::Ready;
     state.with_db(|db| save_run_for_test(db, &stored)).expect("run saved");
     let app = crate::modules::api::routes::router::build_router(Arc::clone(&state));
+    // Owned from here on, so a failed assert below still tears the mock and the state down.
+    let mut fixture = UploadFixture {
+        app: Some(app),
+        state: Some(state),
+        auth_mock: Some(auth_mock),
+        url: String::new(),
+    };
     let body = serde_json::json!({
         "kind": "screenshot",
         "name": "home",
@@ -49,13 +81,13 @@ async fn upload_real_png(name: &str) -> (Router, Arc<AppState>, tokio::task::Joi
         "data_base64": STANDARD.encode(UPLOAD_PNG),
     });
     let (status, bytes) = send_request(
-        &app,
+        fixture.app(),
         gateway_request("POST", "/api/v1/runs/run-1/artifacts", "upload-post", Body::from(body.to_string())),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&bytes));
     let uploaded: serde_json::Value = serde_json::from_slice(&bytes).expect("upload json");
     assert_eq!(uploaded["size_bytes"], UPLOAD_PNG.len());
-    let url = uploaded["url"].as_str().expect("upload url").to_string();
-    (app, state, auth_mock, url)
+    fixture.url = uploaded["url"].as_str().expect("upload url").to_string();
+    fixture
 }
