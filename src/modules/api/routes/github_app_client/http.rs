@@ -3,6 +3,7 @@ use reqwest::header::{HeaderMap, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tracing::Span;
 
 use super::github_app_auth::GithubAppConfig;
 use super::github_app_check_body::{check_run_body, PendingCheck};
@@ -40,13 +41,22 @@ async fn send_json_within(
     let mut trace_headers = HeaderMap::new();
     // Deliberate: the W3C traceparent holds only random trace and span ids, no user data.
     crate::telemetry::inject_current_context(&mut trace_headers);
-    let response = request
+    let (client, built) = request
         .headers(trace_headers)
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
         .timeout(limit)
-        .send()
-        .await?;
+        .build_split();
+    let built = built?;
+    // The caller's span (pull_request_head or github_app_check_run) declares these fields.
+    // A later call in the same span overwrites them, so the span keeps the outcome-deciding call.
+    let span = Span::current();
+    span.record("http.request.method", built.method().as_str());
+    let response = client.execute(built).await?;
+    span.record(
+        "http.response.status_code",
+        i64::from(response.status().as_u16()),
+    );
     Ok(response.error_for_status()?.json().await?)
 }
 
