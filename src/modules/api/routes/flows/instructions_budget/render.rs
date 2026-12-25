@@ -9,7 +9,7 @@ use super::{renderer_error, unavailable};
 use crate::modules::api::service::ApiError;
 
 /// Browser startup and layout deadline for one render.
-/// `FLOW_BUDGET_RENDER_TIMEOUT_SECS` overrides the default of 120 s under test and 15 s otherwise, in every build.
+/// `FLOW_BUDGET_RENDER_TIMEOUT_SECS` overrides the default of 120 s in unit tests and 15 s otherwise, in every build.
 fn render_timeout() -> Duration {
     render_timeout_from(std::env::var("FLOW_BUDGET_RENDER_TIMEOUT_SECS").ok().as_deref())
 }
