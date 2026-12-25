@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_link_for_repository, load_links, storage, valid_repository_name,
+    check_repository_id, load_links, storage, valid_repository_name,
     LinkSystemGithubRepositoryRequest, PutSystemGithubRepositoryRequest, SystemGithubRepository,
 };
 use crate::modules::api::service::{
@@ -112,10 +112,14 @@ pub(super) async fn add(
         .filter(|(_, is_named)| *is_named)
         .map(|(name, _)| *name)
         .collect();
-    let before = load_link_for_repository(state, &system_id, repository_id)?;
-    let saved = storage::add_link(state, &link, &updated)?;
-    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    republish_link_after_change(state, &system, before.as_ref(), &saved);
+    let (before, saved) = storage::add_link(state, &link, &updated)?;
+    // Only an existing link needs its System to compare the gate values; a new link always counts.
+    let system = if before.is_some() {
+        Some(load_system(state, &system_id)?.ok_or(ApiError::NotFound)?)
+    } else {
+        None
+    };
+    republish_link_after_change(state, system.as_ref(), before.as_ref(), &saved);
     Ok(saved)
 }
 

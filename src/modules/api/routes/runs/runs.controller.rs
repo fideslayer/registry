@@ -1,6 +1,7 @@
 use axum::{extract::Query, http::HeaderMap};
 
 use super::{ApiError, AppState, Arc, Json, Run, State};
+use crate::modules::api::service::ErrorResponse;
 use crate::modules::api::service::runs_list_service::list_visible_runs;
 
 pub(crate) use super::runs_query::ListRunsQuery;
@@ -10,7 +11,10 @@ pub(crate) use super::runs_query::ListRunsQuery;
     get,
     path = "/api/v1/runs",
     params(ListRunsQuery),
-    responses((status = 200, description = "Visible runs", body = [Run]))
+    responses(
+        (status = 200, description = "Visible runs", body = [Run]),
+        (status = 401, description = "Sign-in missing or rejected", body = ErrorResponse)
+    )
 )]
 pub(crate) async fn list_runs(
     State(state): State<Arc<AppState>>,

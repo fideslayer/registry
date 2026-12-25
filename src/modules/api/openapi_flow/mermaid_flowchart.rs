@@ -19,14 +19,18 @@ fn flow_authoring_descriptions_recommend_horizontal_without_enforcing_direction(
     ] {
         let schema = &document["components"]["schemas"][name];
         let field = &schema["properties"]["mermaid_flowchart"];
-        assert_eq!(field["oneOf"][0]["type"], "null");
+        // The order of `oneOf` members carries no meaning, so find each one by its type.
+        let members = field["oneOf"].as_array().expect("oneOf is missing");
+        assert_eq!(members.len(), 2, "{name}");
+        let null = members.iter().position(|member| member["type"] == "null");
+        let value = &members[1 - null.expect("oneOf has no null member")];
         let reference = if name == "CreateFlowRequest" {
-            &field["oneOf"][1]["allOf"][0]
+            &value["allOf"][0]
         } else {
-            &field["oneOf"][1]
+            value
         };
         assert_eq!(reference["$ref"], "#/components/schemas/MermaidFlowchart");
-        assert!(field["oneOf"][1].get("description").is_none());
+        assert!(value.get("description").is_none());
         let shared = &document["components"]["schemas"]["MermaidFlowchart"];
         let description = shared["description"]
             .as_str()
