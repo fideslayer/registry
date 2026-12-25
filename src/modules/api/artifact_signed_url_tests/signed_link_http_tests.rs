@@ -13,6 +13,19 @@ const KEY: &str = "signed-url-http-test-key-0123456789abcdef";
 const SYSTEM_A: &str = "00000000-0000-0000-0000-00000000000a";
 const SYSTEM_B: &str = "00000000-0000-0000-0000-00000000000b";
 
+/// Removes the test root when dropped, so a failing assert does not leak the directory.
+struct TempRoot(std::path::PathBuf);
+
+impl Drop for TempRoot {
+    fn drop(&mut self) {
+        if let Err(error) = std::fs::remove_dir_all(&self.0) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                eprintln!("could not remove test root {}: {error}", self.0.display());
+            }
+        }
+    }
+}
+
 /// Returns the link path for `workspace` and an encoded artifact, signed with `key` until `expires_at`.
 fn link(key: &str, workspace: &str, artifact: &str, expires_at: u64) -> String {
     let decoded = artifact.replace("%2F", "/");
@@ -113,6 +126,7 @@ fn signed_link_serves_only_its_recorded_artifact_and_expires() {
 
 async fn serves_only_recorded_artifact_and_expires() {
     let root = std::env::temp_dir().join(format!("fideslayer-signed-url-{}", std::process::id()));
+    let _root_guard = TempRoot(root.clone());
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
         .expect("app state created");
     let state = Arc::new(state);
@@ -136,13 +150,17 @@ async fn serves_only_recorded_artifact_and_expires() {
     let unrecorded = link(KEY, "ws-1", "run-1%2Fother.zip", expires_at);
     assert_eq!(get_status(&app, &unrecorded).await, StatusCode::FORBIDDEN);
 
+    // A correctly signed link to a path that escapes the artifacts directory is refused by the GET
+    // handler too, not only by the POST that issues links.
+    let escaping = link(KEY, "ws-1", "..%2Frun-1%2Ftrace.zip", expires_at);
+    assert_eq!(get_status(&app, &escaping).await, StatusCode::BAD_REQUEST);
+
     std::thread::spawn(move || {
         drop(app);
         drop(state);
     })
     .join()
     .expect("state dropped outside Tokio runtime");
-    std::fs::remove_dir_all(root).expect("test root removed");
 }
 
 #[test]
@@ -152,6 +170,7 @@ fn artifact_of_another_workspace_is_not_reachable_from_this_workspace() {
 
 async fn other_workspace_artifact_is_not_reachable() {
     let root = std::env::temp_dir().join(format!("fideslayer-signed-scope-{}", std::process::id()));
+    let _root_guard = TempRoot(root.clone());
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
         .expect("app state created");
     let state = Arc::new(state);
@@ -178,7 +197,6 @@ async fn other_workspace_artifact_is_not_reachable() {
     })
     .join()
     .expect("state dropped outside Tokio runtime");
-    std::fs::remove_dir_all(root).expect("test root removed");
 }
 
 #[test]
@@ -188,6 +206,7 @@ fn valid_link_is_refused_while_the_signing_key_is_unset() {
 
 async fn link_is_refused_without_key() {
     let root = std::env::temp_dir().join(format!("fideslayer-signed-nokey-{}", std::process::id()));
+    let _root_guard = TempRoot(root.clone());
     let state = tokio::task::block_in_place(|| AppState::new(test_settings(root.clone())))
         .expect("app state created");
     let state = Arc::new(state);
@@ -208,5 +227,4 @@ async fn link_is_refused_without_key() {
     })
     .join()
     .expect("state dropped outside Tokio runtime");
-    std::fs::remove_dir_all(root).expect("test root removed");
 }
