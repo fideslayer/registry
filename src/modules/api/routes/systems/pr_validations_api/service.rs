@@ -67,9 +67,9 @@ pub(crate) async fn lookup_commit(
         ControlFlow::Break(found) => return Ok(found),
         ControlFlow::Continue(system) => system,
     };
-    // Order: a decision on this commit comes first, then a carried-over approval, then a
-    // carried-over "not applicable" decision. `user_lookup` reaches the same order through
-    // `commit_verdict`.
+    // After the Run lookup above, the three decision checks run in this order: this commit's
+    // "not applicable" decision, then a carried-over approval, then a carried-over "not
+    // applicable" decision. The early NoRun exit below is not one of them.
     if let Some(reason) = not_applicable_for(state, &system, repo_id, pr_number, sha)? {
         return Ok(Lookup::NotApplicable(reason));
     }

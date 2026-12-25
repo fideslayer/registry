@@ -136,9 +136,8 @@ pub(crate) fn commit_verdict(
         ControlFlow::Break(found) => return Ok(found),
         ControlFlow::Continue(system) => system,
     };
-    // Order: a decision on this commit comes first, then a carried-over approval, then a
-    // carried-over "not applicable" decision. The GitHub Actions caller (`lookup_commit`) runs
-    // the same steps in the same order.
+    // Order of the three decision checks, as in `lookup_commit`: this commit's "not applicable"
+    // decision, then a carried-over approval, then a carried-over "not applicable" decision.
     if let Some(reason) = not_applicable_for(state, &system, repository_id, pr_number, sha)? {
         return Ok(Lookup::NotApplicable(reason));
     }

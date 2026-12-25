@@ -2,4 +2,4 @@
 "registry": patch
 ---
 
-Documents why the PR verdict lookup checks a commit's "not applicable" decision before any carried-over approval.
+Adds comments that state the order of the PR verdict lookup checks. No behaviour change.
