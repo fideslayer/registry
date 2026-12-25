@@ -24,6 +24,7 @@ mod github_limit_tests;
 mod link_publish_tests;
 #[path = "publish_tests.rs"]
 mod publish_tests;
+// The verdict tests for repository gates live beside the verdict code; this module runs them too.
 #[path = "../pr_validations_verdict/repository_gate_tests.rs"]
 mod repository_gate_tests;
 #[path = "../pr_validations_verdict/several_repositories_tests.rs"]
