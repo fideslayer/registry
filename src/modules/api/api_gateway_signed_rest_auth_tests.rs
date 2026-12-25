@@ -1,14 +1,17 @@
 use super::*;
 
 use axum::{
+    body::Body,
     extract::Path,
     http::{HeaderMap, StatusCode},
     routing::{get, post},
     Json, Router,
 };
+use base64::{engine::general_purpose::STANDARD, Engine};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use std::sync::Arc;
+use tower::ServiceExt;
 
 include!("workspace_export/test_support.rs");
 include!("gateway_signed_rest_auth/signing_core.rs");
@@ -19,6 +22,7 @@ include!("gateway_signed_rest_auth/export_rejection_tests.rs");
 include!("gateway_signed_rest_auth/export_credential_tests.rs");
 include!("gateway_signed_rest_auth/mode_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/create_system_tests.rs");
+include!("gateway_signed_rest_auth/list_routes/list_gateway_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/update_system_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/gate_rollback_tests.rs");
 include!("gateway_signed_rest_auth/system_writes/update_system_credential_tests.rs");

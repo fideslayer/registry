@@ -1,6 +1,7 @@
 use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
 use reqwest::header::{HeaderMap, ACCEPT, USER_AGENT};
 use serde_json::{json, Value};
+use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::github_app_auth::GithubAppConfig;
@@ -23,8 +24,19 @@ pub(crate) fn app_jwt(app: &GithubAppConfig) -> Result<String, String> {
 /// `User-Agent` that GitHub requires on every API request.
 const USER_AGENT_VALUE: &str = "fideslayer-registry";
 
+/// Longest time one GitHub REST call may take, the body included.
+const GITHUB_CALL_LIMIT: Duration = Duration::from_secs(30);
+
 /// Sends one GitHub REST request with the current W3C trace context and returns its JSON body.
 pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value, GithubError> {
+    send_json_within(request, GITHUB_CALL_LIMIT).await
+}
+
+/// Runs `send_json` with a caller-chosen time limit.
+async fn send_json_within(
+    request: reqwest::RequestBuilder,
+    limit: Duration,
+) -> Result<Value, GithubError> {
     let mut trace_headers = HeaderMap::new();
     // Deliberate: the W3C traceparent holds only random trace and span ids, no user data.
     crate::telemetry::inject_current_context(&mut trace_headers);
@@ -32,6 +44,7 @@ pub(crate) async fn send_json(request: reqwest::RequestBuilder) -> Result<Value,
         .headers(trace_headers)
         .header(USER_AGENT, USER_AGENT_VALUE)
         .header(ACCEPT, "application/vnd.github+json")
+        .timeout(limit)
         .send()
         .await?;
     Ok(response.error_for_status()?.json().await?)
@@ -82,3 +95,8 @@ pub(crate) async fn post_check_body(
     .await?;
     Ok(())
 }
+
+/// Tests the time limit against a server that never answers.
+#[cfg(test)]
+#[path = "http_timeout_tests.rs"]
+mod timeout_tests;
