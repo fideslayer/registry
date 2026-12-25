@@ -35,7 +35,8 @@ fn enforcement_off_body() -> serde_json::Value {
         (status = 200, description = "Gate verdict. With enforcement off, `status` is `approved`, `run_id` and `report_url` are null and `enforcement` is `off`.", body = PrValidation),
         (status = 400, description = "Invalid System identifier or commit, or more than one linked repository has the commit and `repository_id` is missing"),
         (status = 401, description = "GitHub Actions token rejected"),
-        (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`.")
+        (status = 404, description = "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."),
+        (status = 503, description = "GitHub could not be asked for the pull request of the commit, or the token could not be checked")
     )
 )]
 pub(crate) async fn get_pr_validation(
