@@ -77,3 +77,67 @@ fn apply_coverage(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::modules::api::service_tests::pr_validations_test_support::{fixture, SHA, SYSTEM_ID};
+
+    /// Keeps the log text of one test in memory.
+    #[derive(Clone, Default)]
+    struct LogBuf(Arc<Mutex<Vec<u8>>>);
+
+    impl<'writer> tracing_subscriber::fmt::MakeWriter<'writer> for LogBuf {
+        type Writer = tracing_subscriber::fmt::writer::MutexGuardWriter<'writer, Vec<u8>>;
+        fn make_writer(&'writer self) -> Self::Writer {
+            self.0.make_writer()
+        }
+        fn make_writer_for(&'writer self, _meta: &tracing::Metadata<'_>) -> Self::Writer {
+            self.make_writer()
+        }
+    }
+
+    /// Two held Runs of two Flows of one decision give one hold log line, not one per Run.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn two_held_runs_of_one_decision_log_the_hold_once() {
+        let (state, _base) = fixture().await;
+        state
+            .with_db(|db| {
+                for flow in ["flow-a", "flow-b"] {
+                    let data = json!({"id": flow, "system_id": SYSTEM_ID, "name": flow, "created_at": "2026-11-01T00:00:00Z"}).to_string();
+                    db.execute(
+                        "INSERT INTO flows (id, data, created_at) VALUES ($1, $2, $3)",
+                        &[&flow, &data, &"2026-11-01T00:00:00Z"],
+                    )?;
+                }
+                for (flow, id) in [("flow-a", "run-a"), ("flow-b", "run-b")] {
+                    let data = json!({"id": id, "flow_id": flow, "status": "done", "review_decision": "pass", "created_at": "2026-11-02T00:00:00Z"}).to_string();
+                    db.execute(
+                        "INSERT INTO runs (id, flow_id, data, created_at, github_repository_id, github_repository, github_pr_number, github_head_sha) VALUES ($1, $2, $3, $4, '123', 'owner/name', 7, $5)",
+                        &[&id, &flow, &data, &"2026-11-02T00:00:00Z", &SHA],
+                    )?;
+                }
+                Ok(())
+            })
+            .expect("seed");
+        let logs = LogBuf::default();
+        let subscriber = tracing_subscriber::fmt()
+            .without_time()
+            .with_ansi(false)
+            .with_writer(logs.clone())
+            .finish();
+        let validation = tracing::subscriber::with_default(subscriber, || {
+            tokio::task::block_in_place(|| {
+                verdict_for_commit(&state, SYSTEM_ID, "123", SHA, PrGateApproval::HumanReview)
+            })
+        })
+        .expect("lookup");
+        let text = String::from_utf8(logs.0.lock().expect("log buffer").clone()).expect("utf8 log");
+        assert!(validation.is_some(), "a verdict for the commit");
+        assert_eq!(text.matches("PR gate held").count(), 1, "hold log lines: {text}");
+    }
+}
