@@ -34,8 +34,8 @@ pub(crate) async fn viewable_system_ids<'ids>(
         .map(|system_id| async move {
             let _permit = timeout(PERMIT_TIMEOUT, SHARED_DECISIONS.acquire())
                 .await
-                .map_err(|_| busy())?
-                .map_err(|_| busy())?;
+                .map_err(|error| busy(&error))?
+                .map_err(|error| busy(&error))?;
             let allow = can_view_system(state, headers, &system_id).await?;
             Ok::<_, ApiError>((system_id, allow))
         })
@@ -49,6 +49,7 @@ pub(crate) async fn viewable_system_ids<'ids>(
 }
 
 /// The error for a decision slot that stayed busy or closed past the wait limit.
-fn busy() -> ApiError {
+fn busy(error: &impl std::fmt::Display) -> ApiError {
+    tracing::warn!(%error, "shared decision slot unavailable");
     ApiError::Configuration("access checks are busy; retry the request shortly".to_string())
 }
