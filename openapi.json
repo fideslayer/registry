@@ -2952,7 +2952,7 @@
         "type": "string"
       },
       "RunProgressState": {
-        "description": "Goal-language run progress state.",
+        "description": "Goal-language run progress state. Only a live run has an `active` phase. A `pending`\nphase of a run that has ended did not happen.",
         "enum": [
           "complete",
           "active",
