@@ -49,7 +49,7 @@ pub(crate) fn too_many_repositories() -> ApiError {
 
 /// Refuses a lookup above the search limit where one linked repository has a recorded verdict for the
 /// commit, but the records do not decide it: the caller must name that repository. The caller may read
-/// every link of the System (`list_system_github_repositories` needs the same ViewSystem check), so the
+/// every link of the System (`list_system_github_repositories` needs the same `ViewSystem` check), so the
 /// id is not new information for it.
 pub(crate) fn recorded_repository(repository_id: &str) -> ApiError {
     ApiError::BadRequest(format!(
