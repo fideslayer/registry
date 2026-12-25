@@ -67,13 +67,10 @@ pub enum ApiError {
     #[error("bad request: more than one linked repository has a not-applicable record that passes this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
-    #[error("bad request: the System links to too many GitHub repositories to search for this commit, and repository_id {repository_id} has a recorded not-applicable decision for it; repository_id is required")]
+    #[error("bad request: the System links to too many GitHub repositories to search for this commit, and repository_id {0} has a recorded not-applicable decision for it; repository_id is required")]
     /// Above the search limit, one linked repository has a recorded decision for the commit, so the
-    /// caller must name that repository.
-    RecordedRepository {
-        /// The GitHub repository id that holds the recorded decision.
-        repository_id: String,
-    },
+    /// caller must name that repository. The GitHub repository id is the only field.
+    RecordedRepository(String),
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
@@ -235,7 +232,7 @@ impl IntoResponse for ApiError {
         let status = match &self {
             Self::BadRequest(_)
             | Self::AmbiguousRecords
-            | Self::RecordedRepository { .. }
+            | Self::RecordedRepository(_)
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,

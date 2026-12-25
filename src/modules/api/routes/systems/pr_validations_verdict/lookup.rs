@@ -52,9 +52,7 @@ pub(crate) fn too_many_repositories() -> ApiError {
 /// every link of the System (`list_system_github_repositories` needs the same `ViewSystem` check), so the
 /// id is not new information for it.
 pub(crate) fn recorded_repository(repository_id: &str) -> ApiError {
-    ApiError::RecordedRepository {
-        repository_id: repository_id.to_string(),
-    }
+    ApiError::RecordedRepository(repository_id.to_string())
 }
 
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
