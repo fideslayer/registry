@@ -38,7 +38,7 @@ fn passing_run(state: &AppState, id: &str, repository_id: &str) {
     seed_run(state, &run);
 }
 
-/// Reads the verdict of a commit that no repository has. Gives the answer and the number of GitHub requests.
+/// Reads the verdict of a commit. Gives the answer and the number of GitHub requests.
 async fn read(state: &AppState, repository_id: Option<&str>) -> (String, usize) {
     let mut headers = HeaderMap::new();
     headers.insert(AUTHORIZATION, "Bearer allowed".parse().unwrap());
