@@ -16,7 +16,11 @@ use crate::modules::api::service_tests::pr_validations_test_support::{
 type Posted = Arc<Mutex<Vec<Value>>>;
 
 /// Starts a GitHub stub with one open pull request, turns the App on and starts the registry.
-async fn start() -> (Posted, String, std::sync::Arc<crate::modules::api::service::AppState>) {
+async fn start() -> (
+    Posted,
+    String,
+    std::sync::Arc<crate::modules::api::service::AppState>,
+) {
     let posted = Posted::default();
     let kept = Arc::clone(&posted);
     let router = Router::new().fallback(move |request: Request| {
@@ -130,7 +134,13 @@ async fn call(base: &str, method: Method, path: &str, body: Value) {
 #[tokio::test(flavor = "multi_thread")]
 async fn an_area_change_after_a_not_covered_review_posts_a_new_check_run() {
     let (posted, base, state) = start().await;
-    send(&base, Method::PUT, SYSTEM_ID, json!({"repository": "owner/name"})).await;
+    send(
+        &base,
+        Method::PUT,
+        SYSTEM_ID,
+        json!({"repository": "owner/name"}),
+    )
+    .await;
     // A run with a passing review on the head: its verdict stays "not covered" while an area is uncovered.
     seed_flow(&state, "flow-801", SYSTEM_ID);
     seed_run(
@@ -147,11 +157,23 @@ async fn an_area_change_after_a_not_covered_review_posts_a_new_check_run() {
     let plan = json!({"areas": [{"kind": "code", "title": "Fix", "files": ["src/a.rs"]}]});
     call(&base, Method::PUT, "runs/run-801/plan", plan).await;
     let after_plan = checks(&posted).await;
-    assert_eq!(after_plan.last().map(|check| check.0.as_str()), Some("FidesLayer: not covered"));
+    assert_eq!(
+        after_plan.last().map(|check| check.0.as_str()),
+        Some("FidesLayer: not covered")
+    );
     // Marking the uncovered area not applicable changes the coverage, so the check must be posted again.
     let reason = json!({"reason": "Docs only: no check applies."});
-    call(&base, Method::POST, "runs/run-801/plan/areas/area-1/not-applicable", reason).await;
+    call(
+        &base,
+        Method::POST,
+        "runs/run-801/plan/areas/area-1/not-applicable",
+        reason,
+    )
+    .await;
     let after_area = checks(&posted).await;
     assert_eq!(after_area.len(), after_plan.len() + 1);
-    assert_ne!(after_area.last().map(|check| check.0.as_str()), Some("FidesLayer: not covered"));
+    assert_ne!(
+        after_area.last().map(|check| check.0.as_str()),
+        Some("FidesLayer: not covered")
+    );
 }
