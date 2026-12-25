@@ -35,3 +35,7 @@ pub(crate) fn refusal(kind: &str) -> ApiError {
 #[cfg(test)]
 #[path = "runs.evidence_rule_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "runs.evidence_rule_gate_tests.rs"]
+mod gate_tests;
