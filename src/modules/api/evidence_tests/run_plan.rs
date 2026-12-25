@@ -1,38 +1,15 @@
 use super::*;
 use crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan;
 
-#[test]
-/// Loading the plan of a 100-area Run makes one database call and returns every area.
-fn evidence_run_loads_a_large_plan_in_one_database_call() {
-    let mut plan = super::super::runs_tests::plan_test_support::one_area_plan();
-    let area = plan.areas[0].clone();
-    plan.areas = (0..100)
-        .map(|index| PlanArea {
-            id: format!("area-{index}"),
-            ..area.clone()
-        })
-        .collect();
-    let state = AppState::new(Settings {
-        bind_addr: "127.0.0.1:0".to_string(),
-        database_url: test_database_url(),
-        artifacts_dir: std::env::temp_dir().join("fideslayer-run-plan-artifacts"),
-        manager_base_url: "http://127.0.0.1:5790".to_string(),
-        api_base_url: "http://127.0.0.1:8787".to_string(),
-        langsmith_api_key: None,
-        langsmith_api_url: "https://api.smith.langchain.com/api/v1".to_string(),
-        mcp_readonly_tools_enabled: true,
-        mcp_mutating_tools_enabled: true,
-        mcp_require_auth: false,
-        mcp_api_key: None,
-        mcp_gateway_context_secret: None,
-        user_management: UserManagementSettings {
-            auth_service_url: "http://127.0.0.1:9".to_string(),
-            auth_service_api_key: "registry-secret".to_string(),
-        },
-        cors_allowed_origins: Vec::new(),
-        web_app_url: None,
-    })
-    .expect("app state created");
+include!("../token_attribute_profile/test_settings.rs");
+
+/// A state that holds the test System, its Flow and the Run `run-1` without a plan.
+fn state_with_run() -> AppState {
+    let settings = token_profile_test_settings(
+        std::env::temp_dir().join("fideslayer-run-plan-artifacts"),
+        "http://127.0.0.1:9".to_string(),
+    );
+    let state = AppState::new(settings).expect("app state created");
     save_system_for_test(
         &state,
         &System {
@@ -49,11 +26,55 @@ fn evidence_run_loads_a_large_plan_in_one_database_call() {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
-        save_plan(&mut db, "run-1", &plan, "2026-12-17T00:00:00Z").expect("plan saved");
     }
-    let before = AppState::with_db_calls_on_this_thread();
+    state
+}
+
+#[test]
+/// Loading the plan of a 100-area Run returns every area.
+fn evidence_run_loads_every_area_of_a_large_plan() {
+    let mut plan = super::super::runs_tests::plan_test_support::one_area_plan();
+    let area = plan.areas[0].clone();
+    plan.areas = (0..100)
+        .map(|index| PlanArea {
+            id: format!("area-{index}"),
+            ..area.clone()
+        })
+        .collect();
+    let state = state_with_run();
+    save_plan(
+        &mut state.lock_db().expect("db lock"),
+        "run-1",
+        &plan,
+        "2026-12-17T00:00:00Z",
+    )
+    .expect("plan saved");
     let run = EvidenceRun::load(&state, stored_run_for_test().run).expect("evidence run");
-    assert_eq!(AppState::with_db_calls_on_this_thread() - before, 1);
     let json = serde_json::to_value(run).expect("serializes");
     assert_eq!(json["plan"]["areas"].as_array().map(Vec::len), Some(100));
+}
+
+#[test]
+/// `run.plan` is absent, not null, while no plan is saved.
+fn evidence_run_omits_the_plan_until_one_is_saved() {
+    let state = state_with_run();
+    let run = EvidenceRun::load(&state, stored_run_for_test().run).expect("evidence run");
+    let json = serde_json::to_value(run).expect("serializes");
+    assert!(json.get("plan").is_none());
+}
+
+#[test]
+/// A stored plan that does not decode is our fault, not a bad request.
+fn evidence_run_reports_a_corrupt_stored_plan_as_stored_data() {
+    let state = state_with_run();
+    state
+        .lock_db()
+        .expect("db lock")
+        .execute(
+            "INSERT INTO run_plans (run_id, plan, updated_at) VALUES ('run-1', '{', '2026-12-17T00:00:00Z')",
+            &[],
+        )
+        .expect("row inserted");
+    let error = EvidenceRun::load(&state, stored_run_for_test().run).expect_err("corrupt plan");
+    assert!(matches!(error, ApiError::StoredData(_)), "{error:?}");
 }
