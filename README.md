@@ -30,7 +30,7 @@ FidesLayer executed or verified the work.
 
 ## Setup
 
-`scripts/setup.sh` sets up everything dev, test and verify need. It is idempotent and non-interactive, and holds no secrets. Its tool output goes to stderr; its stdout is `KEY=value` lines (`TEST_DATABASE_URL`, and `FLOW_BUDGET_CHROMIUM` when a browser is on `PATH`) that CI loads into its environment.
+`scripts/setup.sh` sets up everything dev, test and verify need. It is idempotent and non-interactive, and holds no secrets. Its tool output goes to stderr; its stdout is `KEY=value` lines (`TEST_DATABASE_URL` and `FLOW_BUDGET_CHROMIUM`) that CI loads into its environment. It exits non-zero when no Chromium-compatible browser is on `PATH` or when PostgreSQL does not become ready within 60 seconds. `scripts/setup-test.sh` tests those failure paths with stubs.
 
 - [`scripts/setup.sh`](./scripts/setup.sh) runs the two scripts below and finds a Chromium-compatible browser.
 - [`scripts/setup-tools.sh`](./scripts/setup-tools.sh) runs cargo, which installs the pinned Rust toolchain from `rust-toolchain.toml`, then installs `cargo-deny`, `cargo-nextest` and `foldercheck` 0.1.1 when missing.

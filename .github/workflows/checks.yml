@@ -71,6 +71,9 @@ jobs:
           scripts/check-migration-versions-test.sh
           scripts/check-migration-versions.sh
 
+      - name: setup script tests
+        run: scripts/setup-test.sh
+
       - name: cargo fmt
         run: cargo fmt -- --check
 
