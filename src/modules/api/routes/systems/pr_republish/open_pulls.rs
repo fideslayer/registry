@@ -10,17 +10,15 @@ use crate::modules::api::service::{
     AppState,
 };
 
-// shortcut: one page of the GitHub list, so a repository with more open pull requests keeps stale checks until their next push or run; read more pages when that happens.
-/// Most open pull requests republished per repository and change; the largest page GitHub serves.
-pub(crate) const MAX_PULLS: usize = 100;
+/// Open pull requests per page of the GitHub list, the largest page GitHub serves.
+pub(crate) const PAGE_SIZE: usize = 100;
 
-/// Maps the entries of a pull request list to publish targets, at most `MAX_PULLS`.
+/// Maps the entries of one page of a pull request list to publish targets.
 pub(crate) fn open_pull_targets(link: &SystemGithubRepository, pulls: &Value) -> Vec<PullTarget> {
     pulls
         .as_array()
         .into_iter()
         .flatten()
-        .take(MAX_PULLS)
         .filter_map(|pull| {
             Some(PullTarget {
                 repository_id: link.repository_id.clone(),
@@ -32,7 +30,8 @@ pub(crate) fn open_pull_targets(link: &SystemGithubRepository, pulls: &Value) ->
         .collect()
 }
 
-/// Fetches the open pull requests of the repository as publish targets.
+/// Fetches every open pull request of the repository as publish targets, one page at a time. A
+/// short page is the last one, so no open pull request keeps a stale check.
 pub(super) async fn fetch_open_pulls(
     state: &AppState,
     link: &SystemGithubRepository,
@@ -53,12 +52,20 @@ pub(super) async fn fetch_open_pulls(
     )
     .await
     .map_err(|error| error.to_string())?;
-    let url = format!(
-        "{}/repos/{}/pulls?state=open&per_page={MAX_PULLS}",
-        app.api_url, link.repository
-    );
-    let pulls = send_json(state.client.get(url).bearer_auth(token))
-        .await
-        .map_err(|error| error.to_string())?;
-    Ok(open_pull_targets(link, &pulls))
+    let mut targets = Vec::new();
+    for page in 1.. {
+        let url = format!(
+            "{}/repos/{}/pulls?state=open&per_page={PAGE_SIZE}&page={page}",
+            app.api_url, link.repository
+        );
+        let pulls = send_json(state.client.get(url).bearer_auth(&token))
+            .await
+            .map_err(|error| error.to_string())?;
+        let count = pulls.as_array().map_or(0, Vec::len);
+        targets.extend(open_pull_targets(link, &pulls));
+        if count < PAGE_SIZE {
+            break;
+        }
+    }
+    Ok(targets)
 }
