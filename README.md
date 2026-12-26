@@ -67,6 +67,10 @@ OTLP is optional and uses OTLP/HTTP protobuf, so it works with any compatible
 collector or backend. It is disabled without an endpoint. This operational
 tracing does not change the product's persisted run `traceparent` metadata.
 
+### Browser telemetry relay
+
+`POST /api/v1/client-telemetry` accepts spans and error classifications from the web app of a signed-in user. It accepts only fixed names and values, within the limits stated in the route's code. Set an OTLP endpoint with the variables above to export them; without one, the relay exports nothing, and a self-hosted Registry never sends data to FidesLayer.
+
 ## Database migrations
 
 Registry uses PostgreSQL in every environment and applies all schema changes

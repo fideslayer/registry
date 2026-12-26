@@ -22,6 +22,9 @@ mod router_test_server;
 #[cfg(test)]
 #[path = "tests/router.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "tests/trace_export.rs"]
+mod trace_export_tests;
 
 /// Builds the separately authenticated route using only Auth Service verification state.
 pub(crate) fn attributed_router() -> Router<Arc<AppState>> {

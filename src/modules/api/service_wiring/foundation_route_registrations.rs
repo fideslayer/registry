@@ -7,6 +7,9 @@ mod artifacts_route;
 #[path = "../routes/client_auth_diagnostics/controller.rs"]
 /// Provides client-auth diagnostic route behavior.
 mod client_auth_diagnostics;
+#[path = "../routes/client_telemetry/controller.rs"]
+/// Provides the browser telemetry relay.
+mod client_telemetry;
 #[path = "../comparison/comparison.rs"]
 /// Provides comparison operation behavior.
 mod comparison;
