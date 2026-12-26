@@ -6585,7 +6585,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Lists the GitHub repositories linked to one System, sorted by repository name.",
@@ -6621,6 +6621,16 @@
           "204": {
             "description": "GitHub repository link removed"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid repository identity"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6639,7 +6649,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           },
           "404": {
             "content": {
@@ -6728,7 +6738,7 @@
                 }
               }
             },
-            "description": "No access to this System"
+            "description": "No access to this System, or no System has this identifier"
           }
         },
         "summary": "Links one System to a GitHub repository, or updates that link. One write saves the name and the\ngate values that the request names. Other links stay.",
@@ -7590,7 +7600,7 @@
             "description": "Recorded. `check_updated` tells whether the validation check is green."
           },
           "400": {
-            "description": "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"
+            "description": "Invalid pull request number, commit, reason, or `repository_id`, or `repository_id` is required for several linked repositories"
           },
           "401": {
             "description": "Bearer token rejected"
@@ -7897,6 +7907,9 @@
           "200": {
             "description": "Artifact bytes"
           },
+          "400": {
+            "description": "The artifact path leaves the artifacts directory"
+          },
           "403": {
             "description": "Bad, expired or foreign signature"
           }
@@ -8153,6 +8166,7 @@
         ]
       },
       "post": {
+        "description": "With `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -8192,7 +8206,7 @@
             "description": "Created workspace membership"
           }
         },
-        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nAn invite is `pending` until it is claimed or expires. It expires 7 days after it is created or sent again.\nAn expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.\nNo route sets `accepted` or `revoked` yet; the accept and revoke routes are follow-on work.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.",
         "tags": [
           "workspaces_route"
         ]
