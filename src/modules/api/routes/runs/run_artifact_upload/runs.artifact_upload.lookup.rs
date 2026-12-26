@@ -69,3 +69,19 @@ pub(crate) fn uploaded_artifact_file(
     }
     Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
 }
+
+/// Returns the ids of the Runs that uploaded the stored file `path`.
+pub(crate) fn uploading_run_ids(
+    db: &mut postgres::Client,
+    path: &str,
+) -> Result<Vec<String>, ApiError> {
+    query_map(
+        db,
+        Query::select()
+            .column(Alias::new("run_id"))
+            .from(Alias::new(RUN_ARTIFACTS))
+            .and_where(Expr::col(Alias::new("path")).eq(path))
+            .to_owned(),
+        |row| row.try_get::<_, String>(0),
+    )
+}

@@ -1,3 +1,6 @@
+/// Sign-in and workspace checks for artifact reads.
+#[path = "artifacts.controller.access.rs"]
+mod access;
 /// Artifact HTTP read handling.
 #[path = "artifacts.controller.read.rs"]
 mod read;
