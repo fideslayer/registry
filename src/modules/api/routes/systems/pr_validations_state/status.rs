@@ -28,13 +28,18 @@ pub(super) const fn severity(verdict: Verdict) -> u8 {
     }
 }
 
-/// Logs a Done run that passes review but waits for a person under `human_review`.
-pub(super) fn log_held(system_id: &str, run: &Run, approval: PrGateApproval) {
-    if matches!(approval, PrGateApproval::HumanReview)
-        && run.status == RunStatus::Done
+/// True for a Done run that passes review but waits for a person under `human_review`.
+/// The verdict and the hold log both use this, so they cannot disagree.
+const fn held(run: &Run, approval: PrGateApproval) -> bool {
+    matches!(approval, PrGateApproval::HumanReview)
+        && matches!(run.status, RunStatus::Done)
         && matches!(run.review_decision, Some(ReviewDecision::Pass | ReviewDecision::Exception))
         && !matches!(run.reviewer_kind, Some(ReviewerKind::Human))
-    {
+}
+
+/// Logs a Run that is held for a person. Call it once for the Run that decided the lookup.
+pub(super) fn log_held(system_id: &str, run: &Run, approval: PrGateApproval) {
+    if held(run, approval) {
         tracing::info!(%system_id, run_id = %run.id, "PR gate held: human review required");
     }
 }
@@ -46,12 +51,10 @@ pub(super) const fn verdict(run: &Run, approval: PrGateApproval) -> Verdict {
         RunStatus::Failed | RunStatus::Stopped | RunStatus::Blocked => Verdict::Failed,
         RunStatus::Done => match run.review_decision {
             Some(ReviewDecision::Pass | ReviewDecision::Exception) => {
-                if matches!(approval, PrGateApproval::AgentResult)
-                    || matches!(run.reviewer_kind, Some(ReviewerKind::Human))
-                {
-                    Verdict::Approved
-                } else {
+                if held(run, approval) {
                     Verdict::Pending
+                } else {
+                    Verdict::Approved
                 }
             }
             Some(ReviewDecision::Block) => Verdict::Rejected,
