@@ -1,3 +1,5 @@
+use std::{fs, path::Path};
+
 use sea_query::{Alias, Query};
 use uuid::Uuid;
 
@@ -7,13 +9,14 @@ use super::request::{
 use super::rules::validate_run_artifact;
 use crate::modules::api::query::execute;
 use crate::modules::api::service::{
-    load_run, now_iso, ApiError,
+    artifacts_route::safe_relative_artifact_path, load_run, now_iso, ApiError,
     runs_lifecycle_service::runs_lifecycle_result::ensure_open_local_agent_run,
 };
 
-/// Applies the result gate, validates the file, and writes it inside an open transaction.
+/// Applies the result gate, validates the file, and writes its bytes and row inside an open transaction.
 pub(crate) fn upload_locked(
     db: &mut postgres::Client,
+    artifacts_dir: &Path,
     run_id: &str,
     request: UploadRunArtifactRequest,
 ) -> Result<UploadedRunArtifact, ApiError> {
@@ -21,17 +24,19 @@ pub(crate) fn upload_locked(
     let stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     ensure_open_local_agent_run(&stored.run)?;
     let upload = validate_run_artifact(request)?;
-    store_upload(db, run_id, upload)
+    store_upload(db, artifacts_dir, run_id, upload)
 }
 
-/// Records the file in the database: the container disk does not outlive an instance.
+/// Records the metadata row, then writes the bytes under the artifacts root.
 fn store_upload(
     db: &mut postgres::Client,
+    artifacts_dir: &Path,
     run_id: &str,
     upload: ValidatedRunArtifact,
 ) -> Result<UploadedRunArtifact, ApiError> {
     let id = Uuid::new_v4().to_string();
     let path = format!("{UPLOAD_PREFIX}{id}.{}", upload.extension);
+    let relative = safe_relative_artifact_path(&path)?;
     let size_bytes = i64::try_from(upload.bytes.len()).unwrap_or(i64::MAX);
     execute(
         db,
@@ -46,7 +51,6 @@ fn store_upload(
                 Alias::new("size_bytes"),
                 Alias::new("path"),
                 Alias::new("created_at"),
-                Alias::new("data"),
             ])
             .values_panic([
                 id.into(),
@@ -57,10 +61,14 @@ fn store_upload(
                 size_bytes.into(),
                 path.clone().into(),
                 now_iso().into(),
-                upload.bytes.into(),
             ])
             .to_owned(),
     )?;
+    let full_path = artifacts_dir.join(relative);
+    if let Some(parent) = full_path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&full_path, &upload.bytes)?;
     Ok(UploadedRunArtifact {
         kind: upload.kind,
         name: upload.name,

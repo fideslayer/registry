@@ -19,8 +19,7 @@ A Run plan says which files the test must produce. Each area of `PUT /api/v1/run
 upload each file with `POST /api/v1/runs/{run_id}/artifacts`
 (`{"kind", "name", "content_type", "data_base64"}`, `name` = the planned `title`), then cite the
 returned `url` in the `evidence` of step `step_key`. A video is `video/webm` or `video/mp4` up to
-23 MiB (Cloud Run cuts a request at 32 MiB); other files are up to 5 MiB. The files are stored in the
-database.
+23 MiB (Cloud Run cuts a request at 32 MiB); other files are up to 5 MiB.
 
 ## Run handling
 
