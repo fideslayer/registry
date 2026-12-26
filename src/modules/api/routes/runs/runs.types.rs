@@ -96,7 +96,9 @@ pub struct Run {
     /// Evidence strength derived from the submitted steps.
     #[serde(default)]
     pub(crate) evidence_strength: Option<String>,
-    /// Usage the local agent self-reported with its result; absent when not reported.
+    /// Usage the local agent self-reported with its result. It arrives only with the
+    /// result, so it is null while the Run is in progress and when not reported.
+    #[serde(default)]
     pub(crate) usage: Option<RunUsage>,
 }
 
