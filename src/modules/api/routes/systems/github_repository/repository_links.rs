@@ -49,16 +49,24 @@ pub(crate) fn load_links(
     state.with_db(|db| query_map(db, select, link_from_row))
 }
 
+/// Selects the link between one active System and one GitHub repository id.
+pub(super) fn link_for_repository_query(
+    system_id: &str,
+    repository_id: &str,
+) -> Result<SelectStatement, ApiError> {
+    Ok(active_links()
+        .and_where(column("system_id").eq(parsed_id(system_id)?))
+        .and_where(column("github_repository_id").eq(repository_id))
+        .to_owned())
+}
+
 /// Loads the link between one active System and one GitHub repository id.
 pub(crate) fn load_link_for_repository(
     state: &AppState,
     system_id: &str,
     repository_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {
-    let select = active_links()
-        .and_where(column("system_id").eq(parsed_id(system_id)?))
-        .and_where(column("github_repository_id").eq(repository_id))
-        .to_owned();
+    let select = link_for_repository_query(system_id, repository_id)?;
     state.with_db(|db| query_optional(db, select, link_from_row))
 }
 

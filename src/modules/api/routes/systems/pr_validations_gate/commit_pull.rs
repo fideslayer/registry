@@ -5,7 +5,7 @@ use tracing::field::Empty;
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
     github_app_error::GithubError,
-    github_app_head_failure::HeadFailure,
+    github_app_head_failure::{FailureClass, HeadFailure},
     github_app_http::{app_jwt, send_json},
     github_app_token::installation_token,
     ApiError, AppState,
@@ -15,10 +15,8 @@ use crate::modules::api::service::{
 enum FetchFailure {
     /// The App is not installed on the repository; GitHub's text.
     NotInstalled(String),
-    /// GitHub could not be asked.
+    /// GitHub could not be asked, or our own setup is wrong (`FailureClass::Configuration`).
     Github(HeadFailure),
-    /// Our own fault: GitHub was never asked.
-    Own(String),
 }
 
 /// GitHub's pull request list cannot be read.
@@ -61,9 +59,9 @@ async fn traced_pulls(
     let pulls = match fetch_pulls(state, app, repository, repository_id, sha).await {
         Ok(pulls) => pulls,
         Err(FetchFailure::NotInstalled(error)) => {
-            span.record("error.type", "not_found");
+            span.record("error.type", FailureClass::NotFound.as_str());
             span.record("otel.status_code", "ERROR");
-            span.record("otel.status_description", "not_found");
+            span.record("otel.status_description", FailureClass::NotFound.as_str());
             tracing::warn!(
                 repository,
                 sha,
@@ -75,15 +73,6 @@ async fn traced_pulls(
         Err(FetchFailure::Github(failure)) => {
             return Err(unavailable(&span, repository, sha, &failure))
         }
-        Err(FetchFailure::Own(detail)) => {
-            span.record("error.type", "configuration");
-            span.record("otel.status_code", "ERROR");
-            span.record("otel.status_description", "configuration");
-            tracing::error!(repository, sha, error = %detail, "pull request lookup by commit failed");
-            return Err(ApiError::Configuration(
-                "pull request lookup by commit failed".to_string(),
-            ));
-        }
     };
     single_open_pull_with_head(&pulls, sha).map_err(|Unreadable(error)| {
         let failure = HeadFailure::from(error.to_string());
@@ -93,20 +82,16 @@ async fn traced_pulls(
 
 /// Records a failed lookup on the span and builds the error for the client. The class names the cause.
 fn unavailable(span: &tracing::Span, repository: &str, sha: &str, failure: &HeadFailure) -> ApiError {
-    span.record("error.type", failure.class);
+    span.record("error.type", failure.class.as_str());
     span.record("otel.status_code", "ERROR");
-    span.record("otel.status_description", failure.class);
+    span.record("otel.status_description", failure.class.as_str());
     tracing::error!(
         repository,
         sha,
         error = %failure.message,
         "pull request lookup by commit failed"
     );
-    ApiError::github_unavailable(
-        failure.class,
-        repository,
-        format!("commit {sha}"),
-    )
+    ApiError::head_failure(failure, repository, format!("commit {sha}"), true)
 }
 
 /// Reads the pull requests that contain the commit, with an installation token that can read them.
@@ -120,8 +105,8 @@ async fn fetch_pulls(
 ) -> Result<Value, FetchFailure> {
     let repository_id: u64 = repository_id
         .parse()
-        .map_err(|error| FetchFailure::Own(format!("{error}")))?;
-    let jwt = app_jwt(app).map_err(FetchFailure::Own)?;
+        .map_err(|error| FetchFailure::Github(HeadFailure::repository_id(repository_id, &error)))?;
+    let jwt = app_jwt(app).map_err(|error| FetchFailure::Github(HeadFailure::own(error)))?;
     let token = match installation_token(
         &state.client,
         &app.api_url,
@@ -135,7 +120,7 @@ async fn fetch_pulls(
         Ok(token) => token,
         Err(error) => {
             let failure = HeadFailure::token(error);
-            return Err(if failure.class == "not_found" {
+            return Err(if failure.class == FailureClass::NotFound {
                 FetchFailure::NotInstalled(failure.message)
             } else {
                 FetchFailure::Github(failure)
@@ -192,6 +177,7 @@ fn single_open_pull_with_head(pulls: &Value, sha: &str) -> Result<Option<u64>, U
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::api::service::github_app_error::GithubFault;
 
     const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
@@ -233,6 +219,7 @@ mod tests {
             Err(GithubError {
                 status,
                 message: "failed".to_string(),
+                fault: GithubFault::Status,
             })
         };
         assert_eq!(pulls_answer(answer(Some(422))).ok(), Some(json!([])));

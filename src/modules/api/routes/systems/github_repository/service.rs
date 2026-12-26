@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_link_for_repository, load_links, load_workspace_link_by_name,
+    check_repository_id, load_links, load_workspace_link_by_name,
     lookup_linked_repository, storage, valid_repository_name, GithubRepositoryLookup,
     LinkSystemGithubRepositoryRequest, PutSystemGithubRepositoryRequest, SystemGithubRepository,
 };
@@ -117,6 +117,7 @@ pub(super) async fn add(
 ) -> Result<SystemGithubRepository, ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
+    let repository_id = repository_id.trim();
     let repository = request.repository.trim();
     check_identity(repository_id, repository)?;
     let named = [
@@ -140,10 +141,14 @@ pub(super) async fn add(
         .filter(|(_, is_named)| *is_named)
         .map(|(name, _)| *name)
         .collect();
-    let before = load_link_for_repository(state, &system_id, repository_id)?;
-    let saved = storage::add_link(state, &link, &updated)?;
-    let system = load_system(state, &system_id)?.ok_or(ApiError::NotFound)?;
-    republish_link_after_change(state, &system, before.as_ref(), &saved);
+    let (before, saved) = storage::add_link(state, &link, &updated)?;
+    // Only an existing link needs its System to compare the gate values; a new link always counts.
+    let system = if before.is_some() {
+        Some(load_system(state, &system_id)?.ok_or(ApiError::NotFound)?)
+    } else {
+        None
+    };
+    republish_link_after_change(state, system.as_ref(), before.as_ref(), &saved);
     Ok(saved)
 }
 
@@ -156,6 +161,8 @@ pub(super) async fn remove(
 ) -> Result<(), ApiError> {
     let system_id = normalized_system_id(system_id)?;
     require_system_action(state, headers, &system_id, SystemAction::EditSystem).await?;
+    let repository_id = repository_id.trim();
+    check_repository_id(repository_id)?;
     if storage::delete_repository_link(state, &system_id, repository_id)? {
         Ok(())
     } else {
