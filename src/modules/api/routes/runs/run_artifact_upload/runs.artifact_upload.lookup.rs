@@ -69,3 +69,14 @@ pub(crate) fn uploaded_artifact_file(
     }
     Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
 }
+
+/// The bytes of one uploaded file; `None` when the path is no upload or its row predates the column.
+pub(crate) fn uploaded_artifact_bytes(
+    db: &mut postgres::Client,
+    path: &str,
+) -> Result<Option<Vec<u8>>, ApiError> {
+    let row = db
+        .query_opt("SELECT data FROM run_artifacts WHERE path = $1", &[&path])
+        .map_err(ApiError::read)?;
+    Ok(row.and_then(|row| row.get::<_, Option<Vec<u8>>>(0)))
+}

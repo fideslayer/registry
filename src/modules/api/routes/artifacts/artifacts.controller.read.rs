@@ -3,6 +3,7 @@ use std::{path::Path, sync::Arc};
 use axum::{response::IntoResponse, extract::State};
 
 use super::super::{header, load_runs, ApiError, AppState, AxumPath, Body, HeaderMap, Response};
+use crate::modules::api::service::runs_lifecycle_service::artifact_upload_controller::lookup::uploaded_artifact_bytes;
 use super::{path_validation::safe_relative_artifact_path, record_lookup::recorded_artifact_file};
 
 /// Reads one artifact from the configured root or a recorded runtime location.
@@ -25,6 +26,9 @@ pub(crate) async fn artifact(
 /// Reads one artifact bytes for a request that is already authorized.
 pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Response, ApiError> {
     let relative = safe_relative_artifact_path(path)?;
+    if let Some(response) = stored_upload(state, path)? {
+        return Ok(response);
+    }
     let configured_path = state.settings.artifacts_dir.join(&relative);
     let full_path = if configured_path.is_file() {
         configured_path
@@ -38,14 +42,25 @@ pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Respon
 /// Builds the HTTP response for one resolved artifact file.
 pub(crate) async fn artifact_response(full_path: &Path) -> Result<Response, ApiError> {
     let bytes = tokio::fs::read(full_path).await?;
+    Ok(bytes_response(full_path, bytes))
+}
+
+/// The response for an uploaded file kept in the database, if `path` names one.
+pub(crate) fn stored_upload(state: &AppState, path: &str) -> Result<Option<Response>, ApiError> {
+    let bytes = state.with_db(|db| uploaded_artifact_bytes(db, path))?;
+    Ok(bytes.map(|bytes| bytes_response(Path::new(path), bytes)))
+}
+
+/// Serves `bytes` with the content type of the extension of `name`.
+fn bytes_response(name: &Path, bytes: Vec<u8>) -> Response {
     let mut headers = HeaderMap::new();
-    if let Some(content_type) = content_type_for(full_path) {
+    if let Some(content_type) = content_type_for(name) {
         headers.insert(
             header::CONTENT_TYPE,
             content_type.parse().expect("valid content type"),
         );
     }
-    Ok((headers, Body::from(bytes)).into_response())
+    (headers, Body::from(bytes)).into_response()
 }
 
 /// Determines a response content type from an artifact file extension.
