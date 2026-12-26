@@ -46,7 +46,7 @@ async fn health_request_exports_a_request_span_with_method_and_uri() {
     assert_eq!(attribute("uri").as_deref(), Some("/health"));
     // http.route is only set when the router's MatchedPath reaches the span, so it proves build_router wiring.
     assert_eq!(attribute("http.route").as_deref(), Some("/health"));
-    // Compare the typed value: a string \"200\" would pass a text check but is not the i64 the exporter needs.
+    // Compare the typed value: a string 200 would pass a text check but is not the i64 the exporter needs.
     let status = span
         .attributes
         .iter()
