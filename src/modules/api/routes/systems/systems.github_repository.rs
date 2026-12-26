@@ -33,7 +33,7 @@ mod repository_links;
 pub(crate) use repository_links::{
     load_link_for_repository, load_links, load_links_by_repository_id, load_requested_link,
 };
-pub(crate) use storage::delete_link;
+pub(crate) use storage::delete_system_and_links;
 
 #[derive(Clone, Debug, serde::Serialize, utoipa::ToSchema)]
 /// GitHub repository linked to one Registry System.
