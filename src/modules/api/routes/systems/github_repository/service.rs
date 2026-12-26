@@ -3,16 +3,45 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_links, storage, valid_repository_name,
+    check_repository_id, load_links, load_workspace_link_by_name,
+    lookup_linked_repository, storage, valid_repository_name, GithubRepositoryLookup,
     LinkSystemGithubRepositoryRequest, PutSystemGithubRepositoryRequest, SystemGithubRepository,
 };
 use crate::modules::api::service::{
     flows_route_service::access_policy::SystemAction,
+    github_app_auth::GithubAppConfig,
     normalized_system_id, require_system_action,
     systems_route::ApprovalScope,
     systems_service::{load_system, pr_republish::republish_link_after_change},
     ApiError, AppState,
 };
+
+/// Reads a repository's numeric id and full name through the App for an authorized System.
+/// Tenant gate: only a repository that a System of the caller's own workspace links is looked up.
+/// Any other repository, including one that another tenant links, gets the shared not-found answer
+/// and no GitHub call is made for it, so no other tenant's repository is confirmed.
+pub(super) async fn lookup(
+    state: &AppState,
+    headers: &HeaderMap,
+    system_id: &str,
+    repository: &str,
+    app: Option<&GithubAppConfig>,
+) -> Result<GithubRepositoryLookup, ApiError> {
+    let system_id = normalized_system_id(system_id)?;
+    require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await?;
+    let repository = repository.trim();
+    if !valid_repository_name(repository) {
+        return Err(ApiError::BadRequest(
+            "repository must be a GitHub full name in owner/name form".to_string(),
+        ));
+    }
+    let link = load_workspace_link_by_name(state, &system_id, repository)?
+        .ok_or(ApiError::RepositoryNotAvailable)?;
+    let repository_id = link.repository_id.parse::<u64>().map_err(|_parse_error| {
+        ApiError::GithubLookupFailed("stored repository id is not numeric".to_string())
+    })?;
+    lookup_linked_repository(&state.client, app, repository, repository_id).await
+}
 
 /// Reads the GitHub repository linked to an authorized System.
 pub(super) async fn get_link(

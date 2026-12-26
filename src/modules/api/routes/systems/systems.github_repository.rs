@@ -18,9 +18,18 @@ mod service;
 #[path = "github_repository/storage.rs"]
 /// Persistence for the link.
 mod storage;
+#[path = "github_repository/lookup/app_lookup.rs"]
+/// Asks the GitHub App whether it can read one repository.
+mod app_lookup;
+#[path = "github_repository/lookup/lookup_controller.rs"]
+/// HTTP handler for the repository lookup.
+mod lookup_controller;
 
 pub(crate) use collection_controller::*;
 pub(crate) use controller::*;
+pub(crate) use lookup_controller::{
+    __path_lookup_system_github_repository, lookup_system_github_repository,
+};
 #[path = "github_repository/repository_systems/handler.rs"]
 /// Lists the Systems that a viewer can see for one GitHub repository.
 mod repository_systems;
@@ -30,8 +39,10 @@ pub(crate) use repository_systems::*;
 /// Reads the links between Systems and GitHub repositories.
 mod repository_links;
 
+pub(crate) use app_lookup::{lookup_linked_repository, GithubRepositoryLookup};
 pub(crate) use repository_links::{
     load_link_for_repository, load_links, load_links_by_repository_id, load_requested_link,
+    load_workspace_link_by_name,
 };
 pub(crate) use storage::delete_system_and_links;
 

@@ -86,6 +86,15 @@ pub enum ApiError {
     #[error("not found: the item does not exist, was deleted or is not visible to you. Check the id, then retry.")]
     /// Not found state for this API enum.
     NotFound,
+    #[error("repository not found or GitHub App not installed")]
+    /// A missing repository and an uninstalled App give this same answer, so neither leaks.
+    RepositoryNotAvailable,
+    #[error("GitHub App is off")]
+    /// The GitHub App is not configured on this server, so the lookup cannot run.
+    GithubAppOff,
+    #[error("GitHub request failed: {0}")]
+    /// GitHub answered a lookup call with an error or an unexpected body.
+    GithubLookupFailed(String),
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
@@ -240,11 +249,14 @@ impl IntoResponse for ApiError {
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
-            Self::NotFound => StatusCode::NOT_FOUND,
+            Self::NotFound | Self::RepositoryNotAvailable => StatusCode::NOT_FOUND,
+            Self::GithubLookupFailed(_) => StatusCode::BAD_GATEWAY,
+            Self::GithubAppOff
+            | Self::TokenCheck
+            | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::GithubSetup(_)
             | Self::RepositoryLink(_)
@@ -263,6 +275,8 @@ impl IntoResponse for ApiError {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
+                    // Fixed text that names no URL or config key, so the client may read it.
+                    Self::GithubAppOff => self.to_string(),
                     Self::GithubSetup(_) => GITHUB_SETUP_MESSAGE.to_string(),
                     Self::RepositoryLink(link) => repository_link_message(&link.repository),
                     Self::GitHubUnavailable(failure) => github_unavailable_message(

@@ -1,10 +1,10 @@
 //! Reads the links between active Systems and GitHub repositories.
-use sea_query::{Alias, Expr, ExprTrait, Order, Query, SelectStatement};
+use sea_query::{Alias, Expr, ExprTrait, Func, Order, Query, SelectStatement};
 
 use super::{link_from_row, parsed_id, SystemGithubRepository};
 use crate::modules::api::{
     query::{query_map, query_optional},
-    service::{ApiError, AppState},
+    service::{systems_service::load_system, ApiError, AppState},
 };
 
 /// Table of the links between Systems and GitHub repositories.
@@ -41,7 +41,10 @@ pub(crate) fn load_links(
     let select = active_links()
         .and_where(column("system_id").eq(parsed_id(system_id)?))
         .order_by((Alias::new(TABLE), Alias::new("repository")), Order::Asc)
-        .order_by((Alias::new(TABLE), Alias::new("github_repository_id")), Order::Asc)
+        .order_by(
+            (Alias::new(TABLE), Alias::new("github_repository_id")),
+            Order::Asc,
+        )
         .to_owned();
     state.with_db(|db| query_map(db, select, link_from_row))
 }
@@ -64,6 +67,26 @@ pub(crate) fn load_link_for_repository(
     repository_id: &str,
 ) -> Result<Option<SystemGithubRepository>, ApiError> {
     let select = link_for_repository_query(system_id, repository_id)?;
+    state.with_db(|db| query_optional(db, select, link_from_row))
+}
+
+/// Loads the link of one GitHub repository name inside the workspace of the caller's System.
+/// This is the tenant gate of the repository lookup: a link of another workspace is not visible,
+/// so no System of another tenant is read. Names compare without case, as GitHub names do.
+pub(crate) fn load_workspace_link_by_name(
+    state: &AppState,
+    system_id: &str,
+    repository: &str,
+) -> Result<Option<SystemGithubRepository>, ApiError> {
+    let Some(system) = load_system(state, system_id)? else {
+        return Ok(None);
+    };
+    let select = active_links()
+        .and_where(
+            Expr::col((Alias::new("systems"), Alias::new("workspace_id"))).eq(system.workspace_id),
+        )
+        .and_where(Func::lower(column("repository")).eq(repository.to_lowercase()))
+        .to_owned();
     state.with_db(|db| query_optional(db, select, link_from_row))
 }
 
