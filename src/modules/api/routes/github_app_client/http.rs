@@ -50,6 +50,7 @@ async fn send_json_within(
     let built = built?;
     // The caller's span (pull_request_head or github_app_check_run) declares these fields.
     // A later call in the same span overwrites them, so the span keeps the outcome-deciding call.
+    // shortcut: a transport error after an earlier call in the same span keeps that call's status, because a span field cannot be cleared; upgrade with one child span per call.
     let span = Span::current();
     span.record("http.request.method", built.method().as_str());
     let response = client.execute(built).await?;
