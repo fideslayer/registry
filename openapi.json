@@ -8166,7 +8166,7 @@
         ]
       },
       "post": {
-        "description": "An invite is `pending` until it is claimed.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "description": "With `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
