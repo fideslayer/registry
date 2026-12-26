@@ -26,6 +26,15 @@ jobs:
     # The arm64 build runs under QEMU and can be slow; cap it below the 6 h default.
     timeout-minutes: 120
     steps:
+      # The cleanup step below runs with if: always(), which does not run when
+      # the runner crashes. This job runs on a persistent runner, so each run
+      # first removes the credential folders that earlier runs left in
+      # RUNNER_TEMP. The runner runs one job at a time, so no other live run uses them.
+      - name: Remove credentials left by earlier runs
+        run: |
+          find "$RUNNER_TEMP" -mindepth 1 -maxdepth 1 -name 'creds-*' \
+            ! -name "creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -exec rm -rf {} +
+
       # This job runs on a shared, persistent runner: keep the Docker credentials
       # of this run in a private folder, not in $HOME.
       - name: Isolate the credentials of this run
