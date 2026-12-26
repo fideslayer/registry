@@ -11,6 +11,17 @@ not part of the agent runtime itself:
 
 The runtime execution boundary stays in the [runtime-manager repository](https://github.com/fideslayer/runtime-manager); this service calls that manager over HTTP when a run starts, stops, or refreshes status.
 
+## Planned artifacts
+
+A Run plan says which files the test must produce. Each area of `PUT /api/v1/runs/{run_id}/plan` takes
+`artifacts: [{"step_key", "kind", "title"}]`, with kind `screenshot`, `video`, `build_log` or
+`test_summary`. A covered `look_ui` or `email` area needs a screenshot or a video. Before the result,
+upload each file with `POST /api/v1/runs/{run_id}/artifacts`
+(`{"kind", "name", "content_type", "data_base64"}`, `name` = the planned `title`), then cite the
+returned `url` in the `evidence` of step `step_key`. A video is `video/webm` or `video/mp4` up to
+23 MiB (Cloud Run cuts a request at 32 MiB); other files are up to 5 MiB. The files are stored in the
+database.
+
 ## Run handling
 
 Creating a manual Run persists a `ready` work item; it does not launch an

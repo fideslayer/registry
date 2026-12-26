@@ -111,6 +111,7 @@ mod tests {
             title: "Code".to_string(),
             files: Vec::new(),
             flow_id: Some("flow-1".to_string()),
+            artifacts: Vec::new(),
             flow_name: None,
             decision: PlanDecision::Covered,
             not_applicable_reason: None,

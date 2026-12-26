@@ -10,6 +10,7 @@ fn plan(decision: PlanDecision, flow: Option<&str>) -> RunPlan {
         title: "Email".to_string(),
         files: vec!["mail.html".to_string()],
         flow_id: flow.map(str::to_string),
+        artifacts: Vec::new(),
         flow_name: None,
         decision,
         not_applicable_reason: None,

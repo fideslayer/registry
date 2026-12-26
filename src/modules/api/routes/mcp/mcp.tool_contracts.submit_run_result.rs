@@ -47,7 +47,7 @@ mod tests {
 
     #[test]
     fn evidence_kinds_match_the_database_constraint() {
-        let migration = include_str!("../../../../../migrations/V34__http_exchange_evidence_kind.sql");
+        let migration = include_str!("../../../../../migrations/V38__video_artifacts.sql");
         let mut stored: Vec<&str> = migration
             .split_once("kind IN (")
             .and_then(|(_, rest)| rest.split_once(')'))

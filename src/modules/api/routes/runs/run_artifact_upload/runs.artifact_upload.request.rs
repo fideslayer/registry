@@ -6,17 +6,21 @@ pub(crate) const RUN_ARTIFACTS: &str = "run_artifacts";
 pub(crate) const UPLOAD_PREFIX: &str = "run-upload-";
 /// Largest decoded file an upload accepts, in bytes.
 pub(crate) const MAX_RUN_ARTIFACT_BYTES: usize = 5 * 1024 * 1024;
-/// Largest JSON body the upload route reads. Base64 adds a third, so this sits above the file cap.
-pub(crate) const MAX_RUN_ARTIFACT_BODY_BYTES: usize = 8 * 1024 * 1024;
+/// Largest decoded video, in bytes. Cloud Run cuts a request at 32 MiB and base64 adds a third.
+pub(crate) const MAX_RUN_VIDEO_BYTES: usize = 23 * 1024 * 1024;
+/// Largest JSON body the upload route reads: the video cap in base64, plus the other fields.
+pub(crate) const MAX_RUN_ARTIFACT_BODY_BYTES: usize = 32 * 1024 * 1024;
 
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
 /// Request body for uploading one file as evidence of a `local_agent` Run.
 pub struct UploadRunArtifactRequest {
-    /// Evidence kind: `screenshot`, `build_log` or `test_summary`.
+    /// Evidence kind: `screenshot`, `video`, `build_log` or `test_summary`.
     pub(crate) kind: String,
-    /// Label shown with the file. It never chooses the stored path.
+    /// Label shown with the file; for a planned artifact, its planned `title`. It never chooses the
+    /// stored path.
     pub(crate) name: String,
-    /// MIME type: `image/png`, `image/jpeg`, `text/plain` or `application/json`.
+    /// MIME type: `image/png`, `image/jpeg`, `text/plain`, `application/json`, or for kind `video`
+    /// `video/webm` or `video/mp4`.
     pub(crate) content_type: String,
     /// Standard base64 encoding of the file bytes.
     pub(crate) data_base64: String,

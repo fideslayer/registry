@@ -2,6 +2,12 @@ use super::{ApiError, AppState, Arc, AxumPath, HeaderMap, Json, RunPlan, SetRunP
 use crate::modules::api::service::runs_lifecycle_service::set_run_plan as set_run_plan_service;
 
 /// Saves the plan of a Run: every changed area and the Flow that covers it.
+///
+/// Plan the artifacts before the test: each area takes `artifacts` `[{step_key, kind, title}]`
+/// with kind `screenshot`, `video`, `build_log` or `test_summary`. For a UI flow plan a video of
+/// the whole flow. A covered `look_ui` or `email` area needs a screenshot or a video. The test then
+/// records each file, uploads it with `upload_run_artifact` (`name` = `title`) and cites the
+/// returned url from step `step_key`.
 #[utoipa::path(
     put,
     path = "/api/v1/runs/{run_id}/plan",

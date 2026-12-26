@@ -11,6 +11,7 @@ fn area(id: &str, flow: Option<&str>, decision: PlanDecision) -> PlanArea {
         title: id.to_string(),
         files: vec![format!("{id}.rs")],
         flow_id: flow.map(str::to_string),
+        artifacts: Vec::new(),
         flow_name: flow.map(str::to_string),
         decision,
         not_applicable_reason: None,

@@ -26,7 +26,7 @@ mod coverage;
 /// Defines evidence kinds and the evidence a Flow requires per step.
 mod evidence_kind;
 pub use coverage::{CoverageItem, CoverageStatus};
-pub use evidence_kind::{EvidenceKind, EvidenceRequirement};
+pub use evidence_kind::{EvidenceKind, EvidenceRequirement, PlannedArtifact, PlannedArtifactKind};
 pub use plan::{
     ChangeKind, PlanArea, PlanDecision, PlanStatus, ProposedFlow, ProposedFlowState, RunPlan,
 };

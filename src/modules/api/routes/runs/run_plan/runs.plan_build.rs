@@ -1,3 +1,4 @@
+use super::runs_plan_gate::{lacks_visual, visual_missing};
 use std::collections::{HashMap, HashSet};
 
 use crate::modules::api::service::{
@@ -49,6 +50,21 @@ fn build_area(
         None => None,
     };
     let decision = if flow_name.is_some() { PlanDecision::Covered } else { PlanDecision::Uncovered };
+    let mut artifacts = input.artifacts;
+    for item in &mut artifacts {
+        item.step_key = item.step_key.trim().to_string();
+        item.title = item.title.trim().to_string();
+        if item.step_key.is_empty()
+            || item.title.is_empty()
+            || item.title.chars().count() > 200
+            || item.title.chars().any(char::is_control)
+        {
+            return Err(bad("every planned artifact needs a step_key and a title of 1 to 200 printable characters"));
+        }
+    }
+    if decision == PlanDecision::Covered && lacks_visual(input.kind, &artifacts) {
+        return Err(visual_missing(&title));
+    }
     Ok(PlanArea {
         id: format!("area-{}", index + 1),
         kind: input.kind,
@@ -59,6 +75,7 @@ fn build_area(
         decision,
         not_applicable_reason: None,
         proposed_flow: None,
+        artifacts,
     })
 }
 

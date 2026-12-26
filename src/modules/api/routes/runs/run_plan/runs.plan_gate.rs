@@ -2,7 +2,8 @@ use super::runs_plan_store::load_plan;
 use crate::modules::api::action_origin::RecordType;
 use crate::modules::api::action_origin_actor_read::load_record_actor;
 use crate::modules::api::service::{
-    load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunPlan,
+    load_run, ApiError, AppState, ChangeKind, PlannedArtifact, PlannedArtifactKind, ReviewDecision,
+    ReviewerKind, Run, RunPlan,
 };
 
 /// The reviewer kind a credential proves: a person only with a browser session.
@@ -65,4 +66,21 @@ pub(crate) fn agent_may_approve(plan: &RunPlan, run: &Run) -> bool {
         .iter()
         .all(|area| area.decision != crate::modules::api::service::PlanDecision::Uncovered);
     covered && run.evidence_strength.as_deref().is_some_and(|strength| !matches!(strength, "weaker" | "none"))
+}
+
+/// True when a covered area of this kind must plan a screenshot or a video.
+pub(crate) fn lacks_visual(kind: ChangeKind, artifacts: &[PlannedArtifact]) -> bool {
+    matches!(kind, ChangeKind::LookUi | ChangeKind::Email)
+        && !artifacts.iter().any(|item| {
+            matches!(item.kind, PlannedArtifactKind::Screenshot | PlannedArtifactKind::Video)
+        })
+}
+
+/// The refusal for a covered UI or email area without a planned screenshot or video.
+pub(crate) fn visual_missing(title: &str) -> ApiError {
+    ApiError::BadRequest(format!(
+        "area `{title}` is look_ui or email and needs a planned visual artifact: add to the area \
+         \"artifacts\": [{{\"step_key\": \"<step>\", \"kind\": \"video\" or \"screenshot\", \
+         \"title\": \"<what it shows>\"}}] and save the plan again with set_run_plan"
+    ))
 }

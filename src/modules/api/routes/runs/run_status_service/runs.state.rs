@@ -3,12 +3,11 @@ use super::{
     ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, SubmitRunResultRequest,
     UpdateRunRequest,
 };
-use super::runs_crud_service::apply_update;
-use super::evidence_requirements_store::load_requirements;
+use super::{evidence_requirements_store::load_requirements, runs_crud_service::apply_update};
 use super::runs_lifecycle_service::evidence_check::{check_requirements, strength};
 use super::runs_lifecycle_service::evidence_rule::{refusal, rule_covering};
 
-/// Stop a run locally without calling the runtime manager.
+/// Stop a run locally, without the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
     stored.run.status = RunStatus::Stopped;
@@ -67,6 +66,7 @@ fn submit_locked(
             return Err(refusal(&kind));
         }
     }
+    super::runs_lifecycle_service::planned_artifacts::check_planned(db, &stored.run, &request.steps)?;
     apply_run_result(&mut stored.run, request)?;
     save_run(db, &stored)?;
     Ok(stored.run)

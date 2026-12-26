@@ -1,3 +1,4 @@
+use super::runs_plan_gate::{lacks_visual, visual_missing};
 use crate::modules::api::service::{
     ApiError, PlanArea, PlanDecision, ProposedFlow, ProposedFlowState, RunPlan,
 };
@@ -28,6 +29,9 @@ pub(crate) fn accept(area: &mut PlanArea) -> Result<(), ApiError> {
         Some(draft) if draft.state == ProposedFlowState::Draft => draft,
         _ => return Err(ApiError::Conflict("the area has no draft Flow to accept".to_string())),
     };
+    if lacks_visual(area.kind, &area.artifacts) {
+        return Err(visual_missing(&area.title));
+    }
     draft.state = ProposedFlowState::Accepted;
     area.flow_id = Some(draft.flow_id.clone());
     area.flow_name = Some(draft.name.clone());

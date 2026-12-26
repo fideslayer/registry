@@ -2,7 +2,8 @@ use crate::modules::api::service::runs_lifecycle_service::runs_plan_area::{
     accept, not_applicable, record_draft,
 };
 use crate::modules::api::service::{
-    ApiError, ChangeKind, PlanArea, PlanDecision, ProposedFlowState,
+    ApiError, ChangeKind, PlanArea, PlanDecision, PlannedArtifact, PlannedArtifactKind,
+    ProposedFlowState,
 };
 
 fn uncovered() -> PlanArea {
@@ -12,6 +13,11 @@ fn uncovered() -> PlanArea {
         title: "Invite email".to_string(),
         files: vec!["mail.html".to_string()],
         flow_id: None,
+        artifacts: vec![PlannedArtifact {
+            step_key: "render".to_string(),
+            kind: PlannedArtifactKind::Screenshot,
+            title: "Invite email".to_string(),
+        }],
         flow_name: None,
         decision: PlanDecision::Uncovered,
         not_applicable_reason: None,

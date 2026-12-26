@@ -17,6 +17,9 @@ pub(crate) mod evidence_check;
 /// Enforces the evidence rule a user applied from a miss review.
 #[path = "run_evidence/runs.evidence_rule.rs"]
 pub(crate) mod evidence_rule;
+/// Checks the artifacts a plan asks for.
+#[path = "run_evidence/runs.planned_artifacts.rs"]
+pub(crate) mod planned_artifacts;
 /// Provides local-agent execution handoff operations.
 #[path = "run_lifecycle/runs.lifecycle.execution.rs"]
 mod runs_lifecycle_execution;

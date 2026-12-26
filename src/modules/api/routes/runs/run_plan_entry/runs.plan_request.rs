@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::ChangeKind;
+use crate::modules::api::service::PlannedArtifact;
 
 /// One area in a plan the agent submits.
 #[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
@@ -13,6 +14,10 @@ pub struct PlanAreaInput {
     pub files: Vec<String>,
     /// Covering Flow; omit when no Flow covers the area.
     pub flow_id: Option<String>,
+    /// Files the test must produce and upload. A covered `look_ui` or `email` area needs a
+    /// screenshot or a video; for a UI flow plan a video of the whole flow.
+    #[serde(default)]
+    pub artifacts: Vec<PlannedArtifact>,
 }
 
 /// Request body of `set_run_plan`: replaces the plan of a Run that has no result yet.

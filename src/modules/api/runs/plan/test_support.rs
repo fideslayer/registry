@@ -12,6 +12,7 @@ pub(crate) fn one_area_plan() -> RunPlan {
             title: "Code".to_string(),
             files: vec!["src/lib.rs".to_string()],
             flow_id: Some("flow-1".to_string()),
+            artifacts: Vec::new(),
             flow_name: Some("Gates".to_string()),
             decision: PlanDecision::Covered,
             not_applicable_reason: None,

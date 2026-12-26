@@ -349,6 +349,10 @@
               "null"
             ]
           },
+          "flow_id": {
+            "description": "Flow of the Run that holds the artifact.",
+            "type": "string"
+          },
           "kind": {
             "description": "Artifact kind.",
             "type": "string"
@@ -387,6 +391,13 @@
             "$ref": "#/components/schemas/EvidenceArtifactStatus",
             "description": "Upload/access status."
           },
+          "step_keys": {
+            "description": "Keys of the steps whose evidence cites the artifact url.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "url": {
             "description": "Product-owned artifact URL.",
             "type": [
@@ -403,7 +414,9 @@
           "purpose",
           "status",
           "retention_status",
-          "cited_by"
+          "cited_by",
+          "flow_id",
+          "step_keys"
         ],
         "type": "object"
       },
@@ -1298,6 +1311,7 @@
         "description": "Kind of evidence a step can attach.",
         "enum": [
           "screenshot",
+          "video",
           "build_log",
           "test_summary",
           "http_exchange",
@@ -2060,6 +2074,13 @@
       "PlanArea": {
         "description": "One changed area of a pull request and the check that covers it.",
         "properties": {
+          "artifacts": {
+            "description": "Files the test must produce and upload.",
+            "items": {
+              "$ref": "#/components/schemas/PlannedArtifact"
+            },
+            "type": "array"
+          },
           "decision": {
             "$ref": "#/components/schemas/PlanDecision",
             "description": "Covered, uncovered or not applicable."
@@ -2128,6 +2149,13 @@
       "PlanAreaInput": {
         "description": "One area in a plan the agent submits.",
         "properties": {
+          "artifacts": {
+            "description": "Files the test must produce and upload. A covered `look_ui` or `email` area needs a\nscreenshot or a video; for a UI flow plan a video of the whole flow.",
+            "items": {
+              "$ref": "#/components/schemas/PlannedArtifact"
+            },
+            "type": "array"
+          },
           "files": {
             "description": "Every changed file in the area.",
             "items": {
@@ -2185,6 +2213,39 @@
         "enum": [
           "planning",
           "approved"
+        ],
+        "type": "string"
+      },
+      "PlannedArtifact": {
+        "description": "A file the test must produce, upload and cite from a step.",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PlannedArtifactKind",
+            "description": "Kind of the file."
+          },
+          "step_key": {
+            "description": "Key of the step that cites the file.",
+            "type": "string"
+          },
+          "title": {
+            "description": "What the file shows; the upload `name` must equal it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_key",
+          "kind",
+          "title"
+        ],
+        "type": "object"
+      },
+      "PlannedArtifactKind": {
+        "description": "Kind of artifact a plan can ask for.",
+        "enum": [
+          "screenshot",
+          "video",
+          "build_log",
+          "test_summary"
         ],
         "type": "string"
       },
@@ -4000,7 +4061,7 @@
         "description": "Request body for uploading one file as evidence of a `local_agent` Run.",
         "properties": {
           "content_type": {
-            "description": "MIME type: `image/png`, `image/jpeg`, `text/plain` or `application/json`.",
+            "description": "MIME type: `image/png`, `image/jpeg`, `text/plain`, `application/json`, or for kind `video`\n`video/webm` or `video/mp4`.",
             "type": "string"
           },
           "data_base64": {
@@ -4008,11 +4069,11 @@
             "type": "string"
           },
           "kind": {
-            "description": "Evidence kind: `screenshot`, `build_log` or `test_summary`.",
+            "description": "Evidence kind: `screenshot`, `video`, `build_log` or `test_summary`.",
             "type": "string"
           },
           "name": {
-            "description": "Label shown with the file. It never chooses the stored path.",
+            "description": "Label shown with the file; for a planned artifact, its planned `title`. It never chooses the\nstored path.",
             "type": "string"
           }
         },
@@ -5798,6 +5859,7 @@
     },
     "/api/v1/runs/{run_id}/artifacts": {
       "post": {
+        "description": "Send JSON `{kind, name, content_type, data_base64}`. `name` is the planned artifact `title`.\nKind `video` takes `video/webm` or `video/mp4` up to 23 MiB; other files take up to 5 MiB. Put\nthe returned `url` in the `evidence` of the step that the plan names.",
         "operationId": "upload_run_artifact",
         "parameters": [
           {
@@ -5927,6 +5989,7 @@
     },
     "/api/v1/runs/{run_id}/plan": {
       "put": {
+        "description": "Plan the artifacts before the test: each area takes `artifacts` `[{step_key, kind, title}]`\nwith kind `screenshot`, `video`, `build_log` or `test_summary`. For a UI flow plan a video of\nthe whole flow. A covered `look_ui` or `email` area needs a screenshot or a video. The test then\nrecords each file, uploads it with `upload_run_artifact` (`name` = `title`) and cites the\nreturned url from step `step_key`.",
         "operationId": "set_run_plan",
         "parameters": [
           {
@@ -6127,6 +6190,7 @@
     },
     "/api/v1/runs/{run_id}/result": {
       "post": {
+        "description": "For each artifact the plan asks of this Flow, the passed step `step_key` must cite the url of an\nuploaded file of this Run with that kind and `name` = `title`, else the result is refused.\nUpload first with `upload_run_artifact`.",
         "operationId": "submit_run_result",
         "parameters": [
           {

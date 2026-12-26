@@ -32,4 +32,8 @@ pub struct ArtifactReference {
     pub(crate) reason: Option<String>,
     /// Report fields or findings that cite this artifact.
     pub(crate) cited_by: Vec<String>,
+    /// Flow of the Run that holds the artifact.
+    pub(crate) flow_id: String,
+    /// Keys of the steps whose evidence cites the artifact url.
+    pub(crate) step_keys: Vec<String>,
 }

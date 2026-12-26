@@ -52,7 +52,7 @@ fn rejects_content_types_outside_the_allow_list() {
 
 #[test]
 fn rejects_unknown_kinds() {
-    let result = validate_run_artifact(request("video", "x", "image/png", PNG));
+    let result = validate_run_artifact(request("audio", "x", "image/png", PNG));
     assert!(is_bad_request(&result));
 }
 
@@ -85,3 +85,6 @@ fn accepts_a_file_at_the_size_cap_and_refuses_one_byte_more() {
     let result = validate_run_artifact(request("build_log", "big", "text/plain", &over));
     assert!(matches!(result, Err(ApiError::PayloadTooLarge(_))));
 }
+
+#[path = "runs.artifact_upload.video_tests.rs"]
+mod video_tests;

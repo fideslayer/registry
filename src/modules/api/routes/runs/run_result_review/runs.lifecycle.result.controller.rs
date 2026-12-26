@@ -4,6 +4,10 @@ use super::{
 use crate::modules::api::service::runs_lifecycle_service::submit_run_result as submit_run_result_service;
 
 /// Records the one-time local-agent result for a Run.
+///
+/// For each artifact the plan asks of this Flow, the passed step `step_key` must cite the url of an
+/// uploaded file of this Run with that kind and `name` = `title`, else the result is refused.
+/// Upload first with `upload_run_artifact`.
 #[utoipa::path(
     post,
     path = "/api/v1/runs/{run_id}/result",

@@ -74,6 +74,9 @@ pub struct PlanArea {
     pub not_applicable_reason: Option<String>,
     /// Flow drafted for this area, if any.
     pub proposed_flow: Option<ProposedFlow>,
+    /// Files the test must produce and upload.
+    #[serde(default)]
+    pub artifacts: Vec<crate::modules::api::service::PlannedArtifact>,
 }
 
 /// Whether the plan is still being written or is approved.

@@ -11,6 +11,7 @@ fn area(kind: ChangeKind, files: &[&str], flow: Option<&str>) -> PlanAreaInput {
         title: "Area".to_string(),
         files: files.iter().map(ToString::to_string).collect(),
         flow_id: flow.map(ToString::to_string),
+        artifacts: Vec::new(),
     }
 }
 
@@ -55,4 +56,13 @@ fn bad_plans_are_rejected() {
 fn blank_file_name_is_rejected() {
     let error = build(vec![area(ChangeKind::Code, &["  "], None)]).expect_err("blank file");
     assert!(matches!(error, ApiError::BadRequest(text) if text.contains("blank")));
+}
+
+#[test]
+fn a_covered_ui_area_without_a_visual_artifact_says_what_to_add() {
+    let error =
+        build(vec![area(ChangeKind::LookUi, &["a.css"], Some("f1"))]).expect_err("no visual");
+    assert!(matches!(error, ApiError::BadRequest(text) if text.contains("\"artifacts\"")));
+    assert!(build(vec![area(ChangeKind::LookUi, &["a.css"], None)]).is_ok());
+    assert!(build(vec![area(ChangeKind::Code, &["a.rs"], Some("f1"))]).is_ok());
 }

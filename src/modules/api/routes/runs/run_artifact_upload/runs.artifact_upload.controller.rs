@@ -27,6 +27,10 @@ pub(crate) mod lookup;
 use request::{UploadRunArtifactRequest, UploadedRunArtifact};
 
 /// Stores one file as evidence of a ready `local_agent` Run, before its result is submitted.
+///
+/// Send JSON `{kind, name, content_type, data_base64}`. `name` is the planned artifact `title`.
+/// Kind `video` takes `video/webm` or `video/mp4` up to 23 MiB; other files take up to 5 MiB. Put
+/// the returned `url` in the `evidence` of the step that the plan names.
 #[utoipa::path(
     post,
     path = "/api/v1/runs/{run_id}/artifacts",
@@ -57,7 +61,7 @@ pub(crate) fn upload_run_artifact_state(
 ) -> Result<UploadedRunArtifact, ApiError> {
     state.with_db(|db| {
         db.batch_execute("BEGIN")?;
-        let outcome = store::upload_locked(db, &state.settings.artifacts_dir, run_id, request);
+        let outcome = store::upload_locked(db, run_id, request);
         db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
         outcome
     })

@@ -31,6 +31,8 @@ pub(super) fn virtual_artifact(
         },
         reason: (!present).then(|| format!("{label} missing")),
         cited_by: Vec::new(),
+        flow_id: stored.run.flow_id.clone(),
+        step_keys: Vec::new(),
     }
 }
 
@@ -53,5 +55,7 @@ pub(super) fn missing_conditional(
         retention_status: ArtifactRetentionStatus::Missing,
         reason: Some(format!("{label} missing for degraded run")),
         cited_by: Vec::new(),
+        flow_id: stored.run.flow_id.clone(),
+        step_keys: Vec::new(),
     }
 }

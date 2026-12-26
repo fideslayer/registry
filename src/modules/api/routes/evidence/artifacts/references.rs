@@ -37,6 +37,14 @@ fn artifact_reference(stored: &StoredRun, artifact: &Value) -> ArtifactReference
         .get("url")
         .and_then(Value::as_str)
         .map(ToString::to_string);
+    let step_keys = stored
+        .run
+        .steps
+        .iter()
+        .flatten()
+        .filter(|step| url.as_ref().is_some_and(|url| step.evidence.contains(url)))
+        .map(|step| step.key.clone())
+        .collect();
     ArtifactReference {
         artifact_id: format!("{}-{name}", stored.run.id),
         kind: kind.to_string(),
@@ -59,5 +67,7 @@ fn artifact_reference(stored: &StoredRun, artifact: &Value) -> ArtifactReference
         retention_status: ArtifactRetentionStatus::Retained,
         reason: None,
         cited_by: Vec::new(),
+        flow_id: stored.run.flow_id.clone(),
+        step_keys,
     }
 }
