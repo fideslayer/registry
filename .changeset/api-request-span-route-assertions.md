@@ -2,4 +2,4 @@
 "registry": patch
 ---
 
-The API request span test now also asserts the matched route and the 200 status, so it proves the router wiring.
+The API request span test now also checks the matched route and the typed 200 status.
