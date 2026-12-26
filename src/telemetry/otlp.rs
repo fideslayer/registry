@@ -16,7 +16,7 @@ use super::guard::TelemetryGuard;
 /// Returns an error when exporter or subscriber initialization fails.
 pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::error::Error>> {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
-    global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
+    install_trace_context_propagator();
     if otlp_enabled() {
         init_otlp_subscriber(service_name, filter)
     } else {
@@ -30,6 +30,13 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
             meter: None,
         })
     }
+}
+
+/// Installs the W3C trace-context propagator that reads inbound `traceparent` headers.
+///
+/// Tests call this same function so they run with the production propagator.
+pub(crate) fn install_trace_context_propagator() {
+    global::set_text_map_propagator(opentelemetry_sdk::propagation::TraceContextPropagator::new());
 }
 
 /// Configures the OTLP exporter and the tracing subscriber.
