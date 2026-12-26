@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use super::{coverage, pull_request, status, storage, PrValidation};
 use crate::modules::api::service::runs_lifecycle_service::runs_plan_store::load_plan;
 use crate::modules::api::service::{
-    load_flow, routes_web_app_url::run_page_link, systems_route::PrGateApproval, ApiError, AppState,
+    load_flows_by_ids, routes_web_app_url::run_page_link, systems_route::PrGateApproval, ApiError, AppState,
 };
 
 /// Finds the worst verdict of the newest Run of each Flow of one System for one commit.
@@ -17,14 +17,24 @@ pub(super) fn verdict_for_commit(
     // Never look a System up by repository id alone: another account may link the same repository.
     // Only the newest Run of each Flow counts; the worst of those verdicts decides.
     let mut seen_flows = HashSet::new();
+    let mut runs = Vec::new();
+    for stored in storage::runs_for_commit(state, repository_id, sha)? {
+        if seen_flows.insert(stored.run.flow_id.clone()) {
+            runs.push(stored);
+        }
+    }
+    // One query loads the Flows of all these Runs. A missing Flow or another System's Flow is skipped.
+    let flow_ids: Vec<String> = runs.iter().map(|stored| stored.run.flow_id.clone()).collect();
+    let flows = state.with_db(|db| load_flows_by_ids(db, &flow_ids))?;
+    let system_flows: HashSet<String> = flows
+        .into_iter()
+        .filter(|flow| flow.system_id.as_deref() == Some(system_id))
+        .map(|flow| flow.id)
+        .collect();
     let mut worst: Option<PrValidation> = None;
     let mut checked = Vec::new();
-    for stored in storage::runs_for_commit(state, repository_id, sha)? {
-        if !seen_flows.insert(stored.run.flow_id.clone()) {
-            continue;
-        }
-        let flow = state.with_db(|db| load_flow(db, &stored.run.flow_id))?;
-        if flow.and_then(|flow| flow.system_id).as_deref() != Some(system_id) {
+    for stored in runs {
+        if !system_flows.contains(&stored.run.flow_id) {
             continue;
         }
         let verdict = status::verdict(&stored.run, approval);
