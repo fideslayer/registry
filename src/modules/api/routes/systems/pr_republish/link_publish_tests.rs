@@ -101,7 +101,7 @@ async fn a_new_link_and_a_changed_gate_value_publish_the_check_of_this_system() 
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_link_request_of_a_system_with_two_repositories_starts_its_own_republish() {
-    let (posted, base) = start().await;
+    let (posted, base, _state) = start().await;
     let first = json!({"repository": "owner/web"});
     let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
     send_to(&url, Method::PUT, first).await;
