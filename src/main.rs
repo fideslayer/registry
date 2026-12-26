@@ -14,7 +14,7 @@ use registry::{
 };
 use tracing::{error, info};
 
-/// Longest wait for background tasks after the server stops.
+/// Longest wait for blocking work after the server stops. Async tasks are dropped at their next await.
 const RUNTIME_STOP_TIMEOUT: Duration = Duration::from_millis(500);
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
