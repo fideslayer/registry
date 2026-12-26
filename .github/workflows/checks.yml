@@ -71,6 +71,14 @@ jobs:
           scripts/check-migration-versions-test.sh
           scripts/check-migration-versions.sh
 
+      # Every action in every workflow is pinned to a SHA that its # vTAG comment names.
+      - name: action pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/ci/check-action-pins-test.sh
+          scripts/ci/check-action-pins.sh
+
       - name: cargo fmt
         run: cargo fmt -- --check
 

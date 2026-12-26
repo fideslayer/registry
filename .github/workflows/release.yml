@@ -3,6 +3,9 @@ name: Release container
 # A v*.*.* tag publishes a multi-arch image to ghcr.io/fideslayer/registry
 # for on-prem installs, tagged with the version and major.minor. The major tag
 # (X) is added by metadata-action only for versions 1.0.0 and later.
+# The floating `latest` tag is also pushed: metadata-action's default flavor
+# (latest=auto) adds it for every stable version (no pre-release suffix), so a
+# v1.2.3-rc.1 tag does not move it. Users who pin a version are not affected.
 
 on:
   push:
@@ -13,6 +16,8 @@ permissions:
   packages: write
 
 # One group for all tags: two tags pushed together must not race on the floating X.Y and X tags.
+# Known limit: GitHub keeps one pending run per group, so a tag that waits behind a running release
+# is replaced by a newer waiting tag and is never published. Tags must be pushed one at a time.
 concurrency:
   group: release-container
   cancel-in-progress: false
@@ -38,11 +43,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      # logout: false keeps the credentials in $DOCKER_CONFIG until the cleanup step below
+      # removes them. The post step of this action runs after that removal, so a logout there
+      # would find nothing to remove.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+          logout: false
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
@@ -58,8 +67,14 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Layers are cached in the GitHub Actions cache; the arm64 build runs under QEMU and is slow.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it.
       - name: Remove the credentials of this run
         if: always()
-        run: rm -rf "$DOCKER_CONFIG/config.json"
+        run: |
+          # Fail loudly if the variable is missing: an empty path would remove the wrong file.
+          : "${DOCKER_CONFIG:?DOCKER_CONFIG is not set, the credentials of this run were not isolated}"
+          rm -f "$DOCKER_CONFIG/config.json"
