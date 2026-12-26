@@ -55,13 +55,15 @@ pub(crate) fn link_needs_republish(
 
 /// Starts the republish of one repository when its link is new or gives other gate values. While
 /// another System links the same repository, the publisher posts no check, as for a webhook.
+/// `system` is the System of an existing link; a new link has no `before`, so it needs none and
+/// counts as changed.
 pub(crate) fn republish_link_after_change(
     state: &Arc<AppState>,
-    system: &System,
+    system: Option<&System>,
     before: Option<&SystemGithubRepository>,
     after: &SystemGithubRepository,
 ) {
-    if !link_needs_republish(system, before, after) {
+    if !system.is_none_or(|system| link_needs_republish(system, before, after)) {
         return;
     }
     let Some(app) = github_app_config() else {

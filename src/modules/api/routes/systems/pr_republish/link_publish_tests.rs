@@ -102,6 +102,37 @@ async fn a_new_link_and_a_changed_gate_value_publish_the_check_of_this_system() 
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn each_link_request_of_a_system_with_two_repositories_starts_its_own_republish() {
+    let (posted, base) = start().await;
+    let first = json!({"repository": "owner/web"});
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
+    send_to(&url, Method::PUT, first).await;
+    let mut expected = vec![check("no run", SYSTEM_ID)];
+    assert_eq!(checks(&posted, expected.len()).await, expected);
+    // A second repository of the same System starts one republish, for the new link only.
+    let second = json!({"repository": "owner/api", "pr_gate_enforcement": false});
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/456");
+    send_to(&url, Method::PUT, second).await;
+    expected.push(check("enforcement off", SYSTEM_ID));
+    assert_eq!(checks(&posted, expected.len()).await, expected);
+    // Renaming the first repository keeps its gate values, so it publishes nothing. No check
+    // arrives to wait for, so the test gives a publish that should not happen one second to
+    // appear before it reads the list.
+    let rename = json!({"repository": "owner/app"});
+    let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
+    send_to(&url, Method::PUT, rename).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(checks(&posted, expected.len()).await, expected);
+}
+
+/// Sends one request to the given link URL and asserts success.
+async fn send_to(url: &str, method: Method, body: Value) {
+    let request = reqwest::Client::new().request(method, url);
+    let answer = request.bearer_auth("allowed").json(&body).send().await;
+    assert!(answer.unwrap().status().is_success());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_repository_that_two_systems_link_gets_no_check_until_one_link_is_removed() {
     let (posted, base) = start().await;
     let plain = json!({"repository": "owner/name"});
