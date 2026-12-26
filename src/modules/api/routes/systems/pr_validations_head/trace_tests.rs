@@ -26,6 +26,14 @@ async fn pr_head_lookup_sends_traceparent_to_github() {
     );
     assert_eq!(attribute(&span, "pr_number"), Some(Value::I64(7)));
     assert_eq!(span.status, Status::Unset);
+    assert_eq!(
+        attribute(&span, "http.request.method"),
+        Some(Value::from("GET"))
+    );
+    assert_eq!(
+        attribute(&span, "http.response.status_code"),
+        Some(Value::I64(200))
+    );
 }
 
 #[tokio::test]

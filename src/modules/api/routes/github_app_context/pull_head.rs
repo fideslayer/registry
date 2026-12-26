@@ -26,7 +26,7 @@ pub(crate) async fn pull_request_head(
 #[tracing::instrument(
     name = "pull_request_head",
     skip_all,
-    fields(repository = %repository, pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX), error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
+    fields(repository = %repository, pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX), http.request.method = Empty, http.response.status_code = Empty, error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
 )]
 pub(crate) async fn traced_head(
     client: &reqwest::Client,
