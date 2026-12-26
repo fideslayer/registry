@@ -1,4 +1,4 @@
-use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
+use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 
 /// Path segment bytes that stay as they are; everything else is percent-encoded.
 const PATH_SEGMENT: &AsciiSet = &NON_ALPHANUMERIC
@@ -41,7 +41,8 @@ pub(crate) fn web_app_base(value: Option<&str>) -> Option<String> {
     }
     if !url::Url::parse(raw).is_ok_and(|url| is_web_app_base(&url)) {
         tracing::warn!(
-            "WEB_APP_URL is not an absolute https URL (or http on localhost) without query, fragment or credentials; run links are disabled"
+            "WEB_APP_URL is not an absolute https URL (or http on localhost) \
+             without query, fragment or credentials; run links are disabled"
         );
         return None;
     }
