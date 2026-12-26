@@ -64,6 +64,7 @@ fn review_update_after_submit_keeps_submitted_result() {
             update_run_locked(
                 db,
                 &run_id,
+                "flow-1",
                 UpdateRunRequest {
                     review_decision: Some(ReviewDecision::Pass),
                     review_note: Some("looks right".to_string()),

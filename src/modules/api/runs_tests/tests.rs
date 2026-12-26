@@ -33,3 +33,6 @@ mod runs_result_contract_tests;
 #[path = "result.rs"]
 /// Verifies local-agent result validation and application.
 mod runs_result_tests;
+#[path = "soft_delete_lock.rs"]
+/// Verifies the locked soft delete and the Flow check under the row lock.
+mod runs_soft_delete_lock_tests;
