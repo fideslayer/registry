@@ -64,4 +64,3 @@ fn v2_context_rejects_missing_client() {
 
     assert!(verify_gateway_context(&headers, GATEWAY_SECRET, CONTEXT_NOW).is_err());
 }
-
