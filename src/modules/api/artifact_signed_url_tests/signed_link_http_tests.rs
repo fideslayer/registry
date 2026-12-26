@@ -138,11 +138,13 @@ async fn serves_only_recorded_artifact_and_expires() {
     let served = get(&app, &valid).await;
     assert_eq!(served.status(), StatusCode::OK);
     assert_eq!(served.headers()["cache-control"], "no-store");
+    assert_eq!(served.headers()["referrer-policy"], "no-referrer");
 
     let tampered = valid.replace("sig=", "sig=0");
     let refused = get(&app, &tampered).await;
     assert_eq!(refused.status(), StatusCode::FORBIDDEN);
     assert_eq!(refused.headers()["cache-control"], "no-store");
+    assert_eq!(refused.headers()["referrer-policy"], "no-referrer");
 
     let expired = link(KEY, "ws-1", "run-1%2Ftrace.zip", now_secs() - 1);
     assert_eq!(get_status(&app, &expired).await, StatusCode::FORBIDDEN);
