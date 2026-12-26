@@ -10,6 +10,8 @@ mod carry_user_parity_tests;
 mod coverage_tests;
 #[path = "pr_validations_policy/enforcement_tests.rs"]
 mod enforcement_tests;
+#[path = "pr_validations_verdict/flow_batch_tests.rs"]
+mod flow_batch_tests;
 #[path = "pr_validations_github/key.rs"]
 mod github_key;
 #[path = "pr_validations_verdict/github_limit_tests.rs"]
