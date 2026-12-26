@@ -67,12 +67,19 @@ pub enum ApiError {
     #[error("bad request: more than one linked repository has a not-applicable record that passes this commit; repository_id is required")]
     /// The commit has not-applicable records in more than one linked repository.
     AmbiguousRecords,
+    #[error("bad request: the System links to too many GitHub repositories to search for this commit, and repository_id {0} has a recorded not-applicable decision for it; repository_id is required")]
+    /// Above the search limit, one linked repository has a recorded decision for the commit, so the
+    /// caller must name that repository. The GitHub repository id is the only field.
+    RecordedRepository(String),
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
+    #[error("bad request: the artifact path must stay inside the artifacts directory.")]
+    /// An artifact path that climbs out of the artifacts directory, refused before any file read.
+    ArtifactPathOutside,
     #[error("forbidden: the signed link is invalid or expired. Ask for a new link.")]
     /// A signed artifact link that is bad, expired or malformed, so a new link is the fix.
     SignedLinkRefused,
@@ -226,7 +233,11 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
         let status = match &self {
-            Self::BadRequest(_) | Self::AmbiguousRecords | Self::Serde(_) => StatusCode::BAD_REQUEST,
+            Self::BadRequest(_)
+            | Self::ArtifactPathOutside
+            | Self::AmbiguousRecords
+            | Self::RecordedRepository(_)
+            | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
