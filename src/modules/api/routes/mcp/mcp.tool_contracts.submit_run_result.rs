@@ -1,4 +1,7 @@
 use serde_json::{json, Value};
+use utoipa::PartialSchema;
+
+use crate::modules::api::service::EvidenceKind;
 
 /// Returns the `properties` object for the `submit_run_result` MCP tool.
 pub(super) fn properties() -> Value {
@@ -16,7 +19,7 @@ pub(super) fn properties() -> Value {
                     "evidence": { "type": "array", "items": { "type": "string" } },
                     "evidence_kinds": {
                         "type": "array",
-                        "items": { "type": "string", "enum": ["screenshot", "build_log", "test_summary", "text"] }
+                        "items": EvidenceKind::schema()
                     }
                 },
                 "required": ["key", "status"]
@@ -36,4 +39,25 @@ pub(super) fn properties() -> Value {
             "additionalProperties": false
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    #[test]
+    fn evidence_kinds_match_the_database_constraint() {
+        let migration = include_str!("../../../../../migrations/V34__http_exchange_evidence_kind.sql");
+        let mut stored: Vec<&str> = migration
+            .split_once("kind IN (")
+            .and_then(|(_, rest)| rest.split_once(')'))
+            .map_or_else(Vec::new, |(list, _)| list.split('\'').skip(1).step_by(2).collect());
+        let properties = super::properties();
+        let mut listed: Vec<&str> = properties["steps"]["items"]["properties"]["evidence_kinds"]["items"]["enum"]
+            .as_array()
+            .map_or_else(Vec::new, |kinds| kinds.iter().filter_map(Value::as_str).collect());
+        stored.sort_unstable();
+        listed.sort_unstable();
+        assert_eq!(listed, stored);
+    }
 }
