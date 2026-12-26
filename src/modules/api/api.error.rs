@@ -55,6 +55,17 @@ pub struct RepositoryLink {
     detail: String,
 }
 
+#[derive(Debug)]
+/// What the client and the log learn about a refused or failed operator cleanup.
+pub struct CleanupFailure {
+    /// HTTP status of the answer.
+    status: StatusCode,
+    /// Text for the client.
+    message: String,
+    /// Detail for the server log. It never holds a secret.
+    cause: String,
+}
+
 #[derive(Debug, Error)]
 /// Api error states used by the product API server.
 pub enum ApiError {
@@ -74,6 +85,9 @@ pub enum ApiError {
     #[error("unauthorized: the sign-in is missing, expired or not accepted. Sign in again, then retry.")]
     /// Unauthorized state for this API enum.
     Unauthorized,
+    #[error("{}", .0.message)]
+    /// A refusal or failure of the operator cleanup route, with its own status and message.
+    OperatorCleanup(CleanupFailure),
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
@@ -194,6 +208,19 @@ fn trace_code() -> String {
 }
 
 impl ApiError {
+    /// The status and the log cause of an operator cleanup failure, for a caller that must reword its message.
+    pub(crate) fn cleanup_status_and_cause(&self) -> Option<(StatusCode, String)> {
+        match self {
+            Self::OperatorCleanup(failure) => Some((failure.status, failure.cause.clone())),
+            _ => None,
+        }
+    }
+
+    /// Builds a cleanup refusal or failure: `message` is for the client, `cause` for the log.
+    pub(crate) fn cleanup(status: StatusCode, message: impl Into<String>, cause: impl std::fmt::Display) -> Self {
+        Self::OperatorCleanup(CleanupFailure { status, message: message.into(), cause: cause.to_string() })
+    }
+
     /// Marks a failed database read, so the client hears that the data could not be read.
     pub(crate) const fn read(error: postgres::Error) -> Self {
         Self::DbRead(error)
@@ -229,6 +256,15 @@ impl ApiError {
     }
 }
 
+/// Logs a refusal or failure of the operator cleanup route with the trace code that the client gets.
+fn log_cleanup(status: StatusCode, trace_id: &str, cause: &str) {
+    if status.is_server_error() {
+        tracing::error!(trace_id = %trace_id, cause = %cause, "operator cleanup failed");
+    } else {
+        tracing::warn!(trace_id = %trace_id, status = status.as_u16(), cause = %cause, "operator cleanup refused");
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let trace_id = trace_code();
@@ -239,6 +275,7 @@ impl IntoResponse for ApiError {
             | Self::RecordedRepository(_)
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
+            Self::OperatorCleanup(failure) => failure.status,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
@@ -259,6 +296,10 @@ impl IntoResponse for ApiError {
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
+            Self::OperatorCleanup(failure) => {
+                log_cleanup(status, &trace_id, &failure.cause);
+                failure.message.clone()
+            }
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match &self {
