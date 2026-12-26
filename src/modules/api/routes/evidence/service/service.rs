@@ -7,7 +7,7 @@ use super::{
     artifact_manifest, artifact_status, enrich_langsmith_trace_url, extract_artifacts,
     extract_logs, load_run, load_runs, parallelism_review, parent_review_result, run_comparison,
     run_progress, run_timeline, runtime_failure, trace_review_status, ApiError, AppState, Arc,
-    Evidence, EvidenceManager,
+    Evidence, EvidenceManager, EvidenceRun,
 };
 use crate::modules::api::service::{
     evidence_adapter_status::adapter_status_snapshot,
@@ -73,7 +73,7 @@ pub(crate) async fn evidence_bundle(
     let actors = run_actor_fields(state, &stored.run.id)?;
     Ok(Evidence {
         adapter_status: adapter_status_snapshot(&stored),
-        run: super::evidence_service_run::evidence_run(state, stored.run)?,
+        run: EvidenceRun::load(state, stored.run)?,
         actors,
         logs,
         artifacts,
