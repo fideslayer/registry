@@ -29,7 +29,7 @@ pub(super) fn properties() -> Value {
         "report_answers": { "type": "object" },
         "confidence": { "type": "number" },
         "usage": {
-            "type": "object",
+            "type": ["object", "null"],
             "properties": {
                 "tool_calls": { "type": ["integer", "null"], "minimum": 0 },
                 "tokens": { "type": ["integer", "null"], "minimum": 0 },
