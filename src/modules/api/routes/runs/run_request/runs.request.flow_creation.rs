@@ -28,6 +28,7 @@ pub struct RunGithubContext {
     /// Pull request head commit: 40 lowercase hexadecimal characters.
     pub(crate) head_sha: String,
     /// Pull request title, shown on the gate verdict. At most 256 characters.
+    #[schema(max_length = 256)]
     pub(crate) pr_title: Option<String>,
 }
 
@@ -62,6 +63,15 @@ impl RunGithubContext {
         if self.pr_title.as_ref().is_some_and(|title| title.chars().count() > 256) {
             return Err(ApiError::BadRequest(
                 "github.pr_title must be at most 256 characters".to_string(),
+            ));
+        }
+        if self
+            .pr_title
+            .as_ref()
+            .is_some_and(|title| title.trim().is_empty() || title.chars().any(char::is_control))
+        {
+            return Err(ApiError::BadRequest(
+                "github.pr_title must not be blank or contain control characters".to_string(),
             ));
         }
         Ok(())
