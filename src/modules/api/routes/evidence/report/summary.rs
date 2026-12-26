@@ -139,6 +139,11 @@ mod tests {
     }
 
     #[test]
+    fn http_url_instructions_use_browser() {
+        assert!(flow_uses_browser("Fetch http://example.com/status and read the heading.", &[]));
+    }
+
+    #[test]
     fn page_and_click_instructions_use_browser() {
         assert!(flow_uses_browser("Open the page and click Save", &[]));
     }

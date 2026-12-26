@@ -40,7 +40,7 @@ const BROWSER_WORDS: [&str; 31] = [
 
 /// Words in Flow instructions that show an API-only call. A URL scheme or the
 /// word api alone is not enough, because pages and prose use both.
-const API_WORDS: [&str; 4] = ["curl", "http", "endpoint", "endpoints"];
+const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
 
 /// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
 /// unless its instructions show an API call and no browser action or Flow call.
@@ -55,7 +55,11 @@ pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequ
     let words: Vec<&str> = lowercase
         .split(|character: char| !character.is_alphanumeric())
         .collect();
-    let has_api_word = words.iter().any(|word| API_WORDS.contains(word));
+    // A bare `http` counts as an API word; a URL such as `http://host/page` does not.
+    let has_api_word = words.iter().any(|word| API_WORDS.contains(word))
+        || instructions.split_whitespace().any(|token| {
+            token.trim_matches(|character: char| !character.is_alphanumeric()) == "http"
+        });
     let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
     let has_flow_call = instructions.split_whitespace().any(is_flow_call);
     !(has_api_word && !has_browser_word && !has_flow_call)
