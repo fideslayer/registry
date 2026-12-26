@@ -57,7 +57,7 @@ pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequ
         .collect();
     // A bare `http` counts as an API word; a URL such as `http://host/page` does not.
     let has_api_word = words.iter().any(|word| API_WORDS.contains(word))
-        || instructions.split_whitespace().any(|token| {
+        || lowercase.split_whitespace().any(|token| {
             token.trim_matches(|character: char| !character.is_alphanumeric()) == "http"
         });
     let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
