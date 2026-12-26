@@ -134,6 +134,21 @@ mod tests {
     }
 
     #[test]
+    fn http_only_instructions_do_not_use_browser() {
+        assert!(!flow_uses_browser("Send an http request to the health check.", &[]));
+    }
+
+    #[test]
+    fn http_word_in_capitals_does_not_use_browser() {
+        assert!(!flow_uses_browser("Send an HTTP request to the health check.", &[]));
+    }
+
+    #[test]
+    fn http_url_instructions_use_browser() {
+        assert!(flow_uses_browser("Fetch http://example.com/status and read the heading.", &[]));
+    }
+
+    #[test]
     fn page_and_click_instructions_use_browser() {
         assert!(flow_uses_browser("Open the page and click Save", &[]));
     }
