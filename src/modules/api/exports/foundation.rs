@@ -18,5 +18,5 @@ pub(crate) use super::database_thread::run_db;
 pub(crate) use super::environment_ref::{DeploymentEnvironment, EnvironmentRef};
 pub(crate) use super::health_route::health;
 pub(crate) use super::user_management::bearer_token;
-pub(crate) use super::scoped_registry_token::{reject_invalid_scoped_token, verified_subject, verified_workspace_token, TokenWorkspace};
+pub(crate) use super::scoped_registry_token::{verified_subject, verified_workspace_token, TokenWorkspace};
 pub(crate) use super::user_management_settings::UserManagementSettings;

@@ -19,7 +19,8 @@ pub(crate) use common::FLOWS;
 pub(crate) use entity_versions::{load_entity_versions, save_entity_version};
 pub(crate) use environment_settings::{load_environment_settings, save_environment_settings};
 pub(crate) use flows_runs::{
-    delete_flow, flow_has_runs, load_flow, load_flows, load_run, load_runs, save_flow, save_run,
+    delete_flow, flow_has_runs, load_flow, load_flows, load_flows_by_ids, load_run, load_runs,
+    save_flow, save_run,
 };
 pub(crate) use reports::{load_report, load_reports, save_report};
 
