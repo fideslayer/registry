@@ -2875,6 +2875,7 @@
           },
           "pr_title": {
             "description": "Pull request title, shown on the gate verdict. At most 256 characters.",
+            "maxLength": 256,
             "type": [
               "string",
               "null"
