@@ -37,6 +37,8 @@ async fn start() -> (Posted, String) {
     let address = listener.local_addr().unwrap();
     tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     // The App settings are read once per process, and nextest runs each test in its own process.
+    // These set_var calls are only safe under nextest (CI's runner): a plain `cargo test` shares one
+    // process between tests, so another test could read these values or run in parallel with them.
     std::env::set_var("GITHUB_APP_ID", "1");
     std::env::set_var("GITHUB_APP_PRIVATE_KEY", TEST_APP_KEY);
     std::env::set_var("GITHUB_API_URL", format!("http://{address}"));
@@ -52,10 +54,13 @@ async fn send(base: &str, method: Method, system_id: &str, body: Value) {
     assert!(answer.unwrap().status().is_success());
 }
 
-/// Waits until the background work ends, then gives the title of each check and the System in its
-/// details link.
-async fn checks(posted: &Posted) -> Vec<(String, String)> {
-    tokio::time::sleep(Duration::from_secs(1)).await;
+/// Waits until `count` checks have arrived, up to five seconds, then gives the title of each check
+/// and the System in its details link.
+async fn checks(posted: &Posted, count: usize) -> Vec<(String, String)> {
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while posted.lock().unwrap().len() < count && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     let bodies = posted.lock().unwrap().clone();
     let system = |link: &str| {
         let known = [SYSTEM_ID, OTHER_SYSTEM_ID];
@@ -84,14 +89,16 @@ async fn a_new_link_and_a_changed_gate_value_publish_the_check_of_this_system() 
     let plain = json!({"repository": "owner/name"});
     send(&base, Method::PUT, SYSTEM_ID, plain.clone()).await;
     let mut expected = vec![check("no run", SYSTEM_ID)];
-    assert_eq!(checks(&posted).await, expected);
+    assert_eq!(checks(&posted, expected.len()).await, expected);
     let off = json!({"repository": "owner/name", "pr_gate_enforcement": false});
     send(&base, Method::PUT, SYSTEM_ID, off).await;
     expected.push(check("enforcement off", SYSTEM_ID));
-    assert_eq!(checks(&posted).await, expected);
-    // The same values again publish nothing.
+    assert_eq!(checks(&posted, expected.len()).await, expected);
+    // The same values again publish nothing. No check arrives to wait for, so the test gives a
+    // publish that should not happen one second to appear before it reads the list.
     send(&base, Method::PUT, SYSTEM_ID, plain).await;
-    assert_eq!(checks(&posted).await, expected);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(checks(&posted, expected.len()).await, expected);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -101,18 +108,21 @@ async fn each_link_request_of_a_system_with_two_repositories_starts_its_own_repu
     let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
     send_to(&url, Method::PUT, first).await;
     let mut expected = vec![check("no run", SYSTEM_ID)];
-    assert_eq!(checks(&posted).await, expected);
+    assert_eq!(checks(&posted, expected.len()).await, expected);
     // A second repository of the same System starts one republish, for the new link only.
     let second = json!({"repository": "owner/api", "pr_gate_enforcement": false});
     let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/456");
     send_to(&url, Method::PUT, second).await;
     expected.push(check("enforcement off", SYSTEM_ID));
-    assert_eq!(checks(&posted).await, expected);
-    // Renaming the first repository keeps its gate values, so it publishes nothing.
+    assert_eq!(checks(&posted, expected.len()).await, expected);
+    // Renaming the first repository keeps its gate values, so it publishes nothing. No check
+    // arrives to wait for, so the test gives a publish that should not happen one second to
+    // appear before it reads the list.
     let rename = json!({"repository": "owner/app"});
     let url = format!("{base}/systems/{SYSTEM_ID}/github-repositories/123");
     send_to(&url, Method::PUT, rename).await;
-    assert_eq!(checks(&posted).await, expected);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(checks(&posted, expected.len()).await, expected);
 }
 
 /// Sends one request to the given link URL and asserts success.
@@ -128,13 +138,15 @@ async fn a_repository_that_two_systems_link_gets_no_check_until_one_link_is_remo
     let plain = json!({"repository": "owner/name"});
     send(&base, Method::PUT, SYSTEM_ID, plain.clone()).await;
     let old = vec![check("no run", SYSTEM_ID)];
-    assert_eq!(checks(&posted).await, old);
+    assert_eq!(checks(&posted, old.len()).await, old);
     send(&base, Method::PUT, OTHER_SYSTEM_ID, plain.clone()).await;
-    assert_eq!(checks(&posted).await, old);
+    // A check that should not arrive: give it one second to appear before the list is read.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(checks(&posted, old.len()).await, old);
     send(&base, Method::DELETE, OTHER_SYSTEM_ID, json!({})).await;
     // The move of a repository: remove the old link first, then add the new link.
     send(&base, Method::DELETE, SYSTEM_ID, json!({})).await;
     send(&base, Method::PUT, OTHER_SYSTEM_ID, plain).await;
     let moved = [old, vec![check("no run", OTHER_SYSTEM_ID)]].concat();
-    assert_eq!(checks(&posted).await, moved);
+    assert_eq!(checks(&posted, moved.len()).await, moved);
 }
