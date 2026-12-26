@@ -77,6 +77,9 @@ pub enum ApiError {
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
+    #[error("bad request: the artifact path must stay inside the artifacts directory.")]
+    /// An artifact path that climbs out of the artifacts directory, refused before any file read.
+    ArtifactPathOutside,
     #[error("forbidden: the signed link is invalid or expired. Ask for a new link.")]
     /// A signed artifact link that is bad, expired or malformed, so a new link is the fix.
     SignedLinkRefused,
@@ -231,6 +234,7 @@ impl IntoResponse for ApiError {
         let trace_id = trace_code();
         let status = match &self {
             Self::BadRequest(_)
+            | Self::ArtifactPathOutside
             | Self::AmbiguousRecords
             | Self::RecordedRepository(_)
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
