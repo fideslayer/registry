@@ -200,9 +200,9 @@ async fn an_area_change_after_a_not_covered_review_posts_a_new_check_run() {
     .await;
     let after_area = checks(&posted).await;
     assert_eq!(after_area.len(), after_plan.len() + 1);
-    assert_ne!(
+    assert_eq!(
         after_area.last().map(|check| check.0.as_str()),
-        Some("FidesLayer: not covered")
+        Some("FidesLayer: approved")
     );
 }
 
