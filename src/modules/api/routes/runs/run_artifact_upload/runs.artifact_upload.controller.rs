@@ -57,7 +57,7 @@ pub(crate) fn upload_run_artifact_state(
 ) -> Result<UploadedRunArtifact, ApiError> {
     state.with_db(|db| {
         db.batch_execute("BEGIN")?;
-        let outcome = store::upload_locked(db, &state.settings.artifacts_dir, run_id, request);
+        let outcome = store::upload_locked(db, run_id, request);
         db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
         outcome
     })
