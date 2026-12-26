@@ -52,8 +52,10 @@ extern "C" fn drop_on_new_thread(_: *mut libc::c_void) -> *mut libc::c_void {
 }
 
 /// Runs at process exit, also after a failed test.
-/// shortcut: tests are not drop-guarded one by one; cargo nextest runs one test per process, so
-/// process exit is the teardown. A killed process still leaks its database.
+/// Known limitation: a killed process (SIGKILL, or a timeout that kills it) never reaches this
+/// hook, so the databases it created leak. Tests are not drop-guarded one by one; cargo nextest
+/// runs one test per process, so process exit is the teardown. Removing leaked databases
+/// needs a sweep of stale databases, which is not implemented.
 /// The work runs on a raw pthread: on macOS the exiting thread's Rust thread data is already
 /// destroyed, so any `std::thread` call on it (spawn, connect) would abort the process.
 extern "C" fn drop_at_exit() {
