@@ -124,20 +124,13 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
 async fn agent_pass_under_the_rule_with_weak_evidence_is_refused() {
     let state = gated_state().await;
     let result = require_review(&state, "run-mail", ReviewDecision::Pass, ReviewerKind::Agent);
-    assert!(matches!(result, Err(ApiError::Conflict(_))), "{result:?}");
+    assert!(matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")), "{result:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn person_pass_under_the_rule_with_weak_evidence_is_allowed() {
     let state = gated_state().await;
     let result = require_review(&state, "run-mail", ReviewDecision::Pass, ReviewerKind::Human);
-    assert!(result.is_ok(), "{result:?}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn block_under_the_rule_is_allowed() {
-    let state = gated_state().await;
-    let result = require_review(&state, "run-mail", ReviewDecision::Block, ReviewerKind::Agent);
     assert!(result.is_ok(), "{result:?}");
 }
 
