@@ -4,19 +4,15 @@ use super::{
 use crate::modules::api::service::{EvidenceKind, EvidenceRequirement};
 
 /// Words in Flow instructions that show a browser or page is driven.
-const BROWSER_WORDS: [&str; 31] = [
+const BROWSER_WORDS: [&str; 27] = [
     "browser",
     "playwright",
     "screenshot",
     "screenshots",
     "click",
     "navigate",
-    "page",
     "button",
-    "form",
-    "login",
     "ui",
-    "tab",
     "open",
     "visit",
     "go",

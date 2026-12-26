@@ -185,6 +185,18 @@ mod tests {
     }
 
     #[test]
+    fn api_wording_with_page_login_form_tab_does_not_use_browser() {
+        assert!(!flow_uses_browser(
+            "Call the login endpoint with curl and check the form fields and tab count",
+            &[]
+        ));
+        assert!(!flow_uses_browser(
+            "Run curl against the page size endpoint",
+            &[]
+        ));
+    }
+
+    #[test]
     fn api_only_list_call_does_not_use_browser() {
         assert!(!flow_uses_browser(
             "Call the paginated list endpoint with curl",
