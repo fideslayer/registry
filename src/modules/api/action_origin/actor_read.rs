@@ -32,7 +32,6 @@ pub(crate) fn load_record_actor(
                 Alias::new("subject"),
                 Alias::new("channel"),
                 Alias::new("subject_name"),
-                Alias::new("client_name"),
             ])
             .from(Alias::new(ACTION_ORIGINS))
             .and_where(Expr::col(Alias::new("record_type")).eq(record.as_str()))
@@ -42,12 +41,11 @@ pub(crate) fn load_record_actor(
             let channel: String = row.try_get(1)?;
             let via = actor_via(&channel);
             let subject_name: Option<String> = row.try_get(2)?;
-            let client_name: Option<String> = row.try_get(3)?;
             let owner_name = subject_name.clone();
             let display_name = match via {
                 Some("person") => subject_name,
-                // A row written elsewhere may hold a client-chosen name; an agent is only ever shown as the fixed label.
-                Some("agent") => client_name.map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
+                // An agent is always shown as the fixed label, whatever client name a row holds (or lacks).
+                Some("agent") => Some(THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
                 _ => None,
             };
             Ok(RecordActor {
