@@ -10,8 +10,12 @@ mod carry_user_parity_tests;
 mod coverage_tests;
 #[path = "pr_validations_policy/enforcement_tests.rs"]
 mod enforcement_tests;
+#[path = "pr_validations_verdict/flow_batch_tests.rs"]
+mod flow_batch_tests;
 #[path = "pr_validations_github/key.rs"]
 mod github_key;
+#[path = "pr_validations_verdict/github_limit_tests.rs"]
+mod github_limit_tests;
 #[path = "pr_validations_github/mock.rs"]
 mod github_mock;
 #[path = "pr_validations_github/routes.rs"]
@@ -36,6 +40,10 @@ mod pull_request_tests;
 mod run_publish_failure_tests;
 #[path = "pr_validations_config/token_cache_tests.rs"]
 mod token_cache_tests;
+#[path = "pr_validations_verdict/github_failure/stays_tests.rs"]
+mod verdict_github_failure_stays_tests;
+#[path = "pr_validations_verdict/github_failure/tests.rs"]
+mod verdict_github_failure_tests;
 #[path = "pr_validations_config/web_app_url_tests.rs"]
 mod web_app_url_tests;
 #[path = "pr_validations_github/webhook_publish_failure_tests.rs"]

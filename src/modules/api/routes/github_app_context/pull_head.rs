@@ -6,8 +6,9 @@ use super::github_app_head_failure::{record, HeadFailure};
 use super::github_app_http::{app_jwt, send_json};
 use super::github_app_token::installation_token;
 
-/// Returns the head commit of a pull request, read through the GitHub App.
-/// `None` when the App is off or any GitHub call fails, so no approval carries over.
+/// Test helper: the head commit through the GitHub App, or `None` on any failure.
+/// The gate and the views use `traced_head`, which keeps the failure class.
+#[cfg(test)]
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -46,8 +47,10 @@ async fn fetch_head(
     repository_id: &str,
     pr_number: u64,
 ) -> Result<String, HeadFailure> {
-    let repository_id: u64 = repository_id.parse().map_err(|error| format!("{error}"))?;
-    let jwt = app_jwt(app)?;
+    let repository_id: u64 = repository_id
+        .parse()
+        .map_err(|error| HeadFailure::repository_id(repository_id, &error))?;
+    let jwt = app_jwt(app).map_err(HeadFailure::own)?;
     let token = installation_token(
         client,
         &app.api_url,
