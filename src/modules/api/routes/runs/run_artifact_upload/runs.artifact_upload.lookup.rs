@@ -71,3 +71,7 @@ pub(crate) fn uploaded_artifact_file(
     }
     Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
 }
+
+#[cfg(test)]
+#[path = "runs.artifact_upload.lookup_tests.rs"]
+mod lookup_tests;
