@@ -92,7 +92,7 @@ mod sigterm {
         admin
             .batch_execute(&format!("DROP DATABASE {name} WITH (FORCE)"))
             .unwrap();
-        std::fs::remove_dir_all(env::temp_dir().join(&name)).ok();
+        let _removed: std::io::Result<()> = std::fs::remove_dir_all(env::temp_dir().join(&name));
         assert!(status.success(), "{status}: {output:?}");
         let mut paths = std::iter::from_fn(|| requests.recv_timeout(Duration::from_secs(1)).ok());
         assert!(
