@@ -139,7 +139,7 @@ async fn text_only_passed_submit_under_the_rule_is_refused() {
     let state = gated_state().await;
     let steps = vec![step("s1", StepStatus::Passed, vec![EvidenceKind::Text])];
     let result = submit_run_result_state(&state, "run-mail", result_request(steps));
-    assert!(matches!(result, Err(ApiError::Conflict(_))), "{result:?}");
+    assert!(matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")), "{result:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
