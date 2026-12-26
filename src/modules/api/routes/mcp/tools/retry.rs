@@ -28,14 +28,25 @@ pub(super) async fn retry_run_tool(
         .map_err(|error| api_error(&error))?;
     let mut retry_args = serde_json::json!({ "flow_id": flow_id });
     let (repository_id, repository, pr_number, head_sha, pr_title) = github;
-    if let (Some(repository_id), Some(repository), Some(pr_number), Some(head_sha)) = (repository_id, repository, pr_number, head_sha) {
-        retry_args["github"] = serde_json::json!({
-            "repository_id": repository_id,
-            "repository": repository,
-            "pr_number": pr_number,
-            "head_sha": head_sha,
-            "pr_title": pr_title,
-        });
+    match (repository_id, repository, pr_number, head_sha) {
+        (None, None, None, None) => {}
+        (Some(repository_id), Some(repository), Some(pr_number), Some(head_sha)) => {
+            retry_args["github"] = serde_json::json!({
+                "repository_id": repository_id,
+                "repository": repository,
+                "pr_number": pr_number,
+                "head_sha": head_sha,
+                "pr_title": pr_title,
+            });
+        }
+        // A Run stores all four columns together. A partial set is data damage, so the retry
+        // stops instead of starting a run without the GitHub context.
+        _ => {
+            return Err(mcp_error(
+                -32099,
+                "the GitHub context stored on the run is incomplete; the retry was not started",
+            ));
+        }
     }
     super::create_run_for_flow_tool(state, &retry_args, principal).await
 }
