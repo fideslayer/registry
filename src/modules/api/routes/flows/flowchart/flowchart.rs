@@ -9,7 +9,7 @@
 //! headless Rust Mermaid parser. The web renderer remains responsible for strict
 //! rendering configuration; Registry does not maintain a competing Mermaid grammar.
 
-use merman_core::{Engine, ParseOptions};
+use merman_core::SemanticParser;
 
 use crate::modules::api::service::ApiError;
 
@@ -28,18 +28,10 @@ pub(crate) fn validate_mermaid_flowchart(source: &str) -> Result<String, ApiErro
         return Err(invalid_flowchart());
     }
 
-    let engine = Engine::new();
-    let metadata = engine
-        .parse_metadata_sync(&normalized)
+    let diagram = SemanticParser::new()
+        .parse_diagram_sync(&normalized)
         .map_err(|_parse_error| invalid_flowchart())?;
-    if metadata.diagram_type != FLOWCHART_DIAGRAM_TYPE {
-        return Err(invalid_flowchart());
-    }
-    if engine
-        .parse_diagram_sync(&normalized, ParseOptions::strict())
-        .map_err(|_parse_error| invalid_flowchart())?
-        .is_none()
-    {
+    if diagram.metadata.diagram_type != FLOWCHART_DIAGRAM_TYPE {
         return Err(invalid_flowchart());
     }
 
