@@ -2213,6 +2213,30 @@
               "null"
             ]
           },
+          "evidence_required": {
+            "description": "Evidence the flows of this pull request require.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "evidence_satisfied": {
+            "description": "Required evidence that a passed step attaches, over the flows of this pull request.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flows_passed": {
+            "description": "Flows of this pull request whose newest Run is approved.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flows_total": {
+            "description": "Flows of this pull request: the planned flows, or the flows checked when there is no plan.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
           "not_applicable_reason": {
             "description": "Why no flow applies, when a recorded \"not applicable\" decision passes the commit.",
             "type": [
@@ -2249,7 +2273,11 @@
         },
         "required": [
           "status",
-          "run_id"
+          "run_id",
+          "flows_passed",
+          "flows_total",
+          "evidence_satisfied",
+          "evidence_required"
         ],
         "type": "object"
       },

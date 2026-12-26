@@ -20,6 +20,10 @@ fn enforcement_off_body() -> serde_json::Value {
         "report_url": null,
         "enforcement": "off",
         "title": ENFORCEMENT_OFF_TITLE,
+        "flows_passed": 0,
+        "flows_total": 0,
+        "evidence_satisfied": 0,
+        "evidence_required": 0,
     })
 }
 

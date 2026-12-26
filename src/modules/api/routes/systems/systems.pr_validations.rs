@@ -22,6 +22,9 @@ mod controller;
 #[path = "pr_validations_commit/sha.rs"]
 /// Validates the pull request head commit id.
 mod head_sha;
+#[path = "pr_validations_checks/gate_counts.rs"]
+/// Counts the flows and the evidence of a pull request for the gate verdict.
+mod gate_counts;
 #[path = "pr_validations_checks/linked_system.rs"]
 /// Loads the linked System once and reads the verdict of the exact commit.
 mod linked_system;
