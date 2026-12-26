@@ -6,10 +6,10 @@ failures=0
 fail() { echo "error: $*" >&2; failures=$((failures + 1)); }
 version_of() { basename "$1" | sed -n 's/^V\([0-9][0-9]*\)__.*/\1/p'; }
 
-# a. Duplicate versions among the migration files in this tree.
+# a. Duplicate versions among the migration files in this tree. Feature folders under migrations/
+#    hold migrations too, so the search is recursive.
 declare -A seen=()
-for file in migrations/V[0-9]*__*.sql; do
-  [ -e "$file" ] || continue
+while IFS= read -r file; do
   version="$(version_of "$file")"
   [ -n "$version" ] || continue
   number=$((10#$version))
@@ -18,7 +18,7 @@ for file in migrations/V[0-9]*__*.sql; do
   else
     seen[$number]="$file"
   fi
-done
+done < <(find migrations -type f -name 'V[0-9]*__*.sql' | sort)
 
 # b. Added migrations against origin/develop.
 if ! git fetch --quiet origin develop; then
@@ -32,7 +32,7 @@ else
     number=$((10#$version))
     on_develop[$number]=1
     if [ "$number" -gt "$highest" ]; then highest=$number; fi
-  done < <(git ls-tree --name-only origin/develop migrations/)
+  done < <(git ls-tree -r --name-only origin/develop migrations/)
 
   while IFS= read -r file; do
     version="$(version_of "$file")"

@@ -1,6 +1,6 @@
 use uuid::Uuid;
 
-use super::delete_store::delete_workspace_rows;
+use super::delete_store::{delete_workspace_rows, suites_in_systems, suites_naming_flows, FLOWS};
 use crate::modules::api::service::AppState;
 use crate::modules::api::service_tests::pr_validations_test_support::fixture;
 
@@ -121,6 +121,67 @@ async fn deleting_a_workspace_removes_every_row_of_it_and_keeps_the_others() {
     assert!(removed > 20, "removed {removed}");
     assert!(doomed.counts(&state).iter().all(|count| *count == 0));
     assert_eq!(kept.counts(&state), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_suite_naming_one_of_the_workspace_flows_later_in_its_list_is_deleted() {
+    let (state, _) = fixture().await;
+    let doomed = seed(&state, &format!("ws-later-{}", Uuid::new_v4().simple()));
+    let suite = format!("{}-suite-later", doomed.prefix);
+    let data = serde_json::json!({"id": suite, "environment": {"system_id": null, "key": "proof"},
+        "flow_ids": ["flow-of-another-workspace", format!("{}-flow", doomed.prefix)], "run_ids": []})
+    .to_string();
+    state
+        .with_db(|db| {
+            db.execute("INSERT INTO run_suites (id, data, created_at) VALUES ($1, $2, 'now')", &[&suite, &data])?;
+            Ok(())
+        })
+        .expect("insert suite");
+    state.with_db(|db| delete_workspace_rows(db, &doomed.workspace)).expect("delete");
+    let left: i64 = state
+        .with_db(|db| Ok(db.query_one("SELECT COUNT(*) FROM run_suites WHERE id = $1", &[&suite])?.get(0)))
+        .expect("count");
+    assert_eq!(left, 0, "a suite that names a deleted Flow is removed with it");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_workspace_delete_indexes_exist_after_migrations() {
+    let (state, _) = fixture().await;
+    let count: i64 = state
+        .with_db(|db| {
+            Ok(db
+                .query_one(
+                    "SELECT COUNT(*) FROM pg_indexes WHERE indexname IN \
+                     ('flows_system_id_idx', 'runs_flow_id_idx', 'run_suites_environment_system_idx', 'run_suites_flow_ids_idx')",
+                    &[],
+                )?
+                .get(0))
+        })
+        .expect("index count");
+    assert_eq!(count, 4);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_workspace_delete_lookups_use_their_indexes_when_sequential_scans_are_off() {
+    let (state, _) = fixture().await;
+    let workspace = format!("ws-plan-{}", Uuid::new_v4().simple());
+    let plans = [
+        ("flows_system_id_idx", FLOWS.to_string()),
+        ("run_suites_environment_system_idx", suites_in_systems()),
+        ("run_suites_flow_ids_idx", suites_naming_flows()),
+    ];
+    state
+        .with_db(|db| {
+            let mut tx = db.transaction()?;
+            tx.batch_execute("SET LOCAL enable_seqscan = off")?;
+            for (index, sql) in &plans {
+                let rows = tx.query(&format!("EXPLAIN {sql}"), &[&workspace])?;
+                let plan = rows.iter().map(|row| row.get::<_, String>(0)).collect::<Vec<_>>().join("\n");
+                assert!(plan.contains(index), "{index} is unused:\n{plan}");
+            }
+            Ok(())
+        })
+        .expect("query plans");
 }
 
 #[tokio::test(flavor = "multi_thread")]

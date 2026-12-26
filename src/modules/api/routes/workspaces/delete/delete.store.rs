@@ -6,12 +6,20 @@ use crate::modules::api::service::ApiError;
 const SYSTEMS: &str = "SELECT id FROM systems WHERE workspace_id = $1";
 /// The Systems of the Workspace (`$1`), as text, for the tables that keep the id as text.
 const SYSTEMS_TEXT: &str = "SELECT id::text FROM systems WHERE workspace_id = $1";
-/// The Flows of those Systems; a Flow keeps its System in its JSON.
-const FLOWS: &str = "SELECT id FROM flows WHERE data::jsonb ->> 'system_id' IN \
-    (SELECT id::text FROM systems WHERE workspace_id = $1)";
+/// The Flows of those Systems; a Flow keeps its System in its JSON. `= ANY` lets `flows_system_id_idx` serve it.
+pub(super) const FLOWS: &str = "SELECT id FROM flows WHERE data::jsonb ->> 'system_id' = \
+    ANY(ARRAY(SELECT id::text FROM systems WHERE workspace_id = $1))";
 /// The Runs of those Flows.
 const RUNS: &str = "SELECT id FROM runs WHERE flow_id IN (SELECT id FROM flows WHERE \
-    data::jsonb ->> 'system_id' IN (SELECT id::text FROM systems WHERE workspace_id = $1))";
+    data::jsonb ->> 'system_id' = ANY(ARRAY(SELECT id::text FROM systems WHERE workspace_id = $1)))";
+/// The Run Suites whose environment names a System of the Workspace; `run_suites_environment_system_idx` serves it.
+pub(super) fn suites_in_systems() -> String {
+    format!("SELECT id FROM run_suites WHERE data::jsonb #>> '{{environment,system_id}}' = ANY(ARRAY({SYSTEMS_TEXT}))")
+}
+/// The Run Suites that list a Flow of the Workspace; the GIN index `run_suites_flow_ids_idx` serves `?|`.
+pub(super) fn suites_naming_flows() -> String {
+    format!("SELECT id FROM run_suites WHERE (data::jsonb -> 'flow_ids') ?| ARRAY({FLOWS})")
+}
 /// The Reports of those Systems.
 const REPORTS: &str = "SELECT id FROM reports WHERE system_id IN (SELECT id FROM systems WHERE workspace_id = $1)";
 
@@ -31,9 +39,9 @@ pub(crate) fn delete_workspace_rows(db: &mut Client, workspace_id: &str) -> Resu
         ),
         format!("DELETE FROM run_plans WHERE run_id IN ({RUNS})"),
         format!(
-            "DELETE FROM run_suites WHERE data::jsonb #>> '{{environment,system_id}}' IN ({SYSTEMS_TEXT}) \
-             OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(data::jsonb -> 'flow_ids') AS suite_flow(id) \
-             WHERE suite_flow.id IN ({FLOWS}))"
+            "DELETE FROM run_suites WHERE id IN ({} UNION {})",
+            suites_in_systems(),
+            suites_naming_flows()
         ),
         format!("DELETE FROM run_artifacts WHERE run_id IN ({RUNS})"),
         format!("DELETE FROM runs WHERE id IN ({RUNS})"),
