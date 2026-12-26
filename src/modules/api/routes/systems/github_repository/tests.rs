@@ -81,5 +81,7 @@ mod github_webhook_found_tests;
 mod github_webhook_route_tests;
 #[path = "../github_webhook/tests.rs"]
 mod github_webhook_tests;
+#[path = "link_tests/single_link_race_tests.rs"]
+mod single_link_race_tests;
 #[path = "link_tests/single_link_tests.rs"]
 mod single_link_tests;
