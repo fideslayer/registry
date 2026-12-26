@@ -205,3 +205,36 @@ async fn an_area_change_after_a_not_covered_review_posts_a_new_check_run() {
         Some("FidesLayer: not covered")
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_plan_publishes_the_check_once_more() {
+    let (posted, base, state) = start().await;
+    send(
+        &base,
+        Method::PUT,
+        SYSTEM_ID,
+        json!({"repository": "owner/name"}),
+    )
+    .await;
+    seed_flow(&state, "flow-802", SYSTEM_ID);
+    seed_run(
+        &state,
+        &RunSeed {
+            id: "run-802",
+            flow_id: "flow-802",
+            repository_id: "123",
+            created_at: "2026-12-01T00:00:00Z",
+            status: "done",
+            review: Some("pass"),
+        },
+    );
+    let before = checks(&posted).await;
+    let plan = json!({"areas": [{"kind": "code", "title": "Fix", "files": ["src/b.rs"]}]});
+    call(&base, Method::PUT, "runs/run-802/plan", plan).await;
+    let after = checks(&posted).await;
+    assert_eq!(after.len(), before.len() + 1);
+    assert_eq!(
+        after.last().map(|check| check.0.as_str()),
+        Some("FidesLayer: not covered")
+    );
+}
