@@ -69,7 +69,7 @@ pub(crate) async fn lookup_commit(
     };
     // After the Run lookup above, the three decision checks run in this order: this commit's
     // "not applicable" decision, then a carried-over approval, then a carried-over "not
-    // applicable" decision. The early NoRun exit below is not one of them.
+    // applicable" decision. The early NoRun exit below can return before any of them.
     if let Some(reason) = not_applicable_for(state, &system, repo_id, pr_number, sha)? {
         return Ok(Lookup::NotApplicable(reason));
     }
