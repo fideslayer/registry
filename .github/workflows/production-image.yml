@@ -217,8 +217,8 @@ jobs:
             id="$(newest_after "$created")"
           done
 
-      # Written after the wait. The status means the image is copied. The deploy ran and succeeded
-      # only if the dispatch step above ran: it is skipped while INFRA_DISPATCH_TOKEN is empty.
+      # Written after the wait. The status means the image is copied. The deploy ran only when the
+      # dispatch step above dispatched: it exits without a dispatch while INFRA_DISPATCH_TOKEN is empty.
       - name: Record the production digest
         if: steps.head.outputs.head == 'true'
         env:
