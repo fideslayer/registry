@@ -9,7 +9,7 @@ mod manager_merge_tests;
 #[path = "progress_states.rs"]
 /// Verifies run progress step states per run status.
 mod progress_states_tests;
-#[path = "../api_evidence_report_tests.rs"]
+#[path = "../api_test_entries/api_evidence_report_tests.rs"]
 /// Verifies evidence report projections.
 mod report_tests;
 #[path = "run_plan.rs"]
