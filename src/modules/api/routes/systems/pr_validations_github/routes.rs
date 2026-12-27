@@ -10,6 +10,9 @@ pub(super) fn github_route(
     [token, pull]: [StatusCode; 2],
 ) -> (StatusCode, Json<Value>) {
     let path = request.uri().path();
+    if path == "/repos/owner/not-installed/installation" {
+        return (StatusCode::NOT_FOUND, Json(json!({"message": "Not Found"})));
+    }
     if path.ends_with("/installation") {
         return (StatusCode::OK, Json(json!({"id": 9})));
     }

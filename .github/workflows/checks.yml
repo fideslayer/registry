@@ -3,7 +3,9 @@
 # each push to develop (staging-image.yml starts only after that run succeeds), on each PR to
 # main (promotion: nothing reaches prod without the full run), nightly and by hand. A failed
 # push, nightly or manual run on develop opens or updates one "develop tests failing" issue. A newer push to
-# the same ref cancels the older run (see concurrency below).
+# the same ref cancels the older run (see concurrency below). An intermediate commit in a burst of
+# pushes to develop can therefore get no finished test run; the run for the latest commit tests
+# everything merged up to it.
 
 name: checks
 
@@ -19,9 +21,11 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels the older run of the same ref, so merges that arrive faster than a run
-# finishes coalesce into one run (the natural batch of about 5 PRs). Nightly and manual runs
-# have their own groups and are not cancelled by pushes.
+# GitHub keeps at most one pending run per group, so merges that arrive while a run is queued
+# coalesce into one run (the natural batch of about 5 PRs). A push that arrives while a run is
+# already in progress also cancels that run (cancel-in-progress). The group is per event and ref,
+# so a manual run cancels an earlier manual run on the same ref and a nightly run cancels an
+# earlier nightly run; neither is cancelled by pushes.
 concurrency:
   group: checks-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true

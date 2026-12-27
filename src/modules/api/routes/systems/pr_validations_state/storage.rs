@@ -1,4 +1,4 @@
-use sea_query::{Alias, Expr, ExprTrait, Order, Query};
+use sea_query::{Alias, Expr, ExprTrait, Order, Query, SelectStatement};
 
 use crate::modules::api::{
     query::query_map,
@@ -27,6 +27,19 @@ pub(super) fn runs_for_commit(
         .collect()
 }
 
+/// Correlated EXISTS that keeps only Runs whose Flow belongs to the System.
+/// Flows keep their System only in the `data` JSON, which has no index. The EXISTS matches each
+/// Run to its Flow through the `flows.id` primary key.
+pub(super) fn run_flow_of_system(system_id: &str) -> SelectStatement {
+    let flow_id = (Alias::new("runs"), Alias::new("flow_id"));
+    Query::select()
+        .expr(Expr::cust("1"))
+        .from(Alias::new(FLOWS))
+        .and_where(Expr::col((Alias::new(FLOWS), Alias::new("id"))).equals(flow_id))
+        .and_where(Expr::cust(format!("{FLOWS}.data::jsonb ->> 'system_id'")).eq(system_id))
+        .to_owned()
+}
+
 /// Finds the newest other commit of one pull request, ordered by the first Run of each commit.
 /// A commit re-run later keeps its first position, so a newer commit still counts as newest.
 /// Only Runs of the System's Flows count, so another System's Run on the same PR never blocks it.
@@ -41,21 +54,12 @@ pub(super) fn latest_pr_head_sha(
     let Ok(pr_number) = i64::try_from(pr_number) else {
         return Ok(None);
     };
-    // Flows keep their System only in the `data` JSON, which has no index. The correlated EXISTS
-    // matches each Run to its Flow through the `flows.id` primary key.
-    let flow_id = (Alias::new("runs"), Alias::new("flow_id"));
-    let run_flow = Query::select()
-        .expr(Expr::cust("1"))
-        .from(Alias::new(FLOWS))
-        .and_where(Expr::col((Alias::new(FLOWS), Alias::new("id"))).equals(flow_id))
-        .and_where(Expr::cust(format!("{FLOWS}.data::jsonb ->> 'system_id'")).eq(system_id))
-        .to_owned();
     let select = Query::select()
         .column(Alias::new("github_head_sha"))
         .from(Alias::new("runs"))
         .and_where(Expr::col(Alias::new("github_repository_id")).eq(repository_id))
         .and_where(Expr::col(Alias::new("github_pr_number")).eq(pr_number))
-        .and_where(Expr::exists(run_flow))
+        .and_where(Expr::exists(run_flow_of_system(system_id)))
         .and_where(Expr::col(Alias::new("github_head_sha")).ne(except_sha))
         .and_where(Expr::col(Alias::new("github_head_sha")).is_not_null())
         .and_where(Expr::col(Alias::new("deleted_at")).is_null())

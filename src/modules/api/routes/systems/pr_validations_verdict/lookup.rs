@@ -17,6 +17,10 @@ use crate::modules::api::service::{
     ApiError, AppState,
 };
 
+#[path = "above_limit.rs"]
+mod above_limit;
+use above_limit::above_limit_lookup;
+
 /// Lists the linked repositories that a request can mean: the named one, or every one.
 pub(crate) fn candidate_links(
     state: &AppState,
@@ -34,6 +38,21 @@ pub(crate) fn ambiguous_commit() -> ApiError {
     ApiError::BadRequest(
         "more than one linked repository has this commit; repository_id is required".into(),
     )
+}
+
+/// Refuses a lookup above the search limit that no record of the links can decide.
+pub(crate) fn too_many_repositories() -> ApiError {
+    ApiError::BadRequest(
+        "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
+    )
+}
+
+/// Refuses a lookup above the search limit where one linked repository has a recorded not-applicable decision for the
+/// commit, but the records do not decide it: the caller must name that repository. The caller may read
+/// every link of the System (`list_system_github_repositories` needs the same `ViewSystem` check), so the
+/// id is not new information for it.
+pub(crate) fn recorded_repository(repository_id: &str) -> ApiError {
+    ApiError::RecordedRepository(repository_id.to_string())
 }
 
 /// Most linked repositories that one lookup asks GitHub about. Each one needs up to three requests.
@@ -76,17 +95,19 @@ pub(super) async fn user_lookup(
     if found.len() > 1 {
         return Err(ambiguous_commit());
     }
-    // A shorter search cannot prove that only one repository has the commit, so it asks none.
-    if app.is_some() && unknown.len() > MAX_ASKED_REPOSITORIES {
-        return Err(ApiError::BadRequest(
-            "the System links to too many GitHub repositories to search for this commit; repository_id is required".into(),
-        ));
+    // Without the GitHub App no pull request is asked for, so only the records decide.
+    if app.is_none() {
+        return Ok(found.pop().unwrap_or(Lookup::NoRun));
+    }
+    // Above the search limit, only records decide. GitHub is not asked.
+    if unknown.len() > MAX_ASKED_REPOSITORIES {
+        return above_limit_lookup(state, system_id, sha, &links);
     }
     // A repository without a record can still have an open pull request with this head. Without a
     // proven pull request no "not applicable" record matches, so GitHub is asked.
     for link in unknown {
         let (name, id) = (&link.repository, &link.repository_id);
-        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await;
+        let pull = commit_pull::open_pull_with_head(state, app, name, id, sha).await?;
         if pull.is_some() {
             found.push(commit_verdict(state, system_id, name, id, sha, pull, Some(sha))?);
         }

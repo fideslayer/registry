@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::modules::api::{
     query::query_map,
     service::{
-        can_view_system, load_environment_settings, load_flows, require_workspace_membership,
+        viewable_system_ids, load_environment_settings, load_flows, require_workspace_membership,
         systems_repository::{load_systems_for_workspace, system_ids_keeping_approvals},
         ApiError, AppState,
     },
@@ -46,12 +46,10 @@ pub(crate) async fn export_workspace(
     headers: HeaderMap,
 ) -> Result<Json<WorkspaceExportDocument>, ApiError> {
     require_workspace_membership(&state, &headers, &workspace_id).await?;
-    let mut visible_systems = Vec::new();
-    for system in load_systems_for_workspace(&state, &workspace_id)? {
-        if can_view_system(&state, &headers, &system.id).await? {
-            visible_systems.push(system);
-        }
-    }
+    let mut visible_systems = load_systems_for_workspace(&state, &workspace_id)?;
+    let system_ids = visible_systems.iter().map(|system| system.id.as_str());
+    let viewable = viewable_system_ids(&state, &headers, system_ids).await?;
+    visible_systems.retain(|system| viewable.contains(&system.id));
     let (flows, environments, shared_rows) = state.with_db(|db| {
         Ok((
             load_flows(db)?,

@@ -1,26 +1,27 @@
-use super::{RunProgressItem, RunProgressState};
+use super::{RunProgressItem, RunProgressPhase, RunProgressState, RunStatus};
 
-/// Converts completion booleans into complete, active, pending, or blocked states.
+/// Sets each step state from the run status. A run that has ended has no active step.
 pub(crate) fn decorate_progress(
     items: Vec<(RunProgressItem, bool)>,
-    blocked: bool,
+    status: RunStatus,
 ) -> Vec<RunProgressItem> {
-    let active_index = items
-        .iter()
-        .position(|(_, done)| !done)
-        .unwrap_or_else(|| items.len().saturating_sub(1));
+    let first_unfinished = items.iter().position(|(_, done)| !done);
     items
         .into_iter()
         .enumerate()
         .map(|(index, (mut item, done))| {
-            item.state = if blocked && index == active_index {
-                RunProgressState::Blocked
-            } else if done {
-                RunProgressState::Complete
-            } else if index == active_index {
-                RunProgressState::Active
-            } else {
-                RunProgressState::Pending
+            let first = first_unfinished == Some(index);
+            item.state = match status {
+                _ if done => RunProgressState::Complete,
+                RunStatus::Failed | RunStatus::Blocked | RunStatus::Stopped
+                    if first || item.phase == RunProgressPhase::ReportReady =>
+                {
+                    RunProgressState::Blocked
+                }
+                RunStatus::Ready | RunStatus::Initializing | RunStatus::Running if first => {
+                    RunProgressState::Active
+                }
+                _ => RunProgressState::Pending,
             };
             item
         })

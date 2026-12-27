@@ -43,7 +43,8 @@ async fn an_ambiguous_request_is_refused_and_stores_nothing() {
     let (status, body) = record(&base, None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(body.to_string().contains("repository_id is required"), "{body}");
-    assert_eq!(read(&base, None).await.0, StatusCode::BAD_REQUEST);
+    // No repository has a record, so the answer matches one linked repository without one: not found.
+    assert_eq!(read(&base, None).await.0, StatusCode::NOT_FOUND);
     assert_eq!(stored(&state, SHA), Vec::<String>::new());
 }
 
@@ -52,7 +53,10 @@ async fn a_repository_that_is_not_linked_is_refused_and_stores_nothing() {
     let (state, base) = two_repositories().await;
     let (status, body) = record(&base, Some("999")).await;
     assert_eq!(status, StatusCode::CONFLICT);
-    assert!(body.to_string().contains("is not linked"), "{body}");
+    assert!(
+        body.to_string().contains("the GitHub repository 999 is not linked"),
+        "{body}"
+    );
     assert_eq!(read(&base, Some("999")).await.0, StatusCode::NOT_FOUND);
     assert_eq!(stored(&state, SHA), Vec::<String>::new());
 }
@@ -65,6 +69,17 @@ async fn the_same_pull_request_number_in_the_other_repository_has_no_record() {
     assert_eq!(body["repository"], "owner/api");
     assert_eq!(read(&base, Some("456")).await.0, StatusCode::OK);
     assert_eq!(read(&base, Some("123")).await.0, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn an_empty_or_non_numeric_repository_id_is_a_bad_request() {
+    let (state, base) = two_repositories().await;
+    for repository_id in ["", "12a", "0123"] {
+        let (status, body) = record(&base, Some(repository_id)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert!(body.to_string().contains("repository_id must be"), "{body}");
+    }
+    assert_eq!(stored(&state, SHA), Vec::<String>::new());
 }
 
 #[tokio::test]

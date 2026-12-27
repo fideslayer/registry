@@ -27,9 +27,11 @@ fn lock_flow(db: &mut postgres::Client, stored: &StoredRun) -> Result<(), ApiErr
     let select = "SELECT data::jsonb ->> 'system_id' FROM flows WHERE id = $1 FOR SHARE";
     let row = db.query_opt(select, &[&stored.run.flow_id])?;
     let owner: Option<String> = row.ok_or(ApiError::NotFound)?.get(0);
+    // A stored System id may carry spaces; the flow check trims it, so the lock compares it trimmed too.
+    let owner = owner.as_deref().map(str::trim);
     let environment = stored.run.environment.as_ref();
     let scope = environment.and_then(EnvironmentRef::scoped_system_id);
-    if scope.is_some() && scope != owner.as_deref() {
+    if scope.is_some() && scope != owner {
         return Err(ApiError::Conflict(
             "the environment belongs to another System than the flow; load the flow again".into(),
         ));

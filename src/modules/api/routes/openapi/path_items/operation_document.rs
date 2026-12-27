@@ -25,7 +25,7 @@ fn path_parameters(path: &str) -> Option<Value> {
         .filter_map(|segment| segment.strip_prefix('{').and_then(|value| value.strip_suffix('}')))
         .map(|name| json!({ "name": name, "in": "path", "required": true, "schema": { "type": "string" } }))
         .collect::<Vec<_>>();
-    (!parameters.is_empty()).then(|| Value::Array(parameters))
+    (!parameters.is_empty()).then_some(Value::Array(parameters))
 }
 
 /// Builds a stable operation id from a route method and path.

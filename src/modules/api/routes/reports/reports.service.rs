@@ -8,7 +8,7 @@ pub(crate) use create::create_report;
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
 use crate::modules::api::action_origin_store::record_origin;
 use super::{
-    can_view_system, normalized_system_id, now_iso, require_system_action,
+    normalized_system_id, now_iso, require_system_action, viewable_system_ids,
     require_system_action_origin, ApiError, AppState, Uuid,
 };
 pub(crate) use super::reports_contracts::{CreateReportRequest, Report, UpdateReportRequest};
