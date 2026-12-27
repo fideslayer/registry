@@ -60,7 +60,9 @@ pub(super) async fn viewable_artifact_file(
         }
         match require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await {
             Ok(()) => return Ok(file),
-            Err(ApiError::Forbidden) => {}
+            Err(ApiError::Forbidden) => {
+                tracing::debug!(system_id = %system_id, "artifact run skipped: system not viewable");
+            }
             Err(error) => return Err(error),
         }
     }
@@ -76,15 +78,11 @@ fn runs_recording_artifact(
     path: &str,
     uploaders: &[String],
 ) -> Result<Vec<StoredRun>, ApiError> {
-    let escaped = path
-        .replace('\\', r"\\")
-        .replace('%', r"\%")
-        .replace('_', r"\_");
-    let pattern = format!("%\"/artifacts/{escaped}\"%");
+    let quoted_url = format!("\"/artifacts/{path}\"");
     db.query(
-        "SELECT data FROM runs WHERE deleted_at IS NULL AND (id = ANY($1) OR data::text LIKE $2) \
+        "SELECT data FROM runs WHERE deleted_at IS NULL AND (id = ANY($1) OR strpos(data::text, $2) > 0) \
          ORDER BY created_at DESC",
-        &[&uploaders, &pattern],
+        &[&uploaders, &quoted_url],
     )?
     .iter()
     .map(|row| {
