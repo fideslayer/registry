@@ -117,6 +117,26 @@ jobs:
 EOF
 check "commented-out uses line is ignored" pass "all action pins match"
 
+reset "repos/actions/checkout/commits/v7.0.1 $sha_a"
+cat > "$tmp/workflows/forms.yml" <<EOF
+jobs:
+  j:
+    steps:
+      - uses: "actions/checkout@$sha_a # v7.0.1"
+      - uses: ./.github/actions/local
+      - uses: docker://ghcr.io/example/tool@sha256:$(printf '%064d' 3)
+EOF
+check "quoted pin, local action and docker digest pass" pass "all action pins match"
+
+reset "repos/actions/checkout/commits/v7.0.1 $sha_a"
+cat > "$tmp/workflows/dockertag.yml" <<EOF
+jobs:
+  j:
+    steps:
+      - uses: docker://alpine:3.20
+EOF
+check "docker image pinned to a tag" fail "is not pinned to a sha256 digest"
+
 # Two bad pins in one file: the check must report both, not stop at the first.
 reset "repos/actions/checkout/commits/v7.0.1 $sha_b"
 cat > "$tmp/workflows/two.yml" <<EOF

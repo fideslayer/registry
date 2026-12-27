@@ -12,6 +12,8 @@ fail() { echo "error: $*" >&2; failures=$((failures + 1)); }
 
 # uses: owner/repo[/path]@<40-hex sha> [# vTAG]
 pinned='^([^[:space:]@]+)@([0-9a-f]{40})([[:space:]]+#[[:space:]]*(v[^[:space:]]+))?[[:space:]]*$'
+# docker://image@sha256:<digest>, optionally followed by a comment.
+digest='@sha256:[0-9a-f]{64}([[:space:]]|$)'
 
 for file in "$dir"/*.yml "$dir"/*.yaml; do
   [ -e "$file" ] || continue
@@ -20,6 +22,14 @@ for file in "$dir"/*.yml "$dir"/*.yaml; do
     line_no=${hit%%:*}
     value=${hit#*uses:}
     value=${value#"${value%%[![:space:]]*}"}
+    value=${value//\"/}
+    value=${value//\'/}
+    # Local actions come from this repository and have no pin to check.
+    if [[ $value == ./* ]]; then continue; fi
+    if [[ $value == docker://* ]]; then
+      [[ $value =~ $digest ]] || fail "$file:$line_no: $value is not pinned to a sha256 digest"
+      continue
+    fi
     if [[ ! $value =~ $pinned ]] || [ -z "${BASH_REMATCH[4]}" ]; then
       fail "$file:$line_no: $value is not pinned to a full commit SHA with a # vTAG comment"
       continue
