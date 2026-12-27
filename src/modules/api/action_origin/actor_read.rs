@@ -73,7 +73,14 @@ pub(crate) fn load_run_actors(
         .as_mut()
         .filter(|actor| actor.via == Some("agent") && actor.subject_name.is_none())
     {
-        actor.subject_name = owner_name_in_workspace(db, run_id, &actor.subject)?;
+        // The review is already saved; a failed name lookup must not fail the Run response.
+        actor.subject_name = match owner_name_in_workspace(db, run_id, &actor.subject) {
+            Ok(name) => name,
+            Err(error) => {
+                tracing::warn!(%run_id, cause = %error, "owner name lookup failed; review shows no name");
+                None
+            }
+        };
     }
     Ok((start, review))
 }
