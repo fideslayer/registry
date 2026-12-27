@@ -144,8 +144,18 @@ mod tests {
     }
 
     #[test]
+    fn https_only_instructions_do_not_use_browser() {
+        assert!(!flow_uses_browser("Send an https request to the health check.", &[]));
+    }
+
+    #[test]
     fn http_url_instructions_use_browser() {
         assert!(flow_uses_browser("Fetch http://example.com/status and read the heading.", &[]));
+    }
+
+    #[test]
+    fn https_url_instructions_with_browser_word_use_browser() {
+        assert!(flow_uses_browser("Open https://example.com/status and click Save", &[]));
     }
 
     #[test]
