@@ -59,7 +59,17 @@ jobs:
 EOF
 check "pin differs from the tag" fail "is pinned to $sha_a but v7.0.1"
 
-# The tag moved forward: the pin is an ancestor of the new commit, so it passes.
+# The major tag moved forward: the pin is an ancestor of the new commit, so it passes.
+reset "repos/actions/checkout/commits/v7 $sha_b" "repos/actions/checkout/compare/$sha_a...$sha_b ahead"
+cat > "$tmp/workflows/moved.yml" <<EOF
+jobs:
+  j:
+    steps:
+      - uses: actions/checkout@$sha_a # v7
+EOF
+check "moved major tag, pin is an ancestor of it" pass "all action pins match"
+
+# The exact release moved forward too, but an exact release must match its commit, so it fails.
 reset "repos/actions/checkout/commits/v7.0.1 $sha_b" "repos/actions/checkout/compare/$sha_a...$sha_b ahead"
 cat > "$tmp/workflows/moved.yml" <<EOF
 jobs:
@@ -67,17 +77,17 @@ jobs:
     steps:
       - uses: actions/checkout@$sha_a # v7.0.1
 EOF
-check "moved tag, pin is an ancestor of it" pass "all action pins match"
+check "exact release, pin is an ancestor of the moved tag" fail "is pinned to $sha_a but v7.0.1"
 
-# The tag moved to another history: the pin is not an ancestor, so it fails.
-reset "repos/actions/checkout/commits/v7.0.1 $sha_b" "repos/actions/checkout/compare/$sha_a...$sha_b diverged"
+# The major tag moved to another history: the pin is not an ancestor, so it fails.
+reset "repos/actions/checkout/commits/v7 $sha_b" "repos/actions/checkout/compare/$sha_a...$sha_b diverged"
 cat > "$tmp/workflows/moved.yml" <<EOF
 jobs:
   j:
     steps:
-      - uses: actions/checkout@$sha_a # v7.0.1
+      - uses: actions/checkout@$sha_a # v7
 EOF
-check "moved tag, pin is not an ancestor of it" fail "is pinned to $sha_a but v7.0.1"
+check "moved major tag, pin is not an ancestor of it" fail "is pinned to $sha_a but v7 of"
 
 reset "repos/actions/checkout/commits/v7.0.1 $sha_a"
 cat > "$tmp/workflows/nocomment.yml" <<EOF

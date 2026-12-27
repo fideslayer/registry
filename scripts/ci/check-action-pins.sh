@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks every `uses:` line of the workflows: the action must be pinned to a full commit SHA, and the
-# `# vX` comment after it must name a tag of that action that resolves to the same commit.
+# `# vX` comment after it must name a tag of that action. An exact `# vX.Y.Z` must resolve to the same
+# commit. A bare major `# vX` may move: its pin passes while it is an ancestor of the commit the major names.
 # Needs gh with a token that can read the action repositories (GH_TOKEN in CI).
 # WORKFLOWS_DIR and GH_CMD override the defaults; the tests use them with a fake gh.
 set -eu
@@ -43,8 +44,11 @@ for file in "$dir"/*.yml "$dir"/*.yaml; do
       continue
     fi
     if [ "$resolved" != "$sha" ]; then
-      # A moved tag (a major such as v4) names a newer commit. The pin stays valid while it is an ancestor of that commit.
-      ancestry="$("$gh_cmd" api "repos/$repo/compare/$sha...$resolved" --jq .status 2>/dev/null || true)"
+      # Only a bare major (v4) may move to a newer commit. An exact release (v7.0.1) must match.
+      ancestry=""
+      if [[ $tag =~ ^v[0-9]+$ ]]; then
+        ancestry="$("$gh_cmd" api "repos/$repo/compare/$sha...$resolved" --jq .status 2>/dev/null || true)"
+      fi
       if [ "$ancestry" != ahead ]; then
         fail "$file:$line_no: $spec is pinned to $sha but $tag of $repo is $resolved"
       fi
