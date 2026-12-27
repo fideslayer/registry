@@ -27,6 +27,7 @@ pub(crate) use relay::Relay;
 use self::contracts::TelemetryBatch;
 use crate::modules::api::service::{
     bearer_token, user_management::authenticated_principal, ApiError, DiagnosticAuthState,
+    ErrorResponse,
 };
 
 /// Maximum JSON body of one telemetry batch, in KiB.
@@ -41,10 +42,10 @@ pub(crate) const MAX_BODY_BYTES: usize = MAX_BODY_KIB * 1024;
     request_body = TelemetryBatch,
     responses(
         (status = 204, description = "Batch accepted"),
-        (status = 400, description = "Invalid batch or cookie-bearing request"),
-        (status = 401, description = "Bearer authentication failed"),
-        (status = 413, description = "Batch body exceeds 16 KiB"),
-        (status = 429, description = "Rate limit reached; `Retry-After` gives the seconds to wait")
+        (status = 400, description = "Invalid batch or cookie-bearing request", body = ErrorResponse),
+        (status = 401, description = "Bearer authentication failed", body = ErrorResponse),
+        (status = 413, description = "Batch body exceeds 16 KiB", body = ErrorResponse),
+        (status = 429, description = "Rate limit or daily cap reached; `Retry-After` gives the seconds to wait", body = ErrorResponse)
     ),
     security(("bearerAuth" = []))
 )]
@@ -66,7 +67,7 @@ pub(crate) async fn ingest_client_telemetry(
     let batch = TelemetryBatch::read(&body).inspect_err(|error| {
         tracing::warn!(%error, "client telemetry batch refused");
     })?;
-    relay.accept(&batch.spans, &principal.auth0_sub);
+    relay.accept(&batch.spans, &principal.auth0_sub)?;
     Ok(StatusCode::NO_CONTENT)
 }
 

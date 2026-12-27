@@ -93,6 +93,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Rate-limited state for this API enum.
     TooManyRequests(RateLimit),
+    #[error("too many requests: the daily telemetry limit of this server is reached. Retry in {0} seconds.")]
+    /// A browser telemetry batch that the daily record cap drops whole; holds the seconds to wait.
+    TelemetryDailyCap(u64),
     #[error("bad request: client telemetry must not include cookies. Send the request without them.")]
     /// A browser telemetry request that carries cookies.
     TelemetryCookie,
@@ -259,7 +262,7 @@ impl IntoResponse for ApiError {
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
-            Self::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
+            Self::TooManyRequests(_) | Self::TelemetryDailyCap(_) => StatusCode::TOO_MANY_REQUESTS,
             Self::NotFound => StatusCode::NOT_FOUND,
             Self::Conflict(_) => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
@@ -278,6 +281,7 @@ impl IntoResponse for ApiError {
         };
         let retry_after = match &self {
             Self::TooManyRequests(limit) => Some(limit.retry_after_secs),
+            Self::TelemetryDailyCap(seconds) => Some(*seconds),
             _ => None,
         };
         let error = match &self {

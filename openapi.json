@@ -4994,16 +4994,44 @@
             "description": "Batch accepted"
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
             "description": "Invalid batch or cookie-bearing request"
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
             "description": "Bearer authentication failed"
           },
           "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
             "description": "Batch body exceeds 16 KiB"
           },
           "429": {
-            "description": "Rate limit reached; `Retry-After` gives the seconds to wait"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit or daily cap reached; `Retry-After` gives the seconds to wait"
           }
         },
         "security": [

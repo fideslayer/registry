@@ -18,6 +18,8 @@ use crate::{
 
 /// Length of the rate limit window.
 const SECS_PER_MINUTE: u64 = 60;
+/// Length of the daily cap window.
+const SECS_PER_DAY: u64 = 86_400;
 
 /// Limits and export sink of one instance.
 pub(crate) struct Relay {
@@ -58,9 +60,11 @@ impl Relay {
         }
     }
 
-    /// Forwards the spans that fit in the day's budget and counts the rest.
-    pub(super) fn accept(&self, spans: &[ClientSpan], subject: &str) {
-        let admission = self.limits.admit(spans.len(), now_secs());
+    /// Forwards the spans that fit in the day's budget and counts the rest. A batch
+    /// with no room at all is an error, so the caller learns that it was dropped.
+    pub(super) fn accept(&self, spans: &[ClientSpan], subject: &str) -> Result<(), ApiError> {
+        let now = now_secs();
+        let admission = self.limits.admit(spans.len(), now);
         let dropped = spans.len() - admission.admitted;
         if dropped > 0 {
             self.dropped.add(u64::try_from(dropped).unwrap_or(u64::MAX), &[]);
@@ -68,9 +72,13 @@ impl Relay {
         if admission.first_drop {
             tracing::warn!(dropped, "client telemetry daily cap reached; records are dropped");
         }
+        if admission.admitted == 0 {
+            return Err(ApiError::TelemetryDailyCap(SECS_PER_DAY - now.rem_euclid(SECS_PER_DAY)));
+        }
         for span in spans.iter().take(admission.admitted) {
             forward::forward(self.sink.as_deref(), span, subject);
         }
+        Ok(())
     }
 }
 
@@ -78,3 +86,7 @@ impl Relay {
 fn now_secs() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs())
 }
+
+#[cfg(test)]
+#[path = "tests/daily_cap.rs"]
+mod tests;
