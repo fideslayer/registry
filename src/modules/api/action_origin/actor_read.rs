@@ -2,6 +2,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::action_origin::{actor_via, RecordType};
 use super::action_origin_client_label::THIRD_PARTY_MCP_CLIENT_LABEL;
+use super::action_origin_owner_name::owner_name_in_workspace;
 use super::action_origin_read::ACTION_ORIGINS;
 use super::query::query_optional;
 use super::service::ApiError;
@@ -61,12 +62,18 @@ pub(crate) fn load_record_actor(
 }
 
 /// Reads who started a Run and who recorded its review, when each was recorded.
+/// An agent review with no name of its own takes its owner's name from the same Workspace.
 pub(crate) fn load_run_actors(
     db: &mut postgres::Client,
     run_id: &str,
 ) -> Result<(Option<RecordActor>, Option<RecordActor>), ApiError> {
-    Ok((
-        load_record_actor(db, RecordType::Run, run_id)?,
-        load_record_actor(db, RecordType::RunReview, run_id)?,
-    ))
+    let start = load_record_actor(db, RecordType::Run, run_id)?;
+    let mut review = load_record_actor(db, RecordType::RunReview, run_id)?;
+    if let Some(actor) = review
+        .as_mut()
+        .filter(|actor| actor.via == Some("agent") && actor.subject_name.is_none())
+    {
+        actor.subject_name = owner_name_in_workspace(db, run_id, &actor.subject)?;
+    }
+    Ok((start, review))
 }
