@@ -3,10 +3,12 @@
 
 #[tokio::test(flavor = "multi_thread")]
 async fn uploaded_png_is_listed_in_evidence_and_served_from_its_url() {
-    let (app, state, auth_mock, url) = upload_real_png("artifact-upload-real-check").await;
+    let fixture = upload_real_png("artifact-upload-real-check").await;
+    let url = fixture.url.clone();
+    let app = fixture.app();
 
     let (status, bytes) = send_request(
-        &app,
+        app,
         gateway_request("GET", "/api/v1/runs/run-1/evidence", "upload-evidence", Body::empty()),
     )
     .await;
@@ -29,11 +31,7 @@ async fn uploaded_png_is_listed_in_evidence_and_served_from_its_url() {
     assert_eq!(slot["status"], "ready");
     assert_eq!(slot["url"], url.as_str());
 
-    let (status, served) = send_request(&app, axum::http::Request::builder().uri(&url).body(Body::empty()).expect("request built")).await;
+    let (status, served) = send_request(app, axum::http::Request::builder().uri(&url).body(Body::empty()).expect("request built")).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(served, UPLOAD_PNG);
-
-    auth_mock.abort();
-    drop(app);
-    drop_state(state);
 }

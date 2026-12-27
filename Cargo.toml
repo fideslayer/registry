@@ -88,7 +88,7 @@ wildcard_enum_match_arm = { level = "allow", priority = 1 }
 [dependencies]
 axum = "0.8"
 base64 = "0.23"
-capabilities-manifest = "0.1"
+capabilities-manifest = "0.2"
 jiff = "1.1"
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 futures-util = "0.3"
@@ -124,7 +124,7 @@ tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
-utoipa = "5.5.0"
+utoipa = "6.0.0"
 merman-core = { version = "0.13.1", features = ["diagram-flowchart"] }
 
 [dev-dependencies]

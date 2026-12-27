@@ -2,6 +2,10 @@ name: Changesets
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
 # A repeated push supersedes the queued run on the single runner.
 concurrency:
   group: changesets-${{ github.event_name }}-${{ github.ref }}
@@ -9,8 +13,10 @@ concurrency:
 jobs:
   changeset-check:
     # Promotion PRs into main mirror the develop tree and cannot add a changeset.
-    # Dependabot PRs add no changeset file, so they skip this check (SOC 2 CC7.1).
-    # A push by anyone else to a Dependabot branch still runs it.
+    # Dependabot PRs add no changeset file, so they skip this check.
+    # The release policy for their runtime bumps is not decided yet.
+    # A push or reopen by anyone else to a Dependabot PR still runs it.
+    # Limit: a later push by Dependabot itself sets github.actor to dependabot[bot], so that run is skipped too.
     if: github.base_ref != 'main' && (github.event.pull_request.user.login != 'dependabot[bot]' || github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -26,9 +32,11 @@ jobs:
           base="refs/remotes/origin/$GITHUB_BASE_REF"
           git fetch --no-tags origin "+refs/heads/$GITHUB_BASE_REF:$base"
           changed=$(git diff --name-only "$base...HEAD")
+          # Only added or modified changeset files count: a deleted one is not a change note.
+          changed_added=$(git diff --name-only --diff-filter=AMR "$base...HEAD")
           src_changes=$(printf '%s\n' "$changed" | grep -v -e '^\.changeset/' -e '^\.github/' | grep . || true)
-          changeset_changes=$(printf '%s\n' "$changed" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
+          changeset_changes=$(printf '%s\n' "$changed_added" | grep -E '^\.changeset/[^/]+\.md$' | grep -v -x '\.changeset/README\.md' || true)
           if [ -n "$src_changes" ] && [ -z "$changeset_changes" ]; then
-            echo '::error::Source files changed but no .changeset/*.md file was added. Add a short markdown file under .changeset/ that names the package and the bump, as .changeset/README.md describes (an empty front matter file marks a change with no release note).'
+            echo '::error::Source files changed but no .changeset/*.md file was added. Add a markdown file under .changeset/ whose front matter names the package and the bump, for example "registry": patch. Use empty front matter (--- then ---) for a change with no release note.'
             exit 1
           fi

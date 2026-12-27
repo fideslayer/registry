@@ -3,12 +3,14 @@ use super::{
 };
 use crate::modules::api::service::{
     github_app_auth::GithubAppConfig,
-    github_app_pull_head::pull_request_head,
+    github_app_head_failure::FailureClass,
+    github_app_pull_head::traced_head,
     systems_route::{ApprovalScope, System},
     ApiError, AppState,
 };
 
 /// Reads the PR head through the GitHub App. Skips GitHub when no approval could carry over.
+/// A GitHub failure is an error, because a missing head would wrongly answer "no run".
 pub(super) async fn confirmed_head(
     state: &AppState,
     app: Option<&GithubAppConfig>,
@@ -22,8 +24,27 @@ pub(super) async fn confirmed_head(
     if scope.dismisses_stale_approvals() {
         return Ok(None);
     }
+    let Some(app) = app else {
+        return Ok(None);
+    };
     let (repository, repository_id) = (&identity.repository, &identity.repository_id);
-    Ok(pull_request_head(&state.client, app, repository, repository_id, pr_number).await)
+    match traced_head(&state.client, app, repository, repository_id, pr_number).await {
+        Ok(head) => Ok(Some(head)),
+        Err(failure) => match failure.class {
+            // The App is not on the repository, or the pull request is gone. Nothing carries over.
+            FailureClass::NotFound => Ok(None),
+            // Any other failure leaves the head unknown. The answer is not "no run".
+            FailureClass::PermissionMissing
+            | FailureClass::GithubError
+            | FailureClass::Configuration
+            | FailureClass::RepositoryIdNotANumber => Err(ApiError::head_failure(
+                &failure,
+                repository,
+                format!("pull request {pr_number}"),
+                false,
+            )),
+        },
+    }
 }
 
 /// Returns the approval of the newest earlier commit of the pull request, for a System that keeps approvals.

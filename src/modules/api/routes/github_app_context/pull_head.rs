@@ -6,8 +6,9 @@ use super::github_app_head_failure::{record, HeadFailure};
 use super::github_app_http::{app_jwt, send_json};
 use super::github_app_token::installation_token;
 
-/// Returns the head commit of a pull request, read through the GitHub App.
-/// `None` when the App is off or any GitHub call fails, so no approval carries over.
+/// Test helper: the head commit through the GitHub App, or `None` on any failure.
+/// The gate and the views use `traced_head`, which keeps the failure class.
+#[cfg(test)]
 pub(crate) async fn pull_request_head(
     client: &reqwest::Client,
     app: Option<&GithubAppConfig>,
@@ -16,7 +17,8 @@ pub(crate) async fn pull_request_head(
     pr_number: u64,
 ) -> Option<String> {
     // The App check comes before the span, so an App that is off exports no empty span.
-    traced_head(client, app?, repository, repository_id, pr_number).await
+    let head = traced_head(client, app?, repository, repository_id, pr_number).await;
+    head.ok()
 }
 
 /// Reads the head inside the `pull_request_head` span and records a failure on it.
@@ -26,20 +28,15 @@ pub(crate) async fn pull_request_head(
     skip_all,
     fields(repository = %repository, pr_number = i64::try_from(pr_number).unwrap_or(i64::MAX), error.type = Empty, otel.status_code = Empty, otel.status_description = Empty)
 )]
-async fn traced_head(
+pub(crate) async fn traced_head(
     client: &reqwest::Client,
     app: &GithubAppConfig,
     repository: &str,
     repository_id: &str,
     pr_number: u64,
-) -> Option<String> {
-    match fetch_head(client, app, repository, repository_id, pr_number).await {
-        Ok(head) => Some(head),
-        Err(failure) => {
-            record(&failure, repository, pr_number);
-            None
-        }
-    }
+) -> Result<String, HeadFailure> {
+    let head = fetch_head(client, app, repository, repository_id, pr_number).await;
+    head.inspect_err(|failure| record(failure, repository, pr_number))
 }
 
 /// Reads the pull request head with an installation token that can read pull requests.
@@ -50,8 +47,10 @@ async fn fetch_head(
     repository_id: &str,
     pr_number: u64,
 ) -> Result<String, HeadFailure> {
-    let repository_id: u64 = repository_id.parse().map_err(|error| format!("{error}"))?;
-    let jwt = app_jwt(app)?;
+    let repository_id: u64 = repository_id
+        .parse()
+        .map_err(|error| HeadFailure::repository_id(repository_id, &error))?;
+    let jwt = app_jwt(app).map_err(HeadFailure::own)?;
     let token = installation_token(
         client,
         &app.api_url,

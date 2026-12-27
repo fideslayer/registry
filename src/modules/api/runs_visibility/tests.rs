@@ -19,13 +19,24 @@ pub(super) async fn spawn_authorize_only_auth_service(
     let server = tokio::spawn(async move {
         axum::serve(
             listener,
-            Router::new().route(
-                "/v1/authorize",
-                post(|Json(body): Json<serde_json::Value>| async move {
-                    let resource_id = body["resource"]["resource_id"].as_str();
-                    Json(serde_json::json!({"allow": resource_id == Some(ALLOWED_SYSTEM)}))
-                }),
-            ),
+            Router::new()
+                .route(
+                    "/v1/authorize",
+                    post(|Json(body): Json<serde_json::Value>| async move {
+                        let resource_id = body["resource"]["resource_id"].as_str();
+                        Json(serde_json::json!({"allow": resource_id == Some(ALLOWED_SYSTEM)}))
+                    }),
+                )
+                .route(
+                    "/v1/verify",
+                    post(|| async {
+                        Json(serde_json::json!({
+                            "user_id": "viewer", "auth0_sub": "viewer", "email": null,
+                            "email_verified": false, "workspace_ids": [], "workspace_roles": {},
+                            "client_id": null, "credential_type": null
+                        }))
+                    }),
+                ),
         )
         .await
         .expect("auth service");
