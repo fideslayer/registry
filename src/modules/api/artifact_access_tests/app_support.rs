@@ -26,11 +26,14 @@ fn seed(state: &Arc<AppState>, root: &std::path::Path) {
     std::fs::create_dir_all(root.join("run-1")).expect("dir created");
     std::fs::write(root.join("run-1/trace.zip"), b"zip").expect("artifact written");
     std::fs::write(root.join("unrecorded.zip"), b"zip").expect("artifact written");
+    std::fs::write(root.join("run-upload-unowned.zip"), b"zip").expect("artifact written");
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(serde_json::json!({ "container": { "artifacts": [{
         "path": root.join("run-1/trace.zip"), "url": "/artifacts/run-1/trace.zip"
     }, {
         "path": root.join("run-1/gone.zip"), "url": "/artifacts/run-1/gone.zip"
+    }, {
+        "path": root.join("run-upload-unowned.zip"), "url": "/artifacts/run-upload-unowned.zip"
     }] } }));
     let mut flow = flow_for_test();
     flow.system_id = Some(SYSTEM_A.to_string());

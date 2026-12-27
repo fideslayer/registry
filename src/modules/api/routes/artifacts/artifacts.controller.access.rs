@@ -5,7 +5,9 @@ use axum::http::{header, HeaderMap};
 use crate::modules::api::service::{
     authenticated_principal, flows_route_service::access_policy::SystemAction, load_flows_by_ids,
     require_system_action, run_belongs_to_viewable_system,
-    runs_lifecycle_service::artifact_upload_controller::lookup::uploading_run_ids,
+    runs_lifecycle_service::artifact_upload_controller::{
+        lookup::uploading_run_ids, request::UPLOAD_PREFIX,
+    },
     verified_gateway_principal, ApiError, AppState, StoredRun,
 };
 
@@ -69,22 +71,32 @@ pub(super) async fn viewable_artifact_file(
     Err(ApiError::NotFound)
 }
 
-/// Loads the stored runs that record the artifact URL of `path` or that uploaded it, newest first.
+/// Loads the runs that uploaded an artifact, or that record its URL, newest first.
 ///
-/// shortcut: matches the URL text inside the stored JSON, so a path that JSON escapes would miss its
-/// run. Artifact paths are validated first; upgrade to a JSONB containment query if paths widen.
+/// An uploaded file is looked up only by its owning run. An older runtime file is matched by its
+/// recorded URL.
+/// shortcut: an older runtime file is matched by the URL text inside the stored JSON, so a path that
+/// JSON escapes would miss its run. Artifact paths are validated first; upgrade to a JSONB containment
+/// query if those paths widen.
 fn runs_recording_artifact(
     db: &mut postgres::Client,
     path: &str,
     uploaders: &[String],
 ) -> Result<Vec<StoredRun>, ApiError> {
-    let quoted_url = format!("\"/artifacts/{path}\"");
-    db.query(
-        "SELECT data FROM runs WHERE deleted_at IS NULL AND (id = ANY($1) OR strpos(data::text, $2) > 0) \
-         ORDER BY created_at DESC",
-        &[&uploaders, &quoted_url],
-    )?
-    .iter()
+    let rows = if path.starts_with(UPLOAD_PREFIX) {
+        db.query(
+            "SELECT data FROM runs WHERE deleted_at IS NULL AND id = ANY($1) ORDER BY created_at DESC",
+            &[&uploaders],
+        )?
+    } else {
+        let quoted_url = format!("\"/artifacts/{path}\"");
+        db.query(
+            "SELECT data FROM runs WHERE deleted_at IS NULL AND strpos(data::text, $1) > 0 \
+             ORDER BY created_at DESC",
+            &[&quoted_url],
+        )?
+    };
+    rows.iter()
     .map(|row| {
         let data: String = row.try_get(0)?;
         serde_json::from_str(&data).map_err(ApiError::from)

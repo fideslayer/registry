@@ -84,3 +84,13 @@ async fn gateway_header_without_a_configured_key_is_refused_without_config_text(
     )
     .await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn upload_name_without_an_upload_row_is_not_found() {
+    with_app("unowned", |app| async move {
+        let path = "run-upload-unowned.zip";
+        let status = status(&app, path, auth_headers("member-ws-1")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    })
+    .await;
+}
