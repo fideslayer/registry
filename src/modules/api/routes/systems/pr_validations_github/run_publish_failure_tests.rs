@@ -2,13 +2,20 @@
 use std::time::Duration;
 
 use axum::http::StatusCode;
+use opentelemetry::trace::TracerProvider as _;
+use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider};
+use tracing::Instrument;
+use tracing_subscriber::layer::SubscriberExt;
 
 use super::super::pr_validations_seed::{seed_flow, seed_run, RunSeed};
 use super::super::pr_validations_test_support::{fixture, link, SHA, SYSTEM_ID};
 use super::github_mock::github_app_failing;
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, github_app_check_lock::check_post_lock,
-    github_app_check_span::FailureKind, github_app_checks::publish_attempt, AppState,
+    github_app_auth::GithubAppConfig,
+    github_app_check_lock::check_post_lock,
+    github_app_check_span::{run_publish_span, FailureKind},
+    github_app_checks::publish_attempt,
+    AppState,
 };
 use std::sync::Arc;
 
@@ -62,4 +69,23 @@ async fn held_post_lock_is_a_timeout_failure() {
         failure_of(app, Duration::from_millis(50)).await,
         FailureKind::Timeout
     );
+}
+
+#[tokio::test]
+async fn failed_check_run_post_records_method_and_status_on_its_span() {
+    let exporter = InMemorySpanExporter::default();
+    let provider = SdkTracerProvider::builder()
+        .with_simple_exporter(exporter.clone())
+        .build();
+    let layer = tracing_opentelemetry::layer().with_tracer(provider.tracer("registry-test"));
+    let _guard = tracing::subscriber::set_default(tracing_subscriber::registry().with(layer));
+    let app = github_app_failing(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
+    let (state, key) = setup().await;
+    let _ = publish_attempt(&state, "run-1", app, &key, LIMIT)
+        .instrument(run_publish_span("run-1"))
+        .await;
+    let spans = exporter.get_finished_spans().expect("finished spans");
+    let span = spans.iter().find(|s| s.name == "github_app_check_run");
+    let text = format!("{:?}", span.expect("check run span").attributes);
+    assert!(text.contains("POST") && text.contains("I64(500)"), "{text}");
 }
