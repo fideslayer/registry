@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use tracing::field::Empty;
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use jiff::{SignedDuration, Timestamp};
@@ -26,6 +27,8 @@ fn tokens() -> MutexGuard<'static, TokenCache> {
 /// Exchanges the App JWT for an installation token scoped to one repository and permissions.
 /// The token is cached until shortly before its `expires_at`.
 // shortcut: a token revoked before expiry keeps failing until it expires; evict on 401 if that happens.
+// Its own span, so the token calls never leave their method or status on the caller's span.
+#[tracing::instrument(name = "github_app_token", skip_all, fields(http.request.method = Empty, http.response.status_code = Empty))]
 pub(crate) async fn installation_token(
     client: &reqwest::Client,
     api_url: &str,

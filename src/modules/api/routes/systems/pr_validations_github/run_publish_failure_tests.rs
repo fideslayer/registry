@@ -71,21 +71,44 @@ async fn held_post_lock_is_a_timeout_failure() {
     );
 }
 
-#[tokio::test]
-async fn failed_check_run_post_records_method_and_status_on_its_span() {
+/// The attributes of the check run span after one publish against a failing GitHub.
+async fn check_run_attributes(token: StatusCode, post: StatusCode) -> Vec<(String, String)> {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
         .build();
     let layer = tracing_opentelemetry::layer().with_tracer(provider.tracer("registry-test"));
     let _guard = tracing::subscriber::set_default(tracing_subscriber::registry().with(layer));
-    let app = github_app_failing(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
+    let app = github_app_failing(token, post).await;
     let (state, key) = setup().await;
     let _ = publish_attempt(&state, "run-1", app, &key, LIMIT)
         .instrument(run_publish_span("run-1"))
         .await;
     let spans = exporter.get_finished_spans().expect("finished spans");
     let span = spans.iter().find(|s| s.name == "github_app_check_run");
-    let text = format!("{:?}", span.expect("check run span").attributes);
-    assert!(text.contains("POST") && text.contains("I64(500)"), "{text}");
+    let attributes = &span.expect("check run span").attributes;
+    attributes
+        .iter()
+        .filter(|kv| kv.key.as_str().starts_with("http."))
+        .map(|kv| (kv.key.to_string(), kv.value.to_string()))
+        .collect()
+}
+
+#[tokio::test]
+async fn failed_check_run_post_records_method_and_status_on_its_span() {
+    let found = check_run_attributes(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
+    let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
+    assert_eq!(
+        found,
+        [
+            pair("http.request.method", "POST"),
+            pair("http.response.status_code", "500")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn failed_token_call_leaves_no_method_or_status_on_the_check_run_span() {
+    let found = check_run_attributes(StatusCode::INTERNAL_SERVER_ERROR, StatusCode::OK).await;
+    assert_eq!(found, []);
 }
