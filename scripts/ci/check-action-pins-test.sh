@@ -117,6 +117,24 @@ jobs:
 EOF
 check "commented-out uses line is ignored" pass "all action pins match"
 
+# Two bad pins in one file: the check must report both, not stop at the first.
+reset "repos/actions/checkout/commits/v7.0.1 $sha_b"
+cat > "$tmp/workflows/two.yml" <<EOF
+jobs:
+  j:
+    steps:
+      - uses: actions/checkout@$sha_a
+      - uses: actions/checkout@$sha_a # v7.0.1
+EOF
+errors="$(WORKFLOWS_DIR="$tmp/workflows" bash "$script" 2>&1 || true)"
+if [ "$(printf '%s\n' "$errors" | grep -c '^error:')" -eq 2 ]; then
+  echo "ok: every bad pin in a file is reported"
+else
+  echo "FAIL: every bad pin in a file is reported"
+  printf '%s\n' "$errors" | sed 's/^/    /'
+  failures=$((failures + 1))
+fi
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed" >&2
   exit 1
