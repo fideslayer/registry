@@ -25,6 +25,7 @@ pub(crate) fn load_run_artifacts(
             .from(Alias::new(RUN_ARTIFACTS))
             .and_where(Expr::col(Alias::new("run_id")).eq(run_id))
             .order_by(Alias::new("created_at"), Order::Asc)
+            .order_by(Alias::new("id"), Order::Asc)
             .to_owned(),
         |row| {
             let path: String = row.try_get(4)?;
@@ -54,18 +55,23 @@ pub(crate) fn uploaded_artifact_file(
     if run_ids.is_empty() {
         return Ok(None);
     }
-    let rows = query_map(
+    // `path` is unique, so this reads at most one row. The owning Run is checked in Rust, which keeps
+    // the query free of an `IN` list that grows with every Run in the workspace.
+    let owners = query_map(
         db,
         Query::select()
-            .column(Alias::new("path"))
+            .column(Alias::new("run_id"))
             .from(Alias::new(RUN_ARTIFACTS))
             .and_where(Expr::col(Alias::new("path")).eq(path))
-            .and_where(Expr::col(Alias::new("run_id")).is_in(run_ids.to_vec()))
             .to_owned(),
         |row| row.try_get::<_, String>(0),
     )?;
-    if rows.is_empty() {
+    if !owners.iter().any(|owner| run_ids.contains(owner)) {
         return Ok(None);
     }
     Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
 }
+
+#[cfg(test)]
+#[path = "runs.artifact_upload.lookup_tests.rs"]
+mod lookup_tests;

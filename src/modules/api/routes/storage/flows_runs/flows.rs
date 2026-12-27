@@ -22,6 +22,24 @@ pub(crate) fn load_flow(db: &mut postgres::Client, id: &str) -> Result<Option<Fl
     )
 }
 
+/// Loads the flows with these identifiers in one query. Unknown identifiers are left out.
+pub(crate) fn load_flows_by_ids(
+    db: &mut postgres::Client,
+    ids: &[String],
+) -> Result<Vec<Flow>, ApiError> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    load_json(
+        db,
+        Query::select()
+            .column(Alias::new("data"))
+            .from(Alias::new(FLOWS))
+            .and_where(Expr::col(Alias::new("id")).is_in(ids.to_vec()))
+            .to_owned(),
+    )
+}
+
 /// Saves one flow with an upsert.
 pub(crate) fn save_flow(db: &mut postgres::Client, flow: &Flow) -> Result<(), ApiError> {
     json_insert(

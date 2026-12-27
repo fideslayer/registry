@@ -44,7 +44,13 @@ async fn a_record_alone_still_needs_the_repository_id() {
     let state = many_repositories().await;
     switch_on(&state);
     record(&state, "9003");
-    assert!(verdict(&state).await.contains("repository_id is required"));
+    let answer = verdict(&state).await;
+    assert!(
+        answer.contains("recorded not-applicable decision"),
+        "{answer}"
+    );
+    assert!(answer.contains("9003"), "{answer}");
+    assert!(answer.contains("repository_id is required"), "{answer}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
