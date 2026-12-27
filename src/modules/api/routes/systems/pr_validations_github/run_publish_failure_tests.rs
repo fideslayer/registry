@@ -81,11 +81,12 @@ async fn check_run_attributes(token: StatusCode, post: StatusCode) -> Vec<(Strin
     let _guard = tracing::subscriber::set_default(tracing_subscriber::registry().with(layer));
     let app = github_app_failing(token, post).await;
     let (state, key) = setup().await;
-    let _ = publish_attempt(&state, "run-1", app, &key, LIMIT)
-        .instrument(run_publish_span("run-1"))
-        .await;
+    let publish = publish_attempt(&state, "run-1", app, &key, LIMIT);
+    assert!(publish.instrument(run_publish_span("run-1")).await.is_err());
     let spans = exporter.get_finished_spans().expect("finished spans");
-    let span = spans.iter().find(|s| s.name == "github_app_check_run");
+    let span = spans
+        .iter()
+        .find(|data| data.name == "github_app_check_run");
     let attributes = &span.expect("check run span").attributes;
     attributes
         .iter()
@@ -97,7 +98,7 @@ async fn check_run_attributes(token: StatusCode, post: StatusCode) -> Vec<(Strin
 #[tokio::test]
 async fn failed_check_run_post_records_method_and_status_on_its_span() {
     let found = check_run_attributes(StatusCode::OK, StatusCode::INTERNAL_SERVER_ERROR).await;
-    let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
+    let pair = |key: &str, value: &str| (key.to_string(), value.to_string());
     assert_eq!(
         found,
         [
