@@ -41,12 +41,12 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push')
-    # GitHub-hosted ubuntu-latest: the gh CLI is preinstalled, so the dispatch step
-    # does not depend on a self-hosted runner image.
+    # GitHub-hosted ubuntu-latest, not self-hosted: the gh CLI is preinstalled for the dispatch step.
     runs-on: ubuntu-latest
     steps:
-      # Self-hosted runners can keep files between runs: keep the Docker and
-      # gcloud credentials of this run in a private folder, not in $HOME.
+      # This job is GitHub-hosted, but keep the Docker and gcloud credentials of
+      # this run in a private folder, not in $HOME: a self-hosted runner can keep
+      # files between runs.
       - name: Isolate the credentials of this run
         run: |
           creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -119,21 +119,11 @@ jobs:
       # Without the secret this step skips; staging then needs a manual dispatch.
       # A failed start must not fail this run, because production trusts this run's
       # success. The failure is kept visible: an error annotation and a job summary
-      # line name the commit whose apply did not start. The run stays green on purpose.
+      # line name the run whose apply did not start. The run stays green on purpose.
       - name: Start the infrastructure staging apply
         if: success() && github.ref == 'refs/heads/develop'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           INFRA: fideslayer/infrastructure
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
-            exit 0
-          fi
-          if ! gh workflow run gcp-staging.yml --repo "$INFRA" --ref develop; then
-            echo "::error::Staging apply was not started for $SHA. Run gcp-staging.yml by hand."
-            echo "Staging apply was **not started** for \`$SHA\`. Run gcp-staging.yml by hand." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          echo "Started the staging apply for \`$SHA\`." >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/start-staging-apply.sh
