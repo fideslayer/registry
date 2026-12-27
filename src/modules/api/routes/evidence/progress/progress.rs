@@ -12,14 +12,6 @@ pub(crate) fn run_progress(
     artifact_summary: &[EvidenceArtifactSummary],
     timeline: &[RunTimelineEvent],
 ) -> Vec<RunProgressItem> {
-    let terminal = matches!(
-        stored.run.status,
-        RunStatus::Done | RunStatus::Blocked | RunStatus::Failed | RunStatus::Stopped
-    );
-    let blocked = matches!(
-        stored.run.status,
-        RunStatus::Blocked | RunStatus::Failed | RunStatus::Stopped
-    );
     let has_report = stored.run.report.is_some()
         || stored.run.report_answers.is_some()
         || stored.run.agent_result.is_some();
@@ -67,9 +59,9 @@ pub(crate) fn run_progress(
             RunProgressPhase::ReportReady,
             report_label(stored.run.status),
             report_detail(stored.run.status, has_report),
-            has_report || terminal,
+            stored.run.status == RunStatus::Done,
             stored.run.agent_summary.clone(),
         ),
     ];
-    decorate_progress(items, blocked)
+    decorate_progress(items, stored.run.status)
 }

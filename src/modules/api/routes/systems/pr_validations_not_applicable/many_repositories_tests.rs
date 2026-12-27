@@ -51,7 +51,7 @@ async fn records_in_two_repositories_still_need_the_repository_id() {
     let (status, body) = read(&base, 7, None).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
     assert!(
-        body.to_string().contains("has a not-applicable record for this commit"),
+        body.to_string().contains("has a not-applicable record that passes this commit"),
         "{body}"
     );
 }

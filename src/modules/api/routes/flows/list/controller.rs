@@ -1,6 +1,7 @@
 use axum::http::{HeaderMap, header::HeaderName};
 
 use super::{ApiError, AppState, Arc, Flow, Json, State};
+use crate::modules::api::service::ErrorResponse;
 use crate::modules::api::service::flows_list_service::list_visible_flows;
 use crate::modules::api::service::mcp_precondition::discovery_headers;
 
@@ -8,7 +9,10 @@ use crate::modules::api::service::mcp_precondition::discovery_headers;
 #[utoipa::path(
     get,
     path = "/api/v1/flows",
-    responses((status = 200, description = "Visible flows", body = [Flow]))
+    responses(
+        (status = 200, description = "Visible flows", body = [Flow]),
+        (status = 401, description = "Sign-in missing or rejected", body = ErrorResponse)
+    )
 )]
 pub(crate) async fn list_flows(
     State(state): State<Arc<AppState>>,

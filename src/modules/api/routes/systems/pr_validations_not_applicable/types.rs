@@ -2,7 +2,9 @@
 use serde::{Deserialize, Serialize};
 
 use super::head_sha::valid_head_sha;
-use crate::modules::api::service::ApiError;
+use crate::modules::api::service::{
+    systems_service::system_github_repository::check_repository_id, ApiError,
+};
 
 /// Longest reason that a record keeps, in characters.
 const MAX_REASON_CHARS: usize = 500;
@@ -39,9 +41,35 @@ pub(crate) struct NotApplicableRecord {
     pub(crate) check_updated: bool,
 }
 
+#[derive(Debug, Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+/// Query string that names the pull request commit.
+pub(crate) struct NotApplicableViewQuery {
+    /// GitHub numeric repository identifier. Required when more than one linked repository has a record for this pull request commit.
+    pub(crate) repository_id: Option<String>,
+    /// Pull request number.
+    pub(crate) pr_number: u64,
+    /// Pull request head commit: 40 lowercase hexadecimal characters.
+    pub(crate) sha: String,
+}
+
+#[derive(Debug, Serialize, utoipa::ToSchema)]
+/// The recorded reason that makes one pull request commit not applicable.
+pub(crate) struct NotApplicableView {
+    /// Pull request number.
+    pub(crate) pr_number: u64,
+    /// Pull request head commit.
+    pub(crate) head_sha: String,
+    /// Why no flow fits.
+    pub(crate) reason: String,
+}
+
 /// Checks the request fields and returns the trimmed reason.
 pub(super) fn checked_request(request: &NotApplicableRequest) -> Result<String, ApiError> {
     let reason = request.reason.trim().to_string();
+    if let Some(repository_id) = request.repository_id.as_deref() {
+        check_repository_id(repository_id)?;
+    }
     if reason.is_empty() || reason.chars().count() > MAX_REASON_CHARS {
         let message = format!("reason must be 1 to {MAX_REASON_CHARS} characters");
         return Err(ApiError::BadRequest(message));
