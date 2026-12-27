@@ -33,8 +33,12 @@ for file in "$dir"/*.yml "$dir"/*.yaml; do
       exit 1
     fi
     if [ "$resolved" != "$sha" ]; then
-      echo "error: $file:$line_no: $spec is pinned to $sha but $tag of $repo is $resolved" >&2
-      exit 1
+      # A moved tag (a major such as v4) names a newer commit. The pin stays valid while it is an ancestor of that commit.
+      ancestry="$("$gh_cmd" api "repos/$repo/compare/$sha...$resolved" --jq .status 2>/dev/null || true)"
+      if [ "$ancestry" != ahead ]; then
+        echo "error: $file:$line_no: $spec is pinned to $sha but $tag of $repo is $resolved" >&2
+        exit 1
+      fi
     fi
   done || failures=$((failures + 1))
 done
