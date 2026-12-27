@@ -67,9 +67,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Layers are cached in the GitHub Actions cache; the arm64 build runs under QEMU and is slow.
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it.
       - name: Remove the credentials of this run
