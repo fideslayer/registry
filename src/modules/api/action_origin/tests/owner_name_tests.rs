@@ -37,8 +37,10 @@ fn a_name_only_in_another_workspace_stays_null() {
     let mut db = migrated();
     seed_run(&mut db, WORKSPACE, SYSTEM, "run-1");
     seed_run(&mut db, "ws-other", OTHER_SYSTEM, "run-2");
+    seed_report(&mut db, OTHER_SYSTEM, "report-2");
     origin(&mut db, ("run_review", "run-1"), "mcp", None, "t2");
     origin(&mut db, ("run", "run-2"), "ui", Some("Leaked"), "t3");
+    origin(&mut db, ("report", "report-2"), "ui", Some("Leaked"), "t4");
     assert_eq!(owner_of(&mut db, "run-1"), None);
 }
 
