@@ -4,9 +4,9 @@ use axum::http::{header, HeaderMap};
 
 use crate::modules::api::service::{
     authenticated_principal, flows_route_service::access_policy::SystemAction, load_flows,
-    load_runs, require_system_action, run_belongs_to_viewable_system,
+    require_system_action, run_belongs_to_viewable_system,
     runs_lifecycle_service::artifact_upload_controller::lookup::uploading_run_ids,
-    verified_gateway_principal, ApiError, AppState,
+    verified_gateway_principal, ApiError, AppState, StoredRun,
 };
 
 use super::record_lookup::recorded_artifact_file;
@@ -34,7 +34,12 @@ pub(super) async fn viewable_artifact_file(
     relative: &std::path::Path,
 ) -> Result<PathBuf, ApiError> {
     let (runs, flows, uploaders) = state.with_db(|db| {
-        Ok((load_runs(db)?, load_flows(db)?, uploading_run_ids(db, path)?))
+        let uploaders = uploading_run_ids(db, path)?;
+        Ok((
+            runs_recording_artifact(db, path, &uploaders)?,
+            load_flows(db)?,
+            uploaders,
+        ))
     })?;
     let mut refused = HashSet::new();
     for stored in &runs {
@@ -59,4 +64,31 @@ pub(super) async fn viewable_artifact_file(
         }
     }
     Err(ApiError::NotFound)
+}
+
+/// Loads the stored runs that record the artifact URL of `path` or that uploaded it, newest first.
+///
+/// shortcut: matches the URL text inside the stored JSON, so a path that JSON escapes would miss its
+/// run. Artifact paths are validated first; upgrade to a JSONB containment query if paths widen.
+fn runs_recording_artifact(
+    db: &mut postgres::Client,
+    path: &str,
+    uploaders: &[String],
+) -> Result<Vec<StoredRun>, ApiError> {
+    let escaped = path
+        .replace('\\', r"\\")
+        .replace('%', r"\%")
+        .replace('_', r"\_");
+    let pattern = format!("%\"/artifacts/{escaped}\"%");
+    db.query(
+        "SELECT data FROM runs WHERE deleted_at IS NULL AND (id = ANY($1) OR data::text LIKE $2) \
+         ORDER BY created_at DESC",
+        &[&uploaders, &pattern],
+    )?
+    .iter()
+    .map(|row| {
+        let data: String = row.try_get(0)?;
+        serde_json::from_str(&data).map_err(ApiError::from)
+    })
+    .collect()
 }
