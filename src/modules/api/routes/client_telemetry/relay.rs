@@ -88,5 +88,5 @@ fn now_secs() -> u64 {
 }
 
 #[cfg(test)]
-#[path = "tests/daily_cap.rs"]
+#[path = "tests/errors/daily_cap.rs"]
 mod tests;
