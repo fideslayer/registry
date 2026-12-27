@@ -1,6 +1,10 @@
-use axum::http::{HeaderMap, StatusCode};
+use axum::{
+    body::{to_bytes, Body},
+    http::{HeaderMap, Request, StatusCode},
+};
+use tower::ServiceExt;
 
-use super::artifact_app_support::{status, with_app};
+use super::artifact_app_support::{status, with_app, with_configured_app};
 use super::artifact_gateway_support::gateway_headers;
 use crate::modules::api::service_tests::auth_test_support::auth_headers;
 
@@ -46,5 +50,37 @@ async fn gateway_context_reads_only_its_own_workspace() {
             StatusCode::UNAUTHORIZED
         );
     })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn recorded_file_missing_on_disk_is_not_found() {
+    with_app("missing", |app| async move {
+        let missing = status(&app, "run-1%2Fgone.zip", auth_headers("member-ws-1")).await;
+        assert_eq!(missing, StatusCode::NOT_FOUND);
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn gateway_header_without_a_configured_key_is_refused_without_config_text() {
+    with_configured_app(
+        "nokey",
+        |settings| settings.mcp_api_key = None,
+        |app| async move {
+            let mut request = Request::builder()
+                .uri("/artifacts/run-1%2Ftrace.zip")
+                .body(Body::empty())
+                .expect("request built");
+            *request.headers_mut() = gateway_headers("ws-1");
+            let response = app.oneshot(request).await.expect("response");
+            let status = response.status();
+            let body = to_bytes(response.into_body(), usize::MAX)
+                .await
+                .expect("body read");
+            assert!(!status.is_success(), "{status}");
+            assert!(!String::from_utf8_lossy(&body).contains("MCP API key"));
+        },
+    )
     .await;
 }

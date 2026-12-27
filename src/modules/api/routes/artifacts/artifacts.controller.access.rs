@@ -3,7 +3,7 @@ use std::{collections::HashSet, path::PathBuf};
 use axum::http::{header, HeaderMap};
 
 use crate::modules::api::service::{
-    authenticated_principal, flows_route_service::access_policy::SystemAction, load_flows,
+    authenticated_principal, flows_route_service::access_policy::SystemAction, load_flows_by_ids,
     require_system_action, run_belongs_to_viewable_system,
     runs_lifecycle_service::artifact_upload_controller::lookup::uploading_run_ids,
     verified_gateway_principal, ApiError, AppState, StoredRun,
@@ -16,12 +16,15 @@ use super::record_lookup::recorded_artifact_file;
 /// A bearer goes to Auth Service (or scoped token verification). Without one, only the signed
 /// gateway context is accepted.
 pub(super) async fn require_caller(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError> {
-    if !headers.contains_key(header::AUTHORIZATION) {
-        return verified_gateway_principal(state, headers).map(|_principal| ());
-    }
-    authenticated_principal(headers, &state.client, &state.settings.user_management)
-        .await
-        .map(|_principal| ())
+    let caller = if headers.contains_key(header::AUTHORIZATION) {
+        authenticated_principal(headers, &state.client, &state.settings.user_management)
+            .await
+            .map(|_principal| ())
+    } else {
+        verified_gateway_principal(state, headers).map(|_principal| ())
+    };
+    // One event per refused read. It names no path, token or secret.
+    caller.inspect_err(|_| tracing::warn!(reason = "sign_in_refused", "artifact read refused"))
 }
 
 /// Resolves an artifact recorded by a run of a system that the caller can view.
@@ -35,13 +38,12 @@ pub(super) async fn viewable_artifact_file(
 ) -> Result<PathBuf, ApiError> {
     let (runs, flows, uploaders) = state.with_db(|db| {
         let uploaders = uploading_run_ids(db, path)?;
-        Ok((
-            runs_recording_artifact(db, path, &uploaders)?,
-            load_flows(db)?,
-            uploaders,
-        ))
+        let runs = runs_recording_artifact(db, path, &uploaders)?;
+        let flow_ids: Vec<String> = runs.iter().map(|stored| stored.run.flow_id.clone()).collect();
+        let flows = load_flows_by_ids(db, &flow_ids)?;
+        Ok((runs, flows, uploaders))
     })?;
-    let mut refused = HashSet::new();
+    let mut checked = HashSet::new();
     for stored in &runs {
         let file = recorded_artifact_file([stored], path).or_else(|| {
             uploaders
@@ -49,17 +51,16 @@ pub(super) async fn viewable_artifact_file(
                 .then(|| state.settings.artifacts_dir.join(relative))
         });
         let Some(file) = file else { continue };
+        // A run whose flow is deleted or has no system is not viewable, so it is skipped.
         let Some(system_id) = run_belongs_to_viewable_system(&stored.run, &flows) else {
             continue;
         };
-        if refused.contains(&system_id) {
+        if !checked.insert(system_id.clone()) {
             continue;
         }
         match require_system_action(state, headers, &system_id, SystemAction::ViewSystem).await {
             Ok(()) => return Ok(file),
-            Err(ApiError::Forbidden) => {
-                refused.insert(system_id);
-            }
+            Err(ApiError::Forbidden) => {}
             Err(error) => return Err(error),
         }
     }

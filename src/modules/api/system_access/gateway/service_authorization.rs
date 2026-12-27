@@ -12,11 +12,11 @@ pub(crate) fn verified_gateway_principal(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<GatewayPrincipal, ApiError> {
+    let provided = headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok())
+        .ok_or(ApiError::Unauthorized)?;
     let expected = state.settings.mcp_api_key.as_deref()
         .filter(|key| !key.is_empty())
         .ok_or_else(|| ApiError::Configuration("the MCP API key is not set".to_owned()))?;
-    let provided = headers.get("x-mcp-api-key").and_then(|value| value.to_str().ok())
-        .ok_or(ApiError::Unauthorized)?;
     if !bool::from(provided.as_bytes().ct_eq(expected.as_bytes())) {
         return Err(ApiError::Unauthorized);
     }

@@ -30,7 +30,10 @@ pub(crate) async fn artifact(
 
 /// Builds the HTTP response for one resolved artifact file.
 pub(crate) async fn artifact_response(full_path: &Path) -> Result<Response, ApiError> {
-    let bytes = tokio::fs::read(full_path).await?;
+    let bytes = tokio::fs::read(full_path).await.map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => ApiError::NotFound,
+        _ => ApiError::from(error),
+    })?;
     let mut headers = HeaderMap::new();
     if let Some(content_type) = content_type_for(full_path) {
         headers.insert(
