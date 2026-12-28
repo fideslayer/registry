@@ -44,9 +44,37 @@ fn seeded_state(name: &str) -> AppState {
     {
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
-        save_run_for_test(&mut db, &stored_run_for_test()).expect("run saved");
+        let mut stored = stored_run_for_test();
+        stored.run.status = RunStatus::Done;
+        stored.run.evidence_strength = Some("strong".to_string());
+        save_run_for_test(&mut db, &stored).expect("run saved");
     }
     state
+}
+
+/// Sets the status of the seeded Run `run-1`.
+fn set_run_status(state: &AppState, status: RunStatus) {
+    let mut db = state.lock_db().expect("db lock");
+    let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
+    stored.run.status = status;
+    save_run(&mut db, &stored).expect("run saved");
+}
+
+#[test]
+fn pass_review_of_an_unfinished_run_is_refused_but_block_is_allowed() {
+    let state = seeded_state("fideslayer-unfinished-pass");
+    save_test_plan(&state);
+    for status in [
+        RunStatus::Ready,
+        RunStatus::Initializing,
+        RunStatus::Running,
+    ] {
+        set_run_status(&state, status);
+        let error = review_run_state(&state, "run-1", ReviewDecision::Pass, None)
+            .expect_err("pass refused");
+        assert!(matches!(error, ApiError::Conflict(_)));
+        review_run_state(&state, "run-1", ReviewDecision::Block, None).expect("block allowed");
+    }
 }
 
 /// Saves a one-area plan for `run-1`.

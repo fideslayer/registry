@@ -2,7 +2,7 @@ use super::runs_plan_store::load_plan;
 use crate::modules::api::action_origin::RecordType;
 use crate::modules::api::action_origin_actor_read::load_record_actor;
 use crate::modules::api::service::{
-    load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunPlan,
+    load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunPlan, RunStatus,
 };
 
 /// The reviewer kind a credential proves: a person only with a browser session.
@@ -34,6 +34,14 @@ pub(crate) fn require_review(
         ));
     };
     let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    if decision == ReviewDecision::Pass
+        && matches!(run.run.status, RunStatus::Ready | RunStatus::Initializing | RunStatus::Running)
+    {
+        return Err(ApiError::Conflict(
+            "a Run without a result cannot be reviewed pass: submit the result first, then review the Run"
+                .to_string(),
+        ));
+    }
     if decision == ReviewDecision::Pass && run.run.evidence_strength.as_deref() == Some("none") {
         return Err(ApiError::Conflict(
             "a Run whose passed steps have no evidence cannot be reviewed pass".to_string(),

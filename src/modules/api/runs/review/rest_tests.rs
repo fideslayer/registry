@@ -50,6 +50,7 @@ fn review_pass_with(
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         let mut stored = stored_run_for_test();
+        stored.run.status = RunStatus::Done;
         stored.run.evidence_strength = strength.map(str::to_string);
         save_run_for_test(&mut db, &stored).expect("run saved");
         crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
