@@ -1,4 +1,13 @@
 use super::*;
+use crate::modules::api::service::Run;
+use crate::modules::api::service_tests::{
+    merge_from_manager,
+    pr_validations_seed::{seed_flow, seed_run, RunSeed},
+    pr_validations_test_support::{fixture_with_web_app_url, get, link, SHA, SYSTEM_ID},
+    PrGateApproval,
+};
+
+const OLD: &str = "2026-11-01T00:00:00Z";
 
 #[test]
 fn stored_run_deserializes_every_review_decision() {
@@ -83,9 +92,16 @@ fn pass_review_of_an_unfinished_run_is_refused_but_block_is_allowed() {
         set_run_status(&state, status);
         let error = review_run_state(&state, "run-1", ReviewDecision::Pass, None)
             .expect_err("pass refused");
-        assert!(matches!(error, ApiError::Conflict(_)));
+        assert!(matches!(error, ApiError::RunNotFinished));
         review_run_state(&state, "run-1", ReviewDecision::Block, None).expect("block allowed");
     }
+    let mut stored = load_test_run(&state);
+    stored.run.status = RunStatus::Ready;
+    stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+    save_test_run(&state, &stored);
+    let error =
+        review_run_state(&state, "run-1", ReviewDecision::Pass, None).expect_err("pass refused");
+    assert!(matches!(error, ApiError::ResultNotSubmitted));
 }
 
 /// Saves a one-area plan for `run-1`.
@@ -228,4 +244,121 @@ fn a_cleared_pass_leaves_no_review_actor() {
     stored.run.review_decision = None;
     save_test_run(&state, &stored);
     assert!(review_actor(&state).is_none());
+}
+
+/// Applies a one-step passing result to `run`.
+fn apply_passing_result(run: &mut Run) {
+    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
+        "steps": [{"key": "open", "status": "passed"}]
+    }))
+    .expect("request");
+    apply_run_result(run, request).expect("result applies");
+}
+
+/// Seeds Run `run-1` in `status` under `approval`, applies `change`, and returns the verdict and decision.
+async fn seeded_verdict(
+    approval: PrGateApproval,
+    status: &str,
+    change: impl FnOnce(&mut StoredRun),
+) -> (serde_json::Value, Option<ReviewDecision>) {
+    let (state, base) = fixture_with_web_app_url(None, Some("webhook-test-secret")).await;
+    link(&base, SYSTEM_ID, "123", "owner/name").await;
+    seed_flow(&state, "flow-checkout", SYSTEM_ID);
+    let run = RunSeed {
+        id: "run-1",
+        flow_id: "flow-checkout",
+        repository_id: "123",
+        created_at: OLD,
+        status,
+        review: None,
+    };
+    seed_run(&state, &run);
+    let gate = if matches!(approval, PrGateApproval::HumanReview) {
+        "human_review"
+    } else {
+        "agent_result"
+    };
+    state
+        .with_db(|db| {
+            db.execute(
+                "UPDATE systems SET pr_gate_approval = $1 WHERE id::text = $2",
+                &[&gate, &SYSTEM_ID],
+            )?;
+            Ok(())
+        })
+        .expect("gate set");
+    let mut stored = load_test_run(&state);
+    change(&mut stored);
+    save_test_run(&state, &stored);
+    let (code, body) = get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await;
+    assert_eq!(code, reqwest::StatusCode::OK);
+    (body, stored.run.review_decision)
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn early_pass_then_local_result_stays_pending_in_both_modes() {
+    for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
+        let (body, decision) = seeded_verdict(approval, "ready", |stored| {
+            stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+            stored
+                .run
+                .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+            apply_passing_result(&mut stored.run);
+        })
+        .await;
+        assert_eq!(body["status"], "pending", "{approval:?}");
+        assert_eq!(decision, None, "{approval:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn early_pass_then_remote_result_stays_pending_in_both_modes() {
+    for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
+        let (body, decision) = seeded_verdict(approval, "running", |stored| {
+            stored
+                .run
+                .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+            let status = serde_json::json!({
+                "ok": true, "current": null, "last_result": null,
+                "agent_report": {"score": 0.9}, "langsmith": null
+            });
+            merge_from_manager(stored, &status);
+        })
+        .await;
+        assert_eq!(body["status"], "pending", "{approval:?}");
+        assert_eq!(decision, None, "{approval:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn person_pass_after_result_is_approved_in_both_modes() {
+    for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
+        let (body, _) = seeded_verdict(approval, "ready", |stored| {
+            stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+            apply_passing_result(&mut stored.run);
+            stored
+                .run
+                .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+        })
+        .await;
+        assert_eq!(body["status"], "approved", "{approval:?}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_pass_after_result_is_approved_only_without_human_review() {
+    for (approval, verdict) in [
+        (PrGateApproval::AgentResult, "approved"),
+        (PrGateApproval::HumanReview, "pending"),
+    ] {
+        let (body, _) = seeded_verdict(approval, "ready", |stored| {
+            stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+            apply_passing_result(&mut stored.run);
+            stored
+                .run
+                .record_review_as(ReviewDecision::Pass, ReviewerKind::Agent);
+        })
+        .await;
+        assert_eq!(body["status"], verdict, "{approval:?}");
+    }
 }

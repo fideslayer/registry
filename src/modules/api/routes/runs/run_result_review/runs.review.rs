@@ -56,6 +56,7 @@ impl super::Run {
             self.reviewer_kind = None;
             self.reviewed_at = None;
             self.review_note = None;
+            tracing::info!(run_id = %self.id, "cleared an earlier pass: the Run had no result");
         }
     }
 
