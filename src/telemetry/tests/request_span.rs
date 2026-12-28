@@ -114,7 +114,7 @@ async fn handler_panic_returns_a_json_error_with_a_trace_code_and_no_payload() {
         response
             .headers()
             .get("content-type")
-            .map(|value| value.as_bytes()),
+            .map(axum::http::HeaderValue::as_bytes),
         Some(&b"application/json"[..])
     );
     let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)

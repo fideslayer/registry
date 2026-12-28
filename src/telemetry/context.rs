@@ -54,11 +54,11 @@ const PANIC_MESSAGE: &str =
 impl ResponseForPanic for PanicErrorResponse {
     type ResponseBody = Body;
 
-    fn response_for_panic(&mut self, panic: Box<dyn Any + Send + 'static>) -> Response<Body> {
-        let cause = panic
+    fn response_for_panic(&mut self, err: Box<dyn Any + Send + 'static>) -> Response<Body> {
+        let cause = err
             .downcast_ref::<String>()
             .map(String::as_str)
-            .or_else(|| panic.downcast_ref::<&str>().copied())
+            .or_else(|| err.downcast_ref::<&str>().copied())
             .unwrap_or("unknown panic payload");
         // Same rule as ApiError: the span's trace id, or a random code when telemetry gives none.
         let trace_id = Span::current().context().span().span_context().trace_id();
