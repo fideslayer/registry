@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts gcp-staging.yml on the infrastructure develop branch. Called by staging-image.yml.
-# Needs env: GH_TOKEN, INFRA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY.
+# Needs env: GH_TOKEN, INFRA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT.
 set -eu
 
 if [ -z "$GH_TOKEN" ]; then
