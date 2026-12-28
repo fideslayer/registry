@@ -1,13 +1,13 @@
 use axum::http::HeaderMap;
 
-use super::{load_flows, viewable_system_ids, ApiError, AppState, Flow};
+use super::{load_flows, require_list_caller, viewable_system_ids, ApiError, AppState, Flow};
 
 /// Lists only the flows that the request principal can view.
 pub(crate) async fn list_visible_flows(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<Vec<Flow>, ApiError> {
-    crate::modules::api::service::reject_invalid_scoped_token(headers, &state.client).await?;
+    require_list_caller(state, headers).await?;
     let flows = state.with_db(load_flows)?;
     let system_ids = flows.iter().filter_map(|flow| flow.system_id.as_deref());
     let viewable = viewable_system_ids(state, headers, system_ids).await?;

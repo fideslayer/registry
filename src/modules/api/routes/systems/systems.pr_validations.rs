@@ -41,7 +41,7 @@ mod not_applicable_store;
 /// Request and record types of the "not applicable" decision.
 mod not_applicable_types;
 #[path = "pr_validations_not_applicable/view.rs"]
-mod not_applicable_view;
+pub(crate) mod not_applicable_view;
 #[path = "pr_validations_identity/pr_ref.rs"]
 /// Reads the pull request number from the verified OIDC ref.
 mod pr_ref;

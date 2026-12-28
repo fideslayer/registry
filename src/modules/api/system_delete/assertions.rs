@@ -74,5 +74,5 @@ pub(super) fn assert_name_reusable(state: &AppState) {
     )
     .unwrap()
     .is_none());
-    assert!(!systems_repository::delete_system_by_id(state, SYSTEM_ID).unwrap());
+    assert!(!crate::modules::api::service::systems_service::system_github_repository::delete_system_and_links(state, SYSTEM_ID).unwrap());
 }
