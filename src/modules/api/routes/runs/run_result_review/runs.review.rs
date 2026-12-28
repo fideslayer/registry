@@ -55,7 +55,10 @@ impl super::Run {
             self.review_decision = None;
             self.reviewer_kind = None;
             self.reviewed_at = None;
-            self.review_note = None;
+            let now = super::super::now_iso();
+            self.review_note = Some(format!(
+                "An earlier pass was cleared on {now}: the Run had no result when it passed. Review the Run again."
+            ));
             tracing::info!(run_id = %self.id, "cleared an earlier pass: the Run had no result");
         }
     }

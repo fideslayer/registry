@@ -95,6 +95,9 @@ pub enum ApiError {
     #[error("conflict: a Run without a result cannot be reviewed pass: wait until the Run finishes, then review the Run")]
     /// The Run has not finished yet, so a pass review must wait for it.
     RunNotFinished,
+    #[error("conflict: a Run without a result cannot be reviewed pass: start the Run first, let it finish, then review the Run")]
+    /// The Run was never started, so it has no result to review as a pass.
+    RunNotStarted,
     #[error("payload too large: {0}")]
     /// Payload-too-large state for this API enum.
     PayloadTooLarge(String),
@@ -247,7 +250,10 @@ impl IntoResponse for ApiError {
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::Conflict(_) | Self::ResultNotSubmitted | Self::RunNotFinished => StatusCode::CONFLICT,
+            Self::Conflict(_)
+            | Self::ResultNotSubmitted
+            | Self::RunNotFinished
+            | Self::RunNotStarted => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,

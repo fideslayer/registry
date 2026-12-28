@@ -40,10 +40,10 @@ pub(crate) fn require_review(
     {
         // Only a ready local_agent Run accepts a submitted result.
         let local_agent = run.run.execution_target == Some(RunExecutionTarget::LocalAgent);
-        return Err(if run.run.status == RunStatus::Ready && local_agent {
-            ApiError::ResultNotSubmitted
-        } else {
-            ApiError::RunNotFinished
+        return Err(match run.run.status {
+            RunStatus::Ready if local_agent => ApiError::ResultNotSubmitted,
+            RunStatus::Ready => ApiError::RunNotStarted,
+            _ => ApiError::RunNotFinished,
         });
     }
     if decision == ReviewDecision::Pass && run.run.evidence_strength.as_deref() == Some("none") {

@@ -89,10 +89,15 @@ fn pass_review_of_an_unfinished_run_is_refused_but_block_is_allowed() {
         RunStatus::Initializing,
         RunStatus::Running,
     ] {
+        let not_started = status == RunStatus::Ready;
         set_run_status(&state, status);
         let error = review_run_state(&state, "run-1", ReviewDecision::Pass, None)
             .expect_err("pass refused");
-        assert!(matches!(error, ApiError::RunNotFinished));
+        if not_started {
+            assert!(matches!(error, ApiError::RunNotStarted));
+        } else {
+            assert!(matches!(error, ApiError::RunNotFinished));
+        }
         review_run_state(&state, "run-1", ReviewDecision::Block, None).expect("block allowed");
     }
     let mut stored = load_test_run(&state);
@@ -197,7 +202,10 @@ fn a_result_clears_a_pass_recorded_before_the_result() {
     assert_eq!(run.review_decision, None);
     assert_eq!(run.reviewer_kind, None);
     assert_eq!(run.reviewed_at, None);
-    assert_eq!(run.review_note, None);
+    assert!(run
+        .review_note
+        .as_deref()
+        .is_some_and(|note| note.starts_with("An earlier pass was cleared")));
 }
 
 #[test]

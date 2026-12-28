@@ -13,14 +13,10 @@ pub(crate) async fn review_run(
     run_id: String,
     request: ReviewRequest,
 ) -> Result<(Run, WriteOrigin), ApiError> {
-    let (_, origin, subject) =
+    let (mut stored, origin, subject) =
         load_authorized_run_with_origin(state, headers, &run_id, SystemAction::ViewReport).await?;
     let reviewer = super::runs_plan_gate::reviewer_of(&origin);
     super::runs_plan_gate::require_review(state, &run_id, request.decision, reviewer)?;
-    // Reload after the gate so a result submitted in between is not overwritten.
-    let mut stored = state.with_db(|db| {
-        crate::modules::api::service::load_run(db, &run_id)?.ok_or(ApiError::NotFound)
-    })?;
     stored.run.record_review_as(request.decision, reviewer);
     stored.run.review_note = empty_to_none(request.note);
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
