@@ -1,12 +1,12 @@
-use super::{
-    apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
-    ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, StoredRun,
-    SubmitRunResultRequest, UpdateRunRequest,
-};
-use super::runs_crud_service::apply_update;
 use super::evidence_requirements_store::load_requirements;
+use super::runs_crud_service::apply_update;
 use super::runs_lifecycle_service::evidence_check::{check_requirements, strength};
 use super::runs_lifecycle_service::evidence_rule::{refusal, rule_covering};
+use super::{
+    apply_run_result, empty_to_none, load_run, now_iso, save_run, ApiError, AppState,
+    ReviewDecision, ReviewerKind, Run, RunStatus, StepStatus, StoredRun, SubmitRunResultRequest,
+    UpdateRunRequest,
+};
 
 /// Stop a run locally without calling the runtime manager.
 pub(crate) fn stop_run_state(state: &AppState, run_id: &str) -> Result<Run, ApiError> {
@@ -24,9 +24,14 @@ pub(crate) fn review_run_state(
     decision: ReviewDecision,
     note: Option<String>,
 ) -> Result<Run, ApiError> {
-    crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
-        state, run_id, decision, ReviewerKind::Agent,
-    )?;
+    state.with_db(|db| {
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
+            db,
+            run_id,
+            decision,
+            ReviewerKind::Agent,
+        )
+    })?;
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
     stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);
@@ -46,7 +51,11 @@ pub(crate) fn submit_run_result_state(
     state.with_db(|db| {
         db.batch_execute("BEGIN")?;
         let outcome = submit_locked(db, run_id, request);
-        db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+        db.batch_execute(if outcome.is_ok() {
+            "COMMIT"
+        } else {
+            "ROLLBACK"
+        })?;
         outcome
     })
 }
@@ -61,7 +70,10 @@ fn submit_locked(
     let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     let required = load_requirements(db, &stored.run.flow_id)?;
     check_requirements(&request.steps, &required)?;
-    let passed = request.steps.iter().any(|step| step.status == StepStatus::Passed);
+    let passed = request
+        .steps
+        .iter()
+        .any(|step| step.status == StepStatus::Passed);
     if passed && strength(&request.steps) != "strong" {
         if let Some(kind) = rule_covering(db, &stored.run.flow_id)? {
             return Err(refusal(&kind));
@@ -96,15 +108,26 @@ pub(crate) fn update_run_locked(
     run_id: &str,
     flow_id: &str,
     request: UpdateRunRequest,
+    reviewer: ReviewerKind,
 ) -> Result<Run, ApiError> {
     db.batch_execute("BEGIN")?;
     let outcome = (|| {
         let mut stored = lock_run_for_flow(db, run_id, flow_id)?;
+        // The review gate reads the Run and its plan under the same row lock as the write.
+        if let Some(decision) = request.review_decision {
+            crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
+                db, run_id, decision, reviewer,
+            )?;
+        }
         apply_update(&mut stored.run, request);
         save_run(db, &stored)?;
         Ok(stored.run)
     })();
-    db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+    db.batch_execute(if outcome.is_ok() {
+        "COMMIT"
+    } else {
+        "ROLLBACK"
+    })?;
     outcome
 }
 
@@ -118,7 +141,10 @@ pub(crate) fn soft_delete_run_locked(
     db.batch_execute("BEGIN")?;
     let outcome = (|| {
         let mut stored = lock_run_for_flow(db, run_id, flow_id)?;
-        if matches!(stored.run.status, RunStatus::Initializing | RunStatus::Running) {
+        if matches!(
+            stored.run.status,
+            RunStatus::Initializing | RunStatus::Running
+        ) {
             return Err(ApiError::BadRequest(
                 "stop a running Run before soft-deleting it".to_string(),
             ));
@@ -127,6 +153,10 @@ pub(crate) fn soft_delete_run_locked(
         save_run(db, &stored)?;
         Ok(stored.run)
     })();
-    db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+    db.batch_execute(if outcome.is_ok() {
+        "COMMIT"
+    } else {
+        "ROLLBACK"
+    })?;
     outcome
 }

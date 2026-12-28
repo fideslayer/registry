@@ -5,13 +5,13 @@ use axum::http::HeaderMap;
 mod create;
 pub(crate) use create::create_run;
 
+use super::{
+    create_stored_run_for_flow, load_flow, normalized_system_id, require_system_action_origin,
+    required_flow_system_id, soft_delete_run_locked, update_run_locked, ApiError, AppState,
+    CreateRunOptions, CreateRunRequest, Run, UpdateRunRequest,
+};
 use crate::modules::api::action_origin::{RecordType, WriteOrigin};
 use crate::modules::api::action_origin_store::record_origin;
-use super::{
-    create_stored_run_for_flow, load_flow, normalized_system_id,
-    require_system_action_origin, required_flow_system_id, ApiError, AppState, CreateRunOptions,
-    soft_delete_run_locked, update_run_locked, CreateRunRequest, Run, UpdateRunRequest,
-};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
 use crate::modules::api::service::runs_crud_authorized_access::load_authorized_run;
 #[path = "runs.review_update_projection.rs"]
@@ -50,11 +50,9 @@ pub(crate) async fn update_run(
         SystemAction::ViewReport,
     )
     .await?;
-    if let Some(decision) = request.review_decision {
-        use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::{require_review, reviewer_of};
-        require_review(state, run_id, decision, reviewer_of(&origin))?;
-    }
-    state.with_db(|db| update_run_locked(db, run_id, &stored.run.flow_id, request))
+    let reviewer =
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::reviewer_of(&origin);
+    state.with_db(|db| update_run_locked(db, run_id, &stored.run.flow_id, request, reviewer))
 }
 
 /// Soft-deletes a Run after authorization and retains the row for audit and artifact retention.
@@ -66,7 +64,6 @@ pub(crate) async fn delete_run(
     headers: &HeaderMap,
     run_id: &str,
 ) -> Result<Run, ApiError> {
-    let stored =
-        load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
+    let stored = load_authorized_run(state, headers, run_id, SystemAction::ViewReport).await?;
     state.with_db(|db| soft_delete_run_locked(db, run_id, &stored.run.flow_id))
 }

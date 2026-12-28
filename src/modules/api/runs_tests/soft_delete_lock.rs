@@ -131,9 +131,44 @@ fn locked_write_refuses_a_run_that_is_not_in_the_authorized_flow() {
                     review_decision: None,
                     review_note: Some("x".to_string()),
                 },
+                crate::modules::api::service::ReviewerKind::Agent,
             )
         })
         .expect_err("flow mismatch must be refused");
     assert!(matches!(err, ApiError::NotFound));
     assert_eq!(stored_state(&state, &run_id).0, None);
+}
+
+#[test]
+fn soft_delete_waits_for_a_row_lock_held_by_another_writer() {
+    let state = state_for("row-lock-wait");
+    let run = Run {
+        status: RunStatus::Done,
+        ..run_for_test()
+    };
+    let run_id = run.id.clone();
+    seed(&state, run);
+
+    // A second connection holds the row lock, as another writer would.
+    let mut holder = postgres::Client::connect(&state.settings.database_url, postgres::NoTls)
+        .expect("second connection");
+    holder.batch_execute("BEGIN").expect("begin");
+    holder
+        .query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])
+        .expect("hold row lock");
+    std::thread::scope(|scope| {
+        let waiter =
+            scope.spawn(|| state.with_db(|db| soft_delete_run_locked(db, &run_id, "flow-1")));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(
+            !waiter.is_finished(),
+            "soft delete must wait for the row lock"
+        );
+        holder.batch_execute("COMMIT").expect("release row lock");
+        waiter
+            .join()
+            .expect("waiter thread")
+            .expect("soft delete after release");
+    });
+    assert!(stored_state(&state, &run_id).1);
 }
