@@ -106,6 +106,24 @@ async fn handler_panic_exports_an_error_span_with_the_500_status() {
 }
 
 #[tokio::test]
+async fn handler_panic_returns_a_json_error_with_a_trace_code_and_no_payload() {
+    let request = Request::get("/panic").body(Body::empty()).expect("request");
+    let response = test_router().oneshot(request).await.expect("response");
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(
+        response.headers().get("content-type").map(|value| value.as_bytes()),
+        Some(&b"application/json"[..])
+    );
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .expect("body");
+    let body: serde_json::Value = serde_json::from_slice(&bytes).expect("json body");
+    assert!(body["error"].as_str().is_some_and(|text| !text.is_empty()));
+    assert!(body["trace_id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(!String::from_utf8_lossy(&bytes).contains("handler panic"));
+}
+
+#[tokio::test]
 async fn body_stream_error_exports_an_error_span() {
     let span = exported_request_span("/broken-body").await;
     assert_eq!(span.status, Status::error(""));
