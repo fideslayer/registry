@@ -43,6 +43,12 @@ jobs:
       github.event.workflow_run.event == 'push')
     # GitHub-hosted ubuntu-latest, not self-hosted: the gh CLI is preinstalled for the dispatch step.
     runs-on: ubuntu-latest
+    # Job-level: issues write is used only by the last step, which opens the start-failure issue.
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+      issues: write
     steps:
       # This job is GitHub-hosted, but keep the Docker and gcloud credentials of
       # this run in a private folder, not in $HOME: a self-hosted runner can keep
@@ -121,9 +127,22 @@ jobs:
       # success. The failure is kept visible: an error annotation and a job summary
       # line name the run whose apply did not start. The run stays green on purpose.
       - name: Start the infrastructure staging apply
+        id: start
         if: success() && github.ref == 'refs/heads/develop'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           INFRA: fideslayer/infrastructure
         run: scripts/start-staging-apply.sh
+
+      # Same pattern as checks.yml notify: one open issue, later failures add a comment.
+      - name: Open or update the staging apply start issue
+        if: steps.start.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          title='staging apply start failing'
+          body="Staging apply start failed on $GITHUB_SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
