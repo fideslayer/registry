@@ -43,12 +43,12 @@ jobs:
       github.event.workflow_run.event == 'push')
     # GitHub-hosted ubuntu-latest, not self-hosted: the gh CLI is preinstalled for the dispatch step.
     runs-on: ubuntu-latest
-    # Job-level: issues write is used only by the last step, which opens the start-failure issue.
+    outputs:
+      start_outcome: ${{ steps.start.outcome }}
     permissions:
       contents: read
       id-token: write
       packages: write
-      issues: write
     steps:
       # This job is GitHub-hosted, but keep the Docker and gcloud credentials of
       # this run in a private folder, not in $HOME: a self-hosted runner can keep
@@ -135,16 +135,28 @@ jobs:
           INFRA: fideslayer/infrastructure
         run: scripts/start-staging-apply.sh
 
+  # Own job: issues write must not reach the build and push steps above.
+  start-issue:
+    name: Open or update the staging apply start issue
+    needs: push
+    if: needs.push.outputs.start_outcome == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
       # Same pattern as checks.yml notify: one open issue, later failures add a comment.
+      # The body holds no gh error text: the repository is public.
       - name: Open or update the staging apply start issue
-        if: steps.start.outcome == 'failure'
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          START_ERROR: ${{ steps.start.outputs.error }}
         run: |
           title='staging apply start failing'
-          body="Staging apply start failed on $SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. gh said: $START_ERROR"
-          n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
-          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          body="Staging apply start failed on $SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Run gcp-staging.yml by hand."
+          if ! {
+            n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+            if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          }; then
+            echo "::error::Could not open or update the staging apply start issue for run $GITHUB_RUN_ID. Open it by hand."
+          fi

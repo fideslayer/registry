@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts gcp-staging.yml on the infrastructure develop branch. Called by staging-image.yml.
-# Needs env: GH_TOKEN, INFRA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY, GITHUB_OUTPUT.
+# Needs env: GH_TOKEN, INFRA, GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_STEP_SUMMARY.
 set -eu
 
 if [ -z "$GH_TOKEN" ]; then
@@ -17,8 +17,6 @@ fail() {
   text="Staging apply was not started in run $run_url. Run gcp-staging.yml by hand. gh said: $gh_error"
   echo "::error::$text"
   echo "$text" >> "$GITHUB_STEP_SUMMARY"
-  # The issue step reads this output, so the alert carries the gh error.
-  echo "error=$gh_error" >> "$GITHUB_OUTPUT"
   exit 1
 }
 
