@@ -3,7 +3,7 @@ use opentelemetry::trace::Status;
 use opentelemetry::Value;
 
 use super::github_mock::github_app_seen;
-use super::head_span_capture::{attribute, traced_lookup};
+use super::head_span_capture::{attribute, event_pr_number, traced_lookup};
 
 const HEAD: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
@@ -44,14 +44,10 @@ async fn failed_pr_head_lookup_marks_its_span_as_error() {
         attribute(&span, "repository"),
         Some(Value::from("owner/name"))
     );
-    let event = span
-        .events
-        .iter()
-        .find(|event| event.name.contains("lookup failed"))
-        .expect("the ERROR log is on the span");
-    let pr_number = event
-        .attributes
-        .iter()
-        .find(|kv| kv.key.as_str() == "pr_number");
-    assert_eq!(pr_number.map(|kv| kv.value.clone()), Some(Value::I64(7)));
+    assert_eq!(
+        event_pr_number(&span, "ERROR", "lookup failed"),
+        Some(Value::I64(7)),
+        "{:?}",
+        span.events
+    );
 }

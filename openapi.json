@@ -7430,8 +7430,11 @@
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
           },
+          "500": {
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the database could not be read, or Auth Service could not verify the token or check the access of the caller"
+          },
           "503": {
-            "description": "GitHub could not be asked for the pull request of the commit, or the token could not be checked"
+            "description": "GitHub could not be asked for the pull request of the commit or for the pull request head, or the token could not be checked"
           }
         },
         "summary": "Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.",
@@ -7556,8 +7559,11 @@
           "404": {
             "description": "No not-applicable record passes this commit"
           },
+          "500": {
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the stored data could not be read, or Auth Service could not check the access of the caller"
+          },
           "503": {
-            "description": "GitHub could not be read to confirm the pull request head"
+            "description": "GitHub could not be read to confirm the pull request head, or the token could not be checked"
           }
         },
         "summary": "Reads the \"not applicable\" reason for one commit of a repository linked to the System.",
@@ -8166,6 +8172,7 @@
         ]
       },
       "post": {
+        "description": "With `user_id`, the user must already exist. `role` is `owner` or `member`.",
         "operationId": "create_workspace_membership",
         "parameters": [
           {
@@ -8205,7 +8212,7 @@
             "description": "Created workspace membership"
           }
         },
-        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.\nAn invite is `pending` until it is claimed or expires. It expires 7 days after it is created or sent again.\nAn expired invite cannot be claimed. Claiming an invite deletes it, so it is single use.\nNo route sets `accepted` or `revoked` yet; the accept and revoke routes are follow-on work.\nWith `user_id`, the user must already exist. `role` is `owner` or `member`.",
+        "summary": "Owner-only. Adds a Workspace member; the body is `{\"email\", \"role\"}` or `{\"user_id\", \"role\"}`.\nWith `email`, the member is a pending invite until that address signs in and verifies it.",
         "tags": [
           "workspaces_route"
         ]
