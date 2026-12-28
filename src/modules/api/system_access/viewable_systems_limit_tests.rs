@@ -70,15 +70,16 @@ async fn concurrent_list_requests_share_one_decision_limit() {
         viewable_system_ids(&state, &headers, ids.iter().map(String::as_str))
     })
     .take(3);
-    for result in futures_util::future::join_all(requests).await {
+    let results = futures_util::future::join_all(requests).await;
+    let observed = peak.load(Ordering::SeqCst);
+    // Remove the test root before any assert can panic, so a failure leaves nothing behind.
+    std::fs::remove_dir_all(&artifacts).expect("test root removed");
+    for result in results {
         assert_eq!(result.expect("decisions").len(), ids.len());
     }
-
-    let observed = peak.load(Ordering::SeqCst);
     assert!(observed >= 1, "no decision reached the Auth Service");
     assert!(
         observed <= LIMIT,
         "{observed} decisions in flight across requests, limit is {LIMIT}"
     );
-    std::fs::remove_dir_all(&artifacts).expect("test root removed");
 }
