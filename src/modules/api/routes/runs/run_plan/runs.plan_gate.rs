@@ -2,7 +2,8 @@ use super::runs_plan_store::load_plan;
 use crate::modules::api::action_origin::RecordType;
 use crate::modules::api::action_origin_actor_read::load_record_actor;
 use crate::modules::api::service::{
-    load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunPlan,
+    load_run, ApiError, AppState, ReviewDecision, ReviewerKind, Run, RunExecutionTarget, RunPlan,
+    RunStatus,
 };
 
 /// The reviewer kind a credential proves: a person only with a browser session.
@@ -34,6 +35,17 @@ pub(crate) fn require_review(
         ));
     };
     let run = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
+    if decision == ReviewDecision::Pass
+        && matches!(run.run.status, RunStatus::Ready | RunStatus::Initializing | RunStatus::Running)
+    {
+        // Only a ready local_agent Run accepts a submitted result.
+        let local_agent = run.run.execution_target == Some(RunExecutionTarget::LocalAgent);
+        return Err(match run.run.status {
+            RunStatus::Ready if local_agent => ApiError::ResultNotSubmitted,
+            RunStatus::Ready => ApiError::RunNotStarted,
+            _ => ApiError::RunNotFinished,
+        });
+    }
     if decision == ReviewDecision::Pass && run.run.evidence_strength.as_deref() == Some("none") {
         return Err(ApiError::Conflict(
             "a Run whose passed steps have no evidence cannot be reviewed pass".to_string(),
@@ -48,8 +60,10 @@ pub(crate) fn require_review(
     if reviewer == ReviewerKind::Human {
         return Ok(());
     }
+    // An unknown starter gets the strict rule too: only a recorded person starter lifts it.
     let started = state.with_db(|db| load_record_actor(db, RecordType::Run, run_id))?;
-    if started.is_some_and(|actor| actor.via == Some("agent")) && !agent_may_approve(&plan, &run.run) {
+    let started_by_person = started.is_some_and(|actor| actor.via == Some("person"));
+    if !started_by_person && !agent_may_approve(&plan, &run.run) {
         return Err(ApiError::Conflict(
             "person review required: the plan has an uncovered area or the evidence is weak"
                 .to_string(),

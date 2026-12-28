@@ -74,17 +74,22 @@ async fn serve_jwks(pkcs8: &[u8]) {
 /// Starts an Auth Service that allows only `SUBJECT` to act, and only in `workspace`.
 async fn spawn_auth_service(workspace: &str) -> std::net::SocketAddr {
     let allowed = workspace.to_string();
-    let router = axum::Router::new().route(
-        "/v1/service/workspace-actions/check",
-        axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
-            let allowed = allowed.clone();
-            async move {
-                let allow =
-                    body["subject_id"] == SUBJECT && body["workspace_id"] == allowed.as_str();
-                axum::Json(json!({ "allow": allow }))
-            }
-        }),
-    );
+    let router = axum::Router::new()
+        .route(
+            "/v1/service/workspace-actions/check",
+            axum::routing::post(move |axum::Json(body): axum::Json<Value>| {
+                let allowed = allowed.clone();
+                async move {
+                    let allow =
+                        body["subject_id"] == SUBJECT && body["workspace_id"] == allowed.as_str();
+                    axum::Json(json!({ "allow": allow }))
+                }
+            }),
+        )
+        .route(
+            "/v1/verify",
+            axum::routing::post(|| async { axum::http::StatusCode::UNAUTHORIZED }),
+        );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("auth listener");
@@ -263,4 +268,31 @@ async fn invalid_scoped_tokens_fail_the_list_even_when_there_is_nothing_to_list(
         .await
         .expect("a valid token lists an empty database");
     assert!(flows.is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unknown_bearers_fail_the_list_even_when_there_is_nothing_to_list() {
+    let _guard = crate::modules::api::service::scoped_registry_token::process_state_guard().await;
+    let key = new_key();
+    let state = state_for("ws-empty", &key).await;
+    for (case, headers) in [
+        ("garbage bearer", bearer("garbage")),
+        ("no bearer", axum::http::HeaderMap::new()),
+    ] {
+        let flows = list_flows(State(Arc::clone(&state)), headers.clone()).await;
+        assert!(
+            matches!(flows, Err(ApiError::Unauthorized)),
+            "{case}: flows"
+        );
+        let runs = list_runs(
+            State(Arc::clone(&state)),
+            Query(ListRunsQuery {
+                system_id: None,
+                flow_id: None,
+            }),
+            headers,
+        )
+        .await;
+        assert!(matches!(runs, Err(ApiError::Unauthorized)), "{case}: runs");
+    }
 }
