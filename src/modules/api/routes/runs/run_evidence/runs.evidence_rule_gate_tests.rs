@@ -25,10 +25,15 @@ async fn gated_state() -> Arc<AppState> {
 /// Inserts a Flow of the System with the given tags.
 fn flow(state: &AppState, id: &str, tags: &[&str]) {
     let data = json!({"id": id, "system_id": SYSTEM_ID, "name": id, "created_at": "2026-11-01T00:00:00Z", "tags": tags}).to_string();
-    state.with_db(|db| {
-        db.execute("INSERT INTO flows (id, data, created_at) VALUES ($1, $2, '2026-11-01')", &[&id, &data])?;
-        Ok(())
-    }).expect("flow");
+    state
+        .with_db(|db| {
+            db.execute(
+                "INSERT INTO flows (id, data, created_at) VALUES ($1, $2, '2026-11-01')",
+                &[&id, &data],
+            )?;
+            Ok(())
+        })
+        .expect("flow");
 }
 
 fn rule(state: &AppState, kind: &str) {
@@ -123,14 +128,42 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
 #[tokio::test(flavor = "multi_thread")]
 async fn agent_pass_under_the_rule_with_weak_evidence_is_refused() {
     let state = gated_state().await;
-    let result = require_review(&state, "run-mail", ReviewDecision::Pass, ReviewerKind::Agent);
-    assert!(matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")), "{result:?}");
+    let result = require_review(
+        &state,
+        "run-mail",
+        ReviewDecision::Pass,
+        ReviewerKind::Agent,
+    );
+    assert!(
+        matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")),
+        "{result:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn agent_exception_under_the_rule_with_weak_evidence_is_refused() {
+    let state = gated_state().await;
+    let result = require_review(
+        &state,
+        "run-mail",
+        ReviewDecision::Exception,
+        ReviewerKind::Agent,
+    );
+    assert!(
+        matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")),
+        "{result:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn person_pass_under_the_rule_with_weak_evidence_is_allowed() {
     let state = gated_state().await;
-    let result = require_review(&state, "run-mail", ReviewDecision::Pass, ReviewerKind::Human);
+    let result = require_review(
+        &state,
+        "run-mail",
+        ReviewDecision::Pass,
+        ReviewerKind::Human,
+    );
     assert!(result.is_ok(), "{result:?}");
 }
 
@@ -139,7 +172,10 @@ async fn text_only_passed_submit_under_the_rule_is_refused() {
     let state = gated_state().await;
     let steps = vec![step("s1", StepStatus::Passed, vec![EvidenceKind::Text])];
     let result = submit_run_result_state(&state, "run-mail", result_request(steps));
-    assert!(matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")), "{result:?}");
+    assert!(
+        matches!(&result, Err(ApiError::Conflict(text)) if text.contains("needs non-text evidence")),
+        "{result:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
