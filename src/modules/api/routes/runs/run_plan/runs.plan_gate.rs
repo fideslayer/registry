@@ -1,3 +1,7 @@
+use std::sync::OnceLock;
+
+use opentelemetry::{global, metrics::Counter, KeyValue};
+
 use super::runs_plan_store::load_plan;
 use crate::modules::api::action_origin::RecordType;
 use crate::modules::api::action_origin_actor_read::load_record_actor;
@@ -6,12 +10,26 @@ use crate::modules::api::service::{
 };
 
 /// The reviewer kind a credential proves: a person only with a browser session.
-pub(crate) fn reviewer_of(origin: &crate::modules::api::action_origin::WriteOrigin) -> ReviewerKind {
+pub(crate) fn reviewer_of(
+    origin: &crate::modules::api::action_origin::WriteOrigin,
+) -> ReviewerKind {
     if origin.credential_type == "session" {
         ReviewerKind::Human
     } else {
         ReviewerKind::Agent
     }
+}
+
+/// Counts pass and exception reviews by reviewer kind, on the global meter.
+/// The counter binds the meter of its first call, so call it only after telemetry init.
+fn review_counter() -> &'static Counter<u64> {
+    static REVIEWS: OnceLock<Counter<u64>> = OnceLock::new();
+    REVIEWS.get_or_init(|| {
+        global::meter("fideslayer-registry")
+            .u64_counter("registry.run.review")
+            .with_description("Pass and exception reviews of Runs, by reviewer kind")
+            .build()
+    })
 }
 
 /// Rejects a pass or exception review that the rules do not allow.
@@ -28,6 +46,12 @@ pub(crate) fn require_review(
     if decision == ReviewDecision::Block {
         return Ok(());
     }
+    let by = if reviewer == ReviewerKind::Human {
+        "person"
+    } else {
+        "agent"
+    };
+    review_counter().add(1, &[KeyValue::new("reviewer", by)]);
     let plan = state.with_db(|db| load_plan(db, run_id))?;
     let Some(plan) = plan else {
         return Err(ApiError::Conflict(
@@ -44,13 +68,16 @@ pub(crate) fn require_review(
         return Ok(());
     }
     if run.run.evidence_strength.as_deref() != Some("strong") {
-        let covering = state.with_db(|db| super::evidence_rule::rule_covering(db, &run.run.flow_id))?;
+        let covering =
+            state.with_db(|db| super::evidence_rule::rule_covering(db, &run.run.flow_id))?;
         if let Some(kind) = covering {
             return Err(super::evidence_rule::refusal(&kind));
         }
     }
     let started = state.with_db(|db| load_record_actor(db, RecordType::Run, run_id))?;
-    if started.is_some_and(|actor| actor.via == Some("agent")) && !agent_may_approve(&plan, &run.run) {
+    if started.is_some_and(|actor| actor.via == Some("agent"))
+        && !agent_may_approve(&plan, &run.run)
+    {
         return Err(ApiError::Conflict(
             "person review required: the plan has an uncovered area or the evidence is weak"
                 .to_string(),
@@ -65,5 +92,9 @@ pub(crate) fn agent_may_approve(plan: &RunPlan, run: &Run) -> bool {
         .areas
         .iter()
         .all(|area| area.decision != crate::modules::api::service::PlanDecision::Uncovered);
-    covered && run.evidence_strength.as_deref().is_some_and(|strength| !matches!(strength, "weaker" | "none"))
+    covered
+        && run
+            .evidence_strength
+            .as_deref()
+            .is_some_and(|strength| !matches!(strength, "weaker" | "none"))
 }
