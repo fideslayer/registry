@@ -32,6 +32,19 @@ fn review_counter() -> &'static Counter<u64> {
     })
 }
 
+/// Counts an accepted pass or exception review by reviewer kind. Call it after the review is saved.
+pub(crate) fn count_review(decision: ReviewDecision, reviewer: ReviewerKind) {
+    if decision == ReviewDecision::Block {
+        return;
+    }
+    let by = if reviewer == ReviewerKind::Human {
+        "person"
+    } else {
+        "agent"
+    };
+    review_counter().add(1, &[KeyValue::new("reviewer", by)]);
+}
+
 /// Rejects a pass or exception review that the rules do not allow.
 ///
 /// A Run needs a saved plan. An agent may approve a Run that an agent started only when every
@@ -43,20 +56,10 @@ pub(crate) fn require_review(
     decision: ReviewDecision,
     reviewer: ReviewerKind,
 ) -> Result<(), ApiError> {
-    let by = if reviewer == ReviewerKind::Human {
-        "person"
-    } else {
-        "agent"
-    };
-    let counted = decision != ReviewDecision::Block;
-    let checked = check_review(state, run_id, decision, reviewer);
-    if checked.is_ok() && counted {
-        review_counter().add(1, &[KeyValue::new("reviewer", by)]);
-    }
-    checked
+    check_review(state, run_id, decision, reviewer)
 }
 
-/// The checks behind `require_review`; a refused review is not counted.
+/// The checks behind `require_review`.
 fn check_review(
     state: &AppState,
     run_id: &str,

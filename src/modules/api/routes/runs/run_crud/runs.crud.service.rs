@@ -50,11 +50,20 @@ pub(crate) async fn update_run(
         SystemAction::ViewReport,
     )
     .await?;
-    if let Some(decision) = request.review_decision {
-        use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::{require_review, reviewer_of};
-        require_review(state, run_id, decision, reviewer_of(&origin))?;
+    let reviewer = crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::reviewer_of(&origin);
+    let decision = request.review_decision;
+    if let Some(decision) = decision {
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
+            state, run_id, decision, reviewer,
+        )?;
     }
-    state.with_db(|db| update_run_locked(db, run_id, request))
+    let updated = state.with_db(|db| update_run_locked(db, run_id, request))?;
+    if let Some(decision) = decision {
+        crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::count_review(
+            decision, reviewer,
+        );
+    }
+    Ok(updated)
 }
 
 /// Soft-deletes a Run after authorization and retains the row for audit and artifact retention.
