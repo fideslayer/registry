@@ -55,6 +55,30 @@ fn workspace_delete_indexes_prebuilt_concurrently_are_accepted_and_an_invalid_on
 }
 
 #[test]
+fn workspace_delete_indexes_refuse_a_populated_database_without_prebuilt_indexes() {
+    let mut db = test_database();
+    let all = refinery::load_sql_migrations("migrations").unwrap();
+    refinery::Runner::new(&all)
+        .set_target(refinery::Target::Version(37))
+        .run(&mut db)
+        .expect("schema before V38");
+    db.batch_execute(
+        "INSERT INTO flows (id, data, created_at) VALUES ('flow-1', '{}', '2026-01-01T00:00:00Z')",
+    )
+    .expect("one flow row");
+    // Refinery drops the server message, so the proof is that V38 is not recorded and no index exists.
+    migrations::run(&mut db).expect_err("V38 must not build over populated tables unprepared");
+    assert_eq!(
+        scalar_i64(
+            &mut db,
+            "SELECT COUNT(*) FROM refinery_schema_history WHERE version = 38"
+        ),
+        0
+    );
+    assert_eq!(index_count(&mut db), 0);
+}
+
+#[test]
 fn workspace_delete_index_rollback_removes_the_indexes_and_v38_applies_again() {
     let mut db = test_database();
     migrations::run(&mut db).expect("migrations through V38");
