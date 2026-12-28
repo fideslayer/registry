@@ -43,20 +43,25 @@ pub(crate) fn submit_run_result_state(
     run_id: &str,
     request: SubmitRunResultRequest,
 ) -> Result<Run, ApiError> {
-    state.with_db(|db| {
+    let (run, cleared_pass) = state.with_db(|db| {
         db.batch_execute("BEGIN")?;
         let outcome = submit_locked(db, run_id, request);
         db.batch_execute(if outcome.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
         outcome
-    })
+    })?;
+    if cleared_pass {
+        tracing::info!(run_id = %run.id, "cleared an earlier pass: the Run had no result");
+    }
+    Ok(run)
 }
 
 /// Locks, loads, applies, and saves the result inside an open transaction.
+/// Also returns whether the Run had a pass before the result cleared it.
 fn submit_locked(
     db: &mut postgres::Client,
     run_id: &str,
     request: SubmitRunResultRequest,
-) -> Result<Run, ApiError> {
+) -> Result<(Run, bool), ApiError> {
     db.query("SELECT 1 FROM runs WHERE id = $1 FOR UPDATE", &[&run_id])?;
     let mut stored = load_run(db, run_id)?.ok_or(ApiError::NotFound)?;
     let required = load_requirements(db, &stored.run.flow_id)?;
@@ -67,9 +72,10 @@ fn submit_locked(
             return Err(refusal(&kind));
         }
     }
+    let had_pass = stored.run.review_decision == Some(ReviewDecision::Pass);
     apply_run_result(&mut stored.run, request)?;
     save_run(db, &stored)?;
-    Ok(stored.run)
+    Ok((stored.run, had_pass))
 }
 
 /// Applies a review update under a row lock so a concurrent submit result is not reverted.

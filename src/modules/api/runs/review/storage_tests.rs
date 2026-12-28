@@ -209,6 +209,21 @@ fn a_result_clears_a_pass_recorded_before_the_result() {
 }
 
 #[test]
+fn a_cleared_pass_keeps_an_earlier_note_until_a_new_review() {
+    let mut run = stored_run_for_test().run;
+    run.status = RunStatus::Ready;
+    run.record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+    run.review_note = Some("early".to_string());
+    assert!(run.clear_unfinished_pass());
+    assert!(run
+        .review_note
+        .as_deref()
+        .is_some_and(|note| note.ends_with("Earlier note: early")));
+    run.record_review_as(ReviewDecision::Block, ReviewerKind::Human);
+    assert_eq!(run.review_note, None);
+}
+
+#[test]
 fn a_result_keeps_a_block_recorded_before_the_result() {
     let mut run = stored_run_for_test().run;
     run.status = RunStatus::Ready;

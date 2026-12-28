@@ -75,12 +75,9 @@ impl AppState {
     where
         T: Send,
     {
-        // Enter the caller's span in the worker so database logs keep the request trace id.
-        let span = tracing::Span::current();
         std::thread::scope(|scope| {
             scope
                 .spawn(|| {
-                    let _entered = span.enter();
                     let mut db = self.lock_live_db()?;
                     operation(&mut db)
                 })
