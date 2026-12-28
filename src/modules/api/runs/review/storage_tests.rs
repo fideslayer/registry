@@ -139,3 +139,63 @@ fn mcp_review_without_a_saved_plan_is_refused() {
     assert!(call("exception").is_err());
     assert!(call("block").is_ok());
 }
+
+#[test]
+fn a_result_clears_a_pass_recorded_before_the_result() {
+    let mut run = stored_run_for_test().run;
+    run.status = RunStatus::Ready;
+    run.execution_target = Some(RunExecutionTarget::LocalAgent);
+    run.record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+    run.review_note = Some("early".to_string());
+    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
+        "steps": [{"key": "open", "status": "passed"}]
+    }))
+    .expect("request");
+    apply_run_result(&mut run, request).expect("result applies");
+    assert_eq!(run.status, RunStatus::Done);
+    assert_eq!(run.review_decision, None);
+    assert_eq!(run.reviewer_kind, None);
+    assert_eq!(run.reviewed_at, None);
+    assert_eq!(run.review_note, None);
+}
+
+#[test]
+fn a_result_keeps_a_block_recorded_before_the_result() {
+    let mut run = stored_run_for_test().run;
+    run.status = RunStatus::Ready;
+    run.execution_target = Some(RunExecutionTarget::LocalAgent);
+    run.record_review_as(ReviewDecision::Block, ReviewerKind::Agent);
+    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
+        "steps": [{"key": "open", "status": "passed"}]
+    }))
+    .expect("request");
+    apply_run_result(&mut run, request).expect("result applies");
+    assert_eq!(run.review_decision, Some(ReviewDecision::Block));
+}
+
+#[test]
+fn a_cleared_pass_leaves_no_review_actor() {
+    let state = seeded_state("fideslayer-cleared-review-actor");
+    let origin = crate::modules::api::action_origin::WriteOrigin::unknown();
+    crate::modules::api::action_origin_store::record_origin(
+        &state,
+        crate::modules::api::action_origin::RecordType::RunReview,
+        "run-1",
+        "user-1",
+        &origin,
+        "2026-12-28T00:00:00Z",
+    )
+    .expect("review origin recorded");
+    let mut db = state.lock_db().expect("db lock");
+    let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
+    stored
+        .run
+        .record_review_as(ReviewDecision::Pass, ReviewerKind::Agent);
+    save_run(&mut db, &stored).expect("saved");
+    let actors = crate::modules::api::action_origin_actor_read::load_run_actors(&mut db, "run-1");
+    assert!(actors.expect("actors").1.is_some());
+    stored.run.review_decision = None;
+    save_run(&mut db, &stored).expect("saved");
+    let actors = crate::modules::api::action_origin_actor_read::load_run_actors(&mut db, "run-1");
+    assert!(actors.expect("actors").1.is_none());
+}

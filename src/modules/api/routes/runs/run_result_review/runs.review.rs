@@ -45,6 +45,20 @@ impl super::Run {
         self.set_review(decision, kind);
     }
 
+    /// Clears a pass recorded before the Run had a result, so it cannot judge that result.
+    pub(crate) fn clear_unfinished_pass(&mut self) {
+        let unfinished = matches!(
+            self.status,
+            super::RunStatus::Ready | super::RunStatus::Initializing | super::RunStatus::Running
+        );
+        if unfinished && self.review_decision == Some(ReviewDecision::Pass) {
+            self.review_decision = None;
+            self.reviewer_kind = None;
+            self.reviewed_at = None;
+            self.review_note = None;
+        }
+    }
+
     /// Sets the decision, time and reviewer kind; the one path every review writes through.
     fn set_review(&mut self, decision: ReviewDecision, kind: ReviewerKind) {
         self.review_decision = Some(decision);
