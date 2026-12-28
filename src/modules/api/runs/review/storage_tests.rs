@@ -52,12 +52,23 @@ fn seeded_state(name: &str) -> AppState {
     state
 }
 
+/// Loads the seeded Run `run-1`.
+fn load_test_run(state: &AppState) -> StoredRun {
+    state
+        .with_db(|db| load_run(db, "run-1")?.ok_or(ApiError::NotFound))
+        .expect("run loaded")
+}
+
+/// Saves the seeded Run `run-1`.
+fn save_test_run(state: &AppState, stored: &StoredRun) {
+    state.with_db(|db| save_run(db, stored)).expect("run saved");
+}
+
 /// Sets the status of the seeded Run `run-1`.
 fn set_run_status(state: &AppState, status: RunStatus) {
-    let mut db = state.lock_db().expect("db lock");
-    let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
+    let mut stored = load_test_run(state);
     stored.run.status = status;
-    save_run(&mut db, &stored).expect("run saved");
+    save_test_run(state, &stored);
 }
 
 #[test]
@@ -144,12 +155,9 @@ fn mcp_review_without_a_saved_plan_is_refused() {
 fn a_person_may_pass_a_run_with_weak_evidence_but_an_agent_may_not() {
     let state = seeded_state("fideslayer-person-weak-evidence");
     save_test_plan(&state);
-    {
-        let mut db = state.lock_db().expect("db lock");
-        let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
-        stored.run.evidence_strength = Some("weaker".to_string());
-        save_run(&mut db, &stored).expect("run saved");
-    }
+    let mut stored = load_test_run(&state);
+    stored.run.evidence_strength = Some("weaker".to_string());
+    save_test_run(&state, &stored);
     let gate = crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review;
     gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Human).expect("person may pass");
     let error = gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Agent)
@@ -203,16 +211,21 @@ fn a_cleared_pass_leaves_no_review_actor() {
         "2026-12-28T00:00:00Z",
     )
     .expect("review origin recorded");
-    let mut db = state.lock_db().expect("db lock");
-    let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
+    let mut stored = load_test_run(&state);
     stored
         .run
         .record_review_as(ReviewDecision::Pass, ReviewerKind::Agent);
-    save_run(&mut db, &stored).expect("saved");
-    let actors = crate::modules::api::action_origin_actor_read::load_run_actors(&mut db, "run-1");
-    assert!(actors.expect("actors").1.is_some());
+    save_test_run(&state, &stored);
+    let review_actor = |state: &AppState| {
+        state
+            .with_db(|db| {
+                crate::modules::api::action_origin_actor_read::load_run_actors(db, "run-1")
+            })
+            .expect("actors")
+            .1
+    };
+    assert!(review_actor(&state).is_some());
     stored.run.review_decision = None;
-    save_run(&mut db, &stored).expect("saved");
-    let actors = crate::modules::api::action_origin_actor_read::load_run_actors(&mut db, "run-1");
-    assert!(actors.expect("actors").1.is_none());
+    save_test_run(&state, &stored);
+    assert!(review_actor(&state).is_none());
 }
