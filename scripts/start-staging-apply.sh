@@ -10,13 +10,12 @@ fi
 
 run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
-# One error path: the sentence is written once and sent to the annotation and the job summary.
+# gh error text goes to the job log only. The job summary is shown on the run page, which is public.
 fail() {
-  local gh_error text
+  local gh_error
   gh_error=$(printf '%s' "$1" | tr '\n' ' ')
-  text="Staging apply was not started in run $run_url. Run gcp-staging.yml by hand. gh said: $gh_error"
-  echo "::error::$text"
-  echo "$text" >> "$GITHUB_STEP_SUMMARY"
+  echo "::error::Staging apply was not started in run $run_url. Run gcp-staging.yml by hand. gh said: $gh_error"
+  echo "Staging apply was not started in run $run_url. Run gcp-staging.yml by hand." >> "$GITHUB_STEP_SUMMARY"
   exit 1
 }
 
