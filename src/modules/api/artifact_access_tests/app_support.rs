@@ -27,6 +27,7 @@ fn seed(state: &Arc<AppState>, root: &std::path::Path) {
     std::fs::write(root.join("run-1/trace.zip"), b"zip").expect("artifact written");
     std::fs::write(root.join("unrecorded.zip"), b"zip").expect("artifact written");
     std::fs::write(root.join("run-upload-unowned.zip"), b"zip").expect("artifact written");
+    std::fs::write(root.join("run-upload-owned.zip"), b"zip").expect("artifact written");
     let mut stored = stored_run_for_test();
     stored.manager_last_result = Some(serde_json::json!({ "container": { "artifacts": [{
         "path": root.join("run-1/trace.zip"), "url": "/artifacts/run-1/trace.zip"
@@ -40,7 +41,14 @@ fn seed(state: &Arc<AppState>, root: &std::path::Path) {
     state
         .with_db(|db| {
             save_flow_for_test(db, &flow)?;
-            save_run_for_test(db, &stored)
+            save_run_for_test(db, &stored)?;
+            db.execute(
+                "INSERT INTO run_artifacts (id, run_id, kind, name, content_type, size_bytes, path, created_at) \
+                 VALUES ('upload-owned', 'run-1', 'evidence', 'owned.zip', 'application/zip', 3, \
+                 'run-upload-owned.zip', '2026-08-10T00:00:00Z')",
+                &[],
+            )?;
+            Ok(())
         })
         .expect("run seeded");
 }

@@ -36,6 +36,22 @@ async fn only_a_member_of_the_artifact_workspace_reads_it() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn uploaded_file_is_read_by_a_member_of_its_workspace_only() {
+    with_app("upload-owner", |app| async move {
+        let path = "run-upload-owned.zip";
+        assert_eq!(
+            status(&app, path, auth_headers("member-ws-1")).await,
+            StatusCode::OK
+        );
+        assert_eq!(
+            status(&app, path, auth_headers("member-ws-2")).await,
+            StatusCode::NOT_FOUND
+        );
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn gateway_context_reads_only_its_own_workspace() {
     with_app("gateway", |app| async move {
         let path = "run-1%2Ftrace.zip";
