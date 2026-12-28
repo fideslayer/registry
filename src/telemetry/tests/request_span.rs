@@ -111,7 +111,10 @@ async fn handler_panic_returns_a_json_error_with_a_trace_code_and_no_payload() {
     let response = test_router().oneshot(request).await.expect("response");
     assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(
-        response.headers().get("content-type").map(|value| value.as_bytes()),
+        response
+            .headers()
+            .get("content-type")
+            .map(|value| value.as_bytes()),
         Some(&b"application/json"[..])
     );
     let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)

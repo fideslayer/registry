@@ -71,9 +71,10 @@ impl ResponseForPanic for PanicErrorResponse {
         let body = serde_json::json!({ "error": PANIC_MESSAGE, "trace_id": trace_id });
         let mut response = Response::new(Body::from(body.to_string()));
         *response.status_mut() = StatusCode::INTERNAL_SERVER_ERROR;
-        response
-            .headers_mut()
-            .insert(header::CONTENT_TYPE, header::HeaderValue::from_static("application/json"));
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            header::HeaderValue::from_static("application/json"),
+        );
         response
     }
 }
