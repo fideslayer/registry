@@ -56,8 +56,10 @@ pub(crate) fn require_review(
     if reviewer == ReviewerKind::Human {
         return Ok(());
     }
+    // An unknown starter gets the strict rule too: only a recorded person starter lifts it.
     let started = state.with_db(|db| load_record_actor(db, RecordType::Run, run_id))?;
-    if started.is_some_and(|actor| actor.via == Some("agent")) && !agent_may_approve(&plan, &run.run) {
+    let started_by_person = started.is_some_and(|actor| actor.via == Some("person"));
+    if !started_by_person && !agent_may_approve(&plan, &run.run) {
         return Err(ApiError::Conflict(
             "person review required: the plan has an uncovered area or the evidence is weak"
                 .to_string(),

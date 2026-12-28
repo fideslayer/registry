@@ -141,6 +141,23 @@ fn mcp_review_without_a_saved_plan_is_refused() {
 }
 
 #[test]
+fn a_person_may_pass_a_run_with_weak_evidence_but_an_agent_may_not() {
+    let state = seeded_state("fideslayer-person-weak-evidence");
+    save_test_plan(&state);
+    {
+        let mut db = state.lock_db().expect("db lock");
+        let mut stored = load_run(&mut db, "run-1").expect("load").expect("run");
+        stored.run.evidence_strength = Some("weaker".to_string());
+        save_run(&mut db, &stored).expect("run saved");
+    }
+    let gate = crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review;
+    gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Human).expect("person may pass");
+    let error = gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Agent)
+        .expect_err("agent refused");
+    assert!(matches!(error, ApiError::Conflict(_)));
+}
+
+#[test]
 fn a_result_clears_a_pass_recorded_before_the_result() {
     let mut run = stored_run_for_test().run;
     run.status = RunStatus::Ready;
