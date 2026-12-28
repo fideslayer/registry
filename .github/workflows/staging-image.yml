@@ -158,5 +158,5 @@ jobs:
             n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
             if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           }; then
-            echo "::error::Could not open or update the staging apply start issue for run $GITHUB_RUN_ID. Open it by hand."
+            echo "::error::Could not open or update the staging apply start issue for run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Open it by hand."
           fi
