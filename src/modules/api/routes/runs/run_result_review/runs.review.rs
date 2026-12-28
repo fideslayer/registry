@@ -67,7 +67,7 @@ impl super::Run {
                 .map(|old| format!(" Earlier note: {old}"))
                 .unwrap_or_default();
             self.review_note = Some(format!(
-                "{CLEARED_PASS_NOTICE} on {now}: the Run had no result when it passed. Review the Run again.{earlier}"
+                "{CLEARED_PASS_NOTICE} on {now}: the Run had no result when it passed. Review the Run again after it finishes.{earlier}"
             ));
         }
         cleared
