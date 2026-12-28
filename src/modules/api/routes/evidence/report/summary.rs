@@ -197,6 +197,18 @@ mod tests {
     }
 
     #[test]
+    fn mixed_browser_and_api_steps_use_browser() {
+        assert!(flow_uses_browser(
+            "Run curl against the health endpoint, then click Save",
+            &[]
+        ));
+        assert!(flow_uses_browser(
+            "Check the login page against the endpoint",
+            &[]
+        ));
+    }
+
+    #[test]
     fn api_only_list_call_does_not_use_browser() {
         assert!(!flow_uses_browser(
             "Call the paginated list endpoint with curl",
