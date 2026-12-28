@@ -2,7 +2,7 @@ pub(crate) use super::settings_route::{get_environment_settings, update_environm
 pub(crate) use super::settings_types::EnvironmentSettings;
 pub(crate) use super::storage_service::{
     FLOWS,
-    load_entity_versions, load_environment_settings, load_flow, load_flows, load_report,
+    load_entity_versions, load_environment_settings, load_flow, load_flows, load_flows_by_ids, load_report,
     load_reports, load_run, load_runs, load_run_suites, save_entity_version,
     save_environment_settings, save_flow, save_report, save_run, save_run_suite,
 };
