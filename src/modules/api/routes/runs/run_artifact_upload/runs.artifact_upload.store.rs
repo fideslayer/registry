@@ -64,11 +64,7 @@ fn store_upload(
             ])
             .to_owned(),
     )?;
-    let full_path = artifacts_dir.join(relative);
-    if let Some(parent) = full_path.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    fs::write(&full_path, &upload.bytes)?;
+    write_artifact_file(artifacts_dir, &relative, run_id, &upload.bytes)?;
     Ok(UploadedRunArtifact {
         kind: upload.kind,
         name: upload.name,
@@ -76,4 +72,67 @@ fn store_upload(
         url: format!("/artifacts/{path}"),
         size_bytes,
     })
+}
+
+/// Creates the parent directory and writes the bytes. A failed write logs one error with the run id, then returns it.
+fn write_artifact_file(
+    artifacts_dir: &Path,
+    relative: &Path,
+    run_id: &str,
+    bytes: &[u8],
+) -> Result<(), ApiError> {
+    let full_path = artifacts_dir.join(relative);
+    let written = full_path
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| fs::write(&full_path, bytes));
+    if let Err(error) = &written {
+        tracing::error!(run_id = %run_id, error = %error, "run artifact write failed");
+    }
+    written.map_err(ApiError::Io)
+}
+
+#[cfg(test)]
+mod store_tests {
+    use opentelemetry::trace::TracerProvider as _;
+    use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider};
+    use tracing_subscriber::layer::SubscriberExt;
+
+    use super::*;
+
+    #[test]
+    fn failed_write_logs_one_error_and_returns_io() {
+        let root = std::env::temp_dir().join(format!("artifact-write-{}", Uuid::new_v4()));
+        fs::create_dir_all(&root).expect("create test root");
+        // A file where a directory must go: create_dir_all cannot succeed under it.
+        let blocker = root.join("not-a-directory");
+        fs::write(&blocker, b"x").expect("write blocker file");
+        let exporter = InMemorySpanExporter::default();
+        let provider = SdkTracerProvider::builder()
+            .with_simple_exporter(exporter.clone())
+            .build();
+        let subscriber = tracing_subscriber::registry()
+            .with(tracing_opentelemetry::layer().with_tracer(provider.tracer("registry-test")));
+
+        let result = tracing::subscriber::with_default(subscriber, || {
+            tracing::info_span!("artifact_write").in_scope(|| {
+                write_artifact_file(&blocker, Path::new("run-upload-test.png"), "run-1", b"bytes")
+            })
+        });
+
+        assert!(matches!(result, Err(ApiError::Io(_))));
+        provider.force_flush().expect("flush spans");
+        let spans = exporter.get_finished_spans().expect("finished spans");
+        let errors: Vec<_> = spans
+            .iter()
+            .flat_map(|span| span.events.iter())
+            .filter(|event| event.name == "run artifact write failed")
+            .collect();
+        assert_eq!(errors.len(), 1);
+        let level = errors[0].attributes.iter().find(|kv| kv.key.as_str() == "level");
+        assert_eq!(level.map(|kv| kv.value.as_str()).as_deref(), Some("ERROR"));
+        let run_id = errors[0].attributes.iter().find(|kv| kv.key.as_str() == "run_id");
+        assert_eq!(run_id.map(|kv| kv.value.as_str()).as_deref(), Some("run-1"));
+        fs::remove_dir_all(&root).expect("remove test root");
+    }
 }
