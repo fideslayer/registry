@@ -10,12 +10,14 @@ fn migrated() -> Client {
     db
 }
 
-/// Adds a System in `workspace` (once), then a Flow and a Run `run` on it.
+/// Adds a System in `workspace` (once), then a Flow and a reviewed Run `run` on it.
+/// The Run data carries the fields `load_run` needs, including a review decision, so a
+/// recorded review shows its actor even when the Run is only seeded for this test.
 fn seed_run(db: &mut Client, workspace: &str, system: &str, run: &str) {
     db.batch_execute(&format!(
         "INSERT INTO systems (id, name, workspace_id, created_at) VALUES (('{system}')::uuid, '{system}', '{workspace}', 'now') ON CONFLICT DO NOTHING; \
          INSERT INTO flows (id, data, created_at) VALUES ('{run}-flow', '{{\"system_id\":\"{system}\"}}', 'now'); \
-         INSERT INTO runs (id, flow_id, data, created_at) VALUES ('{run}', '{run}-flow', '{{}}', 'now');"
+         INSERT INTO runs (id, flow_id, data, created_at) VALUES ('{run}', '{run}-flow', '{{\"id\":\"{run}\",\"flow_id\":\"{run}-flow\",\"status\":\"done\",\"review_decision\":\"pass\",\"created_at\":\"2026-01-01T00:00:00Z\"}}', 'now');"
     ))
     .expect("run seeded");
 }

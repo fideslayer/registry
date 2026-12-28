@@ -5,6 +5,9 @@ use super::{
 
 /// Merges manager status fields into the persisted run representation.
 pub(crate) fn merge_from_manager(stored: &mut StoredRun, status: &Value) {
+    if stored.run.clear_unfinished_pass() {
+        tracing::info!(run_id = %stored.run.id, "clearing an earlier pass before save: the Run had no result");
+    }
     let mut current = status
         .get("current")
         .cloned()

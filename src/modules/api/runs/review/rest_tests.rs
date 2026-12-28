@@ -50,6 +50,7 @@ fn review_pass_with(
         let mut db = state.lock_db().expect("db lock");
         save_flow_for_test(&mut db, &flow_for_test()).expect("flow saved");
         let mut stored = stored_run_for_test();
+        stored.run.status = RunStatus::Done;
         stored.run.evidence_strength = strength.map(str::to_string);
         save_run_for_test(&mut db, &stored).expect("run saved");
         crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
@@ -133,7 +134,8 @@ fn a_run_with_passed_steps_and_no_evidence_cannot_be_reviewed_pass() {
 }
 
 #[test]
-fn a_run_with_only_a_note_as_evidence_can_be_reviewed_pass() {
+fn an_agent_cannot_pass_a_run_with_weak_evidence_and_unknown_starter() {
     let (_state, recorded) = review_pass_with(Some("weaker"), "weaker");
-    assert!(recorded.is_ok(), "{:?}", recorded.err());
+    let error = recorded.expect_err("pass refused");
+    assert!(error.contains("person review required"), "{error}");
 }
