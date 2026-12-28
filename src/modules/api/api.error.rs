@@ -77,6 +77,9 @@ pub enum ApiError {
     #[error("forbidden: your role does not allow this action. Ask a workspace owner for access.")]
     /// Forbidden state for this API enum.
     Forbidden,
+    #[error("bad request: the artifact path must stay inside the artifacts directory.")]
+    /// An artifact path that climbs out of the artifacts directory, refused before any file read.
+    ArtifactPathOutside,
     #[error("forbidden: the signed link is invalid or expired. Ask for a new link.")]
     /// A signed artifact link that is bad, expired or malformed, so a new link is the fix.
     SignedLinkRefused,
@@ -86,6 +89,15 @@ pub enum ApiError {
     #[error("conflict: {0}")]
     /// Conflict state for this API enum.
     Conflict(String),
+    #[error("conflict: a Run without a result cannot be reviewed pass: submit the result first, then review the Run")]
+    /// A ready `local_agent` Run has no submitted result yet, so a pass review must wait for it.
+    ResultNotSubmitted,
+    #[error("conflict: a Run without a result cannot be reviewed pass: wait until the Run finishes, then review the Run")]
+    /// The Run has not finished yet, so a pass review must wait for it.
+    RunNotFinished,
+    #[error("conflict: a Run without a result cannot be reviewed pass: start the Run first, let it finish, then review the Run")]
+    /// The Run was never started, so it has no result to review as a pass.
+    RunNotStarted,
     #[error("payload too large: {0}")]
     /// Payload-too-large state for this API enum.
     PayloadTooLarge(String),
@@ -231,13 +243,17 @@ impl IntoResponse for ApiError {
         let trace_id = trace_code();
         let status = match &self {
             Self::BadRequest(_)
+            | Self::ArtifactPathOutside
             | Self::AmbiguousRecords
             | Self::RecordedRepository(_)
             | Self::Serde(_) => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::UNAUTHORIZED,
             Self::Forbidden | Self::SignedLinkRefused => StatusCode::FORBIDDEN,
             Self::NotFound => StatusCode::NOT_FOUND,
-            Self::Conflict(_) => StatusCode::CONFLICT,
+            Self::Conflict(_)
+            | Self::ResultNotSubmitted
+            | Self::RunNotFinished
+            | Self::RunNotStarted => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
             Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
