@@ -4,9 +4,11 @@ use super::super::pr_validations_test_support::{
 };
 use crate::modules::api::service::github_app_webhook_delivery::PullTarget;
 use crate::modules::api::service::github_app_webhook_target::check_body_for;
+use crate::modules::api::service::systems_repository::set_dismiss_stale_approvals;
 use crate::modules::api::service::AppState;
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+const NEW_SHA: &str = "fedcba9876543210fedcba9876543210fedcba98";
 
 /// Seeds a done Run with a passing verdict on one commit of the linked repository.
 fn seed_passing_run(state: &AppState) {
@@ -48,6 +50,31 @@ async fn passing_run_on_the_commit_gets_the_success_check() {
     assert_eq!(
         body["details_url"],
         "https://app.example.com/systems/00000000-0000-0000-0000-0000000000a1/runs/run-found/verdict?repository=owner/found&pr=7&sha=0123456789abcdef0123456789abcdef01234567"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn approval_of_an_earlier_commit_covers_the_pushed_head_and_links_the_tested_commit() {
+    let (state, base) =
+        fixture_with_web_app_url(Some("https://app.example.com"), Some("webhook-test-secret"))
+            .await;
+    link(&base, SYSTEM_ID, "880401", "owner/found").await;
+    set_dismiss_stale_approvals(&state, SYSTEM_ID, false).expect("setting");
+    seed_passing_run(&state);
+    let target = PullTarget {
+        repository_id: "880401".to_string(),
+        repository: "owner/payload".to_string(),
+        pr_number: 7,
+        head_sha: NEW_SHA.to_string(),
+    };
+    let (_, _, body) = check_body_for(&state, &target)
+        .unwrap()
+        .expect("the carried-over approval gives a check");
+    assert_eq!(body["conclusion"], "success");
+    assert_eq!(body["head_sha"], NEW_SHA);
+    assert_eq!(
+        body["details_url"],
+        format!("https://app.example.com/systems/00000000-0000-0000-0000-0000000000a1/runs/run-found/verdict?repository=owner/found&pr=7&sha={SHA}")
     );
 }
 
