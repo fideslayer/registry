@@ -4,17 +4,17 @@ use std::{env, fs, sync::Arc, time::Duration};
 
 use axum::{routing::get, Router};
 use tokio::{
-    io::AsyncWriteExt as _,
+    io::{AsyncReadExt as _, AsyncWriteExt as _},
     net::{TcpListener, TcpStream},
     sync::mpsc,
     time::timeout,
 };
 
-use super::{error::ShutdownError, serve::serve, watched_task::watched};
+use super::{serve::serve, watched_task::watched};
 
-/// A request that never ends must not keep the server running past the drain limit.
+/// A request cut by the drain limit gets a 503 with a trace code before the connection closes.
 #[tokio::test]
-async fn hanging_request_is_dropped_after_the_drain_limit() {
+async fn in_flight_request_gets_503_with_trace_code_at_the_drain_limit() {
     let (entered, mut requests) = mpsc::channel(1);
     let app = Router::new().route(
         "/",
@@ -29,18 +29,21 @@ async fn hanging_request_is_dropped_after_the_drain_limit() {
         let mut stream = TcpStream::connect(addr).await.unwrap();
         let request = b"GET / HTTP/1.1\r\nHost: test\r\n\r\n";
         stream.write_all(request).await.unwrap();
-        stream
+        let mut reply = Vec::new();
+        stream.read_to_end(&mut reply).await.unwrap();
+        String::from_utf8(reply).unwrap()
     });
     let shutdown = async move { requests.recv().await.unwrap() };
 
     let served = serve(listener, app, shutdown, Duration::from_millis(100));
 
-    let error = timeout(Duration::from_secs(5), served)
+    timeout(Duration::from_secs(5), served)
         .await
         .expect("server stops after the drain limit")
-        .expect_err("dropped requests are a failure");
-    assert!(matches!(error, ShutdownError::DrainTimeout), "{error}");
-    drop(client.await.unwrap());
+        .expect("the 503 closes the connection, so the drain ends cleanly");
+    let reply = client.await.unwrap();
+    assert!(reply.starts_with("HTTP/1.1 503"), "{reply}");
+    assert!(reply.contains("trace_id"), "{reply}");
 }
 
 /// A runtime stop must log the background task that it cuts, and only that one.
