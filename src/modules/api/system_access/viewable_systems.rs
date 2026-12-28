@@ -51,5 +51,5 @@ pub(crate) async fn viewable_system_ids<'ids>(
 /// The error for a decision slot that stayed busy or closed past the wait limit.
 fn busy(error: &impl std::fmt::Display) -> ApiError {
     tracing::warn!(%error, "shared decision slot unavailable");
-    ApiError::Configuration("access checks are busy; retry the request shortly".to_string())
+    ApiError::Busy("access checks are busy; retry the request shortly".to_string())
 }

@@ -83,6 +83,13 @@ fn a_token_check_failure_answers_503_with_the_token_message() {
 }
 
 #[test]
+fn a_busy_check_answers_503_with_its_retry_message() {
+    let (status, body) = error_body(ApiError::Busy("access checks are busy; retry the request shortly".to_string()));
+    assert_eq!(status, 503);
+    assert_eq!(body["error"], "access checks are busy; retry the request shortly");
+}
+
+#[test]
 fn a_server_failure_sends_the_plain_message_and_no_internal_text() {
     let internal = "AUTH_SERVICE_URL http://auth.internal:9000 is required";
     for error in [
