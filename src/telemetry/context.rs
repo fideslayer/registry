@@ -3,12 +3,10 @@ use std::{any::Any, fmt, time::Duration};
 use axum::{
     body::Body,
     extract::MatchedPath,
-    http::{header, HeaderMap, Request, Response, StatusCode},
+    http::{HeaderMap, Request, Response},
+    response::IntoResponse,
 };
-use opentelemetry::{
-    global,
-    trace::{TraceContextExt, TraceId},
-};
+use opentelemetry::global;
 use opentelemetry_http::{HeaderExtractor, HeaderInjector};
 use tower::layer::util::Stack;
 use tower_http::{
@@ -24,6 +22,8 @@ use tower_http::{
 };
 use tracing::{debug, field::Empty, info_span, Span};
 use tracing_opentelemetry::OpenTelemetrySpanExt;
+
+use crate::modules::api::service::ApiError;
 
 /// The Registry's HTTP trace layer: request spans that carry the response status.
 ///
@@ -42,40 +42,16 @@ pub(crate) type RequestTraceLayer = Stack<
     >,
 >;
 
-/// The 500 body of a handler panic: the API error body shape (`error`, `trace_id`), so a
-/// support request can quote the trace code. Mirrors `ErrorResponse` in `modules/api/api.error.rs`.
+/// The 500 response of a handler panic: the same body and trace code as any `ApiError`.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct PanicErrorResponse;
-
-/// Message for a panic: it names the failure class, not the panic payload.
-const PANIC_MESSAGE: &str =
-    "The server stopped this request after an internal failure. Try again later, or contact support.";
 
 impl ResponseForPanic for PanicErrorResponse {
     type ResponseBody = Body;
 
-    fn response_for_panic(&mut self, err: Box<dyn Any + Send + 'static>) -> Response<Body> {
-        let cause = err
-            .downcast_ref::<String>()
-            .map(String::as_str)
-            .or_else(|| err.downcast_ref::<&str>().copied())
-            .unwrap_or("unknown panic payload");
-        // Same rule as ApiError: the span's trace id, or a random code when telemetry gives none.
-        let trace_id = Span::current().context().span().span_context().trace_id();
-        let trace_id = if trace_id == TraceId::INVALID {
-            uuid::Uuid::new_v4().simple().to_string()
-        } else {
-            trace_id.to_string()
-        };
-        tracing::error!(trace_id = %trace_id, cause, "request panicked");
-        let body = serde_json::json!({ "error": PANIC_MESSAGE, "trace_id": trace_id });
-        let mut response = Response::new(Body::from(body.to_string()));
-        *response.status_mut() = StatusCode::INTERNAL_SERVER_ERROR;
-        response.headers_mut().insert(
-            header::CONTENT_TYPE,
-            header::HeaderValue::from_static("application/json"),
-        );
-        response
+    /// The panic payload is dropped here: it may hold request data, so it never reaches a response or log.
+    fn response_for_panic(&mut self, _err: Box<dyn Any + Send + 'static>) -> Response<Body> {
+        ApiError::Panic.into_response()
     }
 }
 
@@ -196,7 +172,10 @@ fn record_response<B>(response: &Response<B>, latency: Duration, span: &Span) {
 /// Marks the span as an error for failures `on_response` never sees, such as a body-stream error.
 fn record_failure(failure: ServerErrorsFailureClass, latency: Duration, span: &Span) {
     span.record("otel.status_code", "ERROR");
-    DefaultOnFailure::default().on_failure(failure, latency, span);
+    // A 5xx status is already logged once by `ApiError`, so only a body-stream error logs here.
+    if let ServerErrorsFailureClass::Error(_) = failure {
+        DefaultOnFailure::default().on_failure(failure, latency, span);
+    }
 }
 
 /// Adds the current tracing span's W3C context to downstream HTTP headers.

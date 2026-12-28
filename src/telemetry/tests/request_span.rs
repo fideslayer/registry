@@ -63,9 +63,14 @@ pub(super) async fn exported_request_span_with(builder: axum::http::request::Bui
     let _guard = tracing::subscriber::set_default(subscriber);
     let request = builder.body(Body::empty()).expect("request");
     let response = test_router().oneshot(request).await.expect("response");
-    // The request span ends when the body finishes. A body-stream error is expected only by
-    // `body_stream_error_exports_an_error_span`, so this read does not assert on its outcome.
-    let _drained = axum::body::to_bytes(response.into_body(), usize::MAX).await;
+    // The request span ends when the body finishes. Only `/broken-body` may fail this read;
+    // `body_stream_error_exports_an_error_span` checks that failure itself.
+    if let Err(error) = axum::body::to_bytes(response.into_body(), usize::MAX).await {
+        assert!(
+            error.to_string().contains("body stream failed"),
+            "unexpected body error: {error}"
+        );
+    }
     provider.force_flush().expect("flush spans");
     exporter
         .get_finished_spans()
