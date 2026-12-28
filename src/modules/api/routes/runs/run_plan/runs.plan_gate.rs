@@ -43,15 +43,29 @@ pub(crate) fn require_review(
     decision: ReviewDecision,
     reviewer: ReviewerKind,
 ) -> Result<(), ApiError> {
-    if decision == ReviewDecision::Block {
-        return Ok(());
-    }
     let by = if reviewer == ReviewerKind::Human {
         "person"
     } else {
         "agent"
     };
-    review_counter().add(1, &[KeyValue::new("reviewer", by)]);
+    let counted = decision != ReviewDecision::Block;
+    let checked = check_review(state, run_id, decision, reviewer);
+    if checked.is_ok() && counted {
+        review_counter().add(1, &[KeyValue::new("reviewer", by)]);
+    }
+    checked
+}
+
+/// The checks behind `require_review`; a refused review is not counted.
+fn check_review(
+    state: &AppState,
+    run_id: &str,
+    decision: ReviewDecision,
+    reviewer: ReviewerKind,
+) -> Result<(), ApiError> {
+    if decision == ReviewDecision::Block {
+        return Ok(());
+    }
     let plan = state.with_db(|db| load_plan(db, run_id))?;
     let Some(plan) = plan else {
         return Err(ApiError::Conflict(
