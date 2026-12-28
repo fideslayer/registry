@@ -188,16 +188,17 @@ fn a_person_may_pass_a_run_with_weak_evidence_but_an_agent_may_not() {
 
 #[test]
 fn a_result_clears_a_pass_recorded_before_the_result() {
-    let mut run = stored_run_for_test().run;
-    run.status = RunStatus::Ready;
-    run.execution_target = Some(RunExecutionTarget::LocalAgent);
-    run.record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
-    run.review_note = Some("early".to_string());
-    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
-        "steps": [{"key": "open", "status": "passed"}]
-    }))
-    .expect("request");
-    apply_run_result(&mut run, request).expect("result applies");
+    let state = seeded_state("fideslayer-result-clears-pass");
+    let mut stored = load_test_run(&state);
+    stored.run.status = RunStatus::Ready;
+    stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
+    stored
+        .run
+        .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
+    stored.run.review_note = Some("early".to_string());
+    save_test_run(&state, &stored);
+    submit_run_result_state(&state, "run-1", passing_request()).expect("result submitted");
+    let run = load_test_run(&state).run;
     assert_eq!(run.status, RunStatus::Done);
     assert_eq!(run.review_decision, None);
     assert_eq!(run.reviewer_kind, None);
@@ -269,19 +270,24 @@ fn a_cleared_pass_leaves_no_review_actor() {
     assert!(review_actor(&state).is_none());
 }
 
-/// Applies a one-step passing result to `run`.
-fn apply_passing_result(run: &mut Run) {
-    let request: SubmitRunResultRequest = serde_json::from_value(serde_json::json!({
+/// Builds a result that passes one step.
+fn passing_request() -> SubmitRunResultRequest {
+    serde_json::from_value(serde_json::json!({
         "steps": [{"key": "open", "status": "passed"}]
     }))
-    .expect("request");
-    apply_run_result(run, request).expect("result applies");
+    .expect("request")
 }
 
-/// Seeds Run `run-1` in `status` under `approval`, applies `change`, and returns the verdict and decision.
+/// Applies a one-step passing result to `run`.
+fn apply_passing_result(run: &mut Run) {
+    apply_run_result(run, passing_request()).expect("result applies");
+}
+
+/// Seeds Run `run-1` in `status` under `approval`, applies `change`, optionally submits a passing result, and returns the verdict and decision.
 async fn seeded_verdict(
     approval: PrGateApproval,
     status: &str,
+    submit: bool,
     change: impl FnOnce(&mut StoredRun),
 ) -> (serde_json::Value, Option<ReviewDecision>) {
     let (state, base) = fixture_with_web_app_url(None, Some("webhook-test-secret")).await;
@@ -313,20 +319,22 @@ async fn seeded_verdict(
     let mut stored = load_test_run(&state);
     change(&mut stored);
     save_test_run(&state, &stored);
+    if submit {
+        submit_run_result_state(&state, "run-1", passing_request()).expect("result submitted");
+    }
     let (code, body) = get(&base, SYSTEM_ID, "gha-main", &format!("?sha={SHA}")).await;
     assert_eq!(code, reqwest::StatusCode::OK);
-    (body, stored.run.review_decision)
+    (body, load_test_run(&state).run.review_decision)
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn early_pass_then_local_result_stays_pending_in_both_modes() {
     for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
-        let (body, decision) = seeded_verdict(approval, "ready", |stored| {
+        let (body, decision) = seeded_verdict(approval, "ready", true, |stored| {
             stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
             stored
                 .run
                 .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
-            apply_passing_result(&mut stored.run);
         })
         .await;
         assert_eq!(body["status"], "pending", "{approval:?}");
@@ -337,7 +345,7 @@ async fn early_pass_then_local_result_stays_pending_in_both_modes() {
 #[tokio::test(flavor = "multi_thread")]
 async fn early_pass_then_remote_result_stays_pending_in_both_modes() {
     for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
-        let (body, decision) = seeded_verdict(approval, "running", |stored| {
+        let (body, decision) = seeded_verdict(approval, "running", false, |stored| {
             stored
                 .run
                 .record_review_as(ReviewDecision::Pass, ReviewerKind::Human);
@@ -356,7 +364,7 @@ async fn early_pass_then_remote_result_stays_pending_in_both_modes() {
 #[tokio::test(flavor = "multi_thread")]
 async fn person_pass_after_result_is_approved_in_both_modes() {
     for approval in [PrGateApproval::AgentResult, PrGateApproval::HumanReview] {
-        let (body, _) = seeded_verdict(approval, "ready", |stored| {
+        let (body, _) = seeded_verdict(approval, "ready", false, |stored| {
             stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
             apply_passing_result(&mut stored.run);
             stored
@@ -374,7 +382,7 @@ async fn agent_pass_after_result_is_approved_only_without_human_review() {
         (PrGateApproval::AgentResult, "approved"),
         (PrGateApproval::HumanReview, "pending"),
     ] {
-        let (body, _) = seeded_verdict(approval, "ready", |stored| {
+        let (body, _) = seeded_verdict(approval, "ready", false, |stored| {
             stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
             apply_passing_result(&mut stored.run);
             stored

@@ -72,10 +72,10 @@ fn submit_locked(
             return Err(refusal(&kind));
         }
     }
-    let had_pass = stored.run.review_decision == Some(ReviewDecision::Pass);
+    let cleared = stored.run.clear_unfinished_pass();
     apply_run_result(&mut stored.run, request)?;
     save_run(db, &stored)?;
-    Ok((stored.run, had_pass))
+    Ok((stored.run, cleared))
 }
 
 /// Applies a review update under a row lock so a concurrent submit result is not reverted.

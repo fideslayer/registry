@@ -81,7 +81,6 @@ pub(crate) fn apply_run_result(
         run.agent_summary = Some(spans.iter().map(|span| span.text.as_str()).collect());
     }
     run.agent_summary_spans = request.agent_summary_spans;
-    run.clear_unfinished_pass();
     let any_failed = request.steps.iter().any(|step| step.status == StepStatus::Failed);
     run.status = if any_failed { RunStatus::Failed } else { RunStatus::Done };
     run.finished_at = Some(now_iso());

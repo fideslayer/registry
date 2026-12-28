@@ -23,8 +23,13 @@ pub(crate) async fn refresh_running_run(state: &Arc<AppState>) -> Result<(), Api
         return Ok(());
     }
     let status: Value = response.json().await?;
+    let had_pass =
+        stored.run.review_decision == Some(crate::modules::api::service::ReviewDecision::Pass);
     merge_from_manager(&mut stored, &status);
 
     state.with_db(|db| save_run(db, &stored))?;
+    if had_pass && stored.run.review_decision.is_none() {
+        tracing::info!(run_id = %stored.run.id, "cleared an earlier pass: the Run had no result");
+    }
     Ok(())
 }
