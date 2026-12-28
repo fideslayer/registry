@@ -28,7 +28,7 @@ mod parallel_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
 #[path = "pr_validations_support/seed.rs"]
-mod pr_validations_seed;
+pub(crate) mod pr_validations_seed;
 #[path = "routes/systems/systems_pr_fixtures/selection_tests.rs"]
 mod pr_validations_selection_tests;
 #[path = "routes/systems/systems_pr_fixtures/test_support.rs"]

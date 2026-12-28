@@ -23,7 +23,7 @@ pub(crate) enum AreaChange {
 
 /// Applies one change to one area of the saved plan and returns the area.
 pub(crate) async fn change_area(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     run_id: &str,
     area_id: &str,
@@ -58,5 +58,7 @@ pub(crate) async fn change_area(
     }
     let area = area.clone();
     state.with_db(|db| save_plan(db, run_id, &plan, &now_iso()))?;
+    // A plan change can move coverage, so the commit's validation check must follow it.
+    crate::modules::api::service::github_app_checks::publish_pr_check(state, run_id);
     Ok(area)
 }

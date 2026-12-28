@@ -8,7 +8,9 @@ use axum::{
 };
 
 use super::{service, SystemGithubRepository};
-use crate::modules::api::service::{systems_route::ApprovalScope, ApiError, AppState, ErrorResponse};
+use crate::modules::api::service::{
+    systems_route::ApprovalScope, ApiError, AppState, ErrorResponse,
+};
 
 /// One gate value in a request.
 #[derive(Debug, Default)]
@@ -72,7 +74,7 @@ pub(crate) struct PutSystemGithubRepositoryRequest {
     responses(
         (status = 200, description = "Linked GitHub repositories; empty when none is linked", body = Vec<SystemGithubRepository>),
         (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
-        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 403, description = "No access to this System, or no System has this identifier", body = ErrorResponse),
         (status = 400, description = "Invalid System identifier", body = ErrorResponse)
     )
 )]
@@ -97,7 +99,7 @@ pub(crate) async fn list_system_github_repositories(
     responses(
         (status = 200, description = "Linked GitHub repository", body = SystemGithubRepository),
         (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
-        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 403, description = "No access to this System, or no System has this identifier", body = ErrorResponse),
         (status = 400, description = "Invalid repository identity or approval scope", body = ErrorResponse)
     )
 )]
@@ -123,7 +125,8 @@ pub(crate) async fn put_system_github_repository(
     responses(
         (status = 204, description = "GitHub repository link removed"),
         (status = 401, description = "Bearer token missing or rejected", body = ErrorResponse),
-        (status = 403, description = "No access to this System", body = ErrorResponse),
+        (status = 400, description = "Invalid repository identity", body = ErrorResponse),
+        (status = 403, description = "No access to this System, or no System has this identifier", body = ErrorResponse),
         (status = 404, description = "This GitHub repository is not linked", body = ErrorResponse)
     )
 )]
