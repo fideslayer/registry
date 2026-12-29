@@ -27,7 +27,7 @@ mod head_sha;
 mod linked_system;
 #[path = "pr_validations_checks/missing_runs.rs"]
 /// Starts the Runs a plan needs and the commit lacks.
-mod missing_runs;
+pub(crate) mod missing_runs;
 #[path = "pr_validations_not_applicable/read.rs"]
 /// Finds the "not applicable" record that passes a commit.
 mod not_applicable_read;

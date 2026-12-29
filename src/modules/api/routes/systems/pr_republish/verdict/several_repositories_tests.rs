@@ -7,6 +7,7 @@ use crate::modules::api::service::{
     systems_service::{
         pr_republish::pulls::republish,
         pr_validations::{
+            missing_runs::linked_verdict,
             service::{commit_verdict, lookup_commit, Lookup},
             PrValidationQuery,
         },
@@ -59,7 +60,7 @@ async fn read(state: &AppState, repository_id: Option<&str>, github: bool) -> St
     match lookup_commit(state, &headers, SYSTEM_ID, &query, github.then_some(app)).await {
         Ok(Lookup::Found(validation)) => validation.run_id,
         Ok(Lookup::NoRun) => "no_run".to_string(),
-        Ok(Lookup::NotLinked { repository }) => format!("not_linked{repository}"),
+        Ok(Lookup::NotLinked { repository }) => format!("not_linked {repository:?}"),
         Ok(_) => "other".to_string(),
         Err(ApiError::BadRequest(message)) => message,
         Err(error) => error.to_string(),
@@ -75,7 +76,10 @@ async fn a_commit_on_record_in_both_repositories_needs_the_repository_id() {
         .contains("repository_id is required"));
     assert_eq!(read(&state, Some("123"), false).await, "run-api");
     assert_eq!(read(&state, Some("456"), false).await, "run-web");
-    assert_eq!(read(&state, Some("999"), false).await, "not_linked");
+    assert_eq!(
+        read(&state, Some("999"), false).await,
+        "not_linked Some(\"999\")"
+    );
     let url = format!("{base}/systems/{SYSTEM_ID}/pr-validations/missing-runs?sha={SHA}");
     for (id, code) in [
         ("", 400),
@@ -104,6 +108,26 @@ async fn a_user_reads_the_verdict_of_a_commit_in_the_second_repository() {
     let (status, body) = get(&base, SYSTEM_ID, "allowed", &format!("?sha={SHA}")).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["run_id"], "run-web");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_open_pull_request_without_a_run_makes_the_commit_ambiguous_for_missing_runs() {
+    // Repository 456 has a passing Run. Repository 123 has no Run, but GitHub has open pull request 7.
+    let (state, _base) = passing_run_in_the_second_repository().await;
+    let app = github_app(Some(SHA)).await;
+    let refusal = linked_verdict(&state, Some(app), SYSTEM_ID, SHA, None)
+        .await
+        .expect_err("two repositories have the commit");
+    assert!(matches!(
+        &refusal,
+        ApiError::BadRequest(message) if message.contains("owner/api") && message.contains("owner/web")
+    ));
+    // Without GitHub, only the Run records the commit, so its repository is the one.
+    let (_, validation) = linked_verdict(&state, None, SYSTEM_ID, SHA, None)
+        .await
+        .expect("one recorded repository")
+        .expect("the Run");
+    assert_eq!(validation.run_id, "run-web");
 }
 
 #[tokio::test(flavor = "multi_thread")]

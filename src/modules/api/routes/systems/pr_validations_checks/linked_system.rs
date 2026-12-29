@@ -17,7 +17,7 @@ pub(super) fn direct_verdict(
     sha: &str,
 ) -> Result<ControlFlow<Lookup, System>, ApiError> {
     let Some(link) = load_link_for_repository(state, system_id, repository_id)? else {
-        let repository = repository.to_string();
+        let repository = Some(repository.to_string());
         return Ok(ControlFlow::Break(Lookup::NotLinked { repository }));
     };
     let system = load_system(state, system_id)?.ok_or(ApiError::NotFound)?;

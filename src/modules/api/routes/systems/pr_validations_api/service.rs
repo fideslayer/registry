@@ -17,17 +17,21 @@ use crate::modules::api::service::{
 #[path = "../pr_validations_verdict/lookup.rs"]
 /// Finds the verdict of one System for one commit.
 mod verdict_lookup;
-pub(crate) use verdict_lookup::{ambiguous_commit, candidate_links, commit_verdict};
+pub(crate) use verdict_lookup::{
+    ambiguous_commit, candidate_links, commit_verdict, too_many_repositories,
+    MAX_ASKED_REPOSITORIES,
+};
 use verdict_lookup::user_lookup;
 
 /// Result of one verdict lookup, before HTTP mapping.
 pub(crate) enum Lookup {
     /// The worst verdict among the newest Run of each Flow of the System for the commit.
     Found(PrValidation),
-    /// The verified repository is not linked to the System.
+    /// The repository that the request named is not linked to the System.
     NotLinked {
-        /// GitHub full repository name from the verified token.
-        repository: String,
+        /// GitHub full repository name from the verified token, or the repository id that a user
+        /// caller sent. `None` when the request named no repository.
+        repository: Option<String>,
     },
     /// The System turned enforcement off: the gate approves without a Run.
     EnforcementOff,

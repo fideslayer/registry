@@ -14,7 +14,7 @@ mod enforcement_tests;
 mod flow_batch_tests;
 #[path = "pr_validations_github/key.rs"]
 mod github_key;
-#[path = "pr_validations_verdict/github_limit_tests.rs"]
+#[path = "pr_republish/verdict/github_limit_tests.rs"]
 mod github_limit_tests;
 #[path = "pr_validations_github/mock.rs"]
 mod github_mock;

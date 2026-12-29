@@ -19,6 +19,7 @@ pub struct CreateRunForFlowRequest {
 /// GitHub pull request context that a Run records for PR validation lookups.
 pub struct RunGithubContext {
     /// GitHub numeric repository identifier as a string.
+    #[schema(pattern = "^[1-9][0-9]{0,19}$")]
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,

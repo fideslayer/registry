@@ -8,13 +8,21 @@ use axum::{
 };
 use serde::Serialize;
 
-use super::{head_sha::valid_head_sha, service::Lookup, PrValidation, PrValidationQuery};
+use super::{
+    commit_pull::open_pull_with_head, head_sha::valid_head_sha, service::Lookup, PrValidation,
+    PrValidationQuery,
+};
 use crate::modules::api::service::runs_lifecycle_service::create_manual_run_for_flow;
 use crate::modules::api::service::{
-    flows_route_service::access_policy::SystemAction, normalized_system_id, require_system_action,
-    systems_service::pr_validations::service::{ambiguous_commit, candidate_links, commit_verdict},
-    systems_service::system_github_repository::SystemGithubRepository, ApiError, AppState,
-    CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
+    flows_route_service::access_policy::SystemAction,
+    github_app_auth::{github_app_config, GithubAppConfig},
+    normalized_system_id, require_system_action,
+    systems_service::pr_validations::service::{
+        ambiguous_commit, candidate_links, commit_verdict, too_many_repositories,
+        MAX_ASKED_REPOSITORIES,
+    },
+    systems_service::system_github_repository::SystemGithubRepository,
+    ApiError, AppState, CoverageStatus, CreateRunForFlowRequest, RunGithubContext,
 };
 
 /// One Run that the request started.
@@ -34,23 +42,39 @@ pub(crate) struct StartedRuns {
 }
 
 /// Finds the linked repository whose Runs record the commit, with the verdict of those Runs.
-fn linked_verdict(
+/// A linked repository without a Run still counts when GitHub has one open pull request with the
+/// commit as its head, so two repositories that have the commit are ambiguous. Such a repository
+/// has no plan to start Runs from, so it never gives a result by itself.
+pub(crate) async fn linked_verdict(
     state: &AppState,
+    app: Option<&GithubAppConfig>,
     system_id: &str,
     sha: &str,
     repository_id: Option<&str>,
 ) -> Result<Option<(SystemGithubRepository, PrValidation)>, ApiError> {
-    let mut found = None;
+    let mut recorded: Vec<(SystemGithubRepository, Option<PrValidation>)> = Vec::new();
+    let mut unrecorded = Vec::new();
     for link in candidate_links(state, system_id, repository_id)? {
-        let (name, id) = (&link.repository, &link.repository_id);
-        if let Lookup::Found(validation) = commit_verdict(state, system_id, name, id, sha, None, None)? {
-            if found.is_some() {
-                return Err(ambiguous_commit());
-            }
-            found = Some((link, validation));
+        match commit_verdict(state, system_id, &link.repository, &link.repository_id, sha, None, None)? {
+            Lookup::Found(validation) => recorded.push((link, Some(validation))),
+            Lookup::NotApplicable(_) => recorded.push((link, None)),
+            _ => unrecorded.push(link),
         }
     }
-    Ok(found)
+    if app.is_some() && unrecorded.len() > MAX_ASKED_REPOSITORIES {
+        return Err(too_many_repositories());
+    }
+    for link in unrecorded {
+        let pull = open_pull_with_head(state, app, &link.repository, &link.repository_id, sha).await;
+        if pull.is_some() {
+            recorded.push((link, None));
+        }
+    }
+    let names: Vec<&str> = recorded.iter().map(|(link, _)| link.repository.as_str()).collect();
+    if names.len() > 1 {
+        return Err(ambiguous_commit(&names));
+    }
+    Ok(recorded.pop().and_then(|(link, validation)| Some((link, validation?))))
 }
 
 /// Starts a Run, with the pull request of the commit, for each planned Flow that has none.
@@ -79,8 +103,10 @@ pub(crate) async fn start_missing_runs(
     })?;
     require_system_action(&state, &headers, &system_id, SystemAction::TriggerRun).await?;
     let repository_id = query.repository_id.as_deref();
-    let (link, validation) =
-        linked_verdict(&state, &system_id, sha, repository_id)?.ok_or(ApiError::NotFound)?;
+    let app = github_app_config();
+    let (link, validation) = linked_verdict(&state, app, &system_id, sha, repository_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     let pull_request = validation.pull_request.ok_or(ApiError::NotFound)?;
     let mut started = Vec::new();
     for row in validation.coverage {

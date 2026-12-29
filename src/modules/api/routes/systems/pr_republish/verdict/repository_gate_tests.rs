@@ -74,7 +74,7 @@ fn named(found: Result<Lookup, ApiError>) -> String {
         Ok(Lookup::EnforcementOff) => "off".to_string(),
         Ok(Lookup::NotApplicable(reason)) => reason,
         Ok(Lookup::NoRun) => "no_run".to_string(),
-        Ok(Lookup::NotLinked { repository }) => format!("not_linked {repository}"),
+        Ok(Lookup::NotLinked { repository }) => format!("not_linked {repository:?}"),
         Err(error) => error.to_string(),
     }
 }

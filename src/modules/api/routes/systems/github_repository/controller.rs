@@ -13,6 +13,7 @@ use crate::modules::api::service::{ApiError, AppState, ErrorResponse};
 /// Request body that links a System to a GitHub repository.
 pub(crate) struct LinkSystemGithubRepositoryRequest {
     /// GitHub numeric repository identifier as a string, for example `"123456"`.
+    #[schema(pattern = "^[1-9][0-9]{0,19}$")]
     pub(crate) repository_id: String,
     /// GitHub full repository name in `owner/name` form.
     pub(crate) repository: String,
