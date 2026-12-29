@@ -34,7 +34,7 @@ use crate::modules::api::service::{
     request_body = NotApplicableRequest,
     responses(
         (status = 200, description = "Recorded. `check_updated` tells whether the validation check is green.", body = NotApplicableRecord),
-        (status = 400, description = "Invalid pull request number, commit, or reason, or `repository_id` is missing for a System with more than one linked repository"),
+        (status = 400, description = "Invalid pull request number, commit, reason, or `repository_id`, or `repository_id` is required for several linked repositories"),
         (status = 401, description = "Bearer token rejected"),
         (status = 403, description = "No edit access to the System"),
         (status = 404, description = "System not found"),
@@ -64,13 +64,16 @@ pub(crate) async fn record_not_applicable(
         let message = "not-applicable validation is off for this workspace; a workspace owner must turn it on";
         return Err(ApiError::Conflict(message.to_string()));
     }
-    let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?.ok_or_else(|| {
-        let reason = match request.repository_id {
-            Some(_) => "the GitHub repository is not linked to the System",
-            None => "the System has no linked GitHub repository",
-        };
-        ApiError::Conflict(reason.to_string())
-    })?;
+    let link = load_requested_link(&state, &system_id, request.repository_id.as_deref())?
+        .ok_or_else(|| {
+            let message = request.repository_id.as_deref().map_or_else(
+                || "the System has no linked GitHub repository".to_string(),
+                |repository_id| {
+                    format!("the GitHub repository {repository_id} is not linked to the System")
+                },
+            );
+            ApiError::Conflict(message)
+        })?;
     let mut record = NotApplicableRecord {
         repository: link.repository.clone(),
         pr_number: request.pr_number,

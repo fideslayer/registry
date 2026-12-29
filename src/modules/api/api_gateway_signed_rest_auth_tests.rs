@@ -1,14 +1,17 @@
 use super::*;
 
 use axum::{
+    body::Body,
     extract::Path,
     http::{HeaderMap, StatusCode},
     routing::{get, post},
     Json, Router,
 };
+use base64::{engine::general_purpose::STANDARD, Engine};
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 use std::sync::Arc;
+use tower::ServiceExt;
 
 include!("workspace_export/test_support.rs");
 include!("gateway_signed_rest_auth/signing_core.rs");

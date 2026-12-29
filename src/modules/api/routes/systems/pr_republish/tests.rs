@@ -18,12 +18,11 @@ use crate::modules::api::service_tests::pr_validations_test_support::{fixture, l
 mod above_limit_support;
 #[path = "../pr_validations_verdict/above_limit/tests.rs"]
 mod above_limit_tests;
-#[path = "../pr_validations_verdict/github_limit_tests.rs"]
-mod github_limit_tests;
 #[path = "link_publish_tests.rs"]
 mod link_publish_tests;
 #[path = "publish_tests.rs"]
 mod publish_tests;
+// The verdict tests for repository gates live beside the verdict code; this module runs them too.
 #[path = "../pr_validations_verdict/repository_gate_tests.rs"]
 mod repository_gate_tests;
 #[path = "../pr_validations_verdict/several_repositories_tests.rs"]

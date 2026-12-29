@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use axum::{
-    http::{header::CACHE_CONTROL, HeaderValue},
+    http::{
+        header::{CACHE_CONTROL, REFERRER_POLICY},
+        HeaderValue,
+    },
     routing::{get, post},
     Router,
 };
@@ -16,7 +19,8 @@ pub(crate) fn router() -> Router<Arc<AppState>> {
 
 /// Builds the workspace-scoped signed artifact links, mounted under the versioned product API.
 ///
-/// A signed link is a credential, so every response carries `Cache-Control: no-store`.
+/// A signed link is a credential, so every response carries `Cache-Control: no-store` and
+/// `Referrer-Policy: no-referrer`, which keeps the link out of caches and outgoing `Referer` headers.
 pub(crate) fn signed_router() -> Router<Arc<AppState>> {
     Router::new()
         .route(
@@ -30,5 +34,9 @@ pub(crate) fn signed_router() -> Router<Arc<AppState>> {
         .layer(SetResponseHeaderLayer::overriding(
             CACHE_CONTROL,
             HeaderValue::from_static("no-store"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            REFERRER_POLICY,
+            HeaderValue::from_static("no-referrer"),
         ))
 }
