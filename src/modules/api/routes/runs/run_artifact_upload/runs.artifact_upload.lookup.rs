@@ -57,15 +57,7 @@ pub(crate) fn uploaded_artifact_file(
     }
     // `path` is unique, so this reads at most one row. The owning Run is checked in Rust, which keeps
     // the query free of an `IN` list that grows with every Run in the workspace.
-    let owners = query_map(
-        db,
-        Query::select()
-            .column(Alias::new("run_id"))
-            .from(Alias::new(RUN_ARTIFACTS))
-            .and_where(Expr::col(Alias::new("path")).eq(path))
-            .to_owned(),
-        |row| row.try_get::<_, String>(0),
-    )?;
+    let owners = uploading_run_ids(db, path)?;
     if !owners.iter().any(|owner| run_ids.contains(owner)) {
         return Ok(None);
     }
