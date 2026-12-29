@@ -13,7 +13,7 @@ use crate::modules::api::service_tests::pr_validations_test_support::{SHA, SYSTE
 
 /// Links the repository, then creates a Run of `flow-a` for the head of the pull request.
 pub(super) async fn linked_run() -> (Posted, Arc<AppState>, String, String) {
-    let (posted, state, base) = start().await;
+    let (posted, base, state) = start().await;
     let link = json!({"repository": "owner/name"});
     send(&base, Method::PUT, SYSTEM_ID, link).await;
     assert_eq!(checks(&posted).await, [check("no run", SYSTEM_ID)]);

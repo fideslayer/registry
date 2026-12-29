@@ -58,6 +58,7 @@ pub(crate) async fn change_area(
     }
     let area = area.clone();
     state.with_db(|db| save_plan(db, run_id, &plan, &now_iso()))?;
+    // A plan change can move coverage, so the commit's validation check must follow it.
     crate::modules::api::service::github_app_checks::publish_pr_check(state, run_id);
     Ok(area)
 }
