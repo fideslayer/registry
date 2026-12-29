@@ -804,19 +804,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "htmlize"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e815d50d9e411ba2690d730e6ec139c08260dddb756df315dbd16d01a587226"
-dependencies = [
- "memchr",
- "pastey",
- "phf 0.13.1",
- "phf_codegen 0.13.1",
- "serde_json",
-]
-
-[[package]]
 name = "http"
 version = "1.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1342,9 +1329,9 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "merman-core"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c74e450d1bd9776df838c015e2a5b5de9112d069021bc19586b889d4213cdd6"
+checksum = "d45ca83d9778e47290699559e8549c1fb951fccc935a50c3261264ff805268cd"
 dependencies = [
  "cssparser",
  "merman-core-flow",
@@ -1359,9 +1346,9 @@ dependencies = [
 
 [[package]]
 name = "merman-core-flow"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b7057d80d29d6167731877f62ce1799e539fdcf287efaf47a43f0dfd218b1af"
+checksum = "ef5757199754a97613c01431b9230636bfa27c8cebf8c63901f91c1c889c76a5"
 dependencies = [
  "indexmap",
  "merman-core-preprocess",
@@ -1374,9 +1361,9 @@ dependencies = [
 
 [[package]]
 name = "merman-core-preprocess"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7987def51401fee249e78eda936c84696bab30775c89e65c947404c4e4638d9"
+checksum = "c3787020acf537e179b667c5e55f55b5457c9f222608166dd928ef028f3d4d0a"
 dependencies = [
  "granit-parser",
  "json5",
@@ -1387,9 +1374,9 @@ dependencies = [
 
 [[package]]
 name = "merman-core-sequence"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0d166a002d5ead7c57805f4801920d75b74d824d6149be6377945bf36c6b4e85"
+checksum = "22bea675e0df8dd16822cca9d0109daf085ed6d05de6ff36698f65631ae38a81"
 dependencies = [
  "cssparser",
  "merman-core-preprocess",
@@ -1398,24 +1385,21 @@ dependencies = [
 
 [[package]]
 name = "merman-markup"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad3962f5d728216a26b191291e791eb9cfcb48dfd76433d4604022c1cdaff5a8"
+checksum = "f302b94f84f4567634484150f3c84566d0751dc43c9c421f559e7e5910059348"
 dependencies = [
  "html5ever",
- "htmlize",
  "merman-model",
  "serde_json",
- "url",
 ]
 
 [[package]]
 name = "merman-model"
-version = "0.13.1"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79d1f4379a09ef20cd98d029fc5c86974020d5c7b6203de79e7ca52109a1e891"
+checksum = "9bd541d1f610358bb5a525e0a44d41d805d98287dca4a8c553dac97c78a453ac"
 dependencies = [
- "htmlize",
  "indexmap",
  "rustc-hash",
  "serde",
@@ -1675,12 +1659,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pastey"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "35fb2e5f958ec131621fdd531e9fc186ed768cbe395337403ae56c17a74c68ec"
-
-[[package]]
 name = "pem"
 version = "4.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1718,32 +1696,12 @@ dependencies = [
 
 [[package]]
 name = "phf_codegen"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49aa7f9d80421bca176ca8dbfebe668cc7a2684708594ec9f3c0db0805d5d6e1"
-dependencies = [
- "phf_generator 0.13.1",
- "phf_shared 0.13.1",
-]
-
-[[package]]
-name = "phf_codegen"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "41b585a510fb76fdebead6897982ef2a03a21d8e6cbcca904999742a4afc6ffe"
 dependencies = [
- "phf_generator 0.14.0",
+ "phf_generator",
  "phf_shared 0.14.0",
-]
-
-[[package]]
-name = "phf_generator"
-version = "0.13.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737"
-dependencies = [
- "fastrand",
- "phf_shared 0.13.1",
 ]
 
 [[package]]
@@ -2712,7 +2670,7 @@ version = "0.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "928dcdf75e47626b3617a976ec205d9f057584c371c1f23b782129268d0e6edc"
 dependencies = [
- "phf_generator 0.14.0",
+ "phf_generator",
  "phf_shared 0.14.0",
  "proc-macro2",
  "quote",
@@ -3447,7 +3405,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7572660c8890448ba236b7376f27e389c6a7e1c70195622faced601f855c0ada"
 dependencies = [
  "phf 0.14.0",
- "phf_codegen 0.14.0",
+ "phf_codegen",
  "string_cache",
  "string_cache_codegen",
 ]
