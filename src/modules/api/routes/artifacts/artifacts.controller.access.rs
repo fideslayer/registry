@@ -1,6 +1,7 @@
-use std::{collections::HashSet, path::PathBuf};
+use std::{collections::HashSet, path::PathBuf, sync::OnceLock};
 
 use axum::http::{header, HeaderMap};
+use opentelemetry::{global, metrics::Counter, KeyValue};
 
 use crate::modules::api::service::{
     authenticated_principal, flows_route_service::access_policy::SystemAction, load_flows_by_ids,
@@ -12,6 +13,18 @@ use crate::modules::api::service::{
 };
 
 use super::record_lookup::recorded_artifact_file;
+
+/// Counts artifact reads refused for want of a sign-in, on the global meter.
+/// The counter binds the meter of its first call, so call it only after telemetry init.
+fn refused_reads() -> &'static Counter<u64> {
+    static REFUSED: OnceLock<Counter<u64>> = OnceLock::new();
+    REFUSED.get_or_init(|| {
+        global::meter("fideslayer-registry")
+            .u64_counter("registry.artifact.read.refused")
+            .with_description("Artifact reads refused by the sign-in check")
+            .build()
+    })
+}
 
 /// Rejects a request without a valid sign-in, before any artifact is looked up.
 ///
@@ -25,8 +38,11 @@ pub(super) async fn require_caller(state: &AppState, headers: &HeaderMap) -> Res
     } else {
         verified_gateway_principal(state, headers).map(|_principal| ())
     };
-    // One event per refused read. It names no path, token or secret.
-    caller.inspect_err(|_| tracing::warn!(reason = "sign_in_refused", "artifact read refused"))
+    // One event and one count per refused read. Neither names a path, token or secret.
+    caller.inspect_err(|_| {
+        tracing::warn!(reason = "sign_in_refused", "artifact read refused");
+        refused_reads().add(1, &[KeyValue::new("reason", "sign_in_refused")]);
+    })
 }
 
 /// Resolves an artifact recorded by a run of a system that the caller can view.
