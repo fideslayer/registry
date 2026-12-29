@@ -27,6 +27,28 @@ fn format_rfc3339_matches_chrono_fraction_rules() {
 }
 
 #[test]
+fn format_rfc3339_picks_the_shortest_exact_fraction_width() {
+    let at = |nanos| jiff::Timestamp::new(1_700_000_000, nanos).expect("valid timestamp");
+    assert_eq!(
+        format_rfc3339(at(1_000_000)),
+        "2023-11-14T22:13:20.001+00:00"
+    );
+    assert_eq!(
+        format_rfc3339(at(123_400_000)),
+        "2023-11-14T22:13:20.123400+00:00"
+    );
+    assert_eq!(
+        format_rfc3339(at(1_000)),
+        "2023-11-14T22:13:20.000001+00:00"
+    );
+    assert_eq!(format_rfc3339(at(1)), "2023-11-14T22:13:20.000000001+00:00");
+    assert_eq!(
+        format_rfc3339(at(999_999_999)),
+        "2023-11-14T22:13:20.999999999+00:00"
+    );
+}
+
+#[test]
 fn format_rfc3339_keeps_fraction_positive_before_epoch() {
     let at = |secs, nanos| jiff::Timestamp::new(secs, nanos).expect("valid timestamp");
     assert_eq!(
