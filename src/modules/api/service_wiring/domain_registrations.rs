@@ -7,10 +7,10 @@ mod runs_crud_service;
 #[path = "../routes/runs/run_crud/runs.crud.authorized_access.rs"]
 /// Loads CRUD Runs after applying their owning Flow's authorization policy.
 pub(crate) mod runs_crud_authorized_access;
-#[path = "../routes/runs/runs.lifecycle.controller.rs"]
+#[path = "../routes/runs/run_entry/runs.lifecycle.controller.rs"]
 /// Provides internal `runs_lifecycle` behavior.
 mod runs_lifecycle;
-#[path = "../routes/runs/runs.lifecycle.service.rs"]
+#[path = "../routes/runs/run_entry/runs.lifecycle.service.rs"]
 /// Provides internal `runs_lifecycle_service` behavior.
 pub(crate) mod runs_lifecycle_service;
 #[path = "../routes/runs/run_lifecycle_support/runs.lifecycle.authorized_access.rs"]
@@ -19,7 +19,7 @@ mod runs_lifecycle_authorized_access;
 #[path = "../routes/runs/run_list/runs.list.service.rs"]
 /// Provides internal `runs_list_service` behavior.
 pub(crate) mod runs_list_service;
-#[path = "../routes/runs/runs.controller.rs"]
+#[path = "../routes/runs/run_entry/runs.controller.rs"]
 /// Provides internal `runs_route` behavior.
 mod runs_route;
 #[path = "../routes/runs/run_startup/runs.startup.service.rs"]

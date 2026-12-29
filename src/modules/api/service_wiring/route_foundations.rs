@@ -74,7 +74,7 @@ mod run_adapter_types;
 #[path = "../routes/runs/run_create/runs.create.service.rs"]
 /// Provides internal `run_create_service` behavior.
 mod run_create_service;
-#[path = "../routes/runs/runs.service.rs"]
+#[path = "../routes/runs/run_entry/runs.service.rs"]
 /// Provides internal `run_request_types` behavior.
 mod run_request_types;
 #[path = "../routes/runs/run_status_service/runs.state.rs"]
@@ -86,7 +86,7 @@ mod run_status;
 #[path = "../routes/runs/run_query_contracts/runs.stored.types.rs"]
 /// Isolates persisted Run records from public Run API contracts.
 mod stored_types;
-#[path = "../routes/runs/runs.types.rs"]
+#[path = "../routes/runs/run_entry/runs.types.rs"]
 /// Provides internal `run_types` behavior.
 mod run_types;
 #[path = "../routes/miss_reviews/classify/cause.rs"]

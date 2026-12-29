@@ -1,16 +1,16 @@
-#[path = "runs.controller.rs"]
+#[path = "run_entry/runs.controller.rs"]
 /// Module containing run list controller behavior for the product API server.
 pub mod controller;
 
-#[path = "runs.lifecycle.controller.rs"]
+#[path = "run_entry/runs.lifecycle.controller.rs"]
 /// Module containing run lifecycle controller behavior for the product API server.
 pub mod lifecycle_controller;
 
-#[path = "runs.lifecycle.service.rs"]
+#[path = "run_entry/runs.lifecycle.service.rs"]
 /// Module containing run lifecycle application orchestration for the product API server.
 pub mod lifecycle_service;
 
-#[path = "runs.service.rs"]
+#[path = "run_entry/runs.service.rs"]
 /// Module containing run request DTOs for the product API server.
 pub mod service;
 
@@ -22,6 +22,6 @@ pub mod startup_service;
 /// Module containing run manager-status merge behavior for the product API server.
 pub mod status_service;
 
-#[path = "runs.types.rs"]
+#[path = "run_entry/runs.types.rs"]
 /// Module containing run DTOs for the product API server.
 pub mod types;

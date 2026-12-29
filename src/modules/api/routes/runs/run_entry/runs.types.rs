@@ -1,28 +1,28 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use super::{EnvironmentRef, RunStatus};
-#[path = "run_lifecycle_support/runs.execution_target.rs"]
+#[path = "../run_lifecycle_support/runs.execution_target.rs"]
 /// Defines the Run execution-target contract.
 mod execution_target;
 pub use execution_target::RunExecutionTarget;
-#[path = "run_result_review/runs.review.rs"]
+#[path = "../run_result_review/runs.review.rs"]
 /// Defines review and trigger states for Run contracts.
 mod review;
-#[path = "run_result_summary/runs.result_step.rs"]
+#[path = "../run_result_summary/runs.result_step.rs"]
 /// Defines step results that local agents submit for a Run.
 mod result_step;
 pub use result_step::{AgentSummarySpan, RunStepResult, RunUsage, StepStatus};
 pub use review::{ReviewDecision, ReviewerKind, RunTrigger};
-#[path = "run_plan_entry/runs.plan.rs"]
+#[path = "../run_plan_entry/runs.plan.rs"]
 /// Defines the plan saved for a Run: changed areas and their covering Flows.
 mod plan;
-#[path = "run_plan_entry/runs.plan_request.rs"]
+#[path = "../run_plan_entry/runs.plan_request.rs"]
 /// Defines the requests that write a Run plan.
 mod plan_request;
-#[path = "run_plan_entry/runs.coverage.rs"]
+#[path = "../run_plan_entry/runs.coverage.rs"]
 /// Defines the coverage rows the PR validation returns.
 mod coverage;
-#[path = "run_evidence/runs.evidence_kind.rs"]
+#[path = "../run_evidence/runs.evidence_kind.rs"]
 /// Defines evidence kinds and the evidence a Flow requires per step.
 mod evidence_kind;
 pub use coverage::{CoverageItem, CoverageStatus};
@@ -102,7 +102,7 @@ pub struct Run {
 
 pub(crate) use super::stored_types::StoredRun;
 
-#[path = "run_result_summary/runs.agent_result_decoding.rs"]
+#[path = "../run_result_summary/runs.agent_result_decoding.rs"]
 /// Isolates legacy agent-result decoding from run data contracts.
 mod agent_result_decoding;
 
