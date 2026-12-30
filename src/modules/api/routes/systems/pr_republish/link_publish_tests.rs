@@ -13,10 +13,10 @@ use crate::modules::api::service_tests::pr_validations_test_support::{
 };
 
 /// Check run bodies that GitHub received.
-type Posted = Arc<Mutex<Vec<Value>>>;
+pub(super) type Posted = Arc<Mutex<Vec<Value>>>;
 
 /// Starts a GitHub stub with one open pull request, turns the App on and starts the registry.
-async fn start() -> (
+pub(super) async fn start() -> (
     Posted,
     String,
     std::sync::Arc<crate::modules::api::service::AppState>,
@@ -50,7 +50,7 @@ async fn start() -> (
 }
 
 /// Sends one request for the link of repository 123.
-async fn send(base: &str, method: Method, system_id: &str, body: Value) {
+pub(super) async fn send(base: &str, method: Method, system_id: &str, body: Value) {
     let url = format!("{base}/systems/{system_id}/github-repositories/123");
     let request = reqwest::Client::new().request(method, url);
     let answer = request.bearer_auth("allowed").json(&body).send().await;
@@ -59,7 +59,7 @@ async fn send(base: &str, method: Method, system_id: &str, body: Value) {
 
 /// Waits until the background work ends, then gives the title of each check and the System in its
 /// details link.
-async fn checks(posted: &Posted) -> Vec<(String, String)> {
+pub(super) async fn checks(posted: &Posted) -> Vec<(String, String)> {
     tokio::time::sleep(Duration::from_secs(1)).await;
     let bodies = posted.lock().unwrap().clone();
     let system = |link: &str| {
@@ -79,7 +79,7 @@ async fn checks(posted: &Posted) -> Vec<(String, String)> {
 }
 
 /// Names an expected check.
-fn check(title: &str, system_id: &str) -> (String, String) {
+pub(super) fn check(title: &str, system_id: &str) -> (String, String) {
     (format!("FidesLayer: {title}"), system_id.to_string())
 }
 
