@@ -13,11 +13,12 @@ use crate::modules::api::service::{
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, SYSTEM_ID};
 
 /// A state with an `email` rule on the System and a Run of an `email` Flow with weak evidence.
-async fn gated_state() -> Arc<AppState> {
+/// A review needs a `Done` Run; a result submit needs a `Ready` one.
+async fn gated_state(status: RunStatus) -> Arc<AppState> {
     let (state, _) = fixture().await;
     flow(&state, "mail", &["email"]);
     rule(&state, "email");
-    seed_run(&state, "run-mail", "mail");
+    seed_run(&state, "run-mail", "mail", status);
     seed_plan(&state, "run-mail");
     state
 }
@@ -53,11 +54,11 @@ fn rule(state: &AppState, kind: &str) {
 }
 
 /// Inserts a ready Run of the Flow with weaker evidence, so a review or submit reaches the rule.
-fn seed_run(state: &AppState, run_id: &str, flow_id: &str) {
+fn seed_run(state: &AppState, run_id: &str, flow_id: &str, status: RunStatus) {
     let run = Run {
         id: run_id.to_string(),
         flow_id: flow_id.to_string(),
-        status: RunStatus::Ready,
+        status,
         confidence: None,
         agent_result: None,
         agent_summary: None,
@@ -136,7 +137,7 @@ fn result_request(steps: Vec<RunStepResult>) -> SubmitRunResultRequest {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn agent_pass_under_the_rule_with_weak_evidence_is_refused() {
-    let state = gated_state().await;
+    let state = gated_state(RunStatus::Done).await;
     let result = require_review(
         &state,
         "run-mail",
@@ -151,7 +152,7 @@ async fn agent_pass_under_the_rule_with_weak_evidence_is_refused() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn agent_exception_under_the_rule_with_weak_evidence_is_refused() {
-    let state = gated_state().await;
+    let state = gated_state(RunStatus::Done).await;
     let result = require_review(
         &state,
         "run-mail",
@@ -166,7 +167,7 @@ async fn agent_exception_under_the_rule_with_weak_evidence_is_refused() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn person_pass_under_the_rule_with_weak_evidence_is_allowed() {
-    let state = gated_state().await;
+    let state = gated_state(RunStatus::Done).await;
     let result = require_review(
         &state,
         "run-mail",
@@ -178,7 +179,7 @@ async fn person_pass_under_the_rule_with_weak_evidence_is_allowed() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn text_only_passed_submit_under_the_rule_is_refused() {
-    let state = gated_state().await;
+    let state = gated_state(RunStatus::Ready).await;
     let steps = vec![step("s1", StepStatus::Passed, vec![EvidenceKind::Text])];
     let result = submit_run_result_state(&state, "run-mail", result_request(steps));
     assert!(
@@ -189,7 +190,7 @@ async fn text_only_passed_submit_under_the_rule_is_refused() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn all_failed_submit_under_the_rule_is_not_refused_by_it() {
-    let state = gated_state().await;
+    let state = gated_state(RunStatus::Ready).await;
     let steps = vec![step("s1", StepStatus::Failed, vec![EvidenceKind::Text])];
     let result = submit_run_result_state(&state, "run-mail", result_request(steps));
     assert!(result.is_ok(), "{result:?}");
