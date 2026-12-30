@@ -10,9 +10,8 @@ pub(crate) fn safe_relative_artifact_path(path: &str) -> Result<PathBuf, ApiErro
             Component::Normal(value) => relative.push(value),
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
-                return Err(ApiError::BadRequest(
-                    "artifact path must stay inside the artifacts directory".to_string(),
-                ));
+                tracing::warn!(reason = "outside_artifacts_dir", "artifact path refused");
+                return Err(ApiError::ArtifactPathOutside);
             }
         }
     }

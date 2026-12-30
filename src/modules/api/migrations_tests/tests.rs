@@ -15,6 +15,9 @@ mod migration_legacy_initial_schema;
 #[path = "../migration_schema/system_delete.rs"]
 mod migration_system_delete;
 include!("../system_data/name_uniqueness.rs");
+#[path = "run_artifacts.rs"]
+/// Verifies the `run_artifacts` table shape from its migration.
+mod run_artifacts_migration;
 #[path = "system_uuid.rs"]
 /// Verifies conversion of legacy System references to native UUIDs.
 mod system_uuid_migration;
@@ -25,6 +28,9 @@ include!("../action_origin/tests/run_actor_tests.rs");
 include!("../action_origin/tests/upsert_tests.rs");
 include!("../action_origin/tests/principal_tests.rs");
 include!("../action_origin/tests/scoped_token_origin_tests.rs");
+include!("../action_origin/tests/owner_name/fixtures.rs");
+include!("../action_origin/tests/owner_name_tests.rs");
+include!("../action_origin/tests/owner_name/lookup_failure_tests.rs");
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {
     db.query_one(query, &[])

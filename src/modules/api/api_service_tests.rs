@@ -28,7 +28,7 @@ mod parallel_tests;
 #[path = "pr_validations_support/auth_mock.rs"]
 mod pr_validations_auth_mock;
 #[path = "pr_validations_support/seed.rs"]
-mod pr_validations_seed;
+pub(crate) mod pr_validations_seed;
 #[path = "routes/systems/systems_pr_fixtures/selection_tests.rs"]
 mod pr_validations_selection_tests;
 #[path = "routes/systems/systems_pr_fixtures/test_support.rs"]
@@ -41,6 +41,10 @@ mod pr_validations_verdict_tests;
 mod repository_systems_test_support;
 #[path = "routes/systems/github_repository/repository_systems/tests.rs"]
 mod repository_systems_tests;
+#[path = "routes/runs/run_github_context_tests/runs.check_progress_plan_tests.rs"]
+mod run_check_progress_plan_tests;
+#[path = "routes/runs/run_github_context_tests/runs.check_progress_tests.rs"]
+mod run_check_progress_tests;
 #[path = "routes/runs/run_github_context_tests/runs.github_context_persistence_tests.rs"]
 mod run_github_context_persistence_tests;
 #[path = "routes/runs/run_github_context_tests/runs.github_context_tests.rs"]

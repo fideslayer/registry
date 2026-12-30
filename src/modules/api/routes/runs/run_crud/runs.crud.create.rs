@@ -8,7 +8,7 @@ use super::{
 
 /// Creates a Run after authorizing execution, and records how the request arrived.
 pub(crate) async fn create_run(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     headers: &HeaderMap,
     request: CreateRunRequest,
 ) -> Result<(Run, WriteOrigin), ApiError> {

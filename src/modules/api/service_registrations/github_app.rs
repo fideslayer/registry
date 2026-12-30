@@ -76,3 +76,5 @@ mod routes_github_app_lookup_body;
 #[path = "../routes/github_checks/run_context.rs"]
 /// Reads the System and GitHub head of a Run for its check.
 mod routes_github_app_run_context;
+#[cfg(test)]
+pub(crate) use routes_github_app_run_context::run_progress as run_check_progress;

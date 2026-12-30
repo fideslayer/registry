@@ -32,6 +32,21 @@ fn a_report_saved_with_a_scoped_token_origin_stores_its_origin_row() {
 }
 
 #[test]
+fn a_run_created_with_a_scoped_token_origin_stores_its_origin_row() {
+    let mut db = test_database();
+    migrations::run(&mut db).expect("all migrations apply");
+    let origin = WriteOrigin::scoped_token();
+
+    insert_origin(&mut db, RecordType::Run, "run-scoped", "subject-1", &origin, "t0")
+        .expect("scoped token origin stored");
+
+    assert_eq!(
+        load_origin(&mut db, RecordType::Run, "run-scoped").unwrap(),
+        Some(origin)
+    );
+}
+
+#[test]
 fn the_credential_type_check_still_rejects_other_values() {
     let mut db = test_database();
     migrations::run(&mut db).expect("all migrations apply");

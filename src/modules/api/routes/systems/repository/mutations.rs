@@ -58,5 +58,3 @@ pub(crate) fn rename_system(
         system_from_row,
     )
 }
-
-
