@@ -15,6 +15,9 @@ mod migration_legacy_initial_schema;
 #[path = "../migration_schema/system_delete.rs"]
 mod migration_system_delete;
 include!("../system_data/name_uniqueness.rs");
+#[path = "run_artifacts.rs"]
+/// Verifies the `run_artifacts` table shape from its migration.
+mod run_artifacts_migration;
 #[path = "system_uuid.rs"]
 /// Verifies conversion of legacy System references to native UUIDs.
 mod system_uuid_migration;

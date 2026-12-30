@@ -21,6 +21,7 @@ fn pending_check(run_url: Option<&str>) -> PendingCheck {
         verdict: Verdict::Rejected,
         approval: PrGateApproval::AgentResult,
         run_url: run_url.map(str::to_string),
+        progress: None,
     }
 }
 
