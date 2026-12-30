@@ -28,6 +28,9 @@ include!("../action_origin/tests/run_actor_tests.rs");
 include!("../action_origin/tests/upsert_tests.rs");
 include!("../action_origin/tests/principal_tests.rs");
 include!("../action_origin/tests/scoped_token_origin_tests.rs");
+include!("../action_origin/tests/owner_name/fixtures.rs");
+include!("../action_origin/tests/owner_name_tests.rs");
+include!("../action_origin/tests/owner_name/lookup_failure_tests.rs");
 
 fn scalar_i64(db: &mut Client, query: &str) -> i64 {
     db.query_one(query, &[])

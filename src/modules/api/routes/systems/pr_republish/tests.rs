@@ -25,6 +25,10 @@ mod publish_tests;
 // The verdict tests for repository gates live beside the verdict code; this module runs them too.
 #[path = "../pr_validations_verdict/repository_gate_tests.rs"]
 mod repository_gate_tests;
+#[path = "run_publish/run_publish_support.rs"]
+mod run_publish_support;
+#[path = "run_publish/run_publish_tests.rs"]
+mod run_publish_tests;
 #[path = "../pr_validations_verdict/several_repositories_tests.rs"]
 mod several_repositories_tests;
 
