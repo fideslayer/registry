@@ -34,6 +34,10 @@ pub(crate) mod action_origin_principal;
 #[path = "action_origin/actor_read.rs"]
 pub(crate) mod action_origin_actor_read;
 
+/// Reads the name of an agent's owner from another record of the same Workspace.
+#[path = "action_origin/owner_name.rs"]
+pub(crate) mod action_origin_owner_name;
+
 /// Reads the stored origin rows; only this module reads the table.
 #[path = "action_origin/read.rs"]
 pub(crate) mod action_origin_read;
