@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Mutex, OnceLock};
 
 use axum::http::HeaderMap;
 use opentelemetry::{
@@ -67,9 +67,10 @@ pub(crate) async fn evidence_bundle(
     let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
     tracing::debug!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
     if !uses_browser {
-        let mut seen = api_only_seen()
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut seen = api_only_seen().lock().unwrap_or_else(|poisoned| {
+            tracing::warn!("api-only flow set lock was poisoned, recovering");
+            poisoned.into_inner()
+        });
         if first_api_only_sighting(&mut seen, &stored.run.flow_id) {
             api_only_flows().add(1, &[]);
         }
