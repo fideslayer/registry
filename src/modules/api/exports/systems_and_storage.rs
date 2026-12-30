@@ -10,7 +10,7 @@ pub(crate) use super::system_access::{
     can_view_system, load_runs_with_flows, normalized_system_id, parsed_system_id, require_list_caller, require_system_action,
     viewable_system_ids,
     require_scoped_workspace_action, require_system_action_origin, require_workspace_membership, required_flow_system_id,
-    run_belongs_to_viewable_system,
+    run_belongs_to_viewable_system, verified_gateway_principal,
 };
 pub(crate) use super::system_members::{
     list_system_members, remove_system_member, upsert_system_member,

@@ -15,7 +15,7 @@ use crate::modules::api::action_origin_store::record_origin;
 
 /// Creates one ready manual Run through MCP without launching an agent.
 pub(super) async fn create_run_for_flow_tool(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     args: &Value,
     principal: Option<&GatewayPrincipal>,
 ) -> Result<Value, McpError> {

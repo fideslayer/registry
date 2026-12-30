@@ -2,7 +2,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use crate::modules::api::{
     query::query_map,
-    service::{load_flow, load_run, ApiError},
+    service::{load_flow, load_run, ApiError, RunStatus},
 };
 
 /// System, repository, head sha and pull request number of a Run.
@@ -46,4 +46,21 @@ pub(super) fn github_context(
         )),
         _ => None,
     })
+}
+
+/// Word for an open Run with no result: `planning` until the commit has a plan, then `running`.
+pub(crate) fn run_progress(
+    db: &mut postgres::Client,
+    run_id: &str,
+    planned: bool,
+) -> Result<Option<&'static str>, ApiError> {
+    // A runtime-manager Run can finish without steps, so the status counts too.
+    let open = load_run(db, run_id)?.is_some_and(|stored| {
+        stored.run.steps.is_none()
+            && matches!(
+                stored.run.status,
+                RunStatus::Ready | RunStatus::Initializing | RunStatus::Running
+            )
+    });
+    Ok(open.then_some(if planned { "running" } else { "planning" }))
 }
