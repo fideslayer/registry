@@ -49,7 +49,6 @@ async fn send_json_within(
         .build_split();
     let built = built?;
     // The current span (pull_request_head, github_app_check_run or github_app_token) declares these.
-    // shortcut: github_app_token holds two calls, so a transport error on the second keeps the first status; upgrade with one span per call.
     let span = Span::current();
     span.record("http.request.method", built.method().as_str());
     let response = client.execute(built).await?;
