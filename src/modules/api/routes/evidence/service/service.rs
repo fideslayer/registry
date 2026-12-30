@@ -65,7 +65,7 @@ pub(crate) async fn evidence_bundle(
     .await?;
     let requirements = state.with_db(|db| load_requirements(db, &stored.run.flow_id))?;
     let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
-    tracing::info!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
+    tracing::debug!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
     if !uses_browser {
         let mut seen = api_only_seen()
             .lock()
