@@ -112,6 +112,7 @@ pub(crate) async fn evidence_bundle(
 }
 
 /// Flow ids already counted as API-only, so each Flow counts once per process.
+// shortcut: the set grows for the process lifetime, bound it or move dedup to storage when flow counts grow large
 fn api_only_seen() -> &'static Mutex<HashSet<String>> {
     static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
     SEEN.get_or_init(|| Mutex::new(HashSet::new()))
