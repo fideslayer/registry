@@ -52,6 +52,18 @@ async fn health_request_exports_a_request_span_with_method_and_uri() {
     let span = exported_production_span(production_router(), request.expect("request")).await;
     assert_eq!(string_attribute(&span, "method").as_deref(), Some("GET"));
     assert_eq!(string_attribute(&span, "uri").as_deref(), Some("/health"));
+    // http.route is only set when the router's MatchedPath reaches the span, so it proves build_router wiring.
+    assert_eq!(
+        string_attribute(&span, "http.route").as_deref(),
+        Some("/health")
+    );
+    // Compare the typed value: a string 200 would pass a text check but is not the i64 the exporter needs.
+    let status = span
+        .attributes
+        .iter()
+        .find(|kv| kv.key.as_str() == "http.response.status_code")
+        .map(|kv| kv.value.clone());
+    assert_eq!(status, Some(opentelemetry::Value::I64(200)));
 }
 
 /// The trace layer wraps the whole production router: every composed route exports its span.

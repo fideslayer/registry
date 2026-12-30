@@ -5,7 +5,7 @@ use super::systems_repository_gate_approval::gate_value;
 use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
 use crate::modules::api::{
     query::{execute, query_optional},
-    service::{parsed_system_id, ApiError, AppState},
+    service::{ApiError, AppState},
 };
 
 /// Persists a new Registry System after its Auth Service relationship exists.
@@ -58,20 +58,3 @@ pub(crate) fn rename_system(
         system_from_row,
     )
 }
-
-/// Tombstones a System while retaining its identity and dependent audit records.
-pub(crate) fn delete_system_by_id(state: &AppState, system_id: &str) -> Result<bool, ApiError> {
-    let system_id = parsed_system_id(system_id)?;
-    state.with_db(|db| {
-        Ok(execute(
-            db,
-            Query::update()
-                .table(Alias::new(SYSTEMS))
-                .value(Alias::new("deleted_at"), crate::modules::api::clock::now_rfc3339())
-                .and_where(Expr::col(Alias::new("deleted_at")).is_null())
-                .and_where(Expr::col(Alias::new("id")).eq(system_id))
-                .to_owned(),
-        )? > 0)
-    })
-}
-
