@@ -2683,7 +2683,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/RunUsage",
-                "description": "Usage the local agent self-reported with its result; absent when not reported."
+                "description": "Usage the local agent self-reported with its result. It arrives only with the\nresult, so it is null while the Run is in progress and when not reported."
               },
               {
                 "type": "null"
