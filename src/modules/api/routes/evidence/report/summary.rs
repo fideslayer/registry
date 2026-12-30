@@ -149,6 +149,11 @@ mod tests {
     }
 
     #[test]
+    fn https_word_without_request_uses_browser() {
+        assert!(flow_uses_browser("Confirm the https lock icon appears in the header", &[]));
+    }
+
+    #[test]
     fn http_url_instructions_use_browser() {
         assert!(flow_uses_browser("Fetch http://example.com/status and read the heading.", &[]));
     }

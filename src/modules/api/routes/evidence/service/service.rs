@@ -1,4 +1,10 @@
+use std::sync::OnceLock;
+
 use axum::http::HeaderMap;
+use opentelemetry::{
+    global,
+    metrics::Counter,
+};
 
 use super::evidence_run_actors::run_actor_fields;
 use super::evidence_report::{artifact_summary_for_flow, flow_uses_browser};
@@ -58,6 +64,10 @@ pub(crate) async fn evidence_bundle(
     .await?;
     let requirements = state.with_db(|db| load_requirements(db, &stored.run.flow_id))?;
     let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
+    tracing::info!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
+    if !uses_browser {
+        api_only_flows().add(1, &[]);
+    }
     let artifact_summary = artifact_summary_for_flow(&artifacts, failure, uses_browser);
     let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
     let artifact_status = artifact_status(&artifact_manifest, &artifact_summary);
@@ -91,5 +101,17 @@ pub(crate) async fn evidence_bundle(
             current: stored.manager_current,
             last_result: stored.manager_last_result,
         },
+    })
+}
+
+/// Counts evidence Flows that skip browser evidence, on the global meter.
+/// The counter binds the meter of its first call, so call it only after telemetry init.
+fn api_only_flows() -> &'static Counter<u64> {
+    static API_ONLY: OnceLock<Counter<u64>> = OnceLock::new();
+    API_ONLY.get_or_init(|| {
+        global::meter("fideslayer-registry")
+            .u64_counter("registry.evidence.api_only_flow")
+            .with_description("Evidence Flows classified as API-only, so browser evidence is not required")
+            .build()
     })
 }

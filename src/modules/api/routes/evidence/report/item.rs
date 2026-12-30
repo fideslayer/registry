@@ -39,7 +39,7 @@ const BROWSER_WORDS: [&str; 31] = [
 ];
 
 /// Words in Flow instructions that show an API-only call. A URL scheme alone is
-/// not enough, because pages use URLs too. A bare http or https word counts as an API word.
+/// not enough, because pages use URLs too. A bare http or https word counts only with `request`.
 const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
 
 /// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
@@ -55,14 +55,16 @@ pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequ
     let words: Vec<&str> = lowercase
         .split(|character: char| !character.is_alphanumeric())
         .collect();
-    // A bare `http` or `https` counts as an API word; a URL such as `http://host/page` does not.
+    // A bare `http` or `https` counts as an API word only with `request`; a URL such as `http://host/page` does not.
+    let has_request_word = words.contains(&"request");
     let has_api_word = words.iter().any(|word| API_WORDS.contains(word))
-        || lowercase.split_whitespace().any(|token| {
-            matches!(
-                token.trim_matches(|character: char| !character.is_alphanumeric()),
-                "http" | "https"
-            )
-        });
+        || (has_request_word
+            && lowercase.split_whitespace().any(|token| {
+                matches!(
+                    token.trim_matches(|character: char| !character.is_alphanumeric()),
+                    "http" | "https"
+                )
+            }));
     let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
     let has_flow_call = instructions.split_whitespace().any(is_flow_call);
     !(has_api_word && !has_browser_word && !has_flow_call)
