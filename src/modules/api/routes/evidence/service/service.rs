@@ -1,4 +1,5 @@
-use std::sync::OnceLock;
+use std::collections::HashSet;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use axum::http::HeaderMap;
 use opentelemetry::{
@@ -66,7 +67,12 @@ pub(crate) async fn evidence_bundle(
     let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
     tracing::info!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
     if !uses_browser {
-        api_only_flows().add(1, &[]);
+        let mut seen = api_only_seen()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if first_api_only_sighting(&mut seen, &stored.run.flow_id) {
+            api_only_flows().add(1, &[]);
+        }
     }
     let artifact_summary = artifact_summary_for_flow(&artifacts, failure, uses_browser);
     let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
@@ -104,6 +110,17 @@ pub(crate) async fn evidence_bundle(
     })
 }
 
+/// Flow ids already counted as API-only, so each Flow counts once per process.
+fn api_only_seen() -> &'static Mutex<HashSet<String>> {
+    static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    SEEN.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+/// Records a Flow id and returns true only the first time it is seen.
+fn first_api_only_sighting(seen: &mut HashSet<String>, flow_id: &str) -> bool {
+    seen.insert(flow_id.to_string())
+}
+
 /// Counts evidence Flows that skip browser evidence, on the global meter.
 /// The counter binds the meter of its first call, so call it only after telemetry init.
 fn api_only_flows() -> &'static Counter<u64> {
@@ -114,4 +131,18 @@ fn api_only_flows() -> &'static Counter<u64> {
             .with_description("Evidence Flows classified as API-only, so browser evidence is not required")
             .build()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_only_flow_counts_once_per_flow() {
+        let mut seen = HashSet::new();
+
+        assert!(first_api_only_sighting(&mut seen, "flow-a"));
+        assert!(!first_api_only_sighting(&mut seen, "flow-a"));
+        assert!(first_api_only_sighting(&mut seen, "flow-b"));
+    }
 }
