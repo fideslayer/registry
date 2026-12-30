@@ -134,18 +134,27 @@ mod tests {
     }
 
     #[test]
-    fn http_only_instructions_do_not_use_browser() {
-        assert!(!flow_uses_browser("Send an http request to the health check.", &[]));
+    fn http_request_without_api_word_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an http request to the health check.",
+            &[]
+        ));
     }
 
     #[test]
-    fn http_word_in_capitals_does_not_use_browser() {
-        assert!(!flow_uses_browser("Send an HTTP request to the health check.", &[]));
+    fn http_word_in_capitals_request_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an HTTP request to the health check.",
+            &[]
+        ));
     }
 
     #[test]
-    fn https_only_instructions_do_not_use_browser() {
-        assert!(!flow_uses_browser("Send an https request to the health check.", &[]));
+    fn https_request_without_api_word_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an https request to the health check.",
+            &[]
+        ));
     }
 
     #[test]

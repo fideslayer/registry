@@ -2,4 +2,4 @@
 "registry": patch
 ---
 
-An API-only Flow that asks for an http or https request, not a URL, no longer uses the browser path.
+API-only evidence Flows are counted once each in the api_only_flow metric, not once per read.
