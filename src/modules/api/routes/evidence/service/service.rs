@@ -4,7 +4,7 @@ use std::sync::{Mutex, OnceLock};
 use axum::http::HeaderMap;
 use opentelemetry::{
     global,
-    metrics::Counter,
+    metrics::{Counter, Meter},
 };
 
 use super::evidence_run_actors::run_actor_fields;
@@ -127,17 +127,50 @@ fn first_api_only_sighting(seen: &mut HashSet<String>, flow_id: &str) -> bool {
 /// The counter binds the meter of its first call, so call it only after telemetry init.
 fn api_only_flows() -> &'static Counter<u64> {
     static API_ONLY: OnceLock<Counter<u64>> = OnceLock::new();
-    API_ONLY.get_or_init(|| {
-        global::meter("fideslayer-registry")
-            .u64_counter("registry.evidence.api_only_flow")
-            .with_description("Evidence Flows classified as API-only, so browser evidence is not required")
-            .build()
-    })
+    API_ONLY.get_or_init(|| api_only_counter(&global::meter("fideslayer-registry")))
+}
+
+fn api_only_counter(meter: &Meter) -> Counter<u64> {
+    meter
+        .u64_counter("registry.evidence.api_only_flow")
+        .with_description(
+            "Evidence Flows classified as API-only, so browser evidence is not required",
+        )
+        .build()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use opentelemetry::metrics::MeterProvider as _;
+    use opentelemetry_sdk::metrics::data::{
+        AggregatedMetrics, MetricData, ResourceMetrics, ScopeMetrics, SumDataPoint,
+    };
+    use opentelemetry_sdk::metrics::{InMemoryMetricExporter, PeriodicReader, SdkMeterProvider};
+
+    #[test]
+    fn api_only_counter_records_one_value() {
+        let exporter = InMemoryMetricExporter::default();
+        let provider = SdkMeterProvider::builder()
+            .with_reader(PeriodicReader::builder(exporter.clone()).build())
+            .build();
+        api_only_counter(&provider.meter("registry-test")).add(1, &[]);
+        provider.force_flush().expect("flush metrics");
+        let metrics = exporter.get_finished_metrics().expect("finished metrics");
+        let count: u64 = metrics
+            .iter()
+            .flat_map(ResourceMetrics::scope_metrics)
+            .flat_map(ScopeMetrics::metrics)
+            .filter(|metric| metric.name() == "registry.evidence.api_only_flow")
+            .map(|metric| match metric.data() {
+                AggregatedMetrics::U64(MetricData::Sum(sum)) => {
+                    sum.data_points().map(SumDataPoint::value).sum()
+                }
+                _ => 0,
+            })
+            .sum();
+        assert_eq!(count, 1, "one value recorded: {metrics:?}");
+    }
 
     #[test]
     fn api_only_flow_counts_once_per_flow() {
