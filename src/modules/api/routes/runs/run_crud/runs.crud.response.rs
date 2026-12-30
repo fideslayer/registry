@@ -21,7 +21,7 @@ pub(crate) struct RunActorFields {
     pub(crate) reviewed_display_name: Option<String>,
     /// User id whose standing approval an agent reviewer acts on; null when a person reviewed.
     pub(crate) on_behalf_of: Option<String>,
-    /// That user's name, shown as the owner of the agent's standing approval; null when not sent.
+    /// That user's name, shown as the owner of the agent's standing approval. Taken from the review, or else from another Run, review or Report of the same Workspace; null when no name is found.
     pub(crate) on_behalf_of_name: Option<String>,
     /// True when an agent reviewed a Run that an agent started.
     pub(crate) self_approved: bool,

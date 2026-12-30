@@ -1,47 +1,43 @@
 use std::{path::Path, sync::Arc};
 
-use axum::{response::IntoResponse, extract::State};
+use axum::{extract::State, response::IntoResponse};
 
-use super::super::{header, load_runs, ApiError, AppState, AxumPath, Body, HeaderMap, Response};
+use super::super::{header, ApiError, AppState, AxumPath, Body, HeaderMap, Response};
+use super::access::{require_caller, viewable_artifact_file};
+use super::path_validation::safe_relative_artifact_path;
 use crate::modules::api::service::runs_lifecycle_service::artifact_upload_controller::lookup::uploaded_artifact_bytes;
-use super::{path_validation::safe_relative_artifact_path, record_lookup::recorded_artifact_file};
 
-/// Reads one artifact from the configured root or a recorded runtime location.
+/// Reads one artifact recorded by a run of a system in the caller's workspace.
 #[utoipa::path(
     get,
     path = "/artifacts/{path}",
     params(("path" = String, Path, description = "Recorded artifact path")),
     responses(
         (status = 200, description = "Artifact bytes"),
-        (status = 404, description = "Artifact not found")
+        (status = 401, description = "No valid sign-in"),
+        (status = 404, description = "Artifact not found in a workspace the caller can view")
     )
 )]
 pub(crate) async fn artifact(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     AxumPath(path): AxumPath<String>,
 ) -> Result<Response, ApiError> {
-    read_artifact(&state, &path).await
-}
-
-/// Reads one artifact bytes for a request that is already authorized.
-pub(crate) async fn read_artifact(state: &AppState, path: &str) -> Result<Response, ApiError> {
-    let relative = safe_relative_artifact_path(path)?;
-    if let Some(response) = stored_upload(state, path)? {
+    require_caller(&state, &headers).await?;
+    let relative = safe_relative_artifact_path(&path)?;
+    let file = viewable_artifact_file(&state, &headers, &path, &relative).await?;
+    if let Some(response) = stored_upload(&state, &path)? {
         return Ok(response);
     }
-    let configured_path = state.settings.artifacts_dir.join(&relative);
-    let full_path = if configured_path.is_file() {
-        configured_path
-    } else {
-        let runs = state.with_db(load_runs)?;
-        recorded_artifact_file(&runs, path).ok_or(ApiError::NotFound)?
-    };
-    artifact_response(&full_path).await
+    artifact_response(&file).await
 }
 
 /// Builds the HTTP response for one resolved artifact file.
 pub(crate) async fn artifact_response(full_path: &Path) -> Result<Response, ApiError> {
-    let bytes = tokio::fs::read(full_path).await?;
+    let bytes = tokio::fs::read(full_path).await.map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => ApiError::NotFound,
+        _ => ApiError::from(error),
+    })?;
     Ok(bytes_response(full_path, bytes))
 }
 

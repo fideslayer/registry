@@ -57,7 +57,19 @@ pub(crate) fn uploaded_artifact_file(
     }
     // `path` is unique, so this reads at most one row. The owning Run is checked in Rust, which keeps
     // the query free of an `IN` list that grows with every Run in the workspace.
-    let owners = query_map(
+    let owners = uploading_run_ids(db, path)?;
+    if !owners.iter().any(|owner| run_ids.contains(owner)) {
+        return Ok(None);
+    }
+    Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
+}
+
+/// Returns the ids of the Runs that uploaded the stored file `path`.
+pub(crate) fn uploading_run_ids(
+    db: &mut postgres::Client,
+    path: &str,
+) -> Result<Vec<String>, ApiError> {
+    query_map(
         db,
         Query::select()
             .column(Alias::new("run_id"))
@@ -65,11 +77,7 @@ pub(crate) fn uploaded_artifact_file(
             .and_where(Expr::col(Alias::new("path")).eq(path))
             .to_owned(),
         |row| row.try_get::<_, String>(0),
-    )?;
-    if !owners.iter().any(|owner| run_ids.contains(owner)) {
-        return Ok(None);
-    }
-    Ok(Some(artifacts_dir.join(safe_relative_artifact_path(path)?)))
+    )
 }
 
 /// The bytes of one uploaded file; `None` when the path is no upload or its row predates the column.
