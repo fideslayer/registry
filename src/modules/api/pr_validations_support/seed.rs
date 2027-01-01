@@ -2,7 +2,7 @@ use super::*;
 use serde_json::json;
 
 /// Inserts a Flow that belongs to one System.
-pub(super) fn seed_flow(state: &AppState, flow_id: &str, system_id: &str) {
+pub(crate) fn seed_flow(state: &AppState, flow_id: &str, system_id: &str) {
     let data = json!({"id": flow_id, "system_id": system_id, "name": flow_id, "created_at": "2026-11-01T00:00:00Z"}).to_string();
     state
         .with_db(|db| {
@@ -16,17 +16,17 @@ pub(super) fn seed_flow(state: &AppState, flow_id: &str, system_id: &str) {
 }
 
 /// One Run to insert with GitHub pull request context for a commit.
-pub(super) struct RunSeed<'text> {
-    pub(super) id: &'text str,
-    pub(super) flow_id: &'text str,
-    pub(super) repository_id: &'text str,
-    pub(super) created_at: &'text str,
-    pub(super) status: &'text str,
-    pub(super) review: Option<&'text str>,
+pub(crate) struct RunSeed<'text> {
+    pub(crate) id: &'text str,
+    pub(crate) flow_id: &'text str,
+    pub(crate) repository_id: &'text str,
+    pub(crate) created_at: &'text str,
+    pub(crate) status: &'text str,
+    pub(crate) review: Option<&'text str>,
 }
 
 /// Inserts a Run with the GitHub lookup columns set to the commit under test.
-pub(super) fn seed_run(state: &AppState, run: &RunSeed<'_>) {
+pub(crate) fn seed_run(state: &AppState, run: &RunSeed<'_>) {
     let data = json!({"id": run.id, "flow_id": run.flow_id, "status": run.status, "review_decision": run.review, "created_at": run.created_at}).to_string();
     state
         .with_db(|db| {

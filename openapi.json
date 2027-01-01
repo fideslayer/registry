@@ -2701,7 +2701,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/RunUsage",
-                "description": "Usage the local agent self-reported with its result; absent when not reported."
+                "description": "Usage the local agent self-reported with its result. It arrives only with the\nresult, so it is null while the Run is in progress and when not reported."
               },
               {
                 "type": "null"
@@ -2728,7 +2728,7 @@
             ]
           },
           "on_behalf_of_name": {
-            "description": "That user's name, shown as the owner of the agent's standing approval; null when not sent.",
+            "description": "That user's name, shown as the owner of the agent's standing approval. Taken from the review, or else from another Run, review or Report of the same Workspace; null when no name is found.",
             "type": [
               "string",
               "null"
@@ -7504,8 +7504,11 @@
           "404": {
             "description": "Repository not linked to the System, or no Run for the commit. The JSON body carries `reason`."
           },
+          "500": {
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the database could not be read, or Auth Service could not verify the token or check the access of the caller"
+          },
           "503": {
-            "description": "GitHub could not be asked for the pull request of the commit, or the token could not be checked"
+            "description": "GitHub could not be asked for the pull request of the commit or for the pull request head, or the token could not be checked"
           }
         },
         "summary": "Reads the gate verdict of the System's newest Run per Flow for one commit of the verified repository.",
@@ -7630,8 +7633,11 @@
           "404": {
             "description": "No not-applicable record passes this commit"
           },
+          "500": {
+            "description": "The GitHub App setup of the service is wrong, the stored id of the linked repository is not valid, the stored data could not be read, or Auth Service could not check the access of the caller"
+          },
           "503": {
-            "description": "GitHub could not be read to confirm the pull request head"
+            "description": "GitHub could not be read to confirm the pull request head, or the token could not be checked"
           }
         },
         "summary": "Reads the \"not applicable\" reason for one commit of a repository linked to the System.",
@@ -8478,11 +8484,14 @@
           "200": {
             "description": "Artifact bytes"
           },
+          "401": {
+            "description": "No valid sign-in"
+          },
           "404": {
-            "description": "Artifact not found"
+            "description": "Artifact not found in a workspace the caller can view"
           }
         },
-        "summary": "Reads one artifact from the configured root or a recorded runtime location.",
+        "summary": "Reads one artifact recorded by a run of a system in the caller's workspace.",
         "tags": [
           "artifacts_route"
         ]
