@@ -216,13 +216,17 @@ async fn lookup_requires_a_signed_in_user() {
 
 /// Stores a System of another workspace with one private repository link of its own tenant.
 fn link_in_other_workspace(state: &AppState) {
+    let other = uuid::Uuid::parse_str(OTHER_SYSTEM_ID).unwrap();
     state
         .with_db(|db| {
-            db.batch_execute(&format!(
-                "INSERT INTO systems (id, name, workspace_id, created_at)
-                VALUES ('{OTHER_SYSTEM_ID}', 'Other tenant', 'workspace-other', 'original');
-                INSERT INTO system_github_repositories VALUES ('{OTHER_SYSTEM_ID}', '777', 'other/private', 'original');"
-            ))?;
+            db.execute(
+                "INSERT INTO systems (id, name, workspace_id, created_at) VALUES ($1, $2, $3, $4)",
+                &[&other, &"Other tenant", &"workspace-other", &"original"],
+            )?;
+            db.execute(
+                "INSERT INTO system_github_repositories VALUES ($1, $2, $3, $4)",
+                &[&other, &"777", &"other/private", &"original"],
+            )?;
             Ok(())
         })
         .expect("other tenant link");
