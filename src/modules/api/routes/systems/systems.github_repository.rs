@@ -42,7 +42,7 @@ mod repository_links;
 pub(crate) use app_lookup::{lookup_linked_repository, GithubRepositoryLookup};
 pub(crate) use repository_links::{
     load_link_for_repository, load_links, load_links_by_repository_id, load_requested_link,
-    load_workspace_link_by_name,
+    load_workspace_links_by_name,
 };
 pub(crate) use storage::delete_system_and_links;
 

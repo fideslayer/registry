@@ -1,7 +1,7 @@
 //! Repository lookup through the App: success, the shared not-found error, App off, and sign-in.
 use super::super::system_delete_test_support::{fixture, SYSTEM_ID};
 use crate::modules::api::service::systems_service::system_github_repository::{
-    load_workspace_link_by_name, lookup_linked_repository,
+    load_workspace_links_by_name, lookup_linked_repository,
 };
 use crate::modules::api::service::{github_app_auth::GithubAppConfig, ApiError, AppState};
 use axum::{extract::Request, http::StatusCode, Json, Router};
@@ -251,10 +251,9 @@ async fn a_repository_linked_only_by_another_workspace_is_not_found() {
 async fn the_tenant_gate_finds_only_links_of_the_callers_workspace() {
     let (state, _base) = fixture().await;
     link_in_other_workspace(&state);
-    let other = load_workspace_link_by_name(&state, SYSTEM_ID, "other/private").expect("gate");
-    assert!(other.is_none());
-    let own = load_workspace_link_by_name(&state, OTHER_SYSTEM_ID, "other/private")
-        .expect("gate")
-        .expect("own workspace link");
-    assert_eq!(own.repository_id, "777");
+    let other = load_workspace_links_by_name(&state, SYSTEM_ID, "other/private").expect("gate");
+    assert!(other.is_empty());
+    let own = load_workspace_links_by_name(&state, OTHER_SYSTEM_ID, "other/private").expect("gate");
+    assert_eq!(own.len(), 1);
+    assert_eq!(own[0].repository_id, "777");
 }

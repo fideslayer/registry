@@ -3,7 +3,7 @@ use std::sync::Arc;
 use axum::http::HeaderMap;
 
 use super::{
-    check_repository_id, load_links, load_workspace_link_by_name,
+    check_repository_id, load_links, load_workspace_links_by_name,
     lookup_linked_repository, storage, valid_repository_name, GithubRepositoryLookup,
     LinkSystemGithubRepositoryRequest, PutSystemGithubRepositoryRequest, SystemGithubRepository,
 };
@@ -35,8 +35,13 @@ pub(super) async fn lookup(
             "repository must be a GitHub full name in owner/name form".to_string(),
         ));
     }
-    let link = load_workspace_link_by_name(state, &system_id, repository)?
-        .ok_or(ApiError::RepositoryNotAvailable)?;
+    let links = load_workspace_links_by_name(state, &system_id, repository)?;
+    let link = links.first().ok_or(ApiError::RepositoryNotAvailable)?;
+    if links.iter().any(|other| other.repository_id != link.repository_id) {
+        return Err(ApiError::GithubLookupFailed(
+            "workspace links name the repository with different ids".to_string(),
+        ));
+    }
     let repository_id = link.repository_id.parse::<u64>().map_err(|_parse_error| {
         ApiError::GithubLookupFailed("stored repository id is not numeric".to_string())
     })?;

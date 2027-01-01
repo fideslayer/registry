@@ -70,16 +70,17 @@ pub(crate) fn load_link_for_repository(
     state.with_db(|db| query_optional(db, select, link_from_row))
 }
 
-/// Loads the link of one GitHub repository name inside the workspace of the caller's System.
+/// Loads every link of one GitHub repository name inside the workspace of the caller's System.
 /// This is the tenant gate of the repository lookup: a link of another workspace is not visible,
 /// so no System of another tenant is read. Names compare without case, as GitHub names do.
-pub(crate) fn load_workspace_link_by_name(
+/// Several Systems of the workspace may link the same repository, so the result can hold more than one link.
+pub(crate) fn load_workspace_links_by_name(
     state: &AppState,
     system_id: &str,
     repository: &str,
-) -> Result<Option<SystemGithubRepository>, ApiError> {
+) -> Result<Vec<SystemGithubRepository>, ApiError> {
     let Some(system) = load_system(state, system_id)? else {
-        return Ok(None);
+        return Ok(Vec::new());
     };
     let select = active_links()
         .and_where(
@@ -87,7 +88,7 @@ pub(crate) fn load_workspace_link_by_name(
         )
         .and_where(Func::lower(column("repository")).eq(repository.to_lowercase()))
         .to_owned();
-    state.with_db(|db| query_optional(db, select, link_from_row))
+    state.with_db(|db| query_map(db, select, link_from_row))
 }
 
 /// Loads every active System linked to one GitHub repository id. The link is not unique per repository.
