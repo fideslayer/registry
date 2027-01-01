@@ -147,3 +147,16 @@ fn usage_counts_at_the_limit_are_kept() {
         })
     );
 }
+
+#[test]
+fn run_without_a_usage_key_deserializes_to_none() {
+    let mut value = serde_json::to_value(local_agent_run()).expect("run serializes");
+    value
+        .as_object_mut()
+        .expect("run is a JSON object")
+        .remove("usage");
+
+    let run: Run = serde_json::from_value(value).expect("run without usage parses");
+
+    assert_eq!(run.usage, None);
+}

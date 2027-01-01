@@ -1,4 +1,5 @@
 use super::*;
+use crate::modules::api::service::systems_service::pr_validations::Verdict;
 
 const AGENT: &str =
     "This System lets the agent's own run approve this pull request; no person needs to approve.";
@@ -14,6 +15,7 @@ fn found(run_url: Option<&str>, approval: PrGateApproval) -> PendingCheck {
         verdict: Verdict::Rejected,
         approval,
         run_url: run_url.map(str::to_string),
+        progress: None,
     }
 }
 
@@ -44,4 +46,14 @@ fn no_run_summary_without_a_link_ends_with_the_approval_sentence() {
             .unwrap()
             .ends_with(&format!("\n{sentence}")));
     }
+}
+
+#[test]
+fn title_names_the_progress_only_while_the_check_runs() {
+    let mut check = found(None, PrGateApproval::HumanReview);
+    check.progress = Some("planning");
+    check.verdict = Verdict::Pending;
+    assert_eq!(check_run_body(&check)["output"]["title"], "FidesLayer: planning");
+    check.verdict = Verdict::Failed;
+    assert_eq!(check_run_body(&check)["output"]["title"], "FidesLayer: failed");
 }

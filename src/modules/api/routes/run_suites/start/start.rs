@@ -33,8 +33,7 @@ pub(crate) async fn start_run_suite_runs(
         "run trigger requires at least one flow",
     )?;
     let flows = load_requested_flows(&state, &flow_ids)?;
-    let environment_system_id =
-        normalized_system_id(environment.scoped_system_id().unwrap_or_default())?;
+    let environment_system_id = scoped_environment_system_id(&environment)?;
     for flow in &flows {
         let system_id = required_flow_system_id(flow)?;
         if system_id != environment_system_id {
@@ -59,12 +58,21 @@ pub(crate) async fn start_run_suite_runs(
     }))
 }
 
+/// Returns the canonical owning System id of a grouped run's Environment.
+///
+/// A shared Environment (no System id) is rejected here, so a grouped run is always System-scoped.
+fn scoped_environment_system_id(
+    reference: &super::EnvironmentRef,
+) -> Result<String, super::ApiError> {
+    normalized_system_id(reference.scoped_system_id().unwrap_or_default())
+}
+
 /// Performs the `validate_environment_ref` internal operation.
 fn validate_environment_ref(
     state: &super::AppState,
     reference: &super::EnvironmentRef,
 ) -> Result<super::EnvironmentRef, super::ApiError> {
-    super::normalized_system_id(reference.scoped_system_id().unwrap_or_default())?;
+    scoped_environment_system_id(reference)?;
     let workspace_id = load_system(state, reference.scoped_system_id().unwrap_or_default())?
         .map(|system| system.workspace_id)
         .unwrap_or_default();

@@ -5,6 +5,7 @@ use super::github_app_check_body::{
 };
 use super::github_app_check_text::green_not_applicable_body;
 use super::github_app_webhook_delivery::PullTarget;
+use super::routes_github_app_run_context::run_progress;
 use super::routes_web_app_url::{
     enforcement_off_page_link, no_run_page_link, not_applicable_page_link, verdict_page_link,
 };
@@ -36,22 +37,32 @@ pub(super) fn lookup_check_body(
             )
             .as_deref(),
         ),
-        Lookup::Found(validation) => check_run_body(&PendingCheck {
-            repository: link.repository.clone(),
-            repository_id: numeric_id,
-            head_sha: target.head_sha.clone(),
-            run_url: verdict_page_link(
-                state,
-                &link.system_id,
-                &validation.run_id,
-                &link.repository,
-                Some(target.pr_number),
-                &target.head_sha,
-            ),
-            run_id: validation.run_id,
-            verdict: validation.status,
-            approval,
-        }),
+        Lookup::Found(validation) => {
+            // The page shows the tested commit: a carried-over approval links to the earlier one.
+            let tested_sha = validation
+                .pull_request
+                .as_ref()
+                .map_or(target.head_sha.as_str(), |pull| pull.head_sha.as_str());
+            check_run_body(&PendingCheck {
+                repository: link.repository.clone(),
+                repository_id: numeric_id,
+                head_sha: target.head_sha.clone(),
+                run_url: verdict_page_link(
+                    state,
+                    &link.system_id,
+                    &validation.run_id,
+                    &link.repository,
+                    Some(target.pr_number),
+                    tested_sha,
+                ),
+                progress: state.with_db(|db| {
+                    run_progress(db, &validation.run_id, validation.coverage_complete.is_some())
+                })?,
+                run_id: validation.run_id,
+                verdict: validation.status,
+                approval,
+            })
+        }
         Lookup::NotApplicable(reason) => green_not_applicable_body(
             &target.head_sha,
             &reason,

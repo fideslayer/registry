@@ -6,7 +6,7 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 use super::super::super::record_repositories::not_applicable_repositories;
 use super::super::super::storage::run_flow_of_system;
 use super::super::Lookup;
-use super::{ambiguous_commit, commit_verdict, too_many_repositories};
+use super::{ambiguous_commit, commit_verdict, recorded_repository, too_many_repositories};
 use crate::modules::api::{
     query::query_map,
     service::{
@@ -52,7 +52,7 @@ pub(super) fn above_limit_lookup(
     let repository_ids: Vec<String> = links.iter().map(|link| link.repository_id.clone()).collect();
     let runs = run_repositories(state, system_id, &repository_ids, sha)?;
     let noted = if switch_on {
-        not_applicable_repositories(state, system_id, &repository_ids, None, sha)?
+        not_applicable_repositories(state, system_id, &repository_ids, sha)?
     } else {
         HashSet::new()
     };
@@ -70,7 +70,8 @@ pub(super) fn above_limit_lookup(
             None,
             None,
         ),
-        [] | [_] => Err(too_many_repositories()),
+        [] => Err(too_many_repositories()),
+        [only] => Err(recorded_repository(&only.repository_id)),
         _ => Err(ambiguous_commit()),
     }
 }

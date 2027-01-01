@@ -22,7 +22,7 @@ use crate::modules::api::action_origin_store::record_origin;
 
 /// Handles a previously authorized MCP tool call.
 pub(crate) async fn mcp_tool_call(
-    state: &AppState,
+    state: &std::sync::Arc<AppState>,
     name: &str,
     args: &Value,
     principal: Option<&GatewayPrincipal>,

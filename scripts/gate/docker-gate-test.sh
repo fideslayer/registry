@@ -63,20 +63,20 @@ run never
 check "never ready exits 1" test "$status" -eq 1
 check "never ready reports the timeout" grep -q "did not accept TCP connections" "$tmp/never/out"
 check "readiness is checked over TCP" grep -q "pg_isready -h 127.0.0.1" "$tmp/never/log"
-check "never ready removes the database container" grep -q "docker rm -f registry-gate-[0-9]*-pg" "$tmp/never/log"
+check "never ready removes the database container" grep -q "docker rm -f .*registry-gate-[0-9]*-pg" "$tmp/never/log"
 check "never ready removes the network" grep -q "docker network rm registry-gate-[0-9]*" "$tmp/never/log"
-check "never ready does not start the tests" sh -c "! grep -q 'docker run --rm --network' '$tmp/never/log'"
+check "never ready does not start the tests" sh -c "! grep -q 'docker run --rm .*--network' '$tmp/never/log'"
 
 stubs ready 3 plain
 run ready
 check "ready on check 3 exits 0" test "$status" -eq 0
-check "ready starts the tests" grep -q "docker run --rm --network" "$tmp/ready/log"
-check "success removes the database container" grep -q "docker rm -f registry-gate-[0-9]*-pg" "$tmp/ready/log"
+check "ready starts the tests" grep -q "docker run --rm .*--network" "$tmp/ready/log"
+check "success removes the database container" grep -q "docker rm -f .*registry-gate-[0-9]*-pg" "$tmp/ready/log"
 
 stubs signal 0 kill
 run signal
 check "TERM exits 143" test "$status" -eq 143
-check "TERM removes the database container" grep -q "docker rm -f registry-gate-[0-9]*-pg" "$tmp/signal/log"
+check "TERM removes the database container" grep -q "docker rm -f .*registry-gate-[0-9]*-pg" "$tmp/signal/log"
 check "TERM removes the network" grep -q "docker network rm registry-gate-[0-9]*" "$tmp/signal/log"
 
 if [ "$failures" -ne 0 ]; then

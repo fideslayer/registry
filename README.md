@@ -7,7 +7,7 @@ not part of the agent runtime itself:
 - run records
 - human review decisions
 - persisted manager snapshots for evidence review
-- local artifact reads under `/artifacts/*`
+- signed-in, workspace-scoped artifact reads under `/artifacts/*`
 
 The runtime execution boundary stays in the [runtime-manager repository](https://github.com/fideslayer/runtime-manager); this service calls that manager over HTTP when a run starts, stops, or refreshes status.
 
@@ -91,7 +91,7 @@ set +a
 cargo nextest run --locked
 ```
 
-The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to raise the browser render deadline in seconds. There is no pre-push hook. `.rein-gate` declares the container gate: `sh scripts/gate/docker-gate.sh` runs the full tests in a Linux image with Chromium and PostgreSQL on any host with Docker. The `checks` workflow runs the fast checks on pull requests and the full tests on push to develop, on pull requests to main and nightly; the per-PR test run is pr-handling's local gate before merge.
+The flow layout tests need a Chromium-compatible browser. Set `FLOW_BUDGET_CHROMIUM` to its path, or the `checks` workflow picks one from `PATH`. Set `FLOW_BUDGET_RENDER_TIMEOUT_SECS` to change the browser render deadline in seconds; `render.rs` documents its defaults and effect. There is no pre-push hook. `.rein-gate` declares the container gate: `sh scripts/gate/docker-gate.sh` runs the full tests in a Linux image with Chromium and PostgreSQL on any host with Docker. The `checks` workflow runs the fast checks on pull requests and the full tests on push to develop, on pull requests to main and nightly; the per-PR test run is pr-handling's local gate before merge.
 
 Every schema change must add a versioned migration and be verified against both
 a clean database and a database containing existing data.

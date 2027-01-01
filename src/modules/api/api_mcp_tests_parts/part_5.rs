@@ -34,7 +34,7 @@ fn mcp_submit_run_result_requires_owning_workspace() {
     settings.mcp_require_auth = true;
     settings.mcp_api_key = Some("k".to_string());
     settings.mcp_gateway_context_secret = Some("gw-secret".to_string());
-    let state = AppState::new(settings).expect("app state created");
+    let state = std::sync::Arc::new(AppState::new(settings).expect("app state created"));
     let mut stored = stored_run_for_test();
     stored.run.execution_target = Some(RunExecutionTarget::LocalAgent);
     stored.run.status = RunStatus::Ready;
