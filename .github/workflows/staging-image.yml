@@ -41,10 +41,18 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push')
+    # GitHub-hosted ubuntu-latest, not self-hosted: the gh CLI is preinstalled for the dispatch step.
     runs-on: ubuntu-latest
+    outputs:
+      start_outcome: ${{ steps.start.outcome }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     steps:
-      # Self-hosted runners can keep files between runs: keep the Docker and
-      # gcloud credentials of this run in a private folder, not in $HOME.
+      # This job is GitHub-hosted, but keep the Docker and gcloud credentials of
+      # this run in a private folder, not in $HOME: a self-hosted runner can keep
+      # files between runs.
       - name: Isolate the credentials of this run
         run: |
           creds="$RUNNER_TEMP/creds-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -115,19 +123,44 @@ jobs:
         run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
 
       # Infrastructure applies staging only when this run starts it. GITHUB_TOKEN
-      # cannot start a workflow in another repository, so the production deploy
-      # token starts gcp-staging (the same Actions write that production uses).
+      # cannot start a workflow in another repository, so INFRA_DISPATCH_TOKEN
+      # starts gcp-staging. That token has Actions write on fideslayer/infrastructure
+      # only (the same token production-image.yml uses).
       # Without the secret this step skips; staging then needs a manual dispatch.
       # A failed start must not fail this run, because production trusts this run's
-      # success. The failure shows as a warning annotation instead.
+      # success. The failure is kept visible: an error annotation and a job summary
+      # line name the run whose apply did not start. The run stays green on purpose.
       - name: Start the infrastructure staging apply
+        id: start
         if: success() && github.ref == 'refs/heads/develop'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+          INFRA: fideslayer/infrastructure
+        run: scripts/start-staging-apply.sh
+
+  # Own job: issues write must not reach the build and push steps above.
+  start-issue:
+    name: Open or update the staging apply start issue
+    needs: push
+    if: needs.push.outputs.start_outcome == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Same pattern as checks.yml notify: one open issue, later failures add a comment.
+      # The body holds no gh error text: the repository is public.
+      - name: Open or update the staging apply start issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the staging apply."
-            exit 0
+          title='staging apply start failing'
+          body="Staging apply start failed on $SHA: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Run gcp-staging.yml by hand."
+          if ! {
+            n=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+            if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          }; then
+            echo "::error::Could not open or update the staging apply start issue for run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Open it by hand."
           fi
-          gh workflow run gcp-staging.yml --repo fideslayer/infrastructure --ref develop || echo "::warning::staging apply start failed; run gcp-staging.yml by hand"
