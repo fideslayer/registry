@@ -61,6 +61,37 @@ async fn mcp_create_run_rejects_repository_not_linked_to_system() {
     let mut args = github_args(GITHUB_SHA);
     args["github"]["repository_id"] = "999".into();
 
-    let result = mcp_tool_call(&state, "create_run_for_flow", &args, None).await;
-    assert!(result.is_err(), "run for an unlinked repository must be refused");
+    let error = mcp_tool_call(&state, "create_run_for_flow", &args, None)
+        .await
+        .expect_err("run for an unlinked repository must be refused");
+    assert_eq!(error.code, -32602);
+    assert!(error.message.contains("not linked"), "{}", error.message);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mcp_create_run_rejects_repository_name_not_matching_link() {
+    let (state, _base) = fixture().await;
+    state
+        .with_db(|db| save_flow(db, &github_flow()))
+        .expect("flow saved");
+    state
+        .with_db(|db| {
+            db.execute(
+                "INSERT INTO system_github_repositories (system_id, github_repository_id, repository, created_at) VALUES ($1, '123', 'owner/name', $2)",
+                &[
+                    &uuid::Uuid::parse_str(SYSTEM_ID).expect("system id"),
+                    &crate::modules::api::clock::now_rfc3339(),
+                ],
+            )?;
+            Ok(())
+        })
+        .expect("system linked");
+    let mut args = github_args(GITHUB_SHA);
+    args["github"]["repository"] = "owner/other".into();
+
+    let error = mcp_tool_call(&state, "create_run_for_flow", &args, None)
+        .await
+        .expect_err("a name that differs from the linked repository must be refused");
+    assert_eq!(error.code, -32602);
+    assert!(error.message.contains("does not match"), "{}", error.message);
 }

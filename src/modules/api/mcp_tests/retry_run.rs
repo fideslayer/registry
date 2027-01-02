@@ -56,3 +56,42 @@ async fn mcp_retry_run_keeps_github_context() {
         )
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn mcp_retry_run_refuses_partial_github_context() {
+    let (state, _base) = fixture().await;
+    state
+        .with_db(|db| save_flow(db, &github_flow()))
+        .expect("flow saved");
+    state
+        .with_db(|db| {
+            db.execute(
+                "INSERT INTO system_github_repositories (system_id, github_repository_id, repository, created_at) VALUES ($1, '123', 'owner/name', $2)",
+                &[
+                    &uuid::Uuid::parse_str(SYSTEM_ID).expect("system id"),
+                    &crate::modules::api::clock::now_rfc3339(),
+                ],
+            )?;
+            Ok(())
+        })
+        .expect("system linked");
+    let created = mcp_tool_call(&state, "create_run_for_flow", &github_args(GITHUB_SHA), None)
+        .await
+        .expect("run created");
+    let run_id = created["content"][0]["json"]["run"]["id"]
+        .as_str()
+        .expect("run id")
+        .to_string();
+    state
+        .with_db(|db| {
+            db.execute("UPDATE runs SET github_head_sha = NULL WHERE id = $1", &[&run_id])?;
+            Ok(())
+        })
+        .expect("head sha cleared");
+
+    let error = mcp_tool_call(&state, "retry_run", &serde_json::json!({ "run_id": run_id }), None)
+        .await
+        .expect_err("a partial GitHub context must stop the retry");
+    assert_eq!(error.code, -32099);
+    assert!(error.message.contains("incomplete"), "{}", error.message);
+}
