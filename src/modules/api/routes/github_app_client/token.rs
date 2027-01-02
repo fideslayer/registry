@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use tracing::field::Empty;
+use tracing::Instrument;
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 
 use jiff::{SignedDuration, Timestamp};
@@ -23,6 +25,23 @@ fn tokens() -> MutexGuard<'static, TokenCache> {
         .unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Sends one token call in its own span, so a failure keeps the method and status of that call.
+async fn token_call(request: reqwest::RequestBuilder) -> Result<Value, GithubError> {
+    let span = tracing::info_span!(
+        "github_app_token",
+        http.request.method = Empty,
+        http.response.status_code = Empty,
+        otel.status_code = Empty,
+        error.type = Empty
+    );
+    let result = send_json(request).instrument(span.clone()).await;
+    if let Err(error) = &result {
+        span.record("otel.status_code", "ERROR");
+        span.record("error.type", format!("{:?}", error.fault).as_str());
+    }
+    result
+}
+
 /// Exchanges the App JWT for an installation token scoped to one repository and permissions.
 /// The token is cached until shortly before its `expires_at`.
 // shortcut: a token revoked before expiry keeps failing until it expires; evict on 401 if that happens.
@@ -43,7 +62,7 @@ pub(crate) async fn installation_token(
     if let Some(token) = cached {
         return Ok(token);
     }
-    let installation = send_json(
+    let installation = token_call(
         client
             .get(format!("{api_url}/repos/{repository}/installation"))
             .bearer_auth(jwt),
@@ -53,7 +72,7 @@ pub(crate) async fn installation_token(
         .as_u64()
         .ok_or_else(|| "installation response has no id".to_string())?;
     let scope = json!({"repository_ids": [repository_id], "permissions": permissions});
-    let access = send_json(
+    let access = token_call(
         client
             .post(format!(
                 "{api_url}/app/installations/{installation_id}/access_tokens"

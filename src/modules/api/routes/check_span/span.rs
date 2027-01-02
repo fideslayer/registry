@@ -7,6 +7,8 @@ pub(crate) fn run_publish_span(run_id: &str) -> Span {
         run_id = %run_id,
         repository_id = tracing::field::Empty,
         sha = tracing::field::Empty,
+        http.request.method = tracing::field::Empty,
+        http.response.status_code = tracing::field::Empty,
         otel.status_code = tracing::field::Empty,
     )
 }
