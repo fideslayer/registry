@@ -214,7 +214,10 @@ jobs:
             -f "target_url=$RUN_URL" >/dev/null
 
       # Keep $DOCKER_CONFIG/buildx: the setup-buildx post step needs it to
-      # remove the builder container.
+      # remove the builder container. The auth action writes gha-creds-*.json
+      # into the workspace; its own post step removes it too, this is a backstop.
       - name: Remove the credentials of this run
         if: always()
-        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+        run: |
+          rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+          rm -f "$GITHUB_WORKSPACE"/gha-creds-*.json
