@@ -11,10 +11,21 @@ use super::user_management_settings::UserManagementSettings;
 use super::{bearer_token, ApiError};
 
 /// Minimum wait between JWKS fetch attempts, so unknown `kid` values cannot force a fetch per request.
+///
+/// Behaviour this causes: after a key rotation, a token whose `kid` is new is refused with 401 for up to
+/// this long, because the last fetch was within the wait and the new key is not cached yet. After a
+/// failed fetch, the wait is the same: requests in it answer 503 (`TokenCheck`) instead of retrying.
 const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 /// Longest a fetched JWKS is trusted, so a key that Auth Service removes stops working within one token lifetime.
+///
+/// Behaviour this causes: once the last successful fetch is older than this, every scoped token is
+/// checked against a fresh fetch. If Auth Service's JWKS endpoint is down at that point, the checks
+/// answer 503 (`TokenCheck`) until a fetch succeeds. Cached keys are not used past this age.
 const KEY_TTL: Duration = Duration::from_secs(600);
+
+/// Clock skew tolerated on `exp` and `nbf`, so a token issued by a clock a few seconds ahead still works.
+const CLOCK_LEEWAY: Duration = Duration::from_secs(30);
 
 /// Longest one Auth Service or JWKS request may take, so a hung Auth Service cannot hold the fetch lock or a request for long.
 const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(5);
@@ -38,12 +49,15 @@ static KEY_CACHE: Mutex<Option<KeyCache>> = Mutex::new(None);
 static FETCH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Environment settings for the scoped token. Any missing value disables the scoped path.
+///
+/// `iss` and `aud` are compared exactly. The config values lose trailing slashes, but token claims are
+/// not changed: Auth Service must issue `iss` and `aud` without a trailing slash, or the token is refused.
 pub(crate) struct ScopedTokenConfig {
-    /// Expected `iss`: the Auth Service origin.
+    /// Expected `iss`: the Auth Service origin, such as `https://auth.example.test`.
     issuer: String,
     /// JWKS endpoint that lists the Auth Service public keys.
     jwks_url: String,
-    /// Expected `aud`: this registry's own public URL.
+    /// Expected `aud`: this registry's own public URL, such as `https://registry.example.test`.
     audience: String,
 }
 
@@ -96,6 +110,12 @@ struct Jwk {
     crv: String,
     /// Base64url public key.
     x: String,
+    /// Algorithm the key is for, when Auth Service sets it. Must be `EdDSA` if present.
+    #[serde(default)]
+    alg: Option<String>,
+    /// Key use, when Auth Service sets it. Must be `sig` if present.
+    #[serde(rename = "use", default)]
+    key_use: Option<String>,
 }
 
 /// Role map that Auth Service returns for one user id.
@@ -317,9 +337,14 @@ async fn workspace_roles_for(
 
 /// Returns the cached key for `kid` while the last successful fetch is within `KEY_TTL`.
 fn cached_key(kid: &str) -> Option<String> {
+    cached_key_at(kid, Instant::now())
+}
+
+/// [`cached_key`] as seen at `now`.
+fn cached_key_at(kid: &str, now: Instant) -> Option<String> {
     lock_cache().as_ref().and_then(|entry| {
         let fetched_at = entry.fetched_at?;
-        (fetched_at.elapsed() < KEY_TTL)
+        (now.saturating_duration_since(fetched_at) < KEY_TTL)
             .then(|| key_for_kid(&entry.keys, kid))
             .flatten()
     })
@@ -327,9 +352,14 @@ fn cached_key(kid: &str) -> Option<String> {
 
 /// Reports whether enough time passed since the last fetch attempt to try again.
 fn may_attempt() -> bool {
+    may_attempt_at(Instant::now())
+}
+
+/// [`may_attempt`] as seen at `now`.
+fn may_attempt_at(now: Instant) -> bool {
     lock_cache()
         .as_ref()
-        .is_none_or(|entry| entry.attempted_at.elapsed() >= MIN_REFRESH_INTERVAL)
+        .is_none_or(|entry| now.saturating_duration_since(entry.attempted_at) >= MIN_REFRESH_INTERVAL)
 }
 
 /// Records a fetch attempt. Keys are replaced on success and kept, with the old success time, on failure.
@@ -391,7 +421,8 @@ fn upstream_failed(error: impl std::fmt::Display) -> ApiError {
     ApiError::TokenCheck
 }
 
-/// Returns the Ed25519 keys of a JWKS body, skipping every entry that is not a readable OKP/Ed25519 key.
+/// Returns the Ed25519 keys of a JWKS body, skipping every entry that is not a readable OKP/Ed25519
+/// signing key. An `alg` or `use` that is set must say `EdDSA` or `sig`; an absent one is accepted.
 fn parse_ed25519_keys(body: &[u8]) -> Result<BTreeMap<String, String>, serde_json::Error> {
     let set: JwkSet = serde_json::from_slice(body)?;
     Ok(set
@@ -399,6 +430,8 @@ fn parse_ed25519_keys(body: &[u8]) -> Result<BTreeMap<String, String>, serde_jso
         .into_iter()
         .filter_map(|value| serde_json::from_value::<Jwk>(value).ok())
         .filter(|jwk| jwk.kty == "OKP" && jwk.crv == "Ed25519")
+        .filter(|jwk| jwk.alg.as_deref().is_none_or(|alg| alg == "EdDSA"))
+        .filter(|jwk| jwk.key_use.as_deref().is_none_or(|key_use| key_use == "sig"))
         .map(|jwk| (jwk.kid, jwk.x))
         .collect())
 }
@@ -411,7 +444,7 @@ fn verify_claims(
 ) -> Result<ScopedClaims, ApiError> {
     let key = DecodingKey::from_ed_components(public_key).map_err(|_error| ApiError::Unauthorized)?;
     let mut validation = Validation::new(Algorithm::EdDSA);
-    validation.leeway = 0;
+    validation.leeway = CLOCK_LEEWAY.as_secs();
     validation.validate_nbf = true;
     validation.set_issuer(&[config.issuer.as_str()]);
     validation.set_audience(&[config.audience.as_str()]);

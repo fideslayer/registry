@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-
+use std::time::{Duration, Instant};
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -9,9 +9,10 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde_json::{json, Value};
 
 use super::{
-    cached_key, key_for_kid, lock_cache, may_attempt, parse_ed25519_keys, principal_from_claims,
-    process_state_guard, public_key_for_kid, record_attempt, subject_in_workspace, token_workspace,
-    verify_claims, verify_token, ApiError, ScopedClaims, ScopedTokenConfig, TokenWorkspace,
+    cached_key, cached_key_at, key_for_kid, lock_cache, may_attempt, may_attempt_at,
+    parse_ed25519_keys, principal_from_claims, process_state_guard, public_key_for_kid,
+    record_attempt, subject_in_workspace, token_workspace, verify_claims, verify_token, ApiError,
+    ScopedClaims, ScopedTokenConfig, TokenWorkspace, KEY_TTL, MIN_REFRESH_INTERVAL,
 };
 use crate::modules::api::action_origin::WriteOrigin;
 use crate::modules::api::clock::now_unix;
@@ -111,6 +112,13 @@ fn expired_token_is_rejected() {
     let key = test_key();
     let token = sign(&key, KID, &claims(-120, AUDIENCE, ISSUER, WORKSPACE));
     assert!(rejected(&verify_claims(&token, &key.public_x, &config())));
+}
+
+#[test]
+fn token_expired_within_the_leeway_is_accepted() {
+    let key = test_key();
+    let token = sign(&key, KID, &claims(-10, AUDIENCE, ISSUER, WORKSPACE));
+    assert!(verify_claims(&token, &key.public_x, &config()).is_ok());
 }
 
 #[test]
@@ -224,6 +232,21 @@ fn jwks_skips_unreadable_and_non_ed25519_keys() {
 }
 
 #[test]
+fn jwks_skips_keys_whose_alg_or_use_is_not_eddsa_or_sig() {
+    let body = json!({
+        "keys": [
+            { "kty": "OKP", "crv": "Ed25519", "kid": "alg-es", "x": "a", "alg": "ES256" },
+            { "kty": "OKP", "crv": "Ed25519", "kid": "use-enc", "x": "b", "use": "enc" },
+            { "kty": "OKP", "crv": "Ed25519", "kid": "plain", "x": "c" },
+            { "kty": "OKP", "crv": "Ed25519", "kid": "full", "x": "d", "alg": "EdDSA", "use": "sig" }
+        ]
+    });
+    let keys = parse_ed25519_keys(body.to_string().as_bytes()).expect("set parses");
+    let kids: Vec<&str> = keys.keys().map(String::as_str).collect();
+    assert_eq!(kids, vec!["full", "plain"]);
+}
+
+#[test]
 fn jwks_that_is_not_json_is_an_error() {
     assert!(parse_ed25519_keys(b"<html>").is_err());
 }
@@ -275,6 +298,29 @@ fn serve_jwks(body: &'static str) -> String {
         }
     });
     url
+}
+
+#[tokio::test]
+async fn cached_key_expires_after_the_key_ttl() {
+    let _guard = process_state_guard().await;
+    let key = test_key();
+    cache_key(&key);
+    let now = Instant::now();
+    let just_before_ttl = Duration::from_secs(KEY_TTL.as_secs() - 1);
+    assert!(cached_key_at(KID, now + just_before_ttl).is_some());
+    assert!(cached_key_at(KID, now + KEY_TTL + Duration::from_secs(1)).is_none());
+}
+
+#[tokio::test]
+async fn fetch_attempts_are_throttled_for_the_refresh_interval() {
+    let _guard = process_state_guard().await;
+    let key = test_key();
+    cache_key(&key);
+    let now = Instant::now();
+    assert!(!may_attempt_at(now), "a fresh attempt waits before the next fetch");
+    let just_before_wait = Duration::from_secs(MIN_REFRESH_INTERVAL.as_secs() - 1);
+    assert!(!may_attempt_at(now + just_before_wait));
+    assert!(may_attempt_at(now + MIN_REFRESH_INTERVAL + Duration::from_secs(1)));
 }
 
 #[tokio::test]
