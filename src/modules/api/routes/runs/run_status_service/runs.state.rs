@@ -24,13 +24,15 @@ pub(crate) fn review_run_state(
     decision: ReviewDecision,
     note: Option<String>,
 ) -> Result<Run, ApiError> {
-    crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review(
-        state, run_id, decision, ReviewerKind::Agent,
-    )?;
+    use crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::{
+        count_review, require_review,
+    };
+    require_review(state, run_id, decision, ReviewerKind::Agent)?;
     let mut stored = state.with_db(|db| load_run(db, run_id)?.ok_or(ApiError::NotFound))?;
     stored.run.record_review(decision);
     stored.run.review_note = empty_to_none(note);
     state.with_db(|db| save_run(db, &stored))?;
+    count_review(decision, ReviewerKind::Agent);
     Ok(stored.run)
 }
 

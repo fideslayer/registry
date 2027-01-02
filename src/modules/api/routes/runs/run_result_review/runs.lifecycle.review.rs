@@ -22,6 +22,7 @@ pub(crate) async fn review_run(
     super::runs_lifecycle_persistence::save_stored_run(state, &stored)?;
     let reviewed_at = stored.run.reviewed_at.as_deref().unwrap_or_default();
     record_origin(state, RecordType::RunReview, &run_id, &subject, &origin, reviewed_at)?;
+    super::runs_plan_gate::count_review(request.decision, reviewer);
     crate::modules::api::service::github_app_checks::publish_pr_check(state, &run_id);
     Ok((stored.run, origin))
 }
