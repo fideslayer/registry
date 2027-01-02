@@ -52,7 +52,19 @@ trap 'exit 143' TERM
 docker network create $labels "$id" >/dev/null
 docker run -d --rm --name "$id-pg" $labels --network "$id" --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine -c max_connections=1000 -c fsync=off >/dev/null
-for _ in $(seq 1 60); do docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+ready=
+for _ in $(seq 1 60); do
+  if docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1; then
+    ready=1
+    break
+  fi
+  sleep 1
+done
+if [ -z "$ready" ]; then
+  echo "[run ${GITHUB_RUN_ID:-local}] PostgreSQL container $id-pg did not become ready within 60 seconds" >&2
+  docker logs "$id-pg" >&2 2>&1 || true
+  exit 1
+fi
 # In the background with `wait`, so that a signal stops the script at once and not after the tests.
 docker run --rm --name "$id-test" $labels --network "$id" -v "$root":/work -w /work \
   -v "${GATE_TARGET_VOLUME:-registry-gate-target}":/work/target -v "${GATE_CARGO_VOLUME:-registry-gate-cargo}":/usr/local/cargo/registry \
