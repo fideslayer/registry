@@ -14,13 +14,11 @@ use tracing_subscriber::layer::SubscriberExt;
 
 use crate::telemetry::trace_layer;
 
-/// Sends one request through the Registry trace layer and returns its exported span.
+/// Sends one request through the trace layer on a stand-in router and returns its exported span.
+///
+/// The stand-in only exists to pick status codes (200, 404, 500) for the classification tests.
+/// Route coverage of the production router is checked in `src/modules/api/test_harness/request_span.rs`.
 pub(super) async fn exported_request_span(path: &str) -> SpanData {
-    exported_request_span_with(Request::get(path)).await
-}
-
-/// Same as `exported_request_span`, for a request the caller has already given headers.
-pub(super) async fn exported_request_span_with(builder: axum::http::request::Builder) -> SpanData {
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
@@ -34,7 +32,7 @@ pub(super) async fn exported_request_span_with(builder: axum::http::request::Bui
         .route("/missing", get(|| async { StatusCode::NOT_FOUND }))
         .route("/fail", get(|| async { StatusCode::INTERNAL_SERVER_ERROR }))
         .layer(trace_layer());
-    let request = builder.body(Body::empty()).expect("request");
+    let request = Request::get(path).body(Body::empty()).expect("request");
     let response = router.oneshot(request).await.expect("response");
     axum::body::to_bytes(response.into_body(), usize::MAX)
         .await

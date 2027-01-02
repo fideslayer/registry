@@ -1,7 +1,6 @@
 //! Runs one GitHub App head lookup under an in-memory OpenTelemetry exporter.
 use opentelemetry::trace::{TraceContextExt, TraceId, TracerProvider as _};
 use opentelemetry::Value;
-use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{InMemorySpanExporter, SdkTracerProvider, SpanData};
 use tracing::Instrument;
 use tracing_opentelemetry::OpenTelemetrySpanExt;
@@ -15,7 +14,7 @@ pub(super) async fn traced_lookup(
     app: Option<&GithubAppConfig>,
 ) -> (Option<String>, TraceId, Option<SpanData>) {
     // The same propagator production installs (telemetry/otlp.rs), so other tests keep production behavior.
-    opentelemetry::global::set_text_map_propagator(TraceContextPropagator::new());
+    crate::telemetry::otlp::install_trace_context_propagator();
     let exporter = InMemorySpanExporter::default();
     let provider = SdkTracerProvider::builder()
         .with_simple_exporter(exporter.clone())
