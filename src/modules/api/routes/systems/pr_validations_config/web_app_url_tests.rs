@@ -33,6 +33,7 @@ pub(super) async fn verdict_with_web_app_url(
 async fn valid_web_app_url_links_the_run_report() {
     let body =
         verdict_with_web_app_url(Some("https://app.example.com/"), "done", Some("pass")).await;
+    assert_eq!(body["run_id"], "run-1");
     assert_eq!(body["report_url"], "https://app.example.com/runs/run-1");
 }
 

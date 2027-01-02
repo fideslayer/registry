@@ -37,6 +37,20 @@ fn rejects_invalid_pr_number_and_repository_id() {
 }
 
 #[test]
+fn rejects_blank_or_control_character_pr_title() {
+    let mut github = context("123", 7, SHA);
+    for title in ["", "   ", "\t\n", "feat: a\u{0000}b", "feat:\nnext line"] {
+        github.pr_title = Some(title.to_string());
+        assert!(
+            github.validate().is_err(),
+            "title {title:?} should be rejected"
+        );
+    }
+    github.pr_title = Some("feat: keep the title".to_string());
+    assert!(github.validate().is_ok());
+}
+
+#[test]
 fn rejects_overlong_pr_title() {
     let mut github = context("123", 7, SHA);
     github.pr_title = Some("t".repeat(256));
