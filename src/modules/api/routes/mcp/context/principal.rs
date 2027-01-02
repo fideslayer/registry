@@ -15,6 +15,7 @@ pub(crate) struct GatewayPrincipal {
     pub(crate) actor: &'static str,
     /// Signed-in person's display name from the v2 context, cleaned. Null when absent.
     pub(crate) subject_name: Option<String>,
-    /// OAuth client display name from the v2 context, cleaned. Null when absent.
+    /// Fixed label `Third-party MCP client` for a third-party MCP client that sent a name. The name it
+    /// chose is never kept. Null otherwise.
     pub(crate) client_name: Option<String>,
 }

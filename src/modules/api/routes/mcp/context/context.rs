@@ -69,6 +69,10 @@ pub(crate) fn verify_gateway_context(
     if signature.as_bytes().ct_eq(expected.as_bytes()).unwrap_u8() != 1 {
         return Err(forbidden());
     }
+    // Only a third-party MCP client (an OAuth client on the mcp channel) picks its own name when it
+    // registers, so only it gets the fixed label, whenever a client name came with the context.
+    let third_party_client = channel == "mcp" && credential_type == "mcp_oauth";
+    let client_named = client_name_header.is_some_and(|name| !name.is_empty());
     Ok(GatewayPrincipal {
         user_id: user_id.to_string(),
         workspace_id: workspace_id.to_string(),
@@ -77,9 +81,7 @@ pub(crate) fn verify_gateway_context(
         client: client.to_string(),
         actor: ACTOR_UNVERIFIED,
         subject_name: name_header.and_then(decode_display_name),
-        // The client picks its own name when it registers, so only the fixed label is kept.
-        client_name: client_name_header
-            .and_then(decode_display_name)
-            .map(|_| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
+        client_name: (third_party_client && client_named)
+            .then(|| THIRD_PARTY_MCP_CLIENT_LABEL.to_string()),
     })
 }
