@@ -12,6 +12,7 @@ static CAPABILITIES: Capabilities = Capabilities::new(&["scoped-token"]);
     artifacts_route::signed_artifact,
     client_auth_diagnostics::ingest_client_auth_diagnostic,
     client_auth_diagnostics::attribution::ingest_attributed_client_auth_diagnostic,
+    client_telemetry::ingest_client_telemetry,
     crate::modules::api::routes::openapi::openapi_json,
     crate::modules::api::routes::openapi::swagger_ui,
     crate::modules::api::routes::openapi::swagger_ui_trailing_slash_openapi,

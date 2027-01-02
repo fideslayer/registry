@@ -1,13 +1,11 @@
 use opentelemetry::{global, trace::TracerProvider as _};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
-use opentelemetry_otlp::{Protocol, WithExportConfig};
 use opentelemetry_sdk::{trace::SdkTracerProvider, Resource};
-use std::time::Duration;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Layer as _};
 
-use super::{logs, metrics};
+use super::{logs, metrics, otlp_spans::span_exporter};
 
-use super::guard::TelemetryGuard;
+use super::guard::{web_sink, TelemetryGuard};
 
 /// Initializes structured logs and optional OTLP trace and log export.
 ///
@@ -28,6 +26,7 @@ pub fn init(service_name: &'static str) -> Result<TelemetryGuard, Box<dyn std::e
             provider: None,
             logger: None,
             meter: None,
+            web: None,
         })
     }
 }
@@ -38,11 +37,7 @@ fn init_otlp_subscriber(
     filter: EnvFilter,
 ) -> Result<TelemetryGuard, Box<dyn std::error::Error>> {
     let resource = Resource::builder().with_service_name(service_name).build();
-    let exporter = opentelemetry_otlp::SpanExporter::builder()
-        .with_http()
-        .with_protocol(Protocol::HttpBinary)
-        .with_timeout(Duration::from_secs(5))
-        .build()?;
+    let exporter = span_exporter()?;
     let logger = logs::logger_provider(resource.clone())?;
     let meter = metrics::enabled()
         .then(|| metrics::meter_provider(resource.clone()))
@@ -66,11 +61,13 @@ fn init_otlp_subscriber(
         provider: Some(provider),
         logger: Some(logger),
         meter,
+        // After the meter provider and subscriber, so the sink can count and warn.
+        web: web_sink(),
     })
 }
 
 /// Returns whether a configured OTLP endpoint enables trace export.
-fn otlp_enabled() -> bool {
+pub(super) fn otlp_enabled() -> bool {
     otlp_endpoint_configured(
         [
             "OTEL_EXPORTER_OTLP_ENDPOINT",

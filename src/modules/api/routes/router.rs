@@ -10,6 +10,9 @@ mod artifacts;
 /// Browser client-auth diagnostic route composition.
 #[path = "client_auth_diagnostics/router.rs"]
 mod client_auth_diagnostics;
+/// Browser telemetry relay route composition.
+#[path = "client_telemetry/router.rs"]
+mod client_telemetry;
 /// Flow route composition.
 #[path = "flows/router.rs"]
 mod flows;
