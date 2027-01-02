@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
-use super::{coverage, pull_request, status, storage, PrValidation};
+use super::{coverage, gate_counts, pull_request, status, storage, PrValidation};
+use crate::modules::api::service::evidence_requirements_store::load_requirements;
 use crate::modules::api::service::runs_lifecycle_service::runs_plan_store::load_plan;
 use crate::modules::api::service::{
     load_flows_by_ids, routes_web_app_url::run_page_link, systems_route::PrGateApproval, ApiError, AppState,
@@ -51,6 +52,10 @@ pub(super) fn verdict_for_commit(
                 not_applicable_reason: None,
                 coverage: Vec::new(),
                 coverage_complete: None,
+                flows_passed: 0,
+                flows_total: 0,
+                evidence_satisfied: 0,
+                evidence_required: 0,
                 run_id: stored.run.id,
             });
         }
@@ -65,8 +70,9 @@ pub(super) fn verdict_for_commit(
     Ok(worst)
 }
 
-/// Adds the coverage table of the newest saved plan and lowers the verdict when it is incomplete.
-/// A commit whose Runs have no plan predates plans; its verdict stays as the Runs gave it.
+/// Adds the counts of the flows and evidence, the coverage table of the newest saved plan, and lowers
+/// the verdict when it is incomplete. A commit whose Runs have no plan predates plans; its verdict
+/// stays as the Runs gave it, and its counts come from the checked Runs.
 fn apply_coverage(
     state: &AppState,
     checked: &[coverage::Checked],
@@ -75,15 +81,24 @@ fn apply_coverage(
     let Some(validation) = worst.as_mut() else {
         return Ok(());
     };
+    let mut plan = None;
     for (run, _) in checked {
-        let plan = state.with_db(|db| load_plan(db, &run.id))?;
-        if let Some(plan) = plan {
-            let items = coverage::evaluate(&plan, checked);
-            validation.status = coverage::verdict(validation.status, &items);
-            validation.coverage_complete = Some(coverage::complete(&items));
-            validation.coverage = items;
+        plan = state.with_db(|db| load_plan(db, &run.id))?;
+        if plan.is_some() {
             break;
         }
+    }
+    let mut flows = Vec::new();
+    for flow_id in gate_counts::flow_ids(plan.as_ref(), checked) {
+        let needs = state.with_db(|db| load_requirements(db, &flow_id))?;
+        flows.push((flow_id, needs));
+    }
+    gate_counts::fill(validation, &flows, checked);
+    if let Some(plan) = plan {
+        let items = coverage::evaluate(&plan, checked);
+        validation.status = coverage::verdict(validation.status, &items);
+        validation.coverage_complete = Some(coverage::complete(&items));
+        validation.coverage = items;
     }
     Ok(())
 }

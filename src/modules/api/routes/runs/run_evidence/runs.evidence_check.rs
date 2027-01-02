@@ -21,6 +21,13 @@ fn attaches(step: &RunStepResult, kind: EvidenceKind) -> bool {
     }
 }
 
+/// True when a passed step attaches the kind the requirement names.
+pub(crate) fn satisfies(steps: &[RunStepResult], need: &EvidenceRequirement) -> bool {
+    steps
+        .iter()
+        .any(|step| step.key == need.step_key && step.status == StepStatus::Passed && attaches(step, need.kind))
+}
+
 /// Rejects a passed step that lacks evidence its Flow requires.
 /// shortcut: a skipped or missing step is not checked, plan coverage owns that; revisit with #261.
 pub(crate) fn check_requirements(
