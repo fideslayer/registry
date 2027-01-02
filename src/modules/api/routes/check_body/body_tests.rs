@@ -74,8 +74,8 @@ fn no_run_body_asks_the_agent_to_create_a_run() {
 }
 
 #[test]
-fn no_run_body_links_the_web_app_home_when_set() {
-    let url = "https://app.example.com";
+fn no_run_body_links_the_no_run_page_when_set() {
+    let url = "https://app.example.com/systems/sys-1/no-run?repository=owner%2Fname&pr=7&sha=abc";
     let body = no_run_check_body("owner/name", "abc", PrGateApproval::AgentResult, Some(url));
     assert_eq!(body["details_url"], url);
     let summary = body["output"]["summary"].as_str().unwrap();

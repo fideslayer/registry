@@ -23,13 +23,18 @@ pub(crate) fn enforcement_off_check_body(head_sha: &str, link: Option<&str>) -> 
     body
 }
 
-/// Builds the `validation` failure that asks an agent for a run; `link` (the no-run page) is its `details_url`.
+/// Builds the `validation` failure that asks an agent for a run. `link` (the no-run page) is its
+/// `details_url` and is also added to the summary as a line.
 pub(crate) fn no_run_check_body(
     repository: &str,
     head_sha: &str,
     approval: PrGateApproval,
     link: Option<&str>,
 ) -> Value {
+    let mut summary = no_run_summary(repository, head_sha, approval);
+    if let Some(url) = link {
+        summary = format!("{summary}\nOpen the NO RUN page: {url}");
+    }
     let mut body = json!({
         "name": CHECK_NAME,
         "head_sha": head_sha,
@@ -37,14 +42,12 @@ pub(crate) fn no_run_check_body(
         "conclusion": "failure",
         "output": {
             "title": "FidesLayer: no run",
-            "summary": no_run_summary(repository, head_sha, approval),
+            "summary": summary,
             "text": AGENT_INSTRUCTION,
         },
     });
     if let Some(url) = link {
         body["details_url"] = json!(url);
-        let summary = body["output"]["summary"].as_str().unwrap_or_default();
-        body["output"]["summary"] = json!(format!("{summary}\nOpen the NO RUN page: {url}"));
     }
     body
 }
