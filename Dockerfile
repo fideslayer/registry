@@ -8,7 +8,7 @@ COPY assets assets
 
 RUN cargo build --release --locked
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-20261218-slim
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl chromium-headless-shell util-linux \
     && rm -rf /var/lib/apt/lists/*
