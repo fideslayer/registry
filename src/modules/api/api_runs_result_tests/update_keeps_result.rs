@@ -55,19 +55,32 @@ fn review_update_after_submit_keeps_submitted_result() {
     submit_run_result_state(
         &state,
         &run_id,
-        result_request(vec![step("open", StepStatus::Passed, vec![])]),
+        result_request(vec![step("open", StepStatus::Passed, vec!["open.log"])]),
     )
     .expect("submit result");
+
+    state
+        .with_db(|db| {
+            crate::modules::api::service::runs_lifecycle_service::runs_plan_store::save_plan(
+                db,
+                &run_id,
+                &crate::modules::api::service_tests::runs_tests::plan_test_support::one_area_plan(),
+                "2026-08-10T00:00:00Z",
+            )
+        })
+        .expect("seed plan");
 
     let updated = state
         .with_db(|db| {
             update_run_locked(
                 db,
                 &run_id,
+                "flow-1",
                 UpdateRunRequest {
                     review_decision: Some(ReviewDecision::Pass),
                     review_note: Some("looks right".to_string()),
                 },
+                crate::modules::api::service::ReviewerKind::Human,
             )
         })
         .expect("review update");

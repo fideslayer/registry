@@ -180,8 +180,11 @@ fn a_person_may_pass_a_run_with_weak_evidence_but_an_agent_may_not() {
     stored.run.evidence_strength = Some("weaker".to_string());
     save_test_run(&state, &stored);
     let gate = crate::modules::api::service::runs_lifecycle_service::runs_plan_gate::require_review;
-    gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Human).expect("person may pass");
-    let error = gate(&state, "run-1", ReviewDecision::Pass, ReviewerKind::Agent)
+    state
+        .with_db(|db| gate(db, "run-1", ReviewDecision::Pass, ReviewerKind::Human))
+        .expect("person may pass");
+    let error = state
+        .with_db(|db| gate(db, "run-1", ReviewDecision::Pass, ReviewerKind::Agent))
         .expect_err("agent refused");
     assert!(matches!(error, ApiError::Conflict(_)));
 }
