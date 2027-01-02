@@ -1,4 +1,3 @@
-
 /// Builds the web app home link `<base>` (it picks the workspace), or `None` when no base is set.
 pub(crate) fn home_page_url(base: Option<&str>) -> Option<String> {
     let base = base?.trim().trim_end_matches('/');

@@ -29,7 +29,7 @@ pub(crate) fn verdict_page_url(
     })
 }
 
-/// Builds the not-applicable page link `<base>/systems/<system>/not-applicable?repository=&pr=&sha=`.
+/// Builds the not-applicable page `<base>/systems/<system>/not-applicable?repository=&pr=&sha=`.
 pub(crate) fn not_applicable_page_url(
     base: Option<&str>,
     system_id: &str,
@@ -60,11 +60,14 @@ pub(crate) fn enforcement_off_page_url(
         query_value(head_sha),
     );
     home_page_url(base).map(|base| {
-        format!("{base}/systems/{system_id}/enforcement-off?repository={repository}&pr={pr}&sha={head_sha}")
+        format!(
+            "{base}/systems/{system_id}/enforcement-off\
+             ?repository={repository}&pr={pr}&sha={head_sha}"
+        )
     })
 }
 
-/// Builds the no-run page link `<base>/systems/<system>/no-run?repository=&pr=&sha=`, used when no Run exists.
+/// Builds the no-run page `<base>/systems/<system>/no-run?repository=&pr=&sha=`, with no Run.
 pub(crate) fn no_run_page_url(
     base: Option<&str>,
     system_id: &str,
