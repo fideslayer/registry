@@ -1,7 +1,11 @@
-use std::time::Duration;
+use std::{
+    ffi::OsString,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use super::document::{document, parse_rows};
-use super::render::render_timeout_from;
+use super::render::{browser_path, render_timeout_from};
 
 #[test]
 fn render_timeout_reads_seconds_and_falls_back_to_default() {
@@ -9,6 +13,36 @@ fn render_timeout_reads_seconds_and_falls_back_to_default() {
     for invalid in [None, Some(""), Some("0"), Some("soon")] {
         assert_eq!(render_timeout_from(invalid), Duration::from_secs(120));
     }
+}
+
+/// A filesystem stand-in: only the listed paths exist as files.
+fn existing(files: &[&str]) -> impl Fn(&Path) -> bool {
+    let owned: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
+    move |path| owned.iter().any(|file| file == path)
+}
+
+#[test]
+fn browser_prefers_configured_then_docker_wrapper_and_never_an_unisolated_browser() {
+    let wrapper = "/usr/local/bin/flow-budget-browser";
+    let mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    let chromium = "/usr/bin/chromium";
+    let pick = |configured: Option<&str>, files: &[&str]| {
+        browser_path(configured.map(OsString::from), existing(files))
+    };
+    assert_eq!(pick(Some("/opt/custom/chrome"), &[wrapper]), Some(PathBuf::from("/opt/custom/chrome")));
+    assert_eq!(pick(None, &[wrapper, chromium, mac]), Some(PathBuf::from(wrapper)));
+    // PATH and macOS browsers have no wrapper isolation, so with no wrapper the render fails closed.
+    assert_eq!(pick(None, &[chromium, mac]), None);
+    assert_eq!(pick(None, &[]), None);
+}
+
+#[test]
+fn empty_configured_browser_falls_through_to_the_wrapper_only() {
+    let wrapper = "/usr/local/bin/flow-budget-browser";
+    let found = browser_path(Some(OsString::new()), existing(&[wrapper]));
+    assert_eq!(found, Some(PathBuf::from(wrapper)));
+    let found = browser_path(Some(OsString::new()), existing(&["/usr/bin/google-chrome"]));
+    assert_eq!(found, None);
 }
 
 #[test]
