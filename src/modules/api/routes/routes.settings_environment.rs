@@ -19,13 +19,16 @@ pub(crate) fn parse_cors_allowed_origins(value: Option<&str>) -> Result<Vec<Stri
                 "API_CORS_ALLOWED_ORIGINS contains invalid origin {origin}"
             ))
         })?;
-        origins.push(serialized);
+        if !origins.contains(&serialized) {
+            origins.push(serialized);
+        }
     }
     Ok(origins)
 }
 
 /// Serializes an origin as browsers send it in `Origin`: lowercase scheme and
-/// host, no default port, no path.
+/// host, no default port, no path. Credentials and percent-encoded characters
+/// (`%`) in the authority are rejected rather than stripped or decoded.
 fn cors_origin(origin: &str) -> Option<String> {
     // `url` is WHATWG-lenient (`https:host`, `https:///host`, `https://@host`,
     // stripped tabs, `\` as `/`); keep rejecting what the old check rejected.
