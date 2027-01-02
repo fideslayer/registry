@@ -10,12 +10,13 @@ use serde_json::{json, Value};
 
 use super::super::github_key::TEST_APP_KEY;
 use crate::modules::api::service::{
-    github_app_auth::GithubAppConfig, systems_service::pr_republish::pulls::republish,
+    github_app_auth::GithubAppConfig,
+    systems_service::pr_republish::pulls::{republish, PAGE_SIZE},
 };
 use crate::modules::api::service_tests::pr_validations_test_support::{fixture, link, SYSTEM_ID};
 
-/// Answers one GitHub call. Each open pull request has its own head commit. The list of the pull
-/// requests is the first call kept, so `refused` 1 refuses the first check run post.
+/// Answers one GitHub call. Each open pull request has its own head commit, and the list is paged
+/// like GitHub pages it. `refused` 1 refuses the first check run post.
 fn answer(
     request: &Request,
     open: usize,
@@ -39,15 +40,23 @@ fn answer(
         return (StatusCode::CREATED, Json(json!({})));
     }
     drop(kept);
-    let pulls = (1..=open)
+    let page = request
+        .uri()
+        .query()
+        .and_then(|query| query.split('&').find_map(|pair| pair.strip_prefix("page=")))
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(1);
+    let first = (page - 1) * PAGE_SIZE + 1;
+    let last = open.min(page * PAGE_SIZE);
+    let pulls = (first..=last)
         .map(|number| json!({"number": number, "head": {"sha": format!("{number:040x}")}}))
         .collect();
     (StatusCode::OK, Json(Value::Array(pulls)))
 }
 
 /// Republishes one linked repository with `open` open pull requests. Returns the pull request list
-/// call and the check run posts that GitHub had when the republish returned, with no extra wait.
-async fn calls_at_return(open: usize, refused: usize) -> (String, Vec<String>) {
+/// calls and the check run posts that GitHub had when the republish returned, with no extra wait.
+async fn calls_at_return(open: usize, refused: usize) -> (Vec<String>, Vec<String>) {
     let (state, base) = fixture().await;
     link(&base, SYSTEM_ID, "123", "owner/name").await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -65,8 +74,10 @@ async fn calls_at_return(open: usize, refused: usize) -> (String, Vec<String>) {
         api_url: format!("http://{address}"),
     }));
     assert!(republish(&state, SYSTEM_ID, app).await.is_ok());
-    let mut calls = seen.lock().unwrap().clone();
-    (calls.remove(0), calls)
+    let calls = seen.lock().unwrap().clone();
+    let (lists, posts): (Vec<String>, Vec<String>) =
+        calls.into_iter().partition(|call| call.contains("/pulls?"));
+    (lists, posts)
 }
 
 const CHECK_RUNS: &str = "/repos/owner/name/check-runs";
@@ -78,10 +89,16 @@ async fn republish_returns_after_every_check_is_posted() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn republish_posts_up_to_100_checks() {
-    let (list, posts) = calls_at_return(101, 0).await;
-    assert_eq!(list, "/repos/owner/name/pulls?state=open&per_page=100");
-    assert_eq!(posts, [CHECK_RUNS; 100]);
+async fn republish_reads_every_page_and_posts_every_check() {
+    let (lists, posts) = calls_at_return(PAGE_SIZE + 1, 0).await;
+    assert_eq!(
+        lists,
+        [
+            "/repos/owner/name/pulls?state=open&per_page=100&page=1",
+            "/repos/owner/name/pulls?state=open&per_page=100&page=2",
+        ]
+    );
+    assert_eq!(posts, [CHECK_RUNS; PAGE_SIZE + 1]);
 }
 
 #[tokio::test(flavor = "multi_thread")]

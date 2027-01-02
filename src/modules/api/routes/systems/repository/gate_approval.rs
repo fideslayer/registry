@@ -2,7 +2,9 @@ use sea_query::{Alias, Expr, ExprTrait, Query};
 
 use super::super::systems_route::{ApprovalScope, PrGateApproval, System};
 use super::systems_repository_mutations::rename_system;
-use super::systems_repository_projection::{system_from_row, system_returning, SYSTEMS};
+use super::systems_repository_projection::{
+    system_from_row, system_returning, system_select, SYSTEMS,
+};
 use crate::modules::api::{
     query::query_optional,
     service::{parsed_system_id, ApiError, AppState},
@@ -16,7 +18,10 @@ pub(crate) const fn gate_value(approval: PrGateApproval) -> &'static str {
     }
 }
 
-/// Renames a System and sets its PR gate rule, approval scope and enforcement when given, in one transaction.
+/// Renames a System and sets its PR gate rule, approval scope and enforcement when given, in one
+/// transaction. Returns the System before and after the update, or `None` when it does not exist.
+/// The before-state is read under the row lock, so no other update lands between the read and the
+/// write.
 pub(crate) fn update_system_name_and_gate(
     state: &AppState,
     system_id: &str,
@@ -24,14 +29,36 @@ pub(crate) fn update_system_name_and_gate(
     approval: Option<PrGateApproval>,
     scope: Option<ApprovalScope>,
     enforcement: Option<bool>,
-) -> Result<Option<System>, ApiError> {
+) -> Result<Option<(System, System)>, ApiError> {
     let system_id = parsed_system_id(system_id)?;
     state.with_db(|db| {
         // A transaction dropped before commit rolls back, on error and on panic.
         let mut transaction = db.transaction()?;
-        let updated = rename_and_set(&mut transaction, system_id, name, approval, scope, enforcement)?;
+        // Locks the row until commit, as the link writes do, so the before-state stays current.
+        transaction.query("SELECT 1 FROM systems WHERE id = $1 FOR UPDATE", &[&system_id])?;
+        let before = query_optional(
+            &mut transaction,
+            system_select()
+                .and_where(Expr::col(Alias::new("id")).eq(system_id))
+                .to_owned(),
+            system_from_row,
+        )?;
+        let Some(before) = before else {
+            return Ok(None);
+        };
+        let after = rename_and_set(
+            &mut transaction,
+            system_id,
+            name,
+            approval,
+            scope,
+            enforcement,
+        )?;
+        let Some(after) = after else {
+            return Ok(None);
+        };
         transaction.commit()?;
-        Ok(updated)
+        Ok(Some((before, after)))
     })
 }
 

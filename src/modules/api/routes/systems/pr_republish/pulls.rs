@@ -13,7 +13,7 @@ use crate::modules::api::service::{
 mod open_pulls;
 use open_pulls::fetch_open_pulls;
 #[cfg(test)]
-pub(crate) use open_pulls::{open_pull_targets, MAX_PULLS};
+pub(crate) use open_pulls::{open_pull_targets, PAGE_SIZE};
 
 /// Longest time one check publish may take, the same as for a webhook check.
 const PUBLISH_LIMIT: Duration = Duration::from_secs(30);
