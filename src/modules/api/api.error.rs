@@ -116,6 +116,9 @@ pub enum ApiError {
     #[error("could not check the token")]
     /// Auth Service or JWKS failed, so the token could not be checked.
     TokenCheck,
+    #[error("{0}")]
+    /// A shared limit stayed full past its wait, so the client should retry shortly.
+    Busy(String),
     #[error("stored data could not be decoded: {0}")]
     /// A stored row does not decode. The client is not at fault and sees no decode text.
     StoredData(serde_json::Error),
@@ -256,7 +259,7 @@ impl IntoResponse for ApiError {
             | Self::RunNotStarted => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::Busy(_) | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
             Self::Configuration(_)
             | Self::GithubSetup(_)
             | Self::RepositoryLink(_)
@@ -271,6 +274,7 @@ impl IntoResponse for ApiError {
         let error = match &self {
             Self::Db(error) => db_response::plain_message(error, &trace_id),
             Self::DbRead(error) => db_response::plain_read_message(error, &trace_id),
+            Self::Busy(message) => message.clone(),
             _ if status.is_server_error() => {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match &self {

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::http::{header, HeaderMap, StatusCode};
 
 use serde::Deserialize;
@@ -5,6 +7,9 @@ use serde::Deserialize;
 use crate::modules::api::action_origin::WriteOrigin;
 use super::super::{bearer_token, ApiError, AppState};
 use crate::modules::api::service::flows_route_service::access_policy::SystemAction;
+
+/// Longest wait for one Auth Service decision, so a hung call cannot hold a decision slot forever. shortcut: fixed 10 s, same as the slot wait; make it a setting when a deployment needs another bound.
+const AUTHORIZE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A decision with the origin facts and subject of the caller that asked for it.
 pub(super) struct Authorization {
@@ -41,6 +46,7 @@ pub(super) async fn request_system_authorization(
             workspace_id,
             action,
         ))
+        .timeout(AUTHORIZE_TIMEOUT)
         .send()
         .await?;
     if response.status() == StatusCode::UNAUTHORIZED {
