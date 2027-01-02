@@ -145,6 +145,31 @@ jobs:
             echo "head=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Read GitHub's time before the tag step: a failure here must leave `main` unchanged.
+      # Take it from the Date header, not the runner clock: a fast runner clock would put
+      # `since` after the run that our dispatch creates.
+      - name: Read GitHub's time for the dispatch window
+        id: clock
+        if: steps.head.outputs.head == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! headers="$(gh api -i /rate_limit)"; then
+            echo "::error::gh api /rate_limit failed. Run code: $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            exit 1
+          fi
+          server_date="$(printf '%s\n' "$headers" | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | head -n 1)"
+          if [ -z "$server_date" ]; then
+            echo "::error::No Date header in the GitHub API response. Run the workflow again. Run code: $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            exit 1
+          fi
+          if ! server_epoch="$(date -u -d "$server_date" +%s)"; then
+            echo "::error::Cannot read the GitHub Date header '$server_date'. Run code: $GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            exit 1
+          fi
+          echo "since=$(date -u -d "@$((server_epoch - 10))" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       # Tag `main` only after the digest check, so it never names an unchecked image.
       - name: Tag main
         if: steps.head.outputs.head == 'true'
@@ -163,13 +188,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
           INFRA: fideslayer/infrastructure
+          SINCE: ${{ steps.clock.outputs.since }}
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
             echo "::notice::INFRA_DISPATCH_TOKEN is not set. Skipping the production deploy dispatch."
             exit 0
           fi
-          since="$(date -u -d '-10 seconds' +%Y-%m-%dT%H:%M:%SZ)"
+          since="$SINCE"
           gh workflow run gcp-production.yml --repo "$INFRA" --ref main -f apply=true
           newest_after() {
             for _ in $(seq 30); do
@@ -191,7 +217,8 @@ jobs:
             id="$(newest_after "$created")"
           done
 
-      # Written after the wait: the status means the image is copied and the deploy succeeded.
+      # Written after the wait. The status means the image is copied. The deploy ran only when the
+      # dispatch step above dispatched: it exits without a dispatch while INFRA_DISPATCH_TOKEN is empty.
       - name: Record the production digest
         if: steps.head.outputs.head == 'true'
         env:
