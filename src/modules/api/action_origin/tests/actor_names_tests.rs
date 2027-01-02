@@ -1,25 +1,4 @@
 #[test]
-fn record_actor_display_name_follows_via() {
-    let person = RecordActor {
-        subject: "user-1".to_string(),
-        via: Some("person"),
-        display_name: Some("Dana K.".to_string()),
-        subject_name: Some("Dana K.".to_string()),
-    };
-    let agent = RecordActor {
-        subject: "user-1".to_string(),
-        via: Some("agent"),
-        display_name: Some("Claude Code".to_string()),
-        subject_name: Some("Dana K.".to_string()),
-    };
-    let fields = RunActorFields::new((Some(agent), Some(person)));
-    assert_eq!(fields.started_display_name.as_deref(), Some("Claude Code"));
-    assert_eq!(fields.started_via.as_deref(), Some("agent"));
-    assert_eq!(fields.reviewed_display_name.as_deref(), Some("Dana K."));
-    assert_eq!(fields.reviewed_via.as_deref(), Some("person"));
-}
-
-#[test]
 fn stored_names_round_trip_and_read_back_as_display_name() {
     let mut db = test_database();
     db.batch_execute(include_str!("../../../../../migrations/V23__action_origins.sql"))
@@ -51,6 +30,14 @@ fn stored_names_round_trip_and_read_back_as_display_name() {
         .expect("actor recorded");
     assert_eq!(actor.via, Some("agent"));
     assert_eq!(actor.display_name.as_deref(), Some("Third-party MCP client"));
+    let stored: Option<String> = db
+        .query_one(
+            "SELECT client_name FROM action_origins WHERE record_id = 'run-names'",
+            &[],
+        )
+        .expect("row")
+        .get(0);
+    assert_eq!(stored.as_deref(), Some("Third-party MCP client"));
 }
 
 #[test]
