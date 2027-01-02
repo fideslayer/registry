@@ -52,7 +52,14 @@ trap 'exit 143' TERM
 docker network create $labels "$id" >/dev/null
 docker run -d --rm --name "$id-pg" $labels --network "$id" --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine -c max_connections=1000 -c fsync=off >/dev/null
-for _ in $(seq 1 60); do docker exec "$id-pg" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+# Over TCP: the image's first server (initdb) listens on the socket only, so a socket check can pass before
+# the server that the tests reach over the network is up.
+ready=
+for _ in $(seq 1 60); do
+  if docker exec "$id-pg" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; then ready=1; break; fi
+  sleep 1
+done
+[ -n "$ready" ] || { echo "PostgreSQL did not accept TCP connections within 60 seconds" >&2; exit 1; }
 # In the background with `wait`, so that a signal stops the script at once and not after the tests.
 docker run --rm --name "$id-test" $labels --network "$id" -v "$root":/work -w /work \
   -v "${GATE_TARGET_VOLUME:-registry-gate-target}":/work/target -v "${GATE_CARGO_VOLUME:-registry-gate-cargo}":/usr/local/cargo/registry \
