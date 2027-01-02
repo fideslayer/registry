@@ -80,6 +80,17 @@ pub(crate) fn uploading_run_ids(
     )
 }
 
+/// The bytes of one uploaded file; `None` when the path is no upload or its row predates the column.
+pub(crate) fn uploaded_artifact_bytes(
+    db: &mut postgres::Client,
+    path: &str,
+) -> Result<Option<Vec<u8>>, ApiError> {
+    let row = db
+        .query_opt("SELECT data FROM run_artifacts WHERE path = $1", &[&path])
+        .map_err(ApiError::read)?;
+    Ok(row.and_then(|row| row.get::<_, Option<Vec<u8>>>(0)))
+}
+
 #[cfg(test)]
 #[path = "runs.artifact_upload.lookup_tests.rs"]
 mod lookup_tests;

@@ -12,7 +12,7 @@ fn run_artifacts_migration_creates_keyed_table_with_run_reference_and_index() {
         )
         .unwrap()
         .get(0);
-    assert_eq!(columns, 8, "run_artifacts columns");
+    assert_eq!(columns, 9, "run_artifacts columns");
     let constraints: i64 = db
         .query_one(
             "SELECT count(*) FROM pg_constraint

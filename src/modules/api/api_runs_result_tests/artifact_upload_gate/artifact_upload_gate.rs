@@ -1,5 +1,17 @@
 use super::artifact_upload_gate_support::{png_upload, ready_local_agent, seeded, PNG};
-use crate::modules::api::service::runs_lifecycle_service::artifact_upload_controller::upload_run_artifact_state;
+use crate::modules::api::service::runs_lifecycle_service::artifact_upload_controller::{
+    lookup::uploaded_artifact_bytes, upload_run_artifact_state,
+};
+use crate::modules::api::service::AppState;
+
+/// The bytes the database holds for the file at `url`.
+fn stored_bytes(state: &AppState, url: &str) -> Vec<u8> {
+    let path = url.trim_start_matches("/artifacts/");
+    state
+        .with_db(|db| uploaded_artifact_bytes(db, path))
+        .expect("read")
+        .expect("stored bytes")
+}
 
 #[test]
 fn ready_local_agent_run_stores_the_file_and_its_row() {
@@ -14,9 +26,7 @@ fn ready_local_agent_run_stores_the_file_and_its_row() {
     assert!(std::path::Path::new(&stored.url)
         .extension()
         .is_some_and(|ext| ext == "png"));
-    let relative = stored.url.trim_start_matches("/artifacts/");
-    let bytes = std::fs::read(state.settings.artifacts_dir.join(relative)).expect("file");
-    assert_eq!(bytes, PNG);
+    assert_eq!(stored_bytes(&state, &stored.url), PNG);
 }
 
 #[test]
@@ -26,9 +36,5 @@ fn client_label_never_shapes_the_stored_path() {
         upload_run_artifact_state(&state, &run_id, png_upload("../../escape")).expect("stored");
     assert_eq!(stored.name, "../../escape");
     assert!(!stored.url.contains("escape"));
-    assert!(state
-        .settings
-        .artifacts_dir
-        .join(stored.url.trim_start_matches("/artifacts/"))
-        .is_file());
+    assert_eq!(stored_bytes(&state, &stored.url), PNG);
 }

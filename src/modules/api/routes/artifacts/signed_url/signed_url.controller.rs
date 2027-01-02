@@ -16,7 +16,7 @@ use crate::modules::api::service::{
 };
 
 use super::path_validation::safe_relative_artifact_path;
-use super::read::artifact_response;
+use super::read::{artifact_response, stored_upload};
 use super::record_lookup::recorded_artifact_file;
 use super::signed_url_token::{now_secs, sign, signing_key, verify, SIGNED_URL_TTL_SECS, SIGNING_KEY_ENV};
 
@@ -109,6 +109,9 @@ pub(crate) async fn signed_artifact(
     }
     safe_relative_artifact_path(&artifact)?;
     let file = workspace_artifact_file(&state, &workspace_id, &artifact)?;
+    if let Some(response) = stored_upload(&state, &artifact)? {
+        return Ok(response);
+    }
     artifact_response(&file).await
 }
 
