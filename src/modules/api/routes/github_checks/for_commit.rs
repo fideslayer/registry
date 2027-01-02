@@ -23,7 +23,7 @@ pub(crate) fn check_body_for(
     // a second System that links the repository stops the check for the real owner, and a
     // single System that links someone else's repository still gets checks. Tracked in #320.
     let Some(link) = single_link(links) else {
-        tracing::warn!(
+        tracing::error!(
             repository = %target.repository,
             count,
             "GitHub webhook repository is not linked to exactly one System; no check"
@@ -31,7 +31,7 @@ pub(crate) fn check_body_for(
         return Ok(None);
     };
     let Ok(numeric_id) = link.repository_id.parse::<u64>() else {
-        tracing::warn!(
+        tracing::error!(
             repository_id = %link.repository_id,
             "GitHub webhook link has a repository id that is not numeric; no check"
         );
@@ -52,3 +52,7 @@ pub(crate) fn check_body_for(
     };
     Ok(Some((link.repository, numeric_id, body)))
 }
+
+#[cfg(test)]
+#[path = "for_commit_tests.rs"]
+mod tests;
