@@ -54,3 +54,16 @@ fn mcp_channel_is_agent_and_ui_or_api_is_person() {
 fn unknown_channel_has_no_actor_kind() {
     assert_eq!(super::action_origin::actor_via("unknown"), None);
 }
+
+#[test]
+fn origin_equality_ignores_display_names() {
+    let mut named = WriteOrigin::unknown();
+    named.names = ActorNames {
+        subject: Some("Dana K.".to_string()),
+        client: Some("FidesLayer".to_string()),
+    };
+    assert_eq!(named, WriteOrigin::unknown());
+    let mut other = WriteOrigin::unknown();
+    other.client = "client-1".to_string();
+    assert_ne!(other, WriteOrigin::unknown());
+}

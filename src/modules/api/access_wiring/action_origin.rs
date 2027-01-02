@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 /// How one write arrived: channel, credential type, client and derived actor.
 pub(crate) struct WriteOrigin {
     /// `ui`, `mcp`, `api`, or `unknown`.
@@ -11,10 +11,30 @@ pub(crate) struct WriteOrigin {
     pub(crate) client: String,
     /// `person_verified` or `unverified`. Always `unverified` before the passkey slice.
     pub(crate) actor: String,
-    /// Display names from the signed context. Stored, never returned by the origin API.
+    /// Display names from the signed context. Stored, never returned by the origin API, and not part
+    /// of equality: the origin is the four facts above, whatever names came with them.
     #[serde(skip)]
     pub(crate) names: ActorNames,
 }
+
+#[expect(
+    clippy::missing_trait_methods,
+    reason = "Equality is the four stored facts; the default `ne` is sufficient"
+)]
+impl PartialEq for WriteOrigin {
+    fn eq(&self, other: &Self) -> bool {
+        self.channel == other.channel
+            && self.credential_type == other.credential_type
+            && self.client == other.client
+            && self.actor == other.actor
+    }
+}
+
+#[expect(
+    clippy::missing_trait_methods,
+    reason = "Eq adds no methods; equality is defined by the four stored facts"
+)]
+impl Eq for WriteOrigin {}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 /// Display text for who acted and which client acted. Null when the context did not carry it.
