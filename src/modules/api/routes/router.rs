@@ -56,6 +56,11 @@ mod workspaces;
 
 /// Builds the product API server router.
 pub fn build_router(state: Arc<AppState>) -> Router {
+    build_router_with(state, Router::new())
+}
+
+/// Builds the router with `extra` routes under the same layers (tests use it for a panic route).
+pub(crate) fn build_router_with(state: Arc<AppState>, extra: Router<Arc<AppState>>) -> Router {
     let product_router = Router::new().nest("/api/v1", product_api::routes());
 
     let cors = cors::cors_layer(&state.settings.cors_allowed_origins);
@@ -64,6 +69,7 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .merge(health::router())
         .merge(mcp::router())
         .merge(openapi::router())
+        .merge(extra)
         .layer(compression::json_compression_layer())
         .layer(cors)
         .layer(crate::telemetry::trace_layer())

@@ -107,6 +107,9 @@ pub enum ApiError {
     #[error("application state lock is poisoned")]
     /// State poisoned state for this API enum.
     StatePoisoned,
+    #[error("internal panic: the request handler stopped")]
+    /// A handler panicked. The panic payload is never logged; this fixed cause is logged instead.
+    Panic,
     #[error(transparent)]
     /// Io state for this API enum.
     Io(#[from] std::io::Error),
@@ -261,6 +264,7 @@ impl IntoResponse for ApiError {
             | Self::GithubSetup(_)
             | Self::RepositoryLink(_)
             | Self::StatePoisoned
+            | Self::Panic
             | Self::Io(_)
             | Self::Db(_)
             | Self::DbRead(_)
