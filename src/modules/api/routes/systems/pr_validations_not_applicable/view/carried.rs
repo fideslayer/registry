@@ -65,8 +65,7 @@ pub(super) async fn carried_reason(
             },
         };
         let number = Some(query.pr_number);
-        let verdict = commit_verdict(state, &system.id, name, id, sha, number, Some(&head))
-            .map_err(stored_data)?;
+        let verdict = commit_verdict(state, &system.id, name, id, sha, number, Some(&head))?;
         if let Lookup::NotApplicable(reason) = verdict {
             reasons.push(reason);
         }
@@ -75,14 +74,6 @@ pub(super) async fn carried_reason(
         return Err(ApiError::AmbiguousRecords);
     }
     reasons.pop().ok_or(ApiError::NotFound)
-}
-
-/// A decode failure here comes from a stored row, never from the request.
-fn stored_data(error: ApiError) -> ApiError {
-    match error {
-        ApiError::Serde(cause) => ApiError::StoredData(cause),
-        other => other,
-    }
 }
 
 /// Lists the ids of the repositories that have a record of any commit of the pull request.

@@ -2,6 +2,11 @@ use sea_query::{Alias, Expr, ExprTrait, JoinType, Order, Query};
 
 use crate::modules::api::service::{ApiError, DeploymentEnvironment, EnvironmentRef};
 
+/// The serde error for a stored environment key that does not parse. It holds no key content.
+fn stored_key_error() -> ApiError {
+    ApiError::Serde(<serde_json::Error as serde::de::Error>::custom("stored environment key"))
+}
+
 /// Loads and projects relational environment rows into API environments.
 pub(super) fn load_relational_environments(
     db: &mut postgres::Client,
@@ -38,7 +43,7 @@ pub(super) fn load_relational_environments(
         .map(|(key, system_id, system_name, prompt)| {
             Ok(DeploymentEnvironment {
                 reference: EnvironmentRef::parse(system_id.to_string(), key)
-                    .map_err(ApiError::BadRequest)?,
+                    .map_err(|_stored_error| stored_key_error())?,
                 system_name: Some(system_name),
                 prompt,
             })
@@ -66,7 +71,8 @@ fn load_shared_environments(
     rows.into_iter()
         .map(|(key, prompt)| {
             Ok(DeploymentEnvironment {
-                reference: EnvironmentRef::parse_scoped(None, key).map_err(ApiError::BadRequest)?,
+                reference: EnvironmentRef::parse_scoped(None, key)
+                    .map_err(|_stored_error| stored_key_error())?,
                 system_name: None,
                 prompt,
             })

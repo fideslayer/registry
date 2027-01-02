@@ -2,10 +2,13 @@ use super::{ApiError, EvidenceKind, EvidenceRequirement};
 
 /// Returns the stored text of a kind: the snake case name serde uses.
 fn kind_text(kind: EvidenceKind) -> Result<String, ApiError> {
-    serde_json::to_value(kind)
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_string))
-        .ok_or_else(|| ApiError::BadRequest("unknown evidence kind".to_string()))
+    let value = serde_json::to_value(kind)?;
+    value
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| {
+            ApiError::Serde(<serde_json::Error as serde::de::Error>::custom("stored evidence kind"))
+        })
 }
 
 /// Loads the evidence a Flow requires, ordered by step key.
@@ -24,7 +27,7 @@ pub(crate) fn load_requirements(
             Ok(EvidenceRequirement {
                 step_key: row.get(0),
                 kind: serde_json::from_value(serde_json::Value::String(kind))
-                    .map_err(|_unknown| ApiError::BadRequest("unknown evidence kind".to_string()))?,
+                    .map_err(ApiError::from)?,
             })
         })
         .collect()

@@ -76,5 +76,5 @@ fn evidence_run_reports_a_corrupt_stored_plan_as_stored_data() {
         )
         .expect("row inserted");
     let error = EvidenceRun::load(&state, stored_run_for_test().run).expect_err("corrupt plan");
-    assert!(matches!(error, ApiError::StoredData(_)), "{error:?}");
+    assert!(matches!(error, ApiError::Serde(_)), "{error:?}");
 }
