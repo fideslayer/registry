@@ -1,8 +1,9 @@
 use axum::http::HeaderMap;
 
-use super::evidence_run_actors::run_actor_fields;
+use super::evidence_api_only_metric::{api_only_flows, api_only_seen, first_api_only_sighting};
 use super::evidence_report::{artifact_summary_for_flow, flow_uses_browser};
 use super::evidence_requirements_store::load_requirements;
+use super::evidence_run_actors::run_actor_fields;
 use super::{
     artifact_manifest, artifact_status, enrich_langsmith_trace_url, extract_artifacts,
     extract_logs, load_run, load_runs, parallelism_review, parent_review_result, run_comparison,
@@ -58,6 +59,16 @@ pub(crate) async fn evidence_bundle(
     .await?;
     let requirements = state.with_db(|db| load_requirements(db, &stored.run.flow_id))?;
     let uses_browser = flow_uses_browser(&flow.instructions, &requirements);
+    tracing::debug!(flow_id = %stored.run.flow_id, uses_browser, "evidence flow browser check");
+    if !uses_browser {
+        let mut seen = api_only_seen().lock().unwrap_or_else(|poisoned| {
+            tracing::warn!("api-only flow set lock was poisoned, recovering");
+            poisoned.into_inner()
+        });
+        if first_api_only_sighting(&mut seen, &stored.run.flow_id) {
+            api_only_flows().add(1, &[]);
+        }
+    }
     let artifact_summary = artifact_summary_for_flow(&artifacts, failure, uses_browser);
     let artifact_manifest = artifact_manifest(&stored, &artifacts, failure);
     let artifact_status = artifact_status(&artifact_manifest, &artifact_summary);

@@ -134,6 +134,45 @@ mod tests {
     }
 
     #[test]
+    fn http_request_without_api_word_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an http request to the health check.",
+            &[]
+        ));
+    }
+
+    #[test]
+    fn http_word_in_capitals_request_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an HTTP request to the health check.",
+            &[]
+        ));
+    }
+
+    #[test]
+    fn https_request_without_api_word_uses_browser() {
+        assert!(flow_uses_browser(
+            "Send an https request to the health check.",
+            &[]
+        ));
+    }
+
+    #[test]
+    fn https_word_without_request_uses_browser() {
+        assert!(flow_uses_browser("Confirm the https lock icon appears in the header", &[]));
+    }
+
+    #[test]
+    fn http_url_instructions_use_browser() {
+        assert!(flow_uses_browser("Fetch http://example.com/status and read the heading.", &[]));
+    }
+
+    #[test]
+    fn https_url_instructions_with_browser_word_use_browser() {
+        assert!(flow_uses_browser("Open https://example.com/status and click Save", &[]));
+    }
+
+    #[test]
     fn page_and_click_instructions_use_browser() {
         assert!(flow_uses_browser("Open the page and click Save", &[]));
     }

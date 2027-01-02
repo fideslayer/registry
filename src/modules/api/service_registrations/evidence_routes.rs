@@ -49,6 +49,9 @@ mod evidence_service;
 #[path = "../routes/evidence/service/authorization.rs"]
 /// Loads evidence Flows and authorizes report access.
 mod evidence_service_authorization;
+#[path = "../routes/evidence/service/api_only_metric.rs"]
+/// Counts API-only evidence Flows once per Flow.
+mod evidence_api_only_metric;
 #[path = "../routes/evidence/trace/trace.rs"]
 /// Provides evidence trace behavior.
 mod evidence_trace;
