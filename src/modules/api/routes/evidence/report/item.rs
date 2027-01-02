@@ -4,19 +4,15 @@ use super::{
 use crate::modules::api::service::{EvidenceKind, EvidenceRequirement};
 
 /// Words in Flow instructions that show a browser or page is driven.
-const BROWSER_WORDS: [&str; 31] = [
+const BROWSER_WORDS: [&str; 27] = [
     "browser",
     "playwright",
     "screenshot",
     "screenshots",
     "click",
     "navigate",
-    "page",
     "button",
-    "form",
-    "login",
     "ui",
-    "tab",
     "open",
     "visit",
     "go",
@@ -42,6 +38,11 @@ const BROWSER_WORDS: [&str; 31] = [
 /// word api alone is not enough, because pages and prose use both.
 const API_WORDS: [&str; 3] = ["curl", "endpoint", "endpoints"];
 
+/// Browser phrases whose words alone also name API fields. A phrase like
+/// "login page" still shows a page is driven, so it keeps the Flow a browser Flow.
+/// shortcut: fixed phrase list, upgrade if Flows describe other page actions.
+const BROWSER_PHRASES: [&str; 4] = ["login page", "login form", "new tab", "the tab"];
+
 /// Decides whether a Flow uses a browser. It fails closed: a Flow uses a browser
 /// unless its instructions show an API call and no browser action or Flow call.
 pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequirement]) -> bool {
@@ -58,7 +59,8 @@ pub(crate) fn flow_uses_browser(instructions: &str, requirements: &[EvidenceRequ
     let has_api_word = words.iter().any(|word| API_WORDS.contains(word));
     let has_browser_word = words.iter().any(|word| BROWSER_WORDS.contains(word));
     let has_flow_call = instructions.split_whitespace().any(is_flow_call);
-    !(has_api_word && !has_browser_word && !has_flow_call)
+    let has_browser_phrase = BROWSER_PHRASES.iter().any(|phrase| lowercase.contains(phrase));
+    !(has_api_word && !has_browser_word && !has_browser_phrase && !has_flow_call)
 }
 
 /// Checks whether a word calls another Flow by its `/flow-name` form.
