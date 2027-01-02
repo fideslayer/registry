@@ -11,6 +11,7 @@ use super::github_app_check_span::{lookup_outcome, record_failure, run_publish_s
 use super::github_app_http::{app_jwt, post_check_run};
 use super::github_app_pending_check::pending_check;
 use crate::modules::api::service::systems_service::system_github_repository::SystemGithubRepository;
+use crate::shutdown::watched_task::watched;
 use crate::modules::api::service::AppState;
 
 /// Returns the linked repository name and id, only when the Run names the linked repository id.
@@ -86,7 +87,7 @@ pub(crate) fn publish_pr_check(state: &Arc<AppState>, run_id: &str) {
             record_failure(&failure, kind, &error);
         }
     };
-    tokio::spawn(task.instrument(span));
+    tokio::spawn(watched("run check publish", task).instrument(span));
 }
 
 #[cfg(test)]

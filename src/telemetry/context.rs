@@ -35,8 +35,8 @@ pub(crate) fn trace_layer() -> RequestTraceLayer {
 pub(crate) fn request_span<B>(request: &Request<B>) -> Span {
     let span = info_span!(
         "request",
-        method = %request.method(),
-        uri = %request.uri().path(),
+        http.request.method = %request.method(),
+        url.path = %request.uri().path(),
         version = ?request.version(),
         http.route = Empty,
         http.response.status_code = Empty,

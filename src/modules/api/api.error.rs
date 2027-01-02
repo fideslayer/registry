@@ -113,6 +113,9 @@ pub enum ApiError {
     #[error(transparent)]
     /// Db state for this API enum.
     Db(#[from] postgres::Error),
+    #[error("the server is shutting down; the request was not finished")]
+    /// The request was still running when the server began to stop.
+    ShuttingDown,
     #[error("could not check the token")]
     /// Auth Service or JWKS failed, so the token could not be checked.
     TokenCheck,
@@ -149,6 +152,10 @@ const SERVER_ERROR_MESSAGE: &str =
 /// The text a client gets when Auth Service or its JWKS cannot check a token.
 const TOKEN_CHECK_MESSAGE: &str =
     "The server could not check the token. Try again shortly, or contact support.";
+
+/// The text a client gets when the server stops before its request finishes.
+const SHUTTING_DOWN_MESSAGE: &str =
+    "The server is shutting down and did not finish this request. Retry in a moment.";
 
 /// The text a client gets when our own GitHub App setup is wrong. It says the fault is ours.
 const GITHUB_SETUP_MESSAGE: &str =
@@ -256,7 +263,9 @@ impl IntoResponse for ApiError {
             | Self::RunNotStarted => StatusCode::CONFLICT,
             Self::UnprocessableEntity(_) => StatusCode::UNPROCESSABLE_ENTITY,
             Self::PayloadTooLarge(_) => StatusCode::PAYLOAD_TOO_LARGE,
-            Self::TokenCheck | Self::GitHubUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+            Self::TokenCheck | Self::ShuttingDown | Self::GitHubUnavailable(_) => {
+                StatusCode::SERVICE_UNAVAILABLE
+            }
             Self::Configuration(_)
             | Self::GithubSetup(_)
             | Self::RepositoryLink(_)
@@ -275,6 +284,7 @@ impl IntoResponse for ApiError {
                 tracing::error!(trace_id = %trace_id, cause = %self, "request failed");
                 match &self {
                     Self::TokenCheck => TOKEN_CHECK_MESSAGE.to_string(),
+                    Self::ShuttingDown => SHUTTING_DOWN_MESSAGE.to_string(),
                     Self::GithubSetup(_) => GITHUB_SETUP_MESSAGE.to_string(),
                     Self::RepositoryLink(link) => repository_link_message(&link.repository),
                     Self::GitHubUnavailable(failure) => github_unavailable_message(

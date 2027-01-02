@@ -2,6 +2,8 @@
 
 /// Propagates W3C trace context across Registry HTTP boundaries.
 mod context;
+/// Bounds and logs the final flush.
+mod flush;
 /// Owns the telemetry providers and flushes them on shutdown.
 pub mod guard;
 /// Builds OTLP log export bridged from `tracing` events.

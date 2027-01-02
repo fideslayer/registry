@@ -7,6 +7,7 @@ use tracing::Instrument;
 use super::system_github_repository::SystemGithubRepository;
 use super::System;
 use crate::modules::api::service::{github_app_auth::github_app_config, AppState};
+use crate::shutdown::watched_task::watched;
 
 #[path = "pulls.rs"]
 pub(crate) mod pulls;
@@ -86,5 +87,5 @@ fn in_background(work: impl Future<Output = Result<(), String>> + Send + 'static
             tracing::warn!(%error, "PR checks were not republished after a settings change");
         }
     };
-    tokio::spawn(task.instrument(span));
+    tokio::spawn(watched("PR check republish", task).instrument(span));
 }

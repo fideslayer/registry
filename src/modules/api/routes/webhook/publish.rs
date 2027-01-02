@@ -13,6 +13,7 @@ use super::github_app_webhook_delivery::PullTarget;
 use super::github_app_webhook_in_flight::acquire;
 use super::github_app_webhook_target::check_body_for;
 use crate::modules::api::service::AppState;
+use crate::shutdown::watched_task::watched;
 
 /// Reads the check body in a blocking task, then posts it with the App. The verdict is read here,
 /// so the caller runs it under the post lock of the commit.
@@ -78,5 +79,5 @@ pub(crate) fn publish_target(state: &Arc<AppState>, target: PullTarget, span: tr
             record_failure(&failure_span, kind, &error);
         }
     };
-    tokio::spawn(task.instrument(span));
+    tokio::spawn(watched("webhook check publish", task).instrument(span));
 }
