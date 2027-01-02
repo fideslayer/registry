@@ -73,6 +73,8 @@ async fn deleting_the_system_removes_its_link() {
 mod collection_tests;
 #[path = "../github_webhook/approval_tests.rs"]
 mod github_webhook_approval_tests;
+#[path = "../github_webhook/enforcement_link_tests.rs"]
+mod github_webhook_enforcement_link_tests;
 #[path = "../github_webhook/found_tests.rs"]
 mod github_webhook_found_tests;
 #[path = "../github_webhook/route_tests.rs"]
