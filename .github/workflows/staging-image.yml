@@ -112,7 +112,11 @@ jobs:
       # remove the builder container.
       - name: Remove the credentials of this run
         if: always()
-        run: rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
+        run: |
+          # Fail loudly if a variable is missing: an empty path would remove the wrong files.
+          : "${DOCKER_CONFIG:?DOCKER_CONFIG is not set, the credentials of this run were not isolated}"
+          : "${CLOUDSDK_CONFIG:?CLOUDSDK_CONFIG is not set, the credentials of this run were not isolated}"
+          rm -rf "$DOCKER_CONFIG/config.json" "$CLOUDSDK_CONFIG"
 
       # Infrastructure applies staging only when this run starts it. GITHUB_TOKEN
       # cannot start a workflow in another repository, so the production deploy
