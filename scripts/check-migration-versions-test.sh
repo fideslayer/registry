@@ -11,7 +11,7 @@ failures=0
 commit() {
   repo=$1
   shift
-  for file in "$@"; do : > "$repo/migrations/$file"; done
+  for file in "$@"; do mkdir -p "$(dirname "$repo/migrations/$file")"; : > "$repo/migrations/$file"; done
   git -C "$repo" add -A
   git -C "$repo" commit -q --allow-empty -m "add $*"
 }
@@ -37,7 +37,7 @@ scenario() {
 # check <case name> <pass|fail> <message fragment or empty>
 check() {
   if out="$(cd "$repo" && bash "$script" 2>&1)"; then got=pass; else got=fail; fi
-  if [ "$got" != "$2" ] || { [ -n "$3" ] && ! printf '%s\n' "$out" | grep -q -- "$3"; }; then
+  if [ "$got" != "$2" ] || { [ -n "$3" ] && ! printf '%s\n' "$out" | grep -Fq -- "$3"; }; then
     echo "FAIL: $1 (want $2, got $got)"
     failures=$((failures + 1))
   else
@@ -47,16 +47,22 @@ check() {
 }
 
 scenario duplicate "" "V2__a.sql V2__b.sql"
-check "duplicate versions in tree" fail "share version 2"
+check "duplicate versions in tree" fail "error[a]: "
+
+scenario nested-duplicate "" "V2__a.sql workspace_delete/V2__b.sql"
+check "duplicate versions in a feature folder" fail "error[a]: "
+
+scenario nested-clash "V2__dev.sql" "workspace_delete/V2__feat.sql"
+check "feature-folder version already on origin/develop" fail "error[b]: "
 
 scenario clean "" "V2__feat.sql"
 check "unique versions past develop" pass ""
 
 scenario clash "V2__dev.sql" "V2__feat.sql"
-check "version already on origin/develop" fail "already has"
+check "version already on origin/develop" fail "error[b]: "
 
 scenario stale "V5__dev.sql" "V3__feat.sql"
-check "version below origin/develop highest" fail "not greater than"
+check "version below origin/develop highest" fail "error[c]: "
 
 scenario renumbered "V2__dev.sql" "V3__feat.sql"
 check "renumbered past origin/develop" pass ""
